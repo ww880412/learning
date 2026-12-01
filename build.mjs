@@ -639,6 +639,14 @@ const rdPick = (() => {
     topCourse ? `<a class="monolith-item" href="${esc(topCourse.href)}"><div class="mi-meta"><span>在学公开课 · ${esc(topCourse.school)}</span><span class="mono">已学完 ${topCourse.done} / ${topCourse.n}</span></div><div class="mi-title">${esc(topCourse.title)}</div><div class="monolith-bar" aria-hidden="true"><span class="d" style="width:${topCourse.n ? (topCourse.done / topCourse.n * 100).toFixed(1) : 0}%"></span><span class="p" style="width:${topCourse.n ? (topCourse.doing / topCourse.n * 100).toFixed(1) : 0}%"></span></div><div class="mi-sub">${topCourse.nx ? `下一讲：${esc(topCourse.nx.label)} ${esc(topCourse.nx.title)} →` : '进入课程 →'}</div></a>` : '',
   ].join('');
 
+  // 待学收件箱：data/inbox.json。空的时候不占首页；有条目才列出标题、栏目、链接和加入日。
+  const inboxHtml = inbox.length ? `<section class="home-band" id="inbox" aria-labelledby="h-inbox">
+  <div class="sec-head">
+    <h2 id="h-inbox">待学收件箱 <span class="sec-sub">${inbox.length} 条还没学</span></h2>
+  </div>
+  <div class="list">${inbox.map(x => `<div class="row" data-column="${esc(x.column || '')}"><span class="tag">${esc(colById[x.column]?.title || x.column || '未分类')}</span><span class="t"><a href="${esc(x.url)}"${/^https?:/.test(x.url || '') ? ' target="_blank" rel="noopener"' : ''}>${esc(x.title || x.url)}</a></span><span class="d">${esc(x.added || '')}</span></div>`).join('')}</div>
+</section>` : '';
+
   const body = `<div id="today">
   <section class="masthead" aria-label="今日刊头">
     <div class="masthead-date-wrap">
@@ -701,6 +709,7 @@ const rdPick = (() => {
   </section>
 </div>
 
+${inboxHtml}
 <!-- 第二幕：今日海报 + 产品灵感与每周雷达 -->
 <section class="home-band" aria-label="今日海报、产品灵感与每周雷达">
   <div class="signal-grid">
