@@ -15,4 +15,6 @@
 
 | X 好文 | x-posts/riverleaf-agent-orchestrator-control-plane/riverleaf-agent-orchestrator-control-plane.html | River Leaf《AI 编程多智能体编排层 / 控制面产品综述》原文梳理与 Codex 解析。进行中，未学完。无新增加密精读页，原文见 X Article | https://x.com/riverleaf88/status/2124089345271558344 |
 | X 好文 | x-posts/hwchase-knowledge-factory/hwchase-knowledge-factory.html | Harrison Chase《How to build a knowledge factory》原文梳理与 Codex 解析。进行中，未学完。无新增加密精读页，原文见官方博客 | https://www.langchain.com/blog/knowledge-factory |
+| X 好文 | x-posts/taowang-llm-memory-routes/taowang-llm-memory-routes.html | Tao Wang《主流大模型厂商在“记忆”上的探索路线》专题。进行中，未学完。无新增加密精读页，原文见 X 长帖 | https://x.com/Tao100086/status/2127671985564160370 |
+| X 好文 | x-posts/lofisu-anthropic-agent-infra-route/lofisu-anthropic-agent-infra-route.html | LofiSu《Anthropic Agent Infra 阅读路线》专题。进行中，未学完。无新增加密精读页，原文见 X 长帖 | https://x.com/SuSu698822/status/2127792615206846971 |
 其他：inbox.md 待学收件箱 · review.md 复习队列 · glossary.html 概念卡 · 旧路径 cs146s/、x-articles/ 是指向新位置的快捷方式。

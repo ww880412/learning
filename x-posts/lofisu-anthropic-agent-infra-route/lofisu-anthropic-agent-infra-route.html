@@ -1,0 +1,546 @@
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
+(function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
+window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
+<title>Anthropic Agent Infra 阅读路线</title><style>
+/* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
+:root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
+html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
+[data-theme=B]{--paper:#fbfbfc;--sheet:#fff;--card:#fff;--ink:#16171a;--ink2:#4a4c55;--meta:#6e707a;--hair:#ececf0;--hair2:#f2f2f5;--blue:#5e6ad2;--blue-soft:#eef0fb;--red:#d4483b;--red-soft:#fdf0ee;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=B]{--paper:#0e0f12;--sheet:#16171b;--card:#16171b;--ink:#e8e9ed;--ink2:#b3b5bd;--meta:#8b8d97;--hair:#26272d;--hair2:#1f2025;--blue:#8b93f0;--blue-soft:rgba(139,147,240,.14);--red:#f0776b}
+[data-theme=A]{--paper:#f7f4ee;--sheet:#fffdf9;--card:#fffdf9;--ink:#2b2722;--ink2:#5f574e;--meta:#8a8076;--hair:#e6dfd3;--hair2:#efe8dc;--blue:#b4532a;--blue-soft:#f6e1d6;--red:#a2461f;--red-soft:#f6e1d6;--green:#5f7a3a;--green-soft:#e7ecd9;--purple:#7a5a8c;--purple-soft:#eee4f1;--serif:"Noto Serif CJK SC","Noto Serif SC","Songti SC",serif;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=A]{--paper:#1b1814;--sheet:#23201b;--card:#23201b;--ink:#ede6da;--ink2:#c7bdaf;--meta:#9b9184;--hair:#3a342c;--hair2:#2d2923;--blue:#e08a5f;--blue-soft:rgba(224,138,95,.15);--red:#e8916a;--red-soft:rgba(232,145,106,.15)}
+[data-theme=C]{--paper:#f3f5fb;--sheet:#fff;--card:#fff;--ink:#1d2340;--ink2:#5a6185;--meta:#8a90ad;--hair:#e6e9f4;--hair2:#eef0f7;--blue:#3b5bfd;--blue-soft:#e8edff;--red:#d4483b;--red-soft:#ffe6e3;--green:#1f9d5c;--green-soft:#e3f7ec;--amber:#d9771e;--amber-soft:#fff1e0;--purple:#7a4bf5;--purple-soft:#f2eaff;--r-lg:20px;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;--sh:0 1px 2px rgba(30,40,90,.04),0 8px 24px rgba(30,40,90,.06)}
+html.dark[data-theme=C]{--paper:#0f1222;--sheet:#181c33;--card:#181c33;--ink:#e6e9fb;--ink2:#aab0d0;--meta:#7d84a8;--hair:#272c48;--hair2:#20253f;--blue:#7d93ff;--blue-soft:rgba(125,147,255,.15);--red:#ff8a7d;--red-soft:rgba(255,138,125,.15);--green-soft:rgba(31,157,92,.18);--amber-soft:rgba(217,119,30,.18);--purple-soft:rgba(122,75,245,.2);--sh:0 1px 2px rgba(0,0,0,.3)}
+:root{--acc2:#8b5cf6;--ease:cubic-bezier(.22,1,.36,1)}
+[data-theme=A]{--acc2:#c98a2b}
+html.dark[data-theme=A]{--paper:#181512;--sheet:#211d18;--card:#211d18;--meta:#a89d8f;--hair:#382f26;--acc2:#e3b15c}
+[data-theme=B]{--paper:#fafafb;--blue:#5b5bd6;--blue-soft:#efeffc;--acc2:#a855f7}
+html.dark[data-theme=B]{--paper:#0c0d10;--sheet:#14151a;--card:#14151a;--ink:#ececf1;--ink2:#babcc6;--meta:#9597a3;--hair:#262830;--hair2:#1c1d23;--blue:#9198ff;--blue-soft:rgba(145,152,255,.14);--acc2:#c084fc}
+[data-theme=C]{--acc2:#06b6d4}
+html.dark[data-theme=C]{--meta:#a3a9b8;--acc2:#22d3ee}
+html.dark{--meta:#a1a7b3}
+[data-theme=B]{--paper:#eef1f5;--hair:#dfe4ea;--hair2:#eef1f5;--green:#16a34a}
+html.dark[data-theme=B]{--paper:#0b0d12;--hair:#252a35;--hair2:#1a1e27}
+[data-theme=C]{--blue:#7b5cff;--blue-soft:#f0ecff;--acc2:#ff5e8a}
+html.dark[data-theme=C]{--paper:#0b0b0f;--sheet:#15151c;--card:#15151c;--ink:#f2f2f5;--ink2:#b8b8c6;--meta:#9a9aab;--hair:#26262f;--hair2:#1d1d25;--blue:#a08bff;--blue-soft:rgba(160,139,255,.14)}
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--fs-xs:12px;--fs-sm:13.5px;--fs-md:15px;--fs-lg:18px;--fs-xl:24px;--fs-2xl:32px;--r-xs:6px;--r-sm:8px;--r-md:10px;--r-lg:12px;--r-xl:18px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--sh-2:0 4px 16px -8px rgba(15,23,42,.22);--sh-3:0 14px 30px -12px rgba(15,23,42,.28);--dur-1:120ms;--dur-2:220ms;--dur-3:420ms;--ease:cubic-bezier(.22,1,.36,1);--ease-in-out:cubic-bezier(.65,0,.35,1);--spring:cubic-bezier(.34,1.3,.64,1);--icon-stroke:2}
+:root{--spring:linear(0,.0089,.0346,.0752,.1286,.1927,.2654,.3445,.4278,.5131,.5983,.6812,.7598,.8325,.8981,.9555,1.0042,1.0441,1.0753,1.0982,1.1134,1.1218,1.1243,1.1218,1.1155,1.1062,1.0949,1.0825,1.0697,1.0571,1.0451,1.034,1.0242,1.0157,1.0085,1.0027,.9982,.995,.9928,.9916,.9912,.9914,.9921,.9931,.9943,.9956,.9968,.998,.999,1)}
+html.dark{--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 4px 16px -8px rgba(0,0,0,.6);--sh-3:0 14px 30px -12px rgba(0,0,0,.7)}
+/* Five reading levels: title / section / subsection / body / note. */
+:root{--reading-width:680px;--toc-width:208px;--rail-width:180px;--reading-gap:28px;--top-height:56px;--body-size:18px;--body-leading:1.8;--finish-space:104px}
+*{box-sizing:border-box}html{scroll-padding-top:72px}html,body{margin:0;background:var(--paper);color:var(--ink);font:var(--body-size)/var(--body-leading) var(--font);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}a{color:var(--blue);text-underline-offset:3px;overflow-wrap:anywhere}a:hover{text-decoration-thickness:2px}button,input,textarea,select{font:inherit;color:inherit}button,a,summary{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}h1{font-size:var(--fs-2xl);margin:8px 0 16px}h2{font-size:var(--fs-xl);margin:8px 0 16px}h3{font-size:var(--fs-lg);margin:24px 0 8px}p{margin:0 0 12px}ul,ol{padding-left:24px}li{margin:4px 0}code{font:.88em var(--mono);background:var(--hair2);padding:1px 4px;border-radius:var(--r-xs)}pre{overflow:auto;white-space:pre;tab-size:4;font:14px/1.65 var(--mono);padding:16px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-md);margin:12px 0}pre code{font:inherit;white-space:inherit;background:none;padding:0}
+.i{display:inline-block;vertical-align:middle;flex:none;width:18px;height:18px;stroke-width:2}.btn,button.opt{min-height:44px;border:1px solid var(--hair);border-radius:var(--r-sm);background:var(--sheet);padding:8px 14px;font-size:var(--fs-md);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn:hover{border-color:var(--blue);background:var(--blue-soft)}.btn.main{background:var(--blue);color:var(--sheet)}.btn.sm{font-size:var(--fs-sm)}textarea{display:block;width:100%;padding:10px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm);resize:vertical}
+.top{position:fixed;inset:0 0 auto;height:var(--top-height);z-index:30;display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--paper);border-bottom:1px solid var(--hair)}.top .course{font-size:var(--fs-sm);font-weight:700;max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .track{flex:1;height:4px;background:var(--hair);border-radius:var(--r-pill);overflow:hidden}.top .track i{display:block;width:0;height:100%;background:var(--blue);transition:width var(--dur-2) var(--ease)}.top .count{font-size:var(--fs-sm);max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toc-toggle{min-width:44px}.top .theme-toggle{font-size:var(--fs-sm);min-height:44px}
+.layout-article .deck,.layout-pair .deck{padding:80px 20px calc(var(--finish-space) + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;min-width:0}.layout-article .sec{position:relative;margin:0 0 32px;padding-top:16px;border-top:1px solid var(--hair);scroll-margin-top:72px;min-width:0}.layout-article .hero{border:0;padding-top:0}.kicker,.meta,.src,.source-anchor,figcaption,caption,.aside{font-size:var(--fs-sm);line-height:1.65}.kicker{display:block;color:var(--blue);font-weight:700}.lede{font-size:var(--fs-lg);font-weight:600}.links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:var(--fs-sm)}.links a{display:inline-flex;align-items:center;min-height:44px}.src{margin:16px 0 0;padding-top:8px;border-top:1px solid var(--hair);color:var(--ink2)}.source-anchor{display:block;color:var(--ink2);margin-top:6px;overflow-wrap:anywhere}.source-anchor a{min-height:44px;display:inline-flex;align-items:center}.src.extra::before{content:'补充 · ';color:var(--amber)}.src.official::before{content:'官方 · ';color:var(--blue)}.src.article::before{content:'原文 · ';color:var(--blue)}
+.toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
+figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+.stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
+/* Shared interactive components. No fixed page/card height. */
+.flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
+/* Paired material stays inside its own container; highlighting never scrolls the page. */
+.pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
+/* A separate toolbar never shares the scrolling code viewport. */
+.heading-source{font-size:var(--fs-xs);margin:0 0 8px}
+.pair.codewalk{grid-template-columns:minmax(0,60%) minmax(0,1fr)}
+.code-panel{position:sticky;top:72px;display:flex;flex-direction:column;min-width:0;max-height:calc(100dvh - 160px);border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);overflow:hidden}
+.code-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex:none;border-bottom:1px solid var(--hair);font-size:var(--fs-xs);color:var(--ink2)}
+.code-panel .pair-source{position:static;max-height:none;min-height:0;flex:1 1 auto;border:0;border-radius:0;box-shadow:none;overflow:auto}
+.code-panel .pair-source pre{width:max-content;min-width:100%}
+dialog.image-dialog{width:calc(100vw - 24px);max-width:none;max-height:92dvh;padding:12px;border:1px solid var(--hair);background:var(--sheet);color:var(--ink);border-radius:var(--r-md);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.75)}.image-dialog img{max-width:none;width:max(100%,min(1400px,180vw));height:auto}.image-dialog .dialog-close{position:sticky;top:0;left:0}.image-open{min-height:44px;border:0;background:transparent;padding:0;display:block;cursor:zoom-in;max-width:100%}.image-open img{max-width:100%}
+/* Only CSS changes the unchanged finish.js button. High specificity beats injected styles. */
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px;z-index:35}html body #quiz-return{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:35;max-width:45vw}
+@media(min-width:1180px){.layout-article .deck{width:var(--reading-width);max-width:none;padding-left:0;padding-right:0;margin-left:max(260px,calc((100vw - 1192px)/2 + 236px));margin-right:0}.layout-article .sec>.doc-body>figure,.layout-article .sec>.doc-body>.table,.layout-article .sec>.codewalk{width:calc(100% + 120px);margin-left:0}.layout-article .aside{position:absolute;left:calc(100% + 28px);top:24px;width:var(--rail-width);margin:0}.layout-article .aside~figure{width:100%}html.layout-article body .fin-btn{left:max(20px,calc((100vw - 1192px)/2));right:auto;max-width:208px}.layout-pair .deck{max-width:1280px;margin-left:236px;margin-right:20px}.layout-pair .toc{width:188px;left:20px}html.layout-pair body .fin-btn{left:20px;right:auto;max-width:188px}}
+@media(max-width:1179px){.toc{display:none;visibility:hidden;left:0;top:var(--top-height);width:min(360px,90vw);max-height:calc(100dvh - 72px);background:var(--sheet);padding:16px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}html.toc-open .toc{display:block;visibility:visible}html.toc-open .toc-backdrop{display:block;position:fixed;inset:var(--top-height) 0 0;background:rgba(0,0,0,.3);z-index:24}}
+@media(max-width:820px){:root{--body-size:17px}.layout-article .deck,.layout-pair .deck{padding-left:18px;padding-right:18px}.top{gap:8px;padding:0 12px}.top .course{display:none}.top .count{max-width:44vw}.top .track{min-width:24px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stories,.compare,.roles{grid-template-columns:minmax(0,1fr)}.argmap ol{grid-template-columns:minmax(0,1fr)}table.data thead,.table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.data,table.data tbody,table.data tr,table.data td,.table table,.table tbody,.table tr,.table td{display:block;width:100%}table.data tr,.table tr{padding:8px 12px;margin-bottom:8px;border:1px solid var(--hair);background:var(--sheet);border-radius:var(--r-md)}table.data td,.table td{border:0;padding:4px 0}td[data-label]::before{content:attr(data-label)'：';font-size:var(--fs-sm);font-weight:700;color:var(--ink2)}.table caption,table.data caption{display:block;width:100%}.pair.codewalk,.pair.read-pair,.pair.material-pair{display:block}.pair-notes{margin-top:12px}.code-panel{top:var(--top-height);max-height:40dvh;z-index:15}.pair-source{top:var(--top-height);max-height:40dvh;z-index:15;box-shadow:var(--sh-1)}.pair-notes .step{scroll-margin-top:calc(40dvh + 80px)}.flow-scroll svg.flow{width:var(--flow-width);max-width:none;height:var(--flow-height)}.sim .flow-scroll svg.flow{width:100%;height:auto}.stack .row{grid-template-columns:22px 64px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.top,.toc,.fin-btn,#quiz-return,.toc-backdrop,.zoom-toggle,.code-toolbar{display:none!important}.layout-article .deck,.layout-pair .deck{margin:0;padding:0;max-width:100%;width:auto}.pair-source,.code-panel{position:static;max-height:none;overflow:visible}.sec{break-inside:auto}figure,.stat{break-inside:avoid}}
+/* Applies after legacy CSS too. Zoom is an intentional local viewport; non-zoom stays unnested. */
+html body .sim .flow-scroll.zoom{overflow:auto;max-height:40dvh;min-height:0;height:auto;overscroll-behavior:contain;scroll-padding:16px;padding:16px}
+html body .sim .flow-scroll.zoom svg.flow{width:var(--flow-width);min-width:var(--flow-width);height:var(--flow-height);max-height:none;flex:none}
+html body .sim .zoom-toggle{min-height:44px;justify-self:start}.layout-deck .sim .body{position:relative}.layout-deck .card{padding-bottom:8px}.layout-deck .deck{bottom:calc(92px + env(safe-area-inset-bottom))}
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px}html.layout-deck .bottom{padding-right:170px;padding-left:12px;height:76px}.layout-deck .btn,.layout-deck .sim .branches label{min-height:44px}.layout-deck details.more summary::before{content:none}.layout-deck .fl-edge.act{animation:none}
+@media(max-width:820px){html.layout-deck .bottom{padding-right:12px;gap:8px}.layout-deck .bottom .btn{padding:8px 10px;font-size:13px}html.layout-deck body .fin-btn{padding:8px 12px;font-size:13px}.layout-deck .card.full:has(.sim)>.head-full{position:sticky;top:0;z-index:4;background:var(--sheet);padding-top:12px;padding-bottom:12px}.layout-deck .sim .body{overflow:visible}.layout-deck .card .stage:has(.sim){overflow:visible}.layout-deck .sim .flow-scroll:not(.zoom){overflow:visible}}
+
+.layout-deck .card.doc.on{display:block;overflow:auto;padding:24px}.layout-deck .card.doc .doc-body{overflow:visible}.layout-deck .hero.card{height:auto}
+
+/* Legacy .stage svg also matches button icons: keep Lucide at its declared size. */
+html body svg.i{width:18px;height:18px;max-height:none;flex:none}
+
+/* Below the desktop sidebar breakpoint, finish lives in the opaque top bar.
+   Reserve its width before laying out the title; keep the deck footer for paging. */
+@media(max-width:1179px){
+ html body .top{gap:8px;padding:0 132px 0 12px;z-index:40;background:var(--paper)}
+ html body .top .course{display:none}
+ html body .top .count{flex:1;min-width:0;max-width:none;font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html body .top .track{position:absolute;left:12px;right:12px;bottom:0;height:2px;min-width:0}
+ html body .top .toc-toggle{width:44px;flex:none;padding:0}
+ html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
+ html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
+}
+</style></head><body>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">Anthropic Agent Infra 阅读路线</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" id="intro" data-source-section="s1">
+<h1>完整整理了Anthropic的Agent Infra 技术阅读路线：从 Always-on Agent 到生产级 Runtime</h1>
+<p class="src"><a href="https://x.com/SuSu698822/status/2127792615206846971">LofiSu（@SuSu698822）· 原帖</a> · 北京时间 2026-12-01 23:51:06 · 导读约 14 分钟</p>
+<p id="p02-1" data-points="p02"> <strong>作者（LofiSu）</strong> · LofiSu 当时在修改 LofiBot 和 Bridge Anything。阅读路线取材于 Anthropic 的 Engineering Blog、Research 和 Claude Cookbook。</p>
+<p id="p03-1" data-points="p03"> <strong>作者（LofiSu）</strong> · Durable Execution 关注任务中断后的恢复。Context &amp; Memory 关注信息如何跨 Session 延续。</p>
+<p id="p03-2" data-points="p03">Distributed Multi-Agent 关注 Agent 如何跨进程和机器协作。Tool &amp; Capability Infrastructure 关注如何动态、安全地调用外部能力。</p>
+<p id="p03-3" data-points="p03">Evaluation &amp; Observability 关注怎样验证 Agent 的执行过程是否可靠。</p>
+</section>
+<section class="sec" id="s1" data-source-section="s2" data-toc="Agent Runtime：让 Agent 长期运行">
+<h2>1. Agent Runtime：让 Agent 长期运行</h2>
+<p id="p08-1" data-points="p08"> <strong>作者（LofiSu）</strong> · 这四篇合起来看，基本能理解长期运行的 Agent Runtime 需要哪些部件。清单先列 Event Inbox 和 Scheduler，再列 Memory 与 Checkpoint，最后列 Session、Harness 和 Sandbox。</p>
+<p id="p08-2" data-points="p08">Always-on Agent 不是让 Agent 进程一直运行。它靠事件触发、状态持久化和任务恢复，让工作跨多次 Run 持续完成。</p>
+<div class="callout extra"><h3>补充 · 术语</h3><p>Event Inbox 保存待处理事件。Scheduler 把到期任务转为事件。Memory 保存后续 Run 需要的信息。Checkpoint 保存可恢复的任务进度。</p><p>Run 是一次工作过程。Session 记录消息和工具调用。Harness 驱动 Agent 执行。Sandbox 限制代码的执行权限。</p><p>这七项是 LofiSu 综合四篇文章后的清单。<a href="#r01">r01</a> 自己列出 Event inbox、Timers、Memory、Permissions、Outbox 五个部件。Session、Harness 和 Sandbox 的三层拆分见 <a href="#r04">r04</a>。</p></div>
+<div class="callout extra" id="r01"><p>Anthropic 原文 · <a href="https://claude.com/resources/articles/building-always-on-agents">《Building always-on agents》</a>（Anthropic（claude.com Resources）/ William Hu，2026-11-13）</p>
+<p>Always-on 的连续性来自 Run 之间保留的状态。每次 Run 由事件唤醒。Agent 在 Session 中执行任务，保存状态，再回到休眠。</p>
+<p>文章拆出五个部件。Event Inbox 保存待处理事件。Timers 管理到期提醒和周期计划。Memory 保存跨 Run 的指令、用户信息和进度。Permissions 约束操作。Outbox 管理发给用户的消息。</p>
+</div>
+<div class="callout extra" id="r02"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents">《Effective harnesses for long-running agents》</a>（Anthropic Engineering，2025-11-26）</p>
+<p>Initializer Agent 建立功能清单、启动脚本、进展文件和初始 Git 提交。后续 Coding Agent 先读进展，检查应用是否可用，再逐项实现和验证功能。</p>
+<p>每次会话结束前，Coding Agent 更新进展并提交代码。下一次会话可以从可运行的状态接手。</p>
+</div>
+<div class="callout extra" id="r03"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/harness-design-long-running-apps">《Harness design for long-running application development》</a>（Anthropic Engineering，2026-03-24）</p>
+<p>文章把开发拆给 Planner、Generator 和 Evaluator。Planner 把高层需求细化成规格。Generator 实现功能。Evaluator 用 Playwright MCP 操作运行中的应用，检查实际体验。</p>
+<p>初版用 sprint contract 事先约定验收条件。后续实验重新评估这套固定流程，探索取消 sprint 后的做法。</p>
+</div>
+<div class="callout extra" id="r04"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/managed-agents">《Scaling Managed Agents: Decoupling the brain from the hands》</a>（Anthropic Engineering，2026-04-08）</p>
+<p>文章把 Session、Harness 和 Sandbox 拆开。Session 持久保存事件记录。Harness 负责运行 Agent 循环。Sandbox 执行命令并承载工作文件。</p>
+<p>Harness 或 Sandbox 可以按需重建。模型实际收到的上下文由运行时从记录中组织。完整 Session 可以长于模型的上下文窗口。</p>
+</div>
+<div class="callout extra"><h3>补充 · Always-on 的连续性来自持久状态</h3>
+<p>LofiSu 用事件触发、保存状态和任务恢复解释 Always-on。r01 把 Always-on 定义为用户体验。Agent 在两次 Run 之间通常休眠。</p>
+<p>连续的是任务进度。定时器和收件箱仍可以由后台服务维护。</p>
+<p>教学示例。第一次 Run 收到建档任务，保存待补字段后休眠。用户后来补交字段，回复触发下一次 Run。新 Run 读回进度，再完成建档。</p>
+</div>
+<p class="src extra">模拟器依据帖子第 1 部分与 <a href="#r01">r01</a> 的 Memory / Task progress 段。切换路径，观察 Run 2 能读回什么。</p>
+<div class="sim" id="runtime-sim"><script type="application/json">{"flow": {"nodes": [{"id": "event", "x": 0, "y": 0, "t": "触发事件"}, {"id": "read", "x": 195, "y": 0, "t": "读回状态"}, {"id": "work", "x": 390, "y": 0, "t": "处理任务"}, {"id": "save", "x": 390, "y": 100, "t": "写回进度"}, {"id": "sleep", "x": 195, "y": 100, "t": "休眠"}], "edges": [{"f": "event", "t": "read"}, {"f": "read", "t": "work"}, {"f": "work", "t": "save"}, {"f": "save", "t": "sleep"}, {"f": "sleep", "t": "event"}, {"f": "work", "t": "sleep", "l": "未写回"}]}, "note": "教学示例 · 依据帖子第 1 部分与 r01 的 Memory / Task progress 段。", "steps": [{"act": "event", "say": "教学示例 · Run 1 · 建档请求进入 Event Inbox。", "msg": {"r": "user", "t": "请为这张订单建档。"}}, {"act": "read", "say": "教学示例 · Run 1 · 读取已保存的任务状态。", "msg": {"r": "sys", "t": "当前是新任务。", "n": "运行状态"}}, {"act": "work", "say": "教学示例 · Run 1 · 发现收货地址缺失。", "msg": {"r": "asst", "t": "请补充收货地址。"}}, {"act": "save", "say": "教学示例 · Run 1 · 把待补字段写入进度。", "msg": {"r": "sys", "t": "状态为待补收货地址。", "n": "运行状态"}}, {"act": "sleep", "say": "教学示例 · Run 1 · 结束后等待下一事件。", "msg": {"r": "sys", "t": "Agent 循环已停止。", "n": "运行状态"}}, {"act": "event", "say": "教学示例 · Run 2 · 用户回复触发新的 Run。", "msg": {"r": "user", "t": "收货地址已补在订单中。"}}, {"act": "read", "say": "教学示例 · Run 2 · 读回待补字段和任务进度。", "msg": {"r": "sys", "t": "恢复上次建档任务。", "n": "运行状态"}}, {"act": "work", "say": "教学示例 · Run 2 · 检查补齐的字段并完成建档。", "msg": {"r": "asst", "t": "订单已建档。"}}, {"act": "save", "say": "教学示例 · Run 2 · 写回任务完成状态。", "msg": {"r": "sys", "t": "状态为已完成。", "n": "运行状态"}}, {"act": "sleep", "say": "教学示例 · Run 2 · 结束后再次休眠。", "msg": {"r": "sys", "t": "等待新的事件。", "n": "运行状态"}}], "label": "已写回进度", "alts": [{"label": "未写回进度", "steps": [{"act": "event", "say": "教学示例 · Run 1 · 建档请求进入 Event Inbox。", "msg": {"r": "user", "t": "请为这张订单建档。"}}, {"act": "read", "say": "教学示例 · Run 1 · 读取已保存的任务状态。", "msg": {"r": "sys", "t": "当前是新任务。", "n": "运行状态"}}, {"act": "work", "say": "教学示例 · Run 1 · 发现收货地址缺失。", "msg": {"r": "asst", "t": "请补充收货地址。"}}, {"act": "sleep", "say": "教学示例 · Run 1 · 跳过写回，直接进入休眠。", "msg": {"r": "sys", "t": "待补字段只留在这次 Run。", "n": "运行状态"}}, {"act": "event", "say": "教学示例 · Run 2 · 用户回复唤醒 Agent。", "msg": {"r": "user", "t": "资料已补上。"}}, {"act": "read", "say": "教学示例 · Run 2 · 读不到此前待补的字段。", "msg": {"r": "err", "t": "没有找到已保存的任务进度。"}}, {"act": "work", "say": "教学示例 · Run 2 · Agent 只能重新询问。", "msg": {"r": "asst", "t": "请问你补充的是哪个字段？"}}]}]}</script></div>
+<p class="src extra">站内延伸 · <a href="../../research/always-on-agents/always-on-agents.html">常驻 agent</a> · <a href="../../video/managed-agents/managed-agents.html">Managed Agents 工作坊</a> · <a href="../../courses/ntu-ml2026/L05-harness-engineering.html">NTU Harness Engineering</a> · <a href="../../courses/cs146s/L06-always-on-agents.html">CS146S 常驻 Agent</a> · <a href="../../concepts/harness.html">Harness 概念卡</a> · <a href="../../concepts/session-log.html">Session Log 概念卡</a></p>
+</section>
+<section class="sec" id="s2" data-source-section="s3" data-toc="Context Engineering：解决上下文膨胀">
+<h2>2. Context Engineering：解决上下文膨胀</h2>
+<p id="p15-1" data-points="p15"> <strong>作者（LofiSu）</strong> · Compaction 压缩当前上下文。Tool-result Clearing 清理不再需要的工具结果。Memory 跨 Session 保存信息。</p>
+<p id="p15-2" data-points="p15">这三种机制各解决一类问题，不能简单用一个 Memory Store 全部替代。</p>
+<p id="p16-1" data-points="p16"> <strong>作者（LofiSu）</strong> · MCP Tool 越多，工具定义越占 Token。Context Engineering 也要考虑如何动态发现工具。</p>
+<div class="callout extra" id="r05"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents">《Effective context engineering for AI agents》</a>（Anthropic Engineering，2025-09-29）</p>
+<p>Context Engineering 管理每次推理时模型能看到的信息。文章建议保留有用信号，并允许 Agent 按需检索资料。</p>
+<p>Compaction 延续会话。Structured Note-taking 持久保存笔记。Sub-agent 可以在独立上下文中检索，然后交回摘要。</p>
+</div>
+<div class="callout extra" id="r06"><p>Anthropic 原文 · <a href="https://platform.claude.com/cookbook/tool-use-context-engineering-context-engineering-tools">《Context engineering: memory, compaction, and tool clearing》</a>（Claude Cookbook / Isabella He，2026-03-20）</p>
+<p>Compaction 在对话接近窗口上限时生成摘要。后续推理以这份摘要接续。低频细节可能从摘要中消失。</p>
+<p>Tool-result Clearing 用占位符替换旧的 tool_result 正文。原有 tool_use 记录仍可见。Agent 可以按需重新读取原资料。Memory 把笔记写入窗口外的存储。后续 Session 可以主动读取。</p>
+</div>
+<div class="callout extra" id="r07"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/code-execution-with-mcp">《Code execution with MCP: Building more efficient agents》</a>（Anthropic Engineering，2025-11-04）</p>
+<p>如果一开始就把所有 MCP 工具定义交给模型，定义会占用上下文。如果工具结果要经模型转给下一个工具，中间数据也会占用上下文。</p>
+<p>文章演示把工具组织成可查找的代码接口。Agent 按需读取工具定义，在执行环境里筛选中间结果，再把所需信息返回模型。</p>
+</div>
+<div class="callout extra"><h3>补充 · 摘要、清理和记忆各管一处</h3>
+<p>LofiSu 分别用这三种机制处理对话过长、工具结果过多、信息需要跨 Session 保留。</p>
+<p>r06 区分三种操作的范围。r05 的 Structured Note-taking 把信息写到窗口外。r08 的 Memory notes 也保存在窗口外。</p>
+<p>区别在于操作目标。Compaction 改写已有对话。Tool-result Clearing 让旧工具结果退出输入。Memory 决定以后从哪里读回信息。</p>
+<p>教学示例。核对合同期间，对话太长时压缩当前讨论。旧扫描件可重读时清掉它的工具输出。下次 Session 还要遵守的核对口径则写入 Memory。</p>
+</div>
+<p class="src extra">站内延伸 · <a href="../../courses/ntu-ml2026/L02-context-engineering.html">NTU Context Engineering</a> · <a href="../../concepts/context.html">Context 概念卡</a> · <a href="../../concepts/static-dynamic-context.html">静态与动态上下文</a> · <a href="../../x-posts/taowang-llm-memory-routes/taowang-llm-memory-routes.html">Tao Wang 记忆路线专题</a></p>
+</section>
+<section class="sec" id="s3" data-source-section="s4" data-toc="Agent Memory：不只是向量数据库">
+<h2>3. Agent Memory：不只是向量数据库</h2>
+<p id="p20-1" data-points="p20"> <strong>作者（LofiSu）</strong> · Agent Memory 的难点是形成、合并、纠错和更新记忆。</p>
+<p id="p21-1" data-points="p21"> <strong>作者（LofiSu）</strong> · 作者建议把 Memory Formation 和 Consolidation 与 Correction、Dreaming 放在一起理解。</p>
+<div class="callout extra"><h3>补充 · 术语</h3><p>Memory Formation 决定把什么写进记忆。Consolidation 合并分散记录。Correction 修正错误。Dreaming 在另起的 Session 中回看记录和整理记忆。</p></div>
+<p id="p22-1" data-points="p22"> <strong>作者（LofiSu）</strong> · Contextual Retrieval 为 Chunk 补上上下文，再结合 Embedding、BM25 和 Reranking。这样可以提高长文档检索效果。</p>
+<div class="callout extra"><h3>补充 · 术语</h3><p>Chunk 是切分后的文档片段。Embedding 用向量表示片段含义。BM25 按词项匹配给片段打分。Reranking 对候选结果重新排序。</p></div>
+<div class="callout extra" id="r08"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/components-of-agent-memory">《The components of agent memory》</a>（Anthropic，2026-11-06）</p>
+<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
+<p>Memory notes 是在工作 Session 中写下的笔记。Dreaming 在另起的 Session 中整理记忆。记忆笔记需要判断未来会用到哪些信息。Dreaming 可以纠错、填缺，并把零散笔记整理成维基。</p>
+<p>合同实验中，多名 Agent 写同一页，互相覆盖修改。共享表对条款的概括也不充分。据此生成的简报只包含 57 个评分事实中的 41 个（72%）。</p>
+<p>Claude 回看失败、改写指令，再重建维基。改进后的指令让每份合同由一名 Agent 单独成页，逐字抄录条款。新简报保留了 57/57 个评分事实。</p>
+</div>
+<div class="callout extra" id="r09"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/contextual-retrieval">《Introducing Contextual Retrieval》</a>（Anthropic Engineering，2024-09-19）</p>
+<p>建立索引前，先为每个 Chunk 补上一小段说明。说明交代片段在整篇文档中的位置与含义。补充说明同时用于 Embedding 和 BM25 索引。</p>
+<p>检索后还可以用 Reranking 重排候选片段。文章分别比较加上下文及加入重排后的检索失败率。</p>
+</div>
+<p class="src extra">如果问题是记忆内容过时，先回查并修正记录。如果问题是检索时找不到已经存在的内容，可以改索引与排序。</p>
+<p class="src extra">站内延伸 · <a href="../../research/agent-memory-components/agent-memory-components.html">Agent 记忆的部件</a> · <a href="../../concepts/agent-memory.html">Agent Memory 概念卡</a> · <a href="../../x-posts/taowang-llm-memory-routes/taowang-llm-memory-routes.html">Tao Wang 记忆路线专题</a></p>
+</section>
+<section class="sec" id="s4" data-source-section="s5" data-toc="Multi-Agent：从任务分解到协作">
+<h2>4. Multi-Agent：从任务分解到协作</h2>
+<p id="p26-1" data-points="p26"> <strong>作者（LofiSu）</strong> · Anthropic 的 Multi-Agent Research System 使用 Orchestrator-Workers。主 Agent 负责拆题和汇总。子 Agent 各自并行执行。</p>
+<p id="p27-1" data-points="p27"> <strong>作者（LofiSu）</strong> · 并行不等于效率一定更高。</p>
+<p id="p28-1" data-points="p28"> <strong>作者（LofiSu）</strong> · 额外成本来自任务拆分、上下文隔离、Agent 间通信、结果聚合和错误处理。</p>
+<div class="callout extra" id="r10"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/multi-agent-research-system">《How we built our multi-agent research system》</a>（Anthropic Engineering，2025-06-13）</p>
+<p>Research 的主 Agent 制订搜索策略。它把不同方向交给并行的 Sub-agent。Sub-agent 在自己的上下文里搜索并提炼证据。主 Agent 汇总结果。</p>
+<p>据文章的数据，普通 Agent 约用聊天的 4 倍 Token，多 Agent 系统约用 15 倍。同步等待同批 Sub-agent 会阻塞信息流。高度依赖共享上下文的任务也很难拆开。</p>
+</div>
+<div class="callout extra" id="r11"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/building-effective-agents">《Building effective agents》</a>（Anthropic Engineering，2024-12-19）</p>
+<p>文章区分 Workflow 和 Agent。Workflow 用预设代码路径编排模型和工具。Agent 根据中间结果决定下一步。</p>
+<p>Orchestrator-Workers 适合事前难以列清子任务的工作。主模型在运行时拆分任务，再汇总。文章建议从可行的最简单方案起步，衡量复杂度带来的收益。</p>
+</div>
+<div class="callout extra" id="r12"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/building-c-compiler">《Building a C compiler with a team of parallel Claudes》</a>（Anthropic Engineering，2026-02-05）</p>
+<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
+<p>实验让 16 个 Claude 实例用 Rust 开发 C 编译器。项目经过近 2,000 个 Claude Code Session。实际 API 成本略低于 20,000 美元。Opus 4.6 使用了 20 亿输入 Token。它生成了 1.4 亿输出 Token。</p>
+<p>各实例用 Git 中的任务锁领任务。合并冲突仍常出现。编译 Linux 内核时，16 个 Agent 卡在同一项大任务上。它们撞到同一缺陷，互相覆盖修改。增加并行实例没有帮助。</p>
+<p>新测试框架随机选出内核的大部分文件，用 GCC 编译。其余文件交给 Claude 的 C 编译器。如果内核能运行，问题就不在 Claude 负责的那部分。</p>
+<p>如果内核无法运行，框架逐步改用 GCC 重编一部分文件，以缩小排查范围。这样，各 Agent 可以并行修复不同文件里的不同缺陷。</p>
+</div>
+<div class="callout extra"><h3>补充 · 并行的收益取决于任务能否拆开</h3>
+<p>LofiSu 提醒，拆分和协调都要付成本。r10 报告更高的 Token 用量，也描述了同步等待的瓶颈。<a href="#r12">r12 的内核案例</a>中，16 个 Agent 反复修同一个缺陷，还覆盖了彼此的修改。测试能隔离到不同文件后，Agent 才能各修各的。</p>
+<p>可以分别看完成的速度、总成本和质量。缩短等待时间也可能消耗更多 Token。</p>
+<p>教学示例。若三个子题分别查独立资料，可以并行收集。若三名 Agent 必须等同一份口径确认才可开始，等待仍留在关键路径。</p>
+</div>
+</section>
+<section class="sec" id="s5" data-source-section="s6" data-toc="Tool Engineering、MCP 和 Skills">
+<h2>5. Tool Engineering、MCP 和 Skills</h2>
+<p id="p33-1" data-points="p33"> <strong>作者（LofiSu）</strong> · Tool 提供可调用的执行能力。Skill 把完成一类任务的流程、知识和资源封装起来。</p>
+<p id="p34-1" data-points="p34"> <strong>作者（LofiSu）</strong> · 工具生态越大，这些机制越重要。作者依次提到 Tool Registry 和 Dynamic Discovery，以及 Progressive Disclosure 和 Programmatic Tool Calling。</p>
+<div class="callout extra"><h3>补充 · 术语</h3><p>Tool Registry 登记可用工具。Dynamic Discovery 在执行时查找所需工具。Progressive Disclosure 先展示概要，再按需读取细节。Programmatic Tool Calling 用代码组织工具调用。</p></div>
+<div class="callout extra" id="r13"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/writing-tools-for-agents">《Writing effective tools for agents — with agents》</a>（Anthropic Engineering，2025-09-11）</p>
+<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
+<p>Tool 是给 Agent 调用的接口，内部可以组合多个 API 操作。文章建议以真实任务来做工具原型和评估，再检查轨迹，迭代工具。</p>
+<p>工具名要让 Agent 找到合适的操作。说明要把参数和用途写清楚。返回值应保留完成任务所需的信息，并限制无关的 Token。</p>
+</div>
+<div class="callout extra" id="r14"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills">《Equipping agents for the real world with Agent Skills》</a>（Anthropic Engineering，2025-10-16）</p>
+<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
+<p>Skill 是一个目录。SKILL.md 的 name 和 description 先进入上下文。需要用这个 Skill 时，Claude 再读取正文。正文可以链接更多资料，也可以指向脚本。</p>
+<p>原文把这种按需展开称为 Progressive Disclosure。脚本可以作为 Skill 的资源，由具备执行能力的环境运行。</p>
+</div>
+<div class="callout extra" id="r07-tool"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/code-execution-with-mcp">《Code execution with MCP: Building more efficient agents》</a>（Anthropic Engineering，2025-11-04）</p>
+<p>文章展示 Agent 如何用代码编排多个 MCP 调用。分支、过滤或循环在执行环境里完成。模型只接收任务需要的输出。代码和状态也可以写入文件，供后续工作复用。</p>
+<p><a href="#r07">回看第 2 节的上下文预算</a>。</p>
+</div>
+<div class="callout extra"><h3>补充 · Tool 是调用接口，Skill 是任务做法</h3>
+<p>LofiSu 按执行能力和任务做法区分二者。r13 讨论工具的调用约定。r14 用目录打包流程与资源。r07 展示代码如何调用现成的 MCP Tool。</p>
+<p>接口决定可以执行什么。Skill 指导何时调用、按什么顺序调用，以及怎样判断结果。一个 Tool 的内部也可以封装多步操作。</p>
+<p>教学示例。把查订单开放为 Tool。把每周对账的筛选口径、异常分类和报告格式放入 Skill。Skill 可以指引 Agent 使用同一个查询 Tool。</p>
+</div>
+<p class="src extra">站内延伸 · <a href="../../courses/cs146s/L05-skills.html">CS146S Agent Skills</a> · <a href="../../courses/cs146s/L04-mcp.html">CS146S MCP</a> · <a href="../../concepts/skill.html">Skill 概念卡</a> · <a href="../../concepts/tool-calling.html">Tool Calling 概念卡</a></p>
+</section>
+<section class="sec" id="s6" data-source-section="s7" data-toc="Evaluation 和 Security：生产环境绕不开的问题">
+<h2>6. Evaluation 和 Security：生产环境绕不开的问题</h2>
+<p id="p40-1" data-points="p40"> <strong>作者（LofiSu）</strong> · Agent Eval 不能只看最终答案是否正确。还要检查执行轨迹、工具选择和任务状态变化。也要验证中断后能否恢复。</p>
+<p id="p41-1" data-points="p41"> <strong>作者（LofiSu）</strong> · Security 也不能只靠 Prompt 里的几条规则。安全要求要落实到 Permission 与 Sandbox，还要落实到 Trust Boundary 和 Policy Enforcement。</p>
+<p id="p41-2" data-points="p41">容易混淆的一点是，Anthropic 的 Multi-Agent Research System 展示了多 Agent 分工协作的经验。它不是通用 A2A 通信协议。</p>
+<p id="p41-3" data-points="p41">真正要做分布式 Agent，还需要解决消息协议与 Mailbox。身份认证、状态同步和可靠投递也需要解决。</p>
+<div class="callout extra"><h3>补充 · 术语</h3><p>Prompt 给模型提供指令。Permission 规定执行者有权做什么。Sandbox 约束可访问的文件、网络或其他资源。</p><p>Trust Boundary 是信任假设发生变化的边界。Policy Enforcement 按规则放行或拦截操作。Mailbox 保存待收消息。</p></div>
+<div class="callout extra" id="r15"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">《Demystifying evals for AI agents》</a>（Anthropic Engineering，2026-01-09）</p>
+<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
+<p>文章区分 Transcript 与 Outcome。Transcript 记录一次试验中的交互、工具调用和结果。Outcome 是试验结束时环境中的实际状态。</p>
+<p>Grader 可以检查轨迹或实际结果。代码、模型和人工评分各有用途。多次 Trial 可以观察同一任务在随机性下的表现。</p>
+</div>
+<div class="callout extra" id="r16"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/building-strong-safety-evaluations">《Building strong safety evaluations》</a>（Anthropic，2026-11-13）</p>
+<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
+<p>安全评估先定义要测的行为，再设计匹配的场景。多轮模拟让后续回合依待测模型的回答变化。重复运行可以覆盖不同条件。</p>
+<p>文章建议用人工标注校准 Grader。评估报告应给出统计与运行配置。发现缺陷时，文章建议负责任地披露。</p>
+</div>
+<div class="callout extra" id="r17"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/claude-code-sandboxing">《Beyond permission prompts: making Claude Code more secure and autonomous》</a>（Anthropic Engineering，2025-10-20）</p>
+<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
+<p>Claude Code 的 Sandbox 限制文件系统与网络访问。沙箱内 Bash 使用操作系统隔离。网络代理按允许的域名范围控制访问。</p>
+<p>文章还介绍云端执行的隔离环境及 Git 凭证代理。访问控制由运行环境执行。</p>
+</div>
+<div class="callout extra"><h3>补充 · Eval 同时看轨迹和结果</h3>
+<p>LofiSu 要核对工具选择、状态变化和恢复。r15 区分 Transcript 和 Outcome。Grader 可以按任务目标检查轨迹或实际结果。</p>
+<p>结果验证回答是否达成目标。轨迹验证回答是否通过允许的操作达成目标，以及发生中断时如何继续。</p>
+<p>教学示例。订单 Agent 回复退款成功。检查账本才能知道是否真的退款。检查调用轨迹才能发现是否重复提交，或者恢复时跳过了确认。</p>
+</div>
+<div class="callout extra"><h3>补充 · Research 的工作分工和 A2A 的通信约定</h3>
+<p>LofiSu 把 Research 视为协作经验。r10 具体介绍了主 Agent 如何分派搜索方向、等待结果并汇总。</p>
+<p>工作分工回答谁去查什么。通用协议需要定义消息怎样送达、接收者怎样确认身份，以及怎样处理重试。</p>
+<p>教学示例。把三个资料方向分别派给三个 Worker，就是 r10 展示的任务分工。如果 Worker 改在其他机器上运行，消息确认、重投和去重仍需产品自行设计。</p>
+</div>
+<p class="src extra">站内延伸 · <a href="../../wechat/ai-coding-deepwater/t3-evals.html">AI Coding 深水区 · Evals</a> · <a href="../../concepts/credential-proxy.html">Credential Proxy 概念卡</a></p>
+</section>
+<section class="sec" id="quiz" data-source-section="s7" data-toc="应用小测">
+<h2>应用小测</h2>
+<div class="quiz"><script type="application/json">[{"q": "对话快到窗口上限。这轮还要基于已有推理继续核对，先处理什么？", "opts": ["把术语写进 Memory", "用 Compaction 保留推理要点", "改用 BM25 重建文档索引", "把历史对话逐条写进工具结果"], "a": 1, "why": "目标是让当前对话继续。Compaction 用摘要承接。跨 Session 存储应另外处理。", "back": 2}, {"q": "定时建档 Agent 重启后忘了上次等用户补哪一项。怎样改？", "opts": ["缩短任务的轮询间隔", "每次载入全部历史", "把工具定义延迟加载", "保存并读回待补字段"], "a": 3, "why": "事件只能唤醒 Agent。持久保存的进度告诉新 Run 应从哪里接手。", "back": 1}, {"q": "跨会话的合同笔记已经过期，但检索准确找到了它。先做什么？", "opts": ["核对合同并更正笔记", "增加 BM25 的召回数量并重排候选", "对当前对话做 Compaction", "加长每个 Chunk 的语境"], "a": 0, "why": "检索已找到笔记。出问题的是笔记内容，需要 Correction。", "back": 3}, {"q": "三名 Agent 必须同时改同一个文件，后续步骤依赖合并。估算并行收益时还要算什么？", "opts": ["比较各自的上下文上限", "按最快实例估算耗时", "计入等待、合并与返工", "取三名实例的平均耗时"], "a": 2, "why": "独立工作有限时，等待和冲突处理会占用节省的时间。", "back": 4}, {"q": "已经有一个查订单的 Tool。现在想复用每周对账规则和报告版式。放在哪里？", "opts": ["改写订单接口的响应", "打包为对账 Skill", "预先清除工具输出", "按报告版式新增 Tool"], "a": 1, "why": "查询是执行能力。规则、步骤和模板组成可复用的任务做法。", "back": 5}, {"q": "退款 Agent 给出了正确金额。评估员只核对最终答复，会漏掉什么？", "opts": ["评分题目是否使用固定顺序", "用户问题里的币种名称", "摘要是否完整保留用户的所有措辞", "账本是否更新及是否重复调用"], "a": 3, "why": "账本属于实际 Outcome。重复调用要查 Transcript。正确的答复文字无法证明这两点。", "back": 6}, {"q": "跨机器的 Worker 可能收到重复任务。直接照搬 Research 的拆题方法，还缺什么？", "opts": ["消息标识、确认和重投规则", "更长的主 Agent 搜索提示", "交给更多主 Agent 同时汇总", "让主 Agent 扩展搜索范围并重新拆题"], "a": 0, "why": "主从分工决定做哪件事。可靠投递需要可追踪的消息和独立的处理约定。", "back": 6}]</script></div>
+</section>
+<section class="sec" id="refs" data-source-section="s7" data-toc="原帖与阅读路线参考">
+<h2>原帖与阅读路线参考</h2>
+<div class="callout extra"><h3>来源链接校订</h3>
+<p>以下七篇在帖中共用一条 t.co 短链。短链指向 Anthropic Engineering 首页。点篇名可在正文找到核实后的官方地址。</p>
+<ul>
+<li><a href="#r08">Agent 记忆的部件</a></li>
+<li><a href="#r12">并行 Claude 构建 C 编译器</a></li>
+<li><a href="#r13">为 Agent 编写工具</a></li>
+<li><a href="#r14">Agent Skills 实践</a></li>
+<li><a href="#r15">解析 Agent 评估</a></li>
+<li><a href="#r16">构建可靠的安全评估</a></li>
+<li><a href="#r17">超越权限提示</a></li>
+</ul>
+<p>Anthropic 的旧 /engineering/ 文章地址会跳转到 /research/。正文采用收录时核实的最终地址。</p>
+<p class="src extra">校订依据 · <a href="https://x.com/SuSu698822/status/2127792615206846971">LofiSu 原帖</a></p>
+</div>
+<details class="extra"><summary>查看帖子中的短链和旧地址</summary><p>帖中标题以中文标识。点击标题可查看对应英文题名与官方链接。</p><ul>
+<li><a href="#r01">构建常驻 Agent</a><br>t.co 短链 <a href="https://t.co/OOHecuuCL8">OOHecuuCL8</a><br>展开 <a href="https://claude.com/resources/articles/building-always-on-agents">打开展开地址</a></li>
+<li><a href="#r02">长期运行 Agent 的 Harness</a><br>t.co 短链 <a href="https://t.co/MaGBNkVWXv">MaGBNkVWXv</a><br>展开 <a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents">打开展开地址</a></li>
+<li><a href="#r03">长时应用开发的 Harness 设计</a><br>t.co 短链 <a href="https://t.co/hZwYGylDHg">hZwYGylDHg</a><br>展开 <a href="https://www.anthropic.com/research/harness-design-long-running-apps">打开展开地址</a></li>
+<li><a href="#r04">扩展 Managed Agents</a><br>t.co 短链 <a href="https://t.co/mEPeoqqHMR">mEPeoqqHMR</a><br>展开 <a href="https://www.anthropic.com/research/managed-agents">打开展开地址</a></li>
+<li><a href="#r05">AI Agent 的上下文工程</a><br>t.co 短链 <a href="https://t.co/urSHNKe73V">urSHNKe73V</a><br>展开 <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">打开展开地址</a></li>
+<li><a href="#r06">记忆、压缩与工具结果清理</a><br>t.co 短链 <a href="https://t.co/ra1eeBu0zH">ra1eeBu0zH</a><br>展开 <a href="https://platform.claude.com/cookbook/tool-use-context-engineering-context-engineering-tools">打开展开地址</a></li>
+<li><a href="#r07">MCP 代码执行</a><br>t.co 短链 <a href="https://t.co/A6kLdnHb7c">A6kLdnHb7c</a><br>展开 <a href="https://www.anthropic.com/engineering/code-execution-with-mcp">打开展开地址</a></li>
+<li><a href="#r08">Agent 记忆的部件</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
+<li><a href="#r09">上下文检索</a><br>t.co 短链 <a href="https://t.co/HsUETgzopO">HsUETgzopO</a><br>展开 <a href="https://www.anthropic.com/engineering/contextual-retrieval">打开展开地址</a></li>
+<li><a href="#r10">多 Agent 研究系统的构建</a><br>t.co 短链 <a href="https://t.co/okb06yfJe8">okb06yfJe8</a><br>展开 <a href="https://www.anthropic.com/engineering/multi-agent-research-system">打开展开地址</a></li>
+<li><a href="#r11">构建高效 Agent</a><br>t.co 短链 <a href="https://t.co/uoSnhkLFNy">uoSnhkLFNy</a><br>展开 <a href="https://www.anthropic.com/engineering/building-effective-agents">打开展开地址</a></li>
+<li><a href="#r12">用并行 Claude 团队构建 C 编译器</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
+<li><a href="#r13">为 Agent 编写有效工具</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
+<li><a href="#r14">用 Agent Skills 执行实际任务</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
+<li><a href="#r07-tool">MCP 代码执行（工具篇）</a><br>t.co 短链 <a href="https://t.co/A6kLdnHb7c">A6kLdnHb7c</a><br>展开 <a href="https://www.anthropic.com/engineering/code-execution-with-mcp">打开展开地址</a></li>
+<li><a href="#r15">解析 AI Agent 评估</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
+<li><a href="#r16">构建可靠的安全评估</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
+<li><a href="#r17">超越权限提示</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
+</ul></details>
+</section>
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+if(!sections.length)return;
+const ids=new Set($$('[id]').map(n=>n.id));
+sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
+const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
+const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
+const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
+const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
+function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
+if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
+function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
+toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+const key='pos:'+location.pathname;let queued=false,restoring=true;
+function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+}
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
+ if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+});update();
+})();
+</script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
+(function(root){
+function delta(start,end,low,high,pad=16){if(start<low+pad)return start-low-pad;if(end>high-pad)return end-high+pad;return 0}
+function focus(svg,scroller){
+ let frame=scroller.getBoundingClientRect(),bottom=innerHeight-88;
+ const top=document.querySelector('.top')?.getBoundingClientRect().bottom||56;
+ if(frame.bottom<=top||frame.top+112>bottom){
+  scroller.closest('.sim').scrollIntoView({block:'start',behavior:'instant'});
+  frame=scroller.getBoundingClientRect();
+ }
+ for(let p=scroller.parentElement;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowY)){const r=p.getBoundingClientRect();bottom=Math.min(bottom,r.top+p.clientHeight)}}
+ const space=Math.max(112,Math.min(innerHeight*.4,bottom-frame.top));scroller.style.maxHeight=space+'px';
+ frame=scroller.getBoundingClientRect();const node=svg.querySelector('.fl-node.act');if(!node)return;const r=node.getBoundingClientRect();
+ scroller.scrollTop+=delta(r.top,r.bottom,frame.top,frame.top+scroller.clientHeight);
+ scroller.scrollLeft+=delta(r.left,r.right,frame.left,frame.left+scroller.clientWidth);
+}
+root.LessonGeometry={delta,focus};if(typeof module!=='undefined')module.exports={delta,focus};
+})(typeof window==='undefined'?globalThis:window);
+</script><script>/* Shared material/explanation pairing, original-image dialog and copy actions. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],ic=window.lessonIcon;
+window.lessonCopy=async(text,button)=>{try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);else{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();if(!document.execCommand('copy'))throw Error('copy');t.remove()}button.textContent='已复制'}catch(e){button.textContent='复制未成功，请选中文字复制'}};
+$$('.pair.codewalk,.pair.read-pair,.pair.material-pair').forEach(pair=>{
+ const source=$('.pair-source',pair),notes=$('.pair-notes',pair);if(!source||!notes)return;
+ const pre=$('pre[data-lines]',source),code=pre&&$('code',pre),steps=$$('.step',notes);let lines=[],raw='';
+ if(code){raw=code.textContent;const first=Number(pre.dataset.lines)||1;code.textContent='';const pieces=raw.replace(/\n$/,'').split('\n');pieces.forEach((text,i)=>{const line=document.createElement('span');line.className='code-line';line.dataset.line=String(first+i);line.textContent=text;code.appendChild(line);lines.push(line)});
+  const panel=document.createElement('div');panel.className='code-panel';source.before(panel);
+  const toolbar=document.createElement('div');toolbar.className='code-toolbar';
+  const hint=document.createElement('span');hint.className='code-scroll-hint';hint.textContent='长行可横向滚动';
+  const button=document.createElement('button');button.className='btn sm copy-code';button.innerHTML=ic('copy')+' 复制代码';button.onclick=()=>window.lessonCopy(raw,button);
+  toolbar.append(hint,button);panel.append(toolbar,source);
+ }
+ let active=null;
+ function select(step){if(!step||active===step)return;active=step;steps.forEach(s=>s.classList.toggle('is-active',s===step));let targets=[];
+  if(code){const ranges=(step.dataset.hl||'').split(',').map(v=>v.split('-').map(Number));lines.forEach(line=>{const n=Number(line.dataset.line),on=ranges.some(([a,b=a])=>n>=a&&n<=b);line.classList.toggle('hl',on);if(on)targets.push(line)})}
+  else{const ids=(step.dataset.explains||step.dataset.target||'').split(/\s+/);$$('.source-block,[data-material]',source).forEach(block=>{const on=ids.includes(block.dataset.sourceId||block.id);block.classList.toggle('is-active',on);if(on)targets.push(block)})}
+  if(targets.length){const a=targets[0].getBoundingClientRect(),b=targets[targets.length-1].getBoundingClientRect(),r=source.getBoundingClientRect();const bottom=r.top+source.clientHeight;source.scrollTop+=b.bottom-a.top>source.clientHeight-32?a.top-r.top-16:window.LessonGeometry.delta(a.top,b.bottom,r.top,bottom)}
+ }
+ const update=()=>{
+  const rect=notes.getBoundingClientRect(),material=source.closest('.code-panel')||source;
+  const top=Math.max(0,$(".top")?.getBoundingClientRect().bottom||0,innerWidth<=820?material.getBoundingClientRect().bottom:0),bottom=Math.min(innerHeight,rect.bottom);
+  if(bottom<=top)return;
+  const line=top+(bottom-top)*.4;let step=steps[0];
+  for(const s of steps)if(s.getBoundingClientRect().top<=line)step=s;
+  const last=steps.at(-1),lastRect=last?.getBoundingClientRect();
+  if(scrollY+innerHeight>=document.documentElement.scrollHeight-2&&lastRect?.top<bottom&&lastRect.bottom>top)step=last;
+  select(step);
+ };
+ let queued=false;addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;update()})}},{passive:true});addEventListener('resize',update);
+ steps.forEach(step=>{step.addEventListener('focusin',()=>select(step));step.addEventListener('click',e=>{select(step);const a=e.target.closest('a');if(a?.hash&&source.querySelector(a.hash)){e.preventDefault();source.focus()}})});select(steps[0]);addEventListener('load',update);
+});
+$$('figure img').forEach(img=>{const button=document.createElement('button');button.className='image-open';button.type='button';button.setAttribute('aria-label','放大图片：'+img.alt);img.replaceWith(button);button.appendChild(img);button.onclick=()=>{
+ const dialog=document.createElement('dialog');dialog.className='image-dialog';dialog.setAttribute('aria-label',img.alt);const close=document.createElement('button');close.className='btn dialog-close';close.innerHTML=ic('x')+' 关闭';const large=img.cloneNode();large.removeAttribute('loading');dialog.append(close,large);document.body.appendChild(dialog);close.onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>{dialog.remove();button.focus()});dialog.showModal();close.focus();
+}});
+$$('details.more summary').forEach(s=>{if(!s.textContent.trim())s.textContent='展开细节';s.insertAdjacentHTML('afterbegin',ic('chevron-right'))});
+})();
+</script><script>/* 学习搭子 固定组件库 — 不要在课程里改这个文件。 */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const data=(box,kind)=>JSON.parse(box.querySelector('script[type="application/json"]')?.textContent||box.dataset[kind]);
+const ic=window.lessonIcon;
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function component(selector,render){
+  $$(selector).forEach(box=>{try{render(box)}catch(error){
+    const message=document.createElement('p');message.className='component-error';
+    message.textContent='这张图的数据有误';message.setAttribute('role','status');
+    box.replaceWith(message);console.error('组件数据有误',error);
+  }});
+}
+
+/* ---------- flow：用 JSON 画流程图 ----------
+ spec = {w,h,nodes:[{id,x,y,t,s?,c?,w?}],edges:[{f,t,l?,bend?}]}  节点坐标是中心点 */
+function drawFlow(svg,spec){
+  svg.innerHTML='';
+  const defs=el('defs',{},svg);
+  [['a','var(--meta)'],['b','var(--blue)'],['red','var(--amber)'],['amber','var(--amber)'],['green','var(--green)']].forEach(([id,c])=>{const m=el('marker',{id:'ar'+id+svg.dataset.uid,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m)});
+  const N={};spec.nodes.forEach(n=>N[n.id]={...n,w:n.w||150,h:n.h||(n.s?70:56)});
+  const ns=Object.values(N);
+  let x0=Math.min(...ns.map(n=>n.x-n.w/2)),x1=Math.max(...ns.map(n=>n.x+n.w/2)),y0=Math.min(...ns.map(n=>n.y-n.h/2)),y1=Math.max(...ns.map(n=>n.y+n.h/2));
+  const B={x0,x1,y0,y1};
+  const eg=el('g',{},svg),ng=el('g',{},svg);svg._edges={};svg._nodes={};
+  const clip=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;const s=Math.min(Math.abs((a.w/2+6)/(dx||1e-9)),Math.abs((a.h/2+6)/(dy||1e-9)));return[a.x+dx*s,a.y+dy*s]};
+  spec.edges.forEach(e=>{const a=N[e.f],b=N[e.t];let d,lx,ly;
+    if(e.route){ /* 沿外圈走的直角线：top|bottom|left|right，lane 控制离外框的距离 */
+      const g=30+(e.lane||0)*30,oa=e.oa||0,ob=e.ob||0;
+      if(e.route==='top'||e.route==='bottom'){const t=e.route==='top',Y=t?B.y0-g:B.y1+g,ya=a.y+(t?-1:1)*(a.h/2+2),yb=b.y+(t?-1:1)*(b.h/2+8);
+        d=`M${a.x+oa},${ya} V${Y} H${b.x+ob} V${yb}`;lx=(a.x+oa+b.x+ob)/2;ly=Y+(t?-8:18);
+        t?(y0=Math.min(y0,Y-26)):(y1=Math.max(y1,Y+26));}
+      else{const l=e.route==='left',X=l?B.x0-g:B.x1+g,xa=a.x+(l?-1:1)*(a.w/2+2),xb=b.x+(l?-1:1)*(b.w/2+8);
+        d=`M${xa},${a.y+oa} H${X} V${b.y+ob} H${xb}`;lx=X+(l?-8:8);ly=(a.y+b.y)/2;
+        l?(x0=Math.min(x0,X-90)):(x1=Math.max(x1,X+90));}
+    }else{const[p1,q1]=clip(a,b),[p2,q2]=clip(b,a);const mx=(p1+p2)/2,my=(q1+q2)/2,len=Math.hypot(p2-p1,q2-q1)||1,bd=e.bend||0;
+      const cx=mx-(q2-q1)/len*bd,cy=my+(p2-p1)/len*bd;d=`M${p1},${q1} Q${cx},${cy} ${p2},${q2}`;
+      const qx=.25*p1+.5*cx+.25*p2,qy=.25*q1+.5*cy+.25*q2,sg=bd>=0?1:-1;lx=qx-(q2-q1)/len*sg*14;ly=qy+(p2-p1)/len*sg*14+4;}
+    const mk=e.c||'a';const p=el('path',{d,class:'fl-edge '+(e.c||''),'marker-end':`url(#ar${mk}${svg.dataset.uid})`},eg);p._mk=mk;
+    let lab=null;if(e.l){const anc=e.route==='left'?'end':e.route==='right'?'start':'middle';lab=el('text',{x:lx,y:ly,'text-anchor':anc,class:'fl-elab '+(e.c||''),stroke:'var(--paper)','stroke-width':5,'paint-order':'stroke'},eg);lab.textContent=e.l}
+    svg._edges[e.f+'>'+e.t]={p,lab}});
+  ns.forEach(n=>{const g=el('g',{class:'fl-node '+(n.c||'')},ng);
+    el('rect',{x:n.x-n.w/2,y:n.y-n.h/2,width:n.w,height:n.h,rx:14},g);
+    const t=el('text',{x:n.x,y:n.y+(n.s?-4:6),'text-anchor':'middle'},g);t.textContent=n.t;
+    if(n.s){const s=el('text',{x:n.x,y:n.y+18,'text-anchor':'middle',class:'sub'},g);s.textContent=n.s}
+    svg._nodes[n.id]=g});
+  /* 自动贴合：viewBox 只包住内容，图会放大填满面板 */
+  const P=spec.pad??8,W=x1-x0+2*P,H=y1-y0+2*P+20;
+  svg.setAttribute('viewBox',`${x0-P} ${y0-P-10} ${W} ${H}`);
+  svg.style.setProperty('--flow-width',W+'px');svg.style.setProperty('--flow-height',H+'px');
+  const scroll=document.createElement('div');scroll.className='flow-scroll';
+  svg.replaceWith(scroll);scroll.appendChild(svg);
+  if(!scroll.closest('.sim')&&W>innerWidth-78){const t=document.createElement('p');t.className='flow-tip';t.textContent='← 左右滑动看全图 →';scroll.after(t)}
+  svg._set=(act,edge)=>{for(const k in svg._nodes)svg._nodes[k].classList.toggle('act',k===act);
+    for(const k in svg._edges){const on=k===edge,E=svg._edges[k];E.p.classList.toggle('act',on);E.p.setAttribute('marker-end',`url(#ar${on?'b':E.p._mk}${svg.dataset.uid})`);E.lab&&E.lab.classList.toggle('act',on)}};
+  svg._set(svg.dataset.act,svg.dataset.edge);
+  svg._center=()=>{if(!matchMedia('(max-width:820px)').matches)return;
+    const active=Object.values(svg._nodes).find(n=>n.classList.contains('act'));if(!active)return;
+    const a=active.getBoundingClientRect(),r=scroll.getBoundingClientRect();
+    scroll.scrollLeft+=a.left+a.width/2-r.left-r.width/2;
+  };
+}
+let uid=0;
+component('svg.flow',s=>{s.dataset.uid=++uid;drawFlow(s,data(s,'flow'))});
+
+/* ---------- sim：一步步走的模拟器 ----------
+ data-sim = {flow:{...}, steps:[{act,edge,msg:{r:user|asst|tool|err|sys,n?,t},say}], alt?:{label,steps:[...]}} */
+component('.sim',box=>{
+  const spec=data(box,'sim');if(spec.alt&&!spec.alts)spec.alts=[spec.alt];const AL=spec.alts||[];const gname='br'+(++uid);
+  box.innerHTML=`<div class="ctl"><button class="btn sm" data-a="step">下一步</button><button class="btn sm" data-a="play">${ic("play")} 自动</button><button class="btn sm" data-a="reset">重置</button>
+   <label>速度 <input type="range" min="300" max="2500" step="100" value="1200"></label></div>${AL.length?`<div class="ctl branches"><label><input type="radio" name="${gname}" value="-1" checked> ${esc(spec.label||'正常路径')}</label>${AL.map((a,j)=>`<label><input type="radio" name="${gname}" value="${j}"> ${esc(a.label)}</label>`).join('')}</div>`:''}
+   <div class="body"><svg class="flow"></svg><div class="log"></div></div><div class="narr"></div>`;
+  if(spec.layout==='wide')box.classList.add('wide');
+  const svg=$('.body > svg.flow',box);svg.dataset.uid=++uid;drawFlow(svg,spec.flow);
+  const fs=svg.parentElement,tip=document.createElement('p');tip.className='flow-tip';tip.textContent='点图放大看字，再点回到全图';fs.after(tip);
+  const focus=()=>{if(!fs.classList.contains('zoom'))return svg._center();window.LessonGeometry.focus(svg,fs)};
+  const zoom=document.createElement('button');zoom.className='btn sm zoom-toggle';zoom.innerHTML=ic('zoom-in')+' 放大图';zoom.setAttribute('aria-pressed','false');tip.replaceWith(zoom);const toggle=()=>{const on=fs.classList.toggle('zoom');zoom.innerHTML=ic(on?'zoom-out':'zoom-in')+(on?' 返回全图':' 放大图');zoom.setAttribute('aria-pressed',String(on));if(!on){fs.style.maxHeight='';fs.scrollTop=0}focus()};fs.onclick=toggle;zoom.onclick=toggle;window.addEventListener('resize',focus);window.addEventListener('load',()=>requestAnimationFrame(()=>{const params=new URLSearchParams(location.search);if((params.has('sim')||params.has('zoom'))&&!(window.__H??location.hash)&&box===$('.sim')){const section=box.closest('.sec,.card');if(window.lessonNav.layout==='deck')window.goCard($$('.card').indexOf(section)+1);else section.scrollIntoView({block:'start',behavior:'instant'})}focus()}));window.addEventListener('lesson:navigate',()=>requestAnimationFrame(focus));
+  const log=$('.log',box),narr=$('.narr',box),radios=$$('input[type=radio]',box),spd=$('input[type=range]',box),play=$('[data-a=play]',box);
+  let i=0,timer=null,predicted=!spec.predict;const prediction=document.createElement('div');if(spec.predict){prediction.className='prediction callout';prediction.innerHTML='<p>先预测：'+esc(spec.predict)+'</p><label>你的判断<textarea rows="2"></textarea></label><button class="btn sm" data-a="predict">提交预测，再看过程</button>';box.prepend(prediction)};const sel=()=>{const r=radios.find(r=>r.checked);return r?+r.value:-1};const steps=()=>sel()>=0?AL[sel()].steps:spec.steps;
+  const hint=spec.note?esc(spec.note)+'　点「下一步」开始。':'点「下一步」开始。';const reset=()=>{i=0;log.innerHTML='';narr.innerHTML=hint;svg._set(null,null);stop()};
+  const stop=()=>{clearTimeout(timer);timer=null;play.innerHTML=ic('play')+' 自动'};
+  const step=()=>{const S=steps();if(i>=S.length){narr.textContent='流程结束。点「重置」再走一遍。';stop();return false}
+    const s=S[i++];svg._set(s.act,s.edge);focus();if(s.msg){const d=document.createElement('div');d.className='msg '+s.msg.r;
+      d.innerHTML=`<b>${esc(s.msg.n||({user:'用户',asst:'模型',tool:'工具结果',err:'出错',sys:'系统提示词'}[s.msg.r]))}</b>${esc(s.msg.t)}`;log.appendChild(d);log.scrollTop=1e9}
+    narr.innerHTML=`<b>第 ${i}/${S.length} 步</b>　${esc(s.say)}`;return true};
+  const loop=()=>{if(step())timer=setTimeout(loop,+spd.value);else stop()};
+  box.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a==='predict'){predicted=true;prediction.hidden=true;step()}if(a==='step'){stop();if(predicted)step();else prediction.querySelector('textarea').focus()}if(a==='reset')reset();if(a==='play'){if(!predicted){prediction.querySelector('textarea').focus();return}if(timer)stop();else{play.innerHTML=ic('pause')+' 暂停';loop()}}};
+  narr.innerHTML=hint;radios.forEach(r=>r.onchange=reset);
+  const P=new URLSearchParams(location.search);if(P.get('alt')&&radios[+P.get('alt')]){radios[+P.get('alt')].checked=true}for(let n=+P.get('sim')||0;n>0;n--)step();if(P.get('sim')){predicted=true;prediction.hidden=true}if(P.get('zoom')){fs.classList.add('zoom');zoom.setAttribute('aria-pressed','true');zoom.innerHTML=ic('zoom-out')+' 返回全图'} /* 自查用：?sim=5&alt=1&zoom=1 */
+});
+
+/* ---------- bars：横向条形图 ----------
+ data-bars = {unit, items:[{l,v,c?:blue|amber|green|red,note?}], caption?}  数字必须来自原文 */
+component('.bars',box=>{const B=data(box,'bars'),mx=Math.max(1,...B.items.filter(i=>i.v!=null).map(i=>i.v));
+  box.innerHTML=B.items.map(i=>`<div class="bar ${i.c||''}"><span class="bl">${esc(i.l)}</span>${i.v==null?`<span class="bmiss">${esc(i.miss||'原文未给数字')}</span>`:`<span class="bt"><i style="width:${(i.v/(B.axis==='independent'?Math.max(1,i.v):mx)*100).toFixed(1)}%"></i></span><span class="bv">${esc(i.v)}${esc(i.unit||B.unit||'')}</span>`}${i.note?`<span class="bn">${esc(i.note)}</span>`:''}</div>`).join('')+(B.caption?`<div class="bc">${esc(B.caption)}</div>`:'')});
+
+/* ---------- quiz：页内小测 ----------
+ data-quiz = [{q,opts:[...],a:正确下标,why,back:答错时回到第几张卡片}] */
+component('.quiz,.checkpoint',box=>{
+  const checkpoint=box.classList.contains('checkpoint');box.classList.add('quiz');const raw=data(box,checkpoint?'checkpoint':'quiz'),Q=Array.isArray(raw)?raw:[raw],P=new URLSearchParams(checkpoint?'':location.search);
+  let k=Math.max(0,Math.min(Q.length-1,(parseInt(P.get('q'))||1)-1));
+  const answers=Q.map(()=>({first:null,selected:null,retries:0}));
+  const score=()=>answers.filter((s,i)=>s.first===Q[i].a).length;
+  const complete=()=>answers.every(s=>s.selected!==null);
+  const reviewButton=i=>{
+    const target=window.lessonNav.layout==='deck'?$$('.card')[Q[i].back-1]:document.getElementById('s'+Q[i].back);
+    const title=target.dataset.toc||$('h2,h1,h3',target)?.textContent||'相关内容';
+    return `<button class="btn sm" data-review="${i}">回看：${esc(title)}</button>`;
+  };
+  function summary(){
+    const wrong=answers.map((s,i)=>s.first!==Q[i].a?i:-1).filter(i=>i>=0);
+    const recovered=wrong.filter(i=>answers[i].selected===Q[i].a).length;
+    box.innerHTML=`<div class="qt">小测总结</div><p>首次得分：${score()} / ${Q.length}。重试答对：${recovered} 题。</p>
+      <div>${wrong.length?wrong.map(i=>`<p>第 ${i+1} 题：${esc(Q[i].q)} ${reviewButton(i)} <button class="btn sm" data-question="${i}">回到此题</button></p>`).join(''):'没有首次错题。'}</div>
+      <p>用自己的话复述这页的核心机制，再举一个新场景。</p><label>你的复述<textarea class="retelling" rows="3"></textarea></label><button class="btn sm" data-copy-result="1">${ic("copy")} 复制学习结果 JSON</button><button class="btn sm" data-question="0">查看作答</button>`;
+  }
+  function render(){const q=Q[k],s=answers[k];
+    box.innerHTML=`<div class="qn">第 ${k+1} / ${Q.length} 题 ${checkpoint?'· 不计分':'· 首次答对 '+score()}</div><div class="qt">${esc(q.q)}</div>
+      ${q.opts.map((o,j)=>`<button class="opt ${s.selected===null?'':j===s.selected?(j===q.a?'ok':'no'):''}" data-j="${j}" aria-pressed="${j===s.selected}">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join('')}
+      <div class="fb" aria-live="polite">${s.selected===null?'':s.selected===q.a?ic('check')+' 对。'+esc(q.why):ic('x')+' 不对。先回去看看，或再试一次。'}
+      ${s.selected!==null&&s.selected!==q.a?reviewButton(k)+' <button class="btn sm" data-retry="1">再试一次</button>':''}</div>
+      <div class="nav"><button class="btn sm" data-n="-1" ${k?'':'disabled'}>上一题</button>
+      <button class="btn sm main" data-n="1" ${s.selected===null?'disabled':''}>${checkpoint?'完成检查':k===Q.length-1?'查看总结':'下一题'}</button></div>`;
+  }
+  box.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.review!==undefined){const i=+t.dataset.review;window.lessonNav.go(Q[i].back);
+      let ret=$('#quiz-return');if(!ret){ret=document.createElement('button');ret.id='quiz-return';ret.className='btn sm';document.body.appendChild(ret)}
+      ret.textContent='回到小测';ret.onclick=()=>{window.lessonNav.returnTo(box);ret.remove()};return;
+    }
+    if(t.dataset.copyResult!==undefined){const result={path:location.pathname,firstScore:score(),total:Q.length,answers:answers.map((s,i)=>({question:i+1,first:s.first,selected:s.selected,retries:s.retries,wrong:s.first!==Q[i].a,review:'#s'+Q[i].back})),retelling:$('.retelling',box).value};window.lessonCopy(JSON.stringify(result,null,2),t);return}
+    if(t.dataset.question!==undefined){k=+t.dataset.question;render();return}
+    if(t.dataset.retry){answers[k].selected=null;answers[k].retries++;render();return}
+    if(t.dataset.n){if(checkpoint&&+t.dataset.n===1){box.querySelector('.nav').hidden=true;return}if(k===Q.length-1&&+t.dataset.n===1){if(complete())summary();else{k=answers.findIndex(s=>s.selected===null);render()}return}k+=+t.dataset.n;render();return}
+    if(t.dataset.j===undefined||answers[k].selected!==null)return;
+    const j=+t.dataset.j;answers[k].selected=j;if(answers[k].first===null)answers[k].first=j;render();const nv=$('.nav',box);nv&&nv.scrollIntoView&&nv.scrollIntoView({block:'nearest'});
+  };
+  render();
+  const pk=P.get('pick'),pick=pk==='wrong'?Q[k].opts.findIndex((_,i)=>i!==Q[k].a):pk!==null&&/^\d+$/.test(pk)?+pk:-1;
+  if(pick>=0&&$$('.opt',box)[pick])$$('.opt',box)[pick].click();
+
+});
+
+})();
+</script><script>/* End-of-build readiness marker, used by the screenshot harness. */
+document.querySelector('.theme-toggle').onclick=window.__tt;
+window.__lessonReady=true;
+</script><script>/* ---------- 学完了：点一下记为已学完（存在本机浏览器） ---------- */
+(function(){if(window.__finish)return;window.__finish=1;
+if(!document.querySelector('.deck'))return;
+const st=document.createElement('style');st.textContent=`.fin-btn{position:fixed;right:16px;bottom:76px;z-index:50;padding:10px 16px;border-radius:999px;border:0;background:#16a34a;color:#fff;font:600 15px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}.fin-btn.done{background:#e5e7eb;color:#166534}`;document.head.appendChild(st);
+const p=n=>String(n).padStart(2,'0');
+const doneKeys=()=>{const out=new Set();const seed=location.pathname;const vs=new Set([seed]);if(seed.endsWith('/index.html')){const d=seed.slice(0,-10);vs.add(d);vs.add(d.replace(/\/$/,'')||'/')}else if(seed.endsWith('/')){vs.add(seed+'index.html');vs.add(seed.replace(/\/$/,'')||'/')}else if(!/\.[a-z0-9]+$/i.test(seed)){vs.add(seed+'/');vs.add(seed+'/index.html')}for(const u of vs){out.add(u);const m=u.match(/^(.*)\/courses\/(.+)$/);if(m)out.add(m[1]+'/'+m[2]);const m2=u.match(/^(.*)\/(cs146s)\/(.+)$/);if(m2&&!u.includes('/courses/'))out.add(m2[1]+'/courses/'+m2[2]+'/'+m2[3])}return[...out]};
+const getDone=()=>{for(const k of doneKeys()){const d=localStorage.getItem('done:'+k);if(d)return d}return null};
+const setDone=v=>{for(const k of doneKeys())localStorage.setItem('done:'+k,v)};
+const clearDone=()=>{for(const k of doneKeys())localStorage.removeItem('done:'+k)};
+const b=document.createElement('button');b.className='fin-btn';document.body.appendChild(b);
+const show=()=>{const d=getDone();b.classList.toggle('done',!!d);b.textContent=d?'✓ 已学完 '+d:'✓ 学完了';b.title=d?'再点一下取消':''};show();
+b.onclick=()=>{if(getDone()){if(confirm('取消「已学完」记录？'))clearDone()}else{const x=new Date();setDone(x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate()))}show()};
+})();
+</script><script src="../../assets/gh.js" defer></script><script src="../../assets/progress.js" defer></script></body></html>
