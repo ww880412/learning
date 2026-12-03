@@ -71,3 +71,4 @@
 | LofiSu Anthropic Agent Infra 阅读路线 | — | — | 2026-12-01 | — | — | — | — | — |
 | Addy Osmani 你的雄心才是 Agent 的瓶颈 | — | — | 2026-12-02 | — | — | — | — | — |
 | SylanV 生产级 Agent 背后的 Agent Runtime | — | — | 2026-12-02 | — | — | — | — | — |
+| riba2534 常驻 Agent 系统架构分析：深度解读 Anthropic《Building always-on agents》 | — | — | 2026-12-02 | — | — | — | — | — |
