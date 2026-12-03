@@ -19,4 +19,5 @@
 | X 好文 | x-posts/lofisu-anthropic-agent-infra-route/lofisu-anthropic-agent-infra-route.html | LofiSu《Anthropic Agent Infra 阅读路线》专题。进行中，未学完。无新增加密精读页，原文见 X 长帖 | https://x.com/SuSu698822/status/2127792615206846971 |
 | X 好文 | x-posts/addy-ambition-agent-bottleneck/addy-ambition-agent-bottleneck.html | Addy Osmani《你的雄心才是 Agent 的瓶颈》全文讲解。进行中，未学完。无新增加密精读页，原文见 X Article | https://x.com/addyosmani/status/2128026328871952420 |
 | X 好文 | x-posts/sylanv-agent-runtime/sylanv-agent-runtime.html | SylanV《生产级 Agent 背后的 Agent Runtime》导读。进行中，未学完。这是对 LangChain 官方博客的中文讲述。无新增加密精读页 | https://x.com/syunnng2/status/2127990720065904998 |
+| X 好文 | x-posts/riba2534-always-on-agents/riba2534-always-on-agents.html | riba2534《常驻 Agent 系统架构分析：深度解读 Anthropic《Building always-on agents》》导读。进行中，未学完。这是对 Anthropic / Claude 官方博客的中文深读。无新增加密精读页 | https://x.com/riba2534/status/2128267712434765973 |
 其他：inbox.md 待学收件箱 · review.md 复习队列 · glossary.html 概念卡 · 旧路径 cs146s/、x-articles/ 是指向新位置的快捷方式。

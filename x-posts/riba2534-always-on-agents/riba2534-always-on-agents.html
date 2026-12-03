@@ -1,0 +1,740 @@
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
+(function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
+window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
+<title>常驻 Agent 系统架构分析：深度解读 Anthropic《Building always-on agents》</title><style>
+/* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
+:root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
+html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
+[data-theme=B]{--paper:#fbfbfc;--sheet:#fff;--card:#fff;--ink:#16171a;--ink2:#4a4c55;--meta:#6e707a;--hair:#ececf0;--hair2:#f2f2f5;--blue:#5e6ad2;--blue-soft:#eef0fb;--red:#d4483b;--red-soft:#fdf0ee;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=B]{--paper:#0e0f12;--sheet:#16171b;--card:#16171b;--ink:#e8e9ed;--ink2:#b3b5bd;--meta:#8b8d97;--hair:#26272d;--hair2:#1f2025;--blue:#8b93f0;--blue-soft:rgba(139,147,240,.14);--red:#f0776b}
+[data-theme=A]{--paper:#f7f4ee;--sheet:#fffdf9;--card:#fffdf9;--ink:#2b2722;--ink2:#5f574e;--meta:#8a8076;--hair:#e6dfd3;--hair2:#efe8dc;--blue:#b4532a;--blue-soft:#f6e1d6;--red:#a2461f;--red-soft:#f6e1d6;--green:#5f7a3a;--green-soft:#e7ecd9;--purple:#7a5a8c;--purple-soft:#eee4f1;--serif:"Noto Serif CJK SC","Noto Serif SC","Songti SC",serif;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=A]{--paper:#1b1814;--sheet:#23201b;--card:#23201b;--ink:#ede6da;--ink2:#c7bdaf;--meta:#9b9184;--hair:#3a342c;--hair2:#2d2923;--blue:#e08a5f;--blue-soft:rgba(224,138,95,.15);--red:#e8916a;--red-soft:rgba(232,145,106,.15)}
+[data-theme=C]{--paper:#f3f5fb;--sheet:#fff;--card:#fff;--ink:#1d2340;--ink2:#5a6185;--meta:#8a90ad;--hair:#e6e9f4;--hair2:#eef0f7;--blue:#3b5bfd;--blue-soft:#e8edff;--red:#d4483b;--red-soft:#ffe6e3;--green:#1f9d5c;--green-soft:#e3f7ec;--amber:#d9771e;--amber-soft:#fff1e0;--purple:#7a4bf5;--purple-soft:#f2eaff;--r-lg:20px;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;--sh:0 1px 2px rgba(30,40,90,.04),0 8px 24px rgba(30,40,90,.06)}
+html.dark[data-theme=C]{--paper:#0f1222;--sheet:#181c33;--card:#181c33;--ink:#e6e9fb;--ink2:#aab0d0;--meta:#7d84a8;--hair:#272c48;--hair2:#20253f;--blue:#7d93ff;--blue-soft:rgba(125,147,255,.15);--red:#ff8a7d;--red-soft:rgba(255,138,125,.15);--green-soft:rgba(31,157,92,.18);--amber-soft:rgba(217,119,30,.18);--purple-soft:rgba(122,75,245,.2);--sh:0 1px 2px rgba(0,0,0,.3)}
+:root{--acc2:#8b5cf6;--ease:cubic-bezier(.22,1,.36,1)}
+[data-theme=A]{--acc2:#c98a2b}
+html.dark[data-theme=A]{--paper:#181512;--sheet:#211d18;--card:#211d18;--meta:#a89d8f;--hair:#382f26;--acc2:#e3b15c}
+[data-theme=B]{--paper:#fafafb;--blue:#5b5bd6;--blue-soft:#efeffc;--acc2:#a855f7}
+html.dark[data-theme=B]{--paper:#0c0d10;--sheet:#14151a;--card:#14151a;--ink:#ececf1;--ink2:#babcc6;--meta:#9597a3;--hair:#262830;--hair2:#1c1d23;--blue:#9198ff;--blue-soft:rgba(145,152,255,.14);--acc2:#c084fc}
+[data-theme=C]{--acc2:#06b6d4}
+html.dark[data-theme=C]{--meta:#a3a9b8;--acc2:#22d3ee}
+html.dark{--meta:#a1a7b3}
+[data-theme=B]{--paper:#eef1f5;--hair:#dfe4ea;--hair2:#eef1f5;--green:#16a34a}
+html.dark[data-theme=B]{--paper:#0b0d12;--hair:#252a35;--hair2:#1a1e27}
+[data-theme=C]{--blue:#7b5cff;--blue-soft:#f0ecff;--acc2:#ff5e8a}
+html.dark[data-theme=C]{--paper:#0b0b0f;--sheet:#15151c;--card:#15151c;--ink:#f2f2f5;--ink2:#b8b8c6;--meta:#9a9aab;--hair:#26262f;--hair2:#1d1d25;--blue:#a08bff;--blue-soft:rgba(160,139,255,.14)}
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--fs-xs:12px;--fs-sm:13.5px;--fs-md:15px;--fs-lg:18px;--fs-xl:24px;--fs-2xl:32px;--r-xs:6px;--r-sm:8px;--r-md:10px;--r-lg:12px;--r-xl:18px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--sh-2:0 4px 16px -8px rgba(15,23,42,.22);--sh-3:0 14px 30px -12px rgba(15,23,42,.28);--dur-1:120ms;--dur-2:220ms;--dur-3:420ms;--ease:cubic-bezier(.22,1,.36,1);--ease-in-out:cubic-bezier(.65,0,.35,1);--spring:cubic-bezier(.34,1.3,.64,1);--icon-stroke:2}
+:root{--spring:linear(0,.0089,.0346,.0752,.1286,.1927,.2654,.3445,.4278,.5131,.5983,.6812,.7598,.8325,.8981,.9555,1.0042,1.0441,1.0753,1.0982,1.1134,1.1218,1.1243,1.1218,1.1155,1.1062,1.0949,1.0825,1.0697,1.0571,1.0451,1.034,1.0242,1.0157,1.0085,1.0027,.9982,.995,.9928,.9916,.9912,.9914,.9921,.9931,.9943,.9956,.9968,.998,.999,1)}
+html.dark{--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 4px 16px -8px rgba(0,0,0,.6);--sh-3:0 14px 30px -12px rgba(0,0,0,.7)}
+/* Five reading levels: title / section / subsection / body / note. */
+:root{--reading-width:680px;--toc-width:208px;--rail-width:180px;--reading-gap:28px;--top-height:56px;--body-size:18px;--body-leading:1.8;--finish-space:104px}
+*{box-sizing:border-box}html{scroll-padding-top:72px}html,body{margin:0;background:var(--paper);color:var(--ink);font:var(--body-size)/var(--body-leading) var(--font);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}a{color:var(--blue);text-underline-offset:3px;overflow-wrap:anywhere}a:hover{text-decoration-thickness:2px}button,input,textarea,select{font:inherit;color:inherit}button,a,summary{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}h1{font-size:var(--fs-2xl);margin:8px 0 16px}h2{font-size:var(--fs-xl);margin:8px 0 16px}h3{font-size:var(--fs-lg);margin:24px 0 8px}p{margin:0 0 12px}ul,ol{padding-left:24px}li{margin:4px 0}code{font:.88em var(--mono);background:var(--hair2);padding:1px 4px;border-radius:var(--r-xs)}pre{overflow:auto;white-space:pre;tab-size:4;font:14px/1.65 var(--mono);padding:16px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-md);margin:12px 0}pre code{font:inherit;white-space:inherit;background:none;padding:0}
+.i{display:inline-block;vertical-align:middle;flex:none;width:18px;height:18px;stroke-width:2}.btn,button.opt{min-height:44px;border:1px solid var(--hair);border-radius:var(--r-sm);background:var(--sheet);padding:8px 14px;font-size:var(--fs-md);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn:hover{border-color:var(--blue);background:var(--blue-soft)}.btn.main{background:var(--blue);color:var(--sheet)}.btn.sm{font-size:var(--fs-sm)}textarea{display:block;width:100%;padding:10px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm);resize:vertical}
+.top{position:fixed;inset:0 0 auto;height:var(--top-height);z-index:30;display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--paper);border-bottom:1px solid var(--hair)}.top .course{font-size:var(--fs-sm);font-weight:700;max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .track{flex:1;height:4px;background:var(--hair);border-radius:var(--r-pill);overflow:hidden}.top .track i{display:block;width:0;height:100%;background:var(--blue);transition:width var(--dur-2) var(--ease)}.top .count{font-size:var(--fs-sm);max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toc-toggle{min-width:44px}.top .theme-toggle{font-size:var(--fs-sm);min-height:44px}
+.layout-article .deck,.layout-pair .deck{padding:80px 20px calc(var(--finish-space) + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;min-width:0}.layout-article .sec{position:relative;margin:0 0 32px;padding-top:16px;border-top:1px solid var(--hair);scroll-margin-top:72px;min-width:0}.layout-article .hero{border:0;padding-top:0}.kicker,.meta,.src,.source-anchor,figcaption,caption,.aside{font-size:var(--fs-sm);line-height:1.65}.kicker{display:block;color:var(--blue);font-weight:700}.lede{font-size:var(--fs-lg);font-weight:600}.links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:var(--fs-sm)}.links a{display:inline-flex;align-items:center;min-height:44px}.src{margin:16px 0 0;padding-top:8px;border-top:1px solid var(--hair);color:var(--ink2)}.source-anchor{display:block;color:var(--ink2);margin-top:6px;overflow-wrap:anywhere}.source-anchor a{min-height:44px;display:inline-flex;align-items:center}.src.extra::before{content:'补充 · ';color:var(--amber)}.src.official::before{content:'官方 · ';color:var(--blue)}.src.article::before{content:'原文 · ';color:var(--blue)}
+.toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
+figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+.stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
+/* Shared interactive components. No fixed page/card height. */
+.flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
+/* Paired material stays inside its own container; highlighting never scrolls the page. */
+.pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
+/* A separate toolbar never shares the scrolling code viewport. */
+.heading-source{font-size:var(--fs-xs);margin:0 0 8px}
+.pair.codewalk{grid-template-columns:minmax(0,60%) minmax(0,1fr)}
+.code-panel{position:sticky;top:72px;display:flex;flex-direction:column;min-width:0;max-height:calc(100dvh - 160px);border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);overflow:hidden}
+.code-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex:none;border-bottom:1px solid var(--hair);font-size:var(--fs-xs);color:var(--ink2)}
+.code-panel .pair-source{position:static;max-height:none;min-height:0;flex:1 1 auto;border:0;border-radius:0;box-shadow:none;overflow:auto}
+.code-panel .pair-source pre{width:max-content;min-width:100%}
+dialog.image-dialog{width:calc(100vw - 24px);max-width:none;max-height:92dvh;padding:12px;border:1px solid var(--hair);background:var(--sheet);color:var(--ink);border-radius:var(--r-md);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.75)}.image-dialog img{max-width:none;width:max(100%,min(1400px,180vw));height:auto}.image-dialog .dialog-close{position:sticky;top:0;left:0}.image-open{min-height:44px;border:0;background:transparent;padding:0;display:block;cursor:zoom-in;max-width:100%}.image-open img{max-width:100%}
+/* Only CSS changes the unchanged finish.js button. High specificity beats injected styles. */
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px;z-index:35}html body #quiz-return{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:35;max-width:45vw}
+@media(min-width:1180px){.layout-article .deck{width:var(--reading-width);max-width:none;padding-left:0;padding-right:0;margin-left:max(260px,calc((100vw - 1192px)/2 + 236px));margin-right:0}.layout-article .sec>.doc-body>figure,.layout-article .sec>.doc-body>.table,.layout-article .sec>.codewalk{width:calc(100% + 120px);margin-left:0}.layout-article .aside{position:absolute;left:calc(100% + 28px);top:24px;width:var(--rail-width);margin:0}.layout-article .aside~figure{width:100%}html.layout-article body .fin-btn{left:max(20px,calc((100vw - 1192px)/2));right:auto;max-width:208px}.layout-pair .deck{max-width:1280px;margin-left:236px;margin-right:20px}.layout-pair .toc{width:188px;left:20px}html.layout-pair body .fin-btn{left:20px;right:auto;max-width:188px}}
+@media(max-width:1179px){.toc{display:none;visibility:hidden;left:0;top:var(--top-height);width:min(360px,90vw);max-height:calc(100dvh - 72px);background:var(--sheet);padding:16px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}html.toc-open .toc{display:block;visibility:visible}html.toc-open .toc-backdrop{display:block;position:fixed;inset:var(--top-height) 0 0;background:rgba(0,0,0,.3);z-index:24}}
+@media(max-width:820px){:root{--body-size:17px}.layout-article .deck,.layout-pair .deck{padding-left:18px;padding-right:18px}.top{gap:8px;padding:0 12px}.top .course{display:none}.top .count{max-width:44vw}.top .track{min-width:24px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stories,.compare,.roles{grid-template-columns:minmax(0,1fr)}.argmap ol{grid-template-columns:minmax(0,1fr)}table.data thead,.table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.data,table.data tbody,table.data tr,table.data td,.table table,.table tbody,.table tr,.table td{display:block;width:100%}table.data tr,.table tr{padding:8px 12px;margin-bottom:8px;border:1px solid var(--hair);background:var(--sheet);border-radius:var(--r-md)}table.data td,.table td{border:0;padding:4px 0}td[data-label]::before{content:attr(data-label)'：';font-size:var(--fs-sm);font-weight:700;color:var(--ink2)}.table caption,table.data caption{display:block;width:100%}.pair.codewalk,.pair.read-pair,.pair.material-pair{display:block}.pair-notes{margin-top:12px}.code-panel{top:var(--top-height);max-height:40dvh;z-index:15}.pair-source{top:var(--top-height);max-height:40dvh;z-index:15;box-shadow:var(--sh-1)}.pair-notes .step{scroll-margin-top:calc(40dvh + 80px)}.flow-scroll svg.flow{width:var(--flow-width);max-width:none;height:var(--flow-height)}.sim .flow-scroll svg.flow{width:100%;height:auto}.stack .row{grid-template-columns:22px 64px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.top,.toc,.fin-btn,#quiz-return,.toc-backdrop,.zoom-toggle,.code-toolbar{display:none!important}.layout-article .deck,.layout-pair .deck{margin:0;padding:0;max-width:100%;width:auto}.pair-source,.code-panel{position:static;max-height:none;overflow:visible}.sec{break-inside:auto}figure,.stat{break-inside:avoid}}
+/* Applies after legacy CSS too. Zoom is an intentional local viewport; non-zoom stays unnested. */
+html body .sim .flow-scroll.zoom{overflow:auto;max-height:40dvh;min-height:0;height:auto;overscroll-behavior:contain;scroll-padding:16px;padding:16px}
+html body .sim .flow-scroll.zoom svg.flow{width:var(--flow-width);min-width:var(--flow-width);height:var(--flow-height);max-height:none;flex:none}
+html body .sim .zoom-toggle{min-height:44px;justify-self:start}.layout-deck .sim .body{position:relative}.layout-deck .card{padding-bottom:8px}.layout-deck .deck{bottom:calc(92px + env(safe-area-inset-bottom))}
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px}html.layout-deck .bottom{padding-right:170px;padding-left:12px;height:76px}.layout-deck .btn,.layout-deck .sim .branches label{min-height:44px}.layout-deck details.more summary::before{content:none}.layout-deck .fl-edge.act{animation:none}
+@media(max-width:820px){html.layout-deck .bottom{padding-right:12px;gap:8px}.layout-deck .bottom .btn{padding:8px 10px;font-size:13px}html.layout-deck body .fin-btn{padding:8px 12px;font-size:13px}.layout-deck .card.full:has(.sim)>.head-full{position:sticky;top:0;z-index:4;background:var(--sheet);padding-top:12px;padding-bottom:12px}.layout-deck .sim .body{overflow:visible}.layout-deck .card .stage:has(.sim){overflow:visible}.layout-deck .sim .flow-scroll:not(.zoom){overflow:visible}}
+
+.layout-deck .card.doc.on{display:block;overflow:auto;padding:24px}.layout-deck .card.doc .doc-body{overflow:visible}.layout-deck .hero.card{height:auto}
+
+/* Legacy .stage svg also matches button icons: keep Lucide at its declared size. */
+html body svg.i{width:18px;height:18px;max-height:none;flex:none}
+
+/* Below the desktop sidebar breakpoint, finish lives in the opaque top bar.
+   Reserve its width before laying out the title; keep the deck footer for paging. */
+@media(max-width:1179px){
+ html body .top{gap:8px;padding:0 132px 0 12px;z-index:40;background:var(--paper)}
+ html body .top .course{display:none}
+ html body .top .count{flex:1;min-width:0;max-width:none;font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html body .top .track{position:absolute;left:12px;right:12px;bottom:0;height:2px;min-width:0}
+ html body .top .toc-toggle{width:44px;flex:none;padding:0}
+ html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
+ html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
+}
+</style></head><body>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">常驻 Agent 系统架构分析：深度解读 Anthropic《Building always-on agents》</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" id="intro" data-toc="导读" data-source-section="s1">
+<header class="doc-head">
+<span class="kicker">riba2534（@riba2534）· 2026-12-02 18:18 America/New_York · 导读约 24 分钟</span>
+<h1>常驻 Agent 系统架构分析：深度解读 Anthropic《Building always-on agents》</h1>
+<p class="lede">riba2534 用中文深读 Anthropic / Claude 官方博客《<cite>Building always-on agents</cite>》。官方作者是 William Hu，页面与 JSON-LD 的 datePublished 为 2026-11-13。本页讲这篇中文深读与架构分析，不是官方页的替代，也不是另一篇独立英文原作。</p>
+<p class="links"><a href="https://x.com/riba2534/status/2128267712434765973">查看 X 原帖</a> · <a href="https://claude.com/resources/articles/building-always-on-agents">Anthropic 官方文</a></p>
+</header>
+<figure class="figure extra" data-asset="img-cover" id="img-cover"><img src="images/00_cover_3_2128267562651938817.jpg" alt="本页封面图，用于页头，不计入文内图号"><figcaption>封面图用于页头，正文没有「图 N」口令，不计入文内图号。</figcaption></figure>
+<aside class="collection-notes extra">
+<p>这是 riba2534 对 Anthropic / Claude 官方博客的中文深读，不是 LangChain 的文章，也不替代站内已有的官方原文学习页。</p>
+<p>正文来自 X API 的 article.plain_text，15 段表已按上下文插回 source.md。plain_text 没有 IMGPLACE，图与节的对应只记在采集清单里。</p>
+<p>15 张有图题的文内图按正文「图 1」至「图 15」归节，不按文件名 01–16 对齐。对应关系是：图 1=02，图 2=03，图 3=10，图 4=13，图 5=08，图 6=16，图 7=01，图 8=09，图 9=14，图 10=07，图 11=11，图 12=12，图 13=05，图 14=15，图 15=04。封面只用于页头，不冒充文内图号。</p>
+<p>images/06_3_2128266742740987905.png 是思想泡装饰图，没有「图 N」标题，正文也没有对应口令，用途未确认。本页不把它编进讲解主线，只在文末标「未确认」列出。</p>
+<p>API 没有给出 X Article 内部链接。采集检查对 source.md 报过两类警告：小节标题不是 ATX 标题，因而标题数量偏少；source.md 未插入图片占位，图注被判为孤立图注。这些警告已在采集记录里说明，不据此补写正文。</p>
+</aside>
+<ul class="tldr extra">
+<li><a href="#s3">「常驻」说的是体验：Agent 多数时候都在休眠，并不在持续占用计算。</a></li>
+<li><a href="#s1">五个原语是主线：event inbox、timers、memory，再到 permissions，以及 outbox。</a></li>
+<li><a href="#s4">inbox 是唯一事实来源；一个 inbox，同一时间只允许一个活跃的 worker。</a></li>
+<li><a href="#s5">scheduled 定时部署绕过 inbox，会形成两个入口。</a></li>
+<li><a href="#s2">78% 与 40% 口径不同，不能直接比较。</a></li>
+</ul>
+<p class="callout extra">补充 · 站内近邻。官方原文的学习页是 <a href="../../research/always-on-agents/always-on-agents.html">常驻 agent：多数时间在休眠</a>（William Hu）。LofiSu 的阅读路线里，r01 就是这篇官方文，见 <a href="../lofisu-anthropic-agent-infra-route/lofisu-anthropic-agent-infra-route.html">Anthropic Agent Infra 阅读路线</a>。相邻主题还可看 <a href="../addy-ambition-agent-bottleneck/addy-ambition-agent-bottleneck.html">你的雄心才是 Agent 的瓶颈</a>，以及 <a href="../sylanv-agent-runtime/sylanv-agent-runtime.html">生产级 Agent 背后的 Agent Runtime</a>。</p>
+</section>
+<section class="sec" id="s1" data-toc="五个外围原语" data-source-section="s1">
+<header class="doc-head"><h2>常驻 Agent 所用的 Agent loop，跟普通 Agent 相同，真正的差别全在外围架构</h2></header>
+<p id="e0002-1" data-points="p0002">作者写的是一类正在重新回潮的 Agent：不必等用户先开口，webhook、定时任务或后台作业就能把它唤醒，并且跨越很多次会话继续做事。</p>
+<p id="e0002-2" data-points="p0002">核心判断很明确。常驻 Agent 的 Agent loop，也就是模型调用工具、读结果、再做决定的那一圈（也就是再决策的循环），和普通 Agent 并没有两样。区别全在外围架构。</p>
+<p id="e0002-3" data-points="p0002">外围收成五个原语，分别是 event inbox（也就是事件收件箱），然后是 timers（定时器），再是 memory（记忆），另外还有 permissions，也就是权限，以及 outbox，也就是发件箱。下图同时画出一次唤醒时怎么串起来，以及这些原语在托管方案里各归谁。触发源仍是 webhook、定时任务，以及后台作业这几类。</p>
+<figure class="figure orig" data-asset="img-01" id="img-01" data-points="p0003"><img src="images/02_3_2128266769299324928.jpg" alt="原图 1 示意图"><figcaption><b>原图 1 · 五个外围原语怎样接在不变的 loop 上</b><span class="how">怎么看：先看主链路（inbox → 唯一 worker → 一次 run，其中会 run 读记忆、在权限内行动，并写回记忆），再看回环如何重新变成事件，最后看托管与自建的分界。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 1 节开篇</a></p></figcaption></figure>
+<p id="e0003-1" data-points="p0003">读这张图可以抓住上面三条线。一次次短 run 由此连成没有尽头的循环。主链路里还有一步：写回记忆。请记住：取走事件的是唯一的 worker；Claude 的 Managed Agents 产品托管了一部分，inbox、follow-up 与 outbox 仍要自己建。</p>
+<p id="e0007c-1" data-points="p0007c">核心结论其实是：体验，不是运行方式；Agent 大部分时间在休眠，这段时间不消耗 token。它被事件叫醒，跑完一个短 run，把现场写回外部存储，再睡回去。作者把它看成状态外置的一套系统，靠事件驱动来跑。第 3 节再展开。</p>
+<p id="e0008c-1" data-points="p0008c">对常驻 Agent 来说，五个原语各守一条不变量：inbox 要让事件不丢，并且不并发执行；timers 负责让它自己醒来；memory 让一次次断开的 run 还能连贯；至于 permissions，则给无人值守的动作设把关；outbox 则让输出克制、并可重投。</p>
+<p id="e0009c-1" data-points="p0009c">作者认为最棘手的两件事，分别是权限和发送量。权限被明确写成风险最高的环节。发送量只给到原则：打扰和漏报之间用 evals 来找平衡，先安静，再一点点争取用户注意力。</p>
+<p id="e0010c-1" data-points="p0010c">托管方案接走了最重的那一层基础设施，但留下了接缝。至于 Managed Agents，靠把 brain 与 hands 拆开来给出可恢复的 session；组件上有 memory 存储、permission 策略、vault，再加上 scheduled 定时部署，覆盖了四个原语的大部分。仍需自建的是 inbox，还有 follow-up 与 outbox。scheduled 定时部署还会绕过 inbox 直接开 session，于是出现两个入口。</p>
+<p id="e0011c-1" data-points="p0011c">文章里出现的成本数字要看口径。78% 说的是在接近饱和的 SWE-bench Pro 子集上，Opus 5.5 相对 Opus 5 每解决一题便宜多少；40% 出自 Opus 5.5 发布文的常规负载，属于另一种口径，两套数字不宜直接比较。下一节回到出处。</p>
+
+<p class="callout extra" id="e-ways"><b>补充 · 出自 Anthropic 官方文。</b>官方文还写了两条搭建路径：可以用 Messages API 或 Agent SDK 自建这些原语，也可以用 Claude Managed Agents（beta）来跑循环，并使用托管的调度、记忆和权限组件。自建更灵活，也要承担更多基础设施；托管能加快搭建，但仍可能有部分要自己做。官方文主体按自建来写，托管方案放在文末。</p>
+<table class="data orig" data-asset="tbl-01" id="tbl-01" data-points="p0004">
+<caption>原表 1 · 关键数字<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">1.2 关键数字</a></p></caption>
+<thead><tr><th scope="col">数字</th><th scope="col">含义</th><th scope="col">出处</th><th scope="col">状态</th></tr></thead>
+<tbody>
+<tr><td data-label="数字">78% / 40%</td><td data-label="含义">Opus 5 → Opus 5.5：SWE-bench Pro 子集上每解决一题成本降 78%；常规负载运行成本降 40%</td><td data-label="出处">原文；Optimizing for cost and intelligence；Opus 5.5 发布文</td><td data-label="状态">已核对</td></tr>
+<tr><td data-label="数字">0.4% / 17%</td><td data-label="含义">Claude Code auto mode 分类器：真实流量误报率 0.4%，真实越权动作漏报率 17%</td><td data-label="出处">Claude Code auto mode 研究文（2026-03）</td><td data-label="状态">已核对</td></tr>
+<tr><td data-label="数字">3 次</td><td data-label="含义">Managed Agents webhook 每个事件最多投递 3 次，不保序，失败即丢弃</td><td data-label="出处">Managed Agents · Webhooks</td><td data-label="状态">已核对</td></tr>
+<tr><td data-label="数字">15%（5 秒–9 分钟）</td><td data-label="含义">scheduled deployment 实际触发时间的抖动幅度</td><td data-label="出处">Managed Agents · Scheduled deployments</td><td data-label="状态">已核对</td></tr>
+<tr><td data-label="数字">100 KB / 1 万 / 8</td><td data-label="含义">memory store 单条上限、每个 store 条数上限、每个 session 可挂载的 store 数</td><td data-label="出处">Managed Agents · Memory</td><td data-label="状态">已核对</td></tr>
+<tr><td data-label="数字">p50 −60% / p95 −90%+</td><td data-label="含义">brain/hands 解耦、容器按需创建后的首 token 延迟降幅</td><td data-label="出处">Scaling Managed Agents 研究文</td><td data-label="状态">已核对</td></tr>
+<tr><td data-label="数字">5 分钟 / 1 小时</td><td data-label="含义">prompt cache 的两档 TTL；两次 run 间隔超过 TTL 时，固定开销要重新写缓存</td><td data-label="出处">Prompt caching 文档</td><td data-label="状态">已核对</td></tr>
+</tbody></table>
+<p id="e0004-1" data-points="p0004">关键数字先按原表查阅。后文会回到 78% 与 40% 的口径，以及 0.4% 与 17%、webhook 最多 3 次等数字各自的出处。</p>
+<table class="data orig" data-asset="tbl-02" id="tbl-02" data-points="p0006">
+<caption>原表 2 · 术语速查<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">1.3 术语速查</a></p></caption>
+<thead><tr><th scope="col">术语</th><th scope="col">本文中的含义</th></tr></thead>
+<tbody>
+<tr><td data-label="术语">Always-on agent（常驻 Agent）</td><td data-label="本文中的含义">有状态、会主动行动的 Agent：跨会话管理上下文，在没有直接监督时也会行动</td></tr>
+<tr><td data-label="术语">Agent loop（Agent 循环）</td><td data-label="本文中的含义">模型根据环境反馈在循环里调用工具的内核，常驻 Agent 与普通 Agent 共用</td></tr>
+<tr><td data-label="术语">Run（一次运行）</td><td data-label="本文中的含义">一段工作：接收事件、完成任务、保存经过，然后结束</td></tr>
+<tr><td data-label="术语">Session（会话）</td><td data-label="本文中的含义">run 所在的消息与工具调用记录；后续 run 可以恢复它，也可以新开</td></tr>
+<tr><td data-label="术语">Event inbox（事件收件箱）</td><td data-label="本文中的含义">持久化的事件表，所有触发源先写入这里，再由 worker 取走</td></tr>
+<tr><td data-label="术语">Handler / Worker</td><td data-label="本文中的含义">handler 是写入事件的 HTTP 端点；worker 是读取事件、启动 run 的后台服务</td></tr>
+<tr><td data-label="术语">Follow-up / Schedule</td><td data-label="本文中的含义">两类定时器：follow-up 是 Agent 给自己设的截止时间；schedule 是固定节奏的周期任务</td></tr>
+<tr><td data-label="术语">Scheduler（调度器）</td><td data-label="本文中的含义">定期轮询定时器表，把到期的定时器变成 inbox 事件</td></tr>
+<tr><td data-label="术语">Dreaming（做梦）</td><td data-label="本文中的含义">回看过往 session 来整理记忆：合并重复、替换过时条目、发现跨 run 的模式</td></tr>
+<tr><td data-label="术语">Compaction（压缩）</td><td data-label="本文中的含义">把较早的对话压成摘要，给上下文腾出空间；会丢细节</td></tr>
+<tr><td data-label="术语">Auto mode（自动模式）</td><td data-label="本文中的含义">用分类器审查高风险操作、拦截危险操作的权限模式，源自 Claude Code</td></tr>
+<tr><td data-label="术语">Deferred tool call（延迟工具调用）</td><td data-label="本文中的含义">把一次工具调用挂起等用户答复；run 结束、session 停在调用中途，答复回来后恢复</td></tr>
+<tr><td data-label="术语">Outbox / Dispatcher</td><td data-label="本文中的含义">outbox 是出站消息表；dispatcher 读取待发消息、决定投递什么并发送</td></tr>
+<tr><td data-label="术语">Claude Managed Agents</td><td data-label="本文中的含义">Anthropic 的托管 Agent 运行时（beta），提供 session、记忆、权限、凭证与定时等组件</td></tr>
+<tr><td data-label="术语">Harness / Sandbox</td><td data-label="本文中的含义">harness 是驱动模型循环的程序（brain 的一部分）；sandbox 是执行工具的容器（hands）</td></tr>
+</tbody></table>
+<p id="e0006-1" data-points="p0006">术语以原表为准。后文首次出现时沿用表里的写法，不再另造一套名字。</p>
+</section>
+<section class="sec" id="s2" data-toc="判断力与成本" data-source-section="s1">
+<header class="doc-head"><h2>78% 和 40% 并不是同一把尺子</h2></header>
+<p id="e0007-1" data-points="p0007">开篇给出回潮的两个原因，发生在过去几个月。</p>
+<p id="e0007-2" data-points="p0007">其一是模型判断力变强了：更会理解用户意图，也更清楚该在什么时候停下来确认。落到常驻 Agent 上，这是前提。它大部分时间无人监督，而「何时行动」，以及「何时询问」，还有「何时保持沉默」这三项，本身就被当成产品质量。</p>
+<p id="e0007-3" data-points="p0007">其二是智能在变便宜，作者的判断是：长周期任务受益最多。例子是一个长周期编码基准：Opus 5.5 每做完一个任务，花费比 Opus 5 低 78%，而常规负载只低 40%。下一节会说明这两把尺子并不相同。</p>
+<p id="e0008-1" data-points="p0008">把两个数字放回各自出处后，口径并不一致，不宜直接比较。</p>
+<table class="data orig" data-asset="tbl-03" id="tbl-03" data-points="p0008">
+<caption>原表 3 · 78% 与 40% 的口径对照<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">2.1 节：78% 与 40% 不是同一把尺子</a></p></caption>
+<thead><tr><th scope="col">维度</th><th scope="col">78%</th><th scope="col">40%</th></tr></thead>
+<tbody>
+<tr><td data-label="维度">出处</td><td data-label="78%">文档 Optimizing for cost and intelligence 的升级对比表</td><td data-label="40%">Introducing Claude Opus 5.5 发布文（2026-09-22）</td></tr>
+<tr><td data-label="维度">口径</td><td data-label="78%">每解决一题的成本（失败的尝试也计费）</td><td data-label="40%">默认设置下「typical workloads」的运行成本，文中没有定义典型负载</td></tr>
+<tr><td data-label="维度">基准</td><td data-label="78%">SWE-bench Pro 的内部子集；解出率 91.9% → 92.8%，几乎持平</td><td data-label="40%">未给出具体基准</td></tr>
+<tr><td data-label="维度">来源构成</td><td data-label="78%">默认 effort 从 high 降到 medium，加上降价；按 Opus 5 的价格算约降 69%</td><td data-label="40%">未拆分</td></tr>
+</tbody></table>
+<p id="e0009-1" data-points="p0009">文档自己的解释是：当旧模型已经能够解出大多数题目的时候，省下多少钱，主要看每次尝试要花多少。78% 的含义是在饱和的任务上更便宜；它并不直接证明长周期任务会受益最多。</p>
+<p id="e0009-2" data-points="p0009">同一子集上的解出率从 91.9% 升到 92.8%，几乎持平。若仍按 Opus 5 的价格来算，大约降 69%。</p>
+<div class="callout" id="e0010-1" data-points="p0010"><p><b>riba2534 的分析。</b>对常驻 Agent 更要紧的成本因素，可能就出在缓存读取上。每次 run 都要重新装入系统提示、工具的定义、以及记忆文件，这些适合走缓存。而 Opus 5.5 的缓存读取价，大约相当于基础输入价的 0.05 倍——不少模型仍是 0.1 倍。发布文也提到，缓存读取占了智能体和编码工作这类成本当中很大一块。因此与其说「常驻 Agent 更省钱」，更直接的理由往往是：固定开销那一截缓存读取，变得更便宜了。</p></div>
+<p class="callout extra" id="e-consistent-cost"><b>补充 · 方向一致不等于口径相同。</b>两个数字都在说更便宜，但不能因此把它们当成同一把尺子上的对照。本页后文的数字，也都先看出处和口径。</p>
+<figure class="figure orig" data-asset="img-02" id="img-02" data-points="p0011"><img src="images/03_3_2128266797829050368.jpg" alt="原图 2 示意图"><figcaption><b>原图 2 · 常驻要改的是 loop 以外的那些部分</b><span class="how">怎么看：左边是共用的 loop，右边才是唤醒、状态、把关和送达。常驻要改的是 loop 以外的这些部分。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">2.2 同一个内核，不同的外围</a></p></figcaption></figure>
+<p id="e0011-1" data-points="p0011">常驻 Agent 底层仍跑 Anthropic 那一篇《Building effective agents》一文里给出的 core loop。具体装配是：在模型上加检索，并配上工具和记忆（也就是 augmented 过的 LLM），再让它按环境反馈，自己决定下一步要调用哪一个工具。作者强调，没有改动这个内核。改动发生在内核以外：谁来唤醒它、状态放在何处、谁替用户把关，以及结果怎么送达。</p>
+<div class="callout" id="e0012-1" data-points="p0012"><p><b>riba2534 的分析。</b>他换了个说法：常驻 Agent 相当于外层 workflow，到了内层才是 agent。至于 inbox、还有 worker、再加 scheduler，再加上 dispatcher，都属于预先写好的代码路径，也就是《Building effective agents》这篇文章里讨论过的那种 workflow。只有进入某一次 run，控制权才交给模型。可靠性靠外层那层写死的代码，灵活的那一面，靠内层的模型来判断。</p></div>
+<p id="e0012-2" data-points="p0012">Anthropic 自家已有产品按这个形态在跑。例子包括 Claude Code 里的 routines，触发方式有定时、通过 API，以及 GitHub 的 webhook 三种；Claude Duet 会在每天早上发简报，并每隔几小时检查已连接账户；还有 Managed Agents 的客户，会用定时部署来做周报分析和会议跟进。作者注明：这些产品细节来自调研子任务，未逐条复核。</p>
+</section>
+<section class="sec" id="s3" data-toc="睡眠与短 run" data-source-section="s1">
+<header class="doc-head"><h2>「常驻」说的是体验，并不是一种运行方式</h2></header>
+<blockquote class="quote" id="q0013"><p id="q0013-p" data-points="p0013">「常驻」是体验，不是运行方式。</p><cite>riba2534《常驻 Agent 系统架构分析》 · <a href="https://x.com/riba2534/status/2128267712434765973">1.1 核心结论</a></cite></blockquote>
+<p id="e0013-1" data-points="p0013">第一节就把标题点破了：所谓常驻 Agent，其实并不「常驻」，这只是在描述用户体验。真实情况是，它大部分时间在休眠，只是周期性地醒来工作。它在休眠期间并不消耗 token。</p>
+<figure class="figure orig" data-asset="img-03" id="img-03" data-points="p0013"><img src="images/10_3_2128266824404115456.jpg" alt="原图 3 示意图"><figcaption><b>原图 3 · 休眠占去大部分时间，token 只出现在短 run 里</b><span class="how">怎么看：时间轴上休眠占了大半，token 只出现在短暂的 run 里。配图把一次 run 拆成到达、开 session、跑 loop、把结果写回可跨 run 再用的存储这四步。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 3 节开篇</a></p></figcaption></figure>
+<p id="e0013-2" data-points="p0013">每一段这样的工作叫做一次 run：先收到事件，把任务做完，再把这次发生了什么保存下来。run 发生在 session 里，而 session 本身，就是消息和工具调用的那份记录。跑完以后，Agent 重新进入休眠，这个循环会无限重复。</p>
+<p id="e0013-3" data-points="p0013">落到工程上，它更像由事件推着走、状态放在进程外面的分布式系统：事件到达之后，它被叫醒，只跑一小段，把现场写回外部存储，然后再睡。</p>
+<p id="e0014-1" data-points="p0014">规则其实很简单。若事件是在延续之前的工作，例如用户回复了上一条消息，就恢复原来的 session；其余事件则新建 session。这两种选择，代价并不一样，见下面原表。</p>
+<table class="data orig" data-asset="tbl-04" id="tbl-04" data-points="p0014">
+<caption>原表 4 · 恢复已有 session 与新建 session<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">3.1 恢复旧 session 还是新开一个</a></p></caption>
+<thead><tr><th scope="col">维度</th><th scope="col">恢复已有 session</th><th scope="col">新建 session</th></tr></thead>
+<tbody>
+<tr><td data-label="维度">上下文</td><td data-label="恢复已有 session">带回之前所有消息与工具调用，Agent 记得刚才在做什么</td><td data-label="新建 session">只有固定开销（系统提示、工具、记忆文件）加触发事件</td></tr>
+<tr><td data-label="维度">成本</td><td data-label="恢复已有 session">上下文随 run 增长，越来越贵</td><td data-label="新建 session">每次都从精简的起点开始</td></tr>
+<tr><td data-label="维度">连贯性来源</td><td data-label="恢复已有 session">session 记录本身</td><td data-label="新建 session">完全依赖记忆</td></tr>
+<tr><td data-label="维度">适用</td><td data-label="恢复已有 session">用户回复、审批答复、同一任务的后续事件</td><td data-label="新建 session">新任务、定时任务、无关的 webhook</td></tr>
+</tbody></table>
+<p id="e0015-1" data-points="p0015">把 Agent 拆成许多较短的 run 之后，有几条约束会跟着出现，后面各章还会反复碰到它们。</p>
+<ul>
+<li id="e0015-2" data-points="p0015">状态必须外置。相邻两次 run 之间，能留下的只有外部存储：事件表（inbox）、定时器表、记忆存储，以及 session 记录。而 worker 进程本身应当可以随时换掉。休眠不花钱。</li>
+<li id="e0015-3" data-points="p0015">每一轮 run 都可能重来。而 worker 可能在中途崩溃，新的 worker 会再次取走同一个事件，因此 run 里的副作用必须能承受被重放。一次便宜 run 的量级，文中举过约 0.08 美元的例子。</li>
+<li id="e0015-4" data-points="p0015">休眠不花钱。原文配图上明确标注，休眠期并不消耗 token。至于 Managed Agents 这边，运行时这一侧的计费，也只统计至少有一个线程正在跑的时间，标准是大约每小时 0.08 美元，并且是按 active_seconds 来计。</li>
+</ul>
+</section>
+<section class="sec" id="s4" data-toc="Event inbox" data-source-section="s1">
+<header class="doc-head"><h2>Inbox 是那份唯一的事实来源，同一时刻只允许一个活跃 worker</h2></header>
+<p id="e0016-1" data-points="p0016">先看一件事：大多数 Agent 只在用户发来消息时才会运行。常驻 Agent 则不同，webhook、定时任务和后台作业都可能把它触发。</p>
+<p id="e0016-2" data-points="p0016">若让每个事件源径直去呼叫 Agent，文章指出会冒出两类问题：两件事情同时到达时，会启动互相竞争的 run；进程一旦崩溃，事件还可能整个丢失。</p>
+<p id="e0016-3" data-points="p0016">解决办法是先加一层收件箱作缓冲。事件源不再直接调用 Agent，而是先把事件写进 inbox，再由 worker 取走处理。最小形态通常只要三个组件。</p>
+<figure class="figure orig" data-asset="img-04" id="img-04" data-points="p0016"><img src="images/13_3_2128266851587366912.jpg" alt="原图 4 示意图"><figcaption><b>原图 4 · 各路触发先入同一张表，再由一个 worker 取走</b><span class="how">怎么看：左边各路来源都先写入同一张表，右边只有一个活跃 worker 来取走并拉起 run。不要把箭头看成每个来源直接开一个 run。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 4 节开篇 Event inbox</a></p></figcaption></figure>
+<p id="e0016-4" data-points="p0016">文章给出的最简版本，只含三个组件。</p>
+<ol class="steps">
+<li id="e0016-5" data-points="p0016">先要有一份持久化的事件列表，通常就是一张数据库表。作者推荐关系型数据库：每个事件追加一行，记下状态，并用事件源给出的那个唯一 ID 去重。</li>
+<li id="e0016-6" data-points="p0016">然后是 Handler，通常做成 HTTP 端点，职责只是把事件写进表。</li>
+<li id="e0016-7" data-points="p0016">最后是 Worker，通常是后台服务，负责从表里把事件读出来。</li>
+</ol>
+<p id="e0016-8" data-points="p0016">作者建议先按用户各建一个 inbox，真要更多并行时再拆。新事件到来时，handler 写入并唤醒 worker；随后由 worker 取出全部待处理事件，启动 run，交到 Agent loop 里，等到这一轮 run 结束，再把对应事件标成已完成。</p>
+<table class="data orig" data-asset="tbl-05" id="tbl-05" data-points="p0017">
+<caption>原表 5 · 四条实践与背后的理由<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">4.2 四条实践与背后的理由</a></p></caption>
+<thead><tr><th scope="col">实践</th><th scope="col">原文要求</th><th scope="col">不这样做会怎样</th><th scope="col">实现提示（分析）</th></tr></thead>
+<tbody>
+<tr><td data-label="实践">Handler 快速确认</td><td data-label="原文要求">只做轻量检查就返回；提示注入检查等深度验证放进 run 里</td><td data-label="不这样做会怎样">webhook 提供方把慢响应当作失败，触发重发或停用端点</td><td data-label="实现提示（分析）">写入成功即返回 200；去重靠唯一约束而不是先查后写</td></tr>
+<tr><td data-label="实践">Inbox 是唯一事实来源</td><td data-label="原文要求">worker 被唤醒后先从 inbox 拉最新事件</td><td data-label="不这样做会怎样">以内存里的通知为准时，worker 崩溃就丢事件</td><td data-label="实现提示（分析）">唤醒信号只是提示，可以丢；表才是依据</td></tr>
+<tr><td data-label="实践">一个 inbox 只有一个活跃 worker</td><td data-label="原文要求">防止两个 run 重复工作或相互覆盖；run 中到达的新事件可以推到下一轮、并入当前 run，或中断后重启</td><td data-label="不这样做会怎样">同一用户的两个 run 同时改记忆、同时回消息</td><td data-label="实现提示（分析）">用数据库行锁、advisory lock 或带过期时间的租约保证</td></tr>
+<tr><td data-label="实践">批量处理</td><td data-label="原文要求">把待处理事件合并成一次 run，例如用户连发几条消息只回复一次</td><td data-label="不这样做会怎样">每条消息各回一次，既吵又贵</td><td data-label="实现提示（分析）">worker 取出全部 pending 事件作为一个批次</td></tr>
+</tbody></table>
+<p id="e0017-1" data-points="p0017">四条实践要一起看：Handler 快速确认；inbox 是那份唯一的事实来源；一个 inbox 同一时间只允许一个活跃的 worker；以及把还在等待的事件合并进同一次 run。表中「实现提示」一列是作者的分析，不是官方原文逐步给出的代码。</p>
+<p id="e0018-1" data-points="p0018">把上面四条实践叠进同一张图，就能看到事件在 inbox 里怎么走完一生。原文写到的是去重、待处理与完成（也就是 pending 和 done），以及崩溃之后由新的 worker 来重试，再加上 run 还在进行中又来新事件时的三种处理。</p>
+<p id="e0018-2" data-points="p0018">「认领」「失败」这两个状态，以及它们之间的转移，是实现上常见的补充；原文没有直接写，图里用虚线标了出来。</p>
+<figure class="figure orig" data-asset="img-05" id="img-05" data-points="p0018"><img src="images/08_3_2128266878397370368.jpg" alt="原图 5 示意图"><figcaption><b>原图 5 · 一条事件从入表到完成的路径（虚线是实现补充）</b><span class="how">怎么看：实线是原文写到的去重、pending、done 和崩溃重试。虚线的「认领」「失败」只是实现补充。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">4.3 一个事件的一生</a></p></figcaption></figure>
+<div class="callout" id="e0019-1" data-points="p0019"><p><b>riba2534 的分析。</b>他把这套设计看成消息系统里已经很成熟的「收件箱表加上单消费者」做法。语义属于至少一次，也就是 at-least-once：事件不会丢，可是 worker 一旦崩溃，同一事件有可能被处理两次。因此 run 内部那些外部副作用，例如发消息、合并 PR、写工单，仍然要做幂等保护，常见做法是发出去之前，按稳定 ID 先查一遍有没有发过。原官方文没有展开这一点，后面讲 outbox 时引用的官方教程给出了做法。</p></div>
+<p id="e0020-1" data-points="p0020">Managed Agents 这边没有内置 inbox，不过给出了可以直接对接的接口。</p>
+<ul>
+<li id="e0020-2" data-points="p0020">若要把事件补进已经存在的 session，做法是对 /v1/sessions/{id}/events 发出 POST，正文里放一条 user.message。session 若空闲会被唤醒；若正在运行，新来的事件会先排队，只要 processed_at 还是空的，就表示尚未处理。这对应原文说的「推到下一轮」。</li>
+<li id="e0020-3" data-points="p0020">也可以在运行当中把上下文补进去。其中部分模型会支持名为 system.message 的这种消息，用来在 run 进行时把信息补上，这一点接近原文说的「并入当前 run」。</li>
+<li id="e0020-4" data-points="p0020">至于 Webhook，它只能当成唤醒信号来用。托管 Webhook 针对每个事件，最多投递 3 次，间隔是 5–120 秒、带抖动的指数退避；既不保证顺序，最后一次仍失败后还会直接丢弃，而且没有任何提示。</li>
+</ul>
+<blockquote class="quote" id="q0020"><p id="q0020-p" data-points="p0020">aren't a durable log</p><cite>Managed Agents 文档，转引自 riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">4.4 在 Managed Agents 上接 inbox</a></cite></blockquote>
+<p id="e0020-5" data-points="p0020">文档把 webhook 写成不是一条耐久日志。若需要可对账的完整状态，应改走事件流（SSE），或改用列表接口。</p>
+<table class="data orig" data-asset="tbl-06" id="tbl-06" data-points="p0021">
+<caption>原表 6 · SSE 事件流与 Webhook<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">4.4 在 Managed Agents 上接 inbox</a></p></caption>
+<thead><tr><th scope="col">维度</th><th scope="col">SSE 事件流</th><th scope="col">Webhook</th></tr></thead>
+<tbody>
+<tr><td data-label="维度">内容</td><td data-label="SSE 事件流">完整事件，含 agent.*、session.status_* 等</td><td data-label="Webhook">只有 type 和资源 id，详情要再 GET</td></tr>
+<tr><td data-label="维度">可靠性</td><td data-label="SSE 事件流">只推打开之后的事件；断线后开新流并列出历史事件，按 ID 去重补齐</td><td data-label="Webhook">最多 3 次，可能重复，不保序，失败即丢</td></tr>
+<tr><td data-label="维度">适合</td><td data-label="SSE 事件流">需要跟踪每一步的消费者</td><td data-label="Webhook">唤醒你的 worker 或 dispatcher</td></tr>
+</tbody></table>
+</section>
+<section class="sec" id="s5" data-toc="Timers" data-source-section="s1">
+<header class="doc-head"><h2>到期的 timer，要先变成 inbox 里的事件，才能把这一次 run 拉起来</h2></header>
+<p id="e0022-1" data-points="p0022">收件箱 inbox 回答的是：外部有事时怎么把 Agent 叫醒。timers 回答的是：外部没事时，它怎么自己醒来。两者合在一起之后，常驻 Agent 才谈得上「主动」。</p>
+<p id="e0022-2" data-points="p0022">定时器被分成两类。其中 Follow-up 是 Agent 给自己设下的截止时点，比如过一会儿去看对方有没有回复，触发后就结束。至于 Schedule，则是已知节奏的周期任务，每日简报是一个典型例子。表结构可以相近，但周期项还要记下重复规则。</p>
+<figure class="figure orig" data-asset="img-06" id="img-06" data-points="p0023"><img src="images/16_3_2128266904842461184.jpg" alt="原图 6 示意图"><figcaption><b>原图 6 · 到期的 timer 先写成 inbox 事件，再拉起 run</b><span class="how">怎么看：timer 表和 inbox 是分开的。调度器先找出到期项，再写成 inbox 事件并叫醒 worker。不要把 timer 画成直接拉起 run 的箭头。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 5 节开篇 Timers</a></p></figcaption></figure>
+<p id="e0023-1" data-points="p0023">定时器要放进单独的持久存储，通常要另开一张数据库表，用来和 inbox 分开。理由是：inbox 里只应当放那些可以立即处理的事件。若把还没到期的事件也塞进去，worker 每次都得绕过它们，于是「pending」这个词也会变模糊。</p>
+<p id="e0023-2" data-points="p0023">定时器自己并不会启动 run。通常由一个叫 scheduler 的后台服务，按固定间隔去轮询定时器表。每一轮做下面三件事。</p>
+<ol class="steps">
+<li id="e0023-3" data-points="p0023">先扫描定时器表，把已经到期的项找出来。</li>
+<li id="e0023-4" data-points="p0023">先按类别做更新：把 follow-up 标成完成；至于 schedule，则把到期时间改到下一次。</li>
+<li id="e0023-5" data-points="p0023">最后往 inbox 写入一个事件，并把 worker 唤醒。</li>
+</ol>
+<p id="e0023-6" data-points="p0023">这样一来，定时触发同样走 inbox，也就享有同样的去重，以及单 worker 和崩溃后重试这些保证。调度器可以自己写，也可以借助能在进程重启后接着做完定时和工作流的持久化执行引擎。</p>
+<p id="e0024-1" data-points="p0024">Managed Agents 这边，是用 scheduled 这类定时部署来实现 schedule 定时器。需要特别注意的是触发入口：到点会直接创建 session，并把部署里预先配好的开场事件送出去，类型分别是 user.message，或者是 user.define_outcome，而且不走 inbox。其他行为见原表。</p>
+<table class="data orig" data-asset="tbl-07" id="tbl-07" data-points="p0024">
+<caption>原表 7 · scheduled deployments 的行为<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">5.2 托管的 schedule：scheduled deployments 的语义</a></p></caption>
+<thead><tr><th scope="col">方面</th><th scope="col">行为</th><th scope="col">对设计的影响</th></tr></thead>
+<tbody>
+<tr><td data-label="方面">触发入口</td><td data-label="行为">到点直接创建 session，并发送部署里配置的初始事件（user.message 或 user.define_outcome），不经过 inbox</td><td data-label="对设计的影响">与自建 inbox 形成两个入口</td></tr>
+<tr><td data-label="方面">规则</td><td data-label="行为">POSIX cron + IANA 时区，最细到分钟</td><td data-label="对设计的影响">—</td></tr>
+<tr><td data-label="方面">时间精度</td><td data-label="行为">实际执行带抖动：两次运行间隔的 15%，最少 5 秒、最多 9 分钟</td><td data-label="对设计的影响">不要依赖精确到分钟的时刻</td></tr>
+<tr><td data-label="方面">夏令时</td><td data-label="行为">按墙钟字面匹配：春季跳过的时刻不触发，秋季重复的时刻触发两次</td><td data-label="对设计的影响">避开本地 1–3 点或改用 UTC</td></tr>
+<tr><td data-label="方面">暂停与恢复</td><td data-label="行为">暂停后已在运行的 session 继续；恢复从下一次开始，错过的不补跑</td><td data-label="对设计的影响">需要补跑时自己判断</td></tr>
+<tr><td data-label="方面">失败</td><td data-label="行为">每次触发记一条 deployment run；创建 session 被限流时直接记失败、等下一次；环境或 vault 被归档等不可恢复错误会自动暂停部署</td><td data-label="对设计的影响">订阅 deployment run 的 webhook 做告警</td></tr>
+<tr><td data-label="方面">预算</td><td data-label="行为">budget 复制到每次 run 的 session 上，是单次上限而不是累计上限</td><td data-label="对设计的影响">按单次正常成本的倍数设置</td></tr>
+<tr><td data-label="方面">版本</td><td data-label="行为">部署固定运行 agent 的某个版本，agent 更新后要重新更新部署</td><td data-label="对设计的影响">发布流程里加这一步</td></tr>
+<tr><td data-label="方面">规模</td><td data-label="行为">每个组织最多 1,000 个 scheduled deployment</td><td data-label="对设计的影响">不适合「每用户一个部署」的大规模产品</td></tr>
+</tbody></table>
+<div class="callout limit" id="e0025-1" data-points="p0025"><p>原文写过，托管方案里的 schedule 会「直接启动 session，并且不经过 inbox」。作者据此推断：若你同时还自建了 inbox，用来处理用户消息以及 follow-up，于是同一个用户就会出现两个启动 run 的入口。到了这一步，inbox 里「同时只有一个 worker」这项保证，对定时 session 不再成立，两个 run 有可能同时去读写同一块仍可写入的 memory store 目录。可以考虑的做法是：让定时部署只往你这边的 inbox 写入一个事件（例如让 Agent 调用自定义工具），或在自建层按用户加锁。他写明，这一条是本报告的推断，原文并没有拿出来讨论。</p></div>
+<p id="e0025-2" data-points="p0025">文章写明，follow-up 这一类定时器仍需自建。对照文档之后，一种自然接法是给 Agent 自定义的 set_timer 工具：它一调用，就由你的系统写入定时器表，并且立刻回传确认，这一次 run 就此正常结束。到期后，再由你这边的调度器，向同一个 session 发出 user.message，把它重新叫醒。session 在空闲期间不计运行时长。</p>
+<p id="e0025-3" data-points="p0025">还有一处时限。沙箱里的状态，从创建起只保留 30 天。若 follow-up 要等得更久，必要状态得写进记忆，不能指望沙箱里的文件还在。文中标明这是推断，依据见附录里关于 Managed Agents 的运行时资料。</p>
+</section>
+<section class="sec" id="s6" data-toc="Memory" data-source-section="s1">
+<header class="doc-head"><h2>记忆只该留下 Agent 以后查不到的内容</h2></header>
+<p id="e0026-1" data-points="p0026">常驻 Agent 是由许多互不相连的 run 拼起来的，要靠记忆才能维持连贯。记忆同样得有自己的存储，这一点和 inbox、定时器一样。</p>
+<p id="e0026-2" data-points="p0026">Claude Code 里的 auto memory 是一套目录做法，Messages API 里的 memory tool 也是如此，二者都把记忆做成文件目录。用在常驻 Agent 上，这个目录应映射到持久存储，通常是数据库或对象存储，好让记忆比 worker 活得更长。</p>
+<p id="e0026-3" data-points="p0026">经验法则其实就一句：只存 Agent 以后查不到的东西：信息若已经在别的系统里，例如放在 issue 跟踪系统里的信息，就只留一个指针。</p>
+<figure class="figure orig" data-asset="img-07" id="img-07" data-points="p0026"><img src="images/01_3_2128266931417530368.jpg" alt="原图 7 示意图"><figcaption><b>原图 7 · 记忆像一组文件：索引常在，细节按需，别处只留指针</b><span class="how">怎么看：索引每次都加载，细节按需再读。别的系统里已有的信息，只留指针，不必整份再抄进记忆。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 6 节开篇 / 6 Memory</a></p></figcaption></figure>
+<table class="data orig" data-asset="tbl-08" id="tbl-08" data-points="p0027">
+<caption>原表 8 · 四类记忆与加载策略<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">6.1 四类记忆与加载策略</a></p></caption>
+<thead><tr><th scope="col">类型</th><th scope="col">存什么</th><th scope="col">何时加载</th><th scope="col">官方实现中的对应</th></tr></thead>
+<tbody>
+<tr><td data-label="类型">用户指令</td><td data-label="存什么">用户对 Agent 行为的要求。用户不会一直在场，所以指令必须跨 run 生效</td><td data-label="何时加载">单独一个文件，每次 run 开始时加载</td><td data-label="官方实现中的对应">Claude Code 的 CLAUDE.md；托管教程里只读的 preferences store</td></tr>
+<tr><td data-label="类型">用户笔记</td><td data-label="存什么">学到的用户信息：角色、偏好、纠正</td><td data-label="何时加载">先用一个文件，变多后拆成小文件，只加载索引，细节按需读取</td><td data-label="官方实现中的对应">Claude Code auto memory 的 user、feedback 类型与 MEMORY.md 索引</td></tr>
+<tr><td data-label="类型">已发消息</td><td data-label="存什么">已经告诉过用户的内容，避免重复</td><td data-label="何时加载">单独文件每次加载，或由 worker 载入最近几条消息</td><td data-label="官方实现中的对应">未找到直接对应的官方实现（托管教程的 ledger 最接近）</td></tr>
+<tr><td data-label="类型">任务进度</td><td data-label="存什么">每个进行中的任务一个进度文件：做完了什么、还剩什么</td><td data-label="何时加载">只加载索引，细节按需读取</td><td data-label="官方实现中的对应">memory tool 文档的多 session 进度日志模式；auto memory 的 project 类型</td></tr>
+</tbody></table>
+<p id="e0027-1" data-points="p0027">四类记忆是：用户指令、用户笔记、已发消息、任务进度。加载方式和官方实现中的对应，以原表为准。其中「已发消息」在官方材料里找不到现成的对应实现，托管教程里的 ledger 最接近。</p>
+<p id="e0028-1" data-points="p0028">「只存查不到的」这条经验法则，作者引用了实验。至于 Anthropic 那篇讲 agent memory 的研究文，它让模型玩宝可梦：Sonnet 3.7 当时把战斗、道具、NPC 都分开来记，最后写出 225 个文件夹下面的 413 个记忆文件，却只拿到 1 枚徽章。Fable 5 仅仅写了两个文件夹中的 9 个文件，外加一个 global.md，反而拿到 4 枚徽章。关键差别是后者只记下屏幕上读不到的东西，也就是策略、计划和教训。</p>
+<p id="e0028-2" data-points="p0028">「每个任务单独做成一个文件」这条，同样有实验佐证。同一篇研究里，多个 Agent 一起改同一页时，57 条合同事实最后只剩 41 条，也就是 72%。改成每份合同单独一页、每页只有一个写者之后，57 条全部保留。</p>
+<div class="callout" id="e0029-1" data-points="p0029"><p><b>riba2534 的分析。</b>这篇文章把「用户指令」也算进记忆；而研究文一侧，连同 Claude Code，都会把由人写下的指令（CLAUDE.md）跟 Agent 自己写下的记忆分开。分开的意义，在于写权限。指令应当只由用户改，而 Agent 则不该在单次 run 里去改写自己的指令。他建议实现时把指令放进只读存储；托管教程恰好就是这样做的。</p></div>
+<p id="e0030-1" data-points="p0030">每次开工前，Agent 都要把系统提示、工具定义和记忆文件重新加载一遍。这笔开销每跑一次都会出现，所以文章建议尽量保持精简，并借助提示缓存（prompt 这一侧的 caching）把成本压下去。</p>
+<p id="e0030-2" data-points="p0030">新开的 session 只有这笔固定开销，再加上触发事件。已经存在的 session，还会带回此前 run 留下的消息和工具调用。一旦 session 过长，可以压缩旧消息，也可以另开一个。两种做法都会丢细节，因此需要长期保留的东西，需要在 run 还在进行时随时写进记忆。</p>
+<figure class="figure orig" data-asset="img-08" id="img-08" data-points="p0030"><img src="images/09_3_2128266959225790464.jpg" alt="原图 8 示意图"><figcaption><b>原图 8 · 每轮都要付固定开销，缓存能不能摊薄要看间隔</b><span class="how">怎么看：每次 run 都要付一笔固定开销。缓存能不能把它摊薄，取决于两次 run 的间隔还在不在 TTL 里。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">6.2 上下文窗口里的固定开销</a></p></figcaption></figure>
+<p id="e0031-1" data-points="p0031">缓存这笔账，要按 run 的间隔来算。价格倍数应当对照 Prompt caching 文档里给出的数字。</p>
+<table class="data orig" data-asset="tbl-09" id="tbl-09" data-points="p0031">
+<caption>原表 9 · 按两次 run 的间隔看缓存<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">6.2 上下文窗口里的固定开销</a></p></caption>
+<thead><tr><th scope="col">两次 run 的间隔</th><th scope="col">缓存情况</th><th scope="col">建议</th></tr></thead>
+<tbody>
+<tr><td data-label="两次 run 的间隔">5 分钟以内</td><td data-label="缓存情况">默认 5 分钟 TTL 命中，每次命中免费续期；读取按基础输入价 0.1 倍（Opus 5.5 / Sonnet 5.5 为 0.05 倍）</td><td data-label="建议">默认设置即可</td></tr>
+<tr><td data-label="两次 run 的间隔">5 分钟到 1 小时</td><td data-label="缓存情况">5 分钟缓存已失效；1 小时 TTL 写入一次 2 倍，之后按读取价</td><td data-label="建议">固定前缀改用 1 小时 TTL</td></tr>
+<tr><td data-label="两次 run 的间隔">超过 1 小时</td><td data-label="缓存情况">两档都已过期，每次 run 第一次调用按 1.25 倍重写缓存</td><td data-label="建议">只要一次 run 内有两次以上模型调用，缓存仍然划算</td></tr>
+</tbody></table>
+<p id="e0032-1" data-points="p0032">还有两点容易被忽略。缓存要按 tools → system → messages 这一前缀顺序排列，才能真正生效；改动工具定义，会让所有层都失效，所以若在两次 run 之间增减工具，代价会很大。若前缀短于最小可缓存长度，不会缓存，也不报错；Opus 5.5 和 Sonnet 5.5 的门槛是 512 token；更早的模型则是 1,024–4,096 token。至于 Managed Agents，同样遵循这套前缀规则。</p>
+<p id="e0032-2" data-points="p0032">至于压缩，Messages API 提供按需压缩，以及按阈值自动压缩，两种都叫 compaction。它们都会丢掉图片、文档，还有压缩点之前那段 thinking；系统提示上的缓存断点，压缩之后仍然有效。至于 Managed Agents，默认始终开着压缩，每次触发都会发出一条名为 agent.thread_context_compacted 的事件。</p>
+<p id="e0033-1" data-points="p0033">在 Managed Agents 里，memory 存储是工作区级的一组文本文档，挂到 session 沙箱路径 /mnt/memory/ 之下。而 Agent 这边用普通的文件工具来读写，系统提示里会自动附上每个挂载的说明。</p>
+<ul>
+<li id="e0033-2" data-points="p0033">容量上限如下：单条记忆的上限是 100 KB（大约折合 2.5 万 token），单个 store 最多容纳 1 万条，一个 session 最多只能挂上 8 个 store。文档建议把文件做小、做聚焦。</li>
+<li id="e0033-3" data-points="p0033">每一次修改都会留下不可变的版本，既可审计，也可按时间点恢复。</li>
+<li id="e0033-4" data-points="p0033">挂载只能发生在创建 session 时，运行过程中不能再增减。</li>
+<li id="e0033-5" data-points="p0033">默认是可读写，也可以改成只读，并由文件系统层强制执行。文档提醒：一旦 Agent 处理的是不可信输入，提示注入就可能把恶意内容写进那个可写的 store，后续 session 会把它当成可信记忆。所以参考资料和共享知识，应当挂成只读。</li>
+</ul>
+<p id="e0034-1" data-points="p0034">至于 Dreams，它还处在研究预览，对应文中说的 dreaming。它吃进去一个 memory 存储，外加 1 到 100 个历史 session，再产出一份新存储：合并重复项，用最新值换掉过时或互相矛盾的条目，并提炼新的规律。原来的存储不会被改写，审阅满意之后，再挂到后续 session。dream 属于异步任务，可能要几分钟，也可能要几小时，费用按所选模型平时的 token 价来算。</p>
+<div class="callout" id="e0035-1" data-points="p0035"><p><b>riba2534 的分析。</b>四类记忆里，唯独「已发消息」在官方材料里找不到现成的参考实现，可它对体验影响最大：同一件事若反复提醒，用户很快就不理 Agent 了。若每次定时任务都新开 session，防重复就只能靠这类记忆。托管教程的做法是先维护一份 ledger：记录日期，并写下来源、稳定 ID 和状态，发出去之前先对照。</p></div>
+</section>
+<section class="sec" id="s7" data-toc="Permissions" data-source-section="s1">
+<header class="doc-head"><h2>无人值守时，权限是风险最高的一环</h2></header>
+<p id="e0037-1" data-points="p0037">文章把权限明确写成常驻 Agent 里风险最高的环节。一次 run 会拿着用户的访问权限，而且本来就是按无人值守来设计的。</p>
+<p id="e0037-2" data-points="p0037">面对每一次工具调用，它都要在三条路里选：自己执行、拦截，或先等待批准。要用到的组件和其他 Agent 并无不同，只不过更依赖自动化判断。</p>
+<figure class="figure orig" data-asset="img-09" id="img-09" data-points="p0037"><img src="images/14_3_2128267008395685888.jpg" alt="原图 9 示意图"><figcaption><b>原图 9 · 工具调用三条路：执行、拦住，或停下来等人</b><span class="how">怎么看：三条出路是执行、拦截、等人批准。常驻场景里用户往往不在屏幕前，所以「等人」不能把 worker 卡住。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 7 节开篇 Permissions</a></p></figcaption></figure>
+<p id="e0038-1" data-points="p0038">作者建议沿用 Claude Code 里那套 auto mode，也就是用分类器去检查高风险操作，并把判定为危险的操作拦住，好让 Claude 另外再找更安全的做法。最重要的决定，仍然要交给用户审核。这套机制的细节，写在 Claude Code 里那套 auto mode 研究文里（2026-03）。</p>
+<p id="e0038-2" data-points="p0038">研究文把分类器的输入收得很窄：只看用户消息和工具调用。至于 Claude 自己写下的文字，以及工具返回的内容，都会被剥掉，免得模型被工具结果说服。</p>
+<p id="e0038-3" data-points="p0038">判定分成两阶段。第一阶段做快速过滤，并且倾向于拦截；只有被标出来的动作，才进入第二阶段去做推理判断。</p>
+<p id="e0038-4" data-points="p0038">被拦住之后，运行并不立刻结束。拒绝会作为工具结果回到 Claude，并附上指令：去找一条更安全的路，且不要绕过拦截。若连续 3 次，或累计 20 次被拒绝，才停下来交给人。</p>
+<p id="e0038-5" data-points="p0038">公开数据要分开看。整条流水线对着 1 万条真实流量来看，误报率是 0.4%；但在 52 个真实发生的越权动作上，漏报率是 17%。研究文称后者是「诚实的数字」。对照项是：手动模式下，用户会放行 93% 的那些确认提示。至于 Managed Agents 这边的 permission 策略提供同类能力，策略分成 always_allow，以及 always_ask，另外还有 auto 这三种。默认情况下，Agent 内置工具集走 always_allow；MCP 工具集则走 always_ask；auto 必须显式打开。在 auto 里，一次调用会落到三种结果之一：判定安全就执行；一旦判定为高风险就拒绝，而且客户端不能推翻；无法判定就暂停，等人批准。至于 auto，则只把 user.message 里边的内容当成「用户想做什么」，不会从工具结果、网页，或从 MCP 返回里去读取意图。</p>
+<div class="callout limit" id="e0039-1" data-points="p0039"><p>Managed Agents 文档里有一句原话，auto is not a human checkpoint。判定为安全的调用，会在任何人看到之前就执行，后果可能不可逆。还有一个陷阱：若把 webhook 内容或把第三方邮件原文，先写成 user.message 再送进 session，这些外来文字会被视作「用户想做什么」，本该拒绝的调用也可能被放行。外部事件应当当成数据传进来，敏感工具则设为 always_ask。</p></div>
+<p class="callout extra" id="e-consistent-auto"><b>补充 · 误报率低不等于可以代替人审。</b>真实流量上误报率只有 0.4%，和「几乎不拦错」的印象一致，并不等于分类器在真实越权动作上已经足够正确。那一组数字是漏报率 17%。不可逆且高代价的动作，不应交给这个概率。</p>
+<p id="e0040-1" data-points="p0040">那么，哪些动作必须由人审？按 Anthropic 企业安全指南第 3 章给了两条标准，而且两条同时满足就必须人审：动作不可逆，并且一次出错的代价，要高于一条条让人审的成本。典型例子包括生产数据库迁移，以及 IAM 策略修改，以及凭证轮换，再加上改基础设施定义这类动作。它们应当用固定规则锁住，例如 always_ask 或 hook，不宜交给概率性的分类器。</p>
+<p id="e0041-1" data-points="p0041">普通 Agent 需要人确认时，用户多半就在屏幕跟前；常驻 Agent 这边，用户可能要过几小时才看到请求。文章给出的做法，叫做延迟工具调用：调用被推迟时，run 先结束，session 会停在这次调用的中途并保存下来；请求展示给用户，例如用 MCP Apps 做成交互卡片；用户的答复会当成新事件回到 inbox，然后再启动新 run，去恢复那个保存下来的 session。等待这段时间里，worker 可以去处理其他事件，这样 Agent 就不会被卡住。</p>
+<table class="data orig" data-asset="tbl-10" id="tbl-10" data-points="p0041">
+<caption>原表 10 · 延迟工具调用：Claude Code 与 Managed Agents<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">7.2 Deferred tool call：等人而不阻塞</a></p></caption>
+<thead><tr><th scope="col">方面</th><th scope="col">Claude Code：hook 返回 defer</th><th scope="col">Managed Agents：always_ask / auto 的 ask</th></tr></thead>
+<tbody>
+<tr><td data-label="方面">触发</td><td data-label="Claude Code：hook 返回 defer">PreToolUse hook 返回 permissionDecision: "defer"</td><td data-label="Managed Agents：always_ask / auto 的 ask">策略为 always_ask，或 auto 无法判定</td></tr>
+<tr><td data-label="方面">挂起状态</td><td data-label="Claude Code：hook 返回 defer">本轮结束，结果带 stop_reason: "tool_deferred" 和 deferred_tool_use；挂起的调用留在 transcript</td><td data-label="Managed Agents：always_ask / auto 的 ask">session 进入 idle，stop_reason.type 为 requires_action，无限期等待</td></tr>
+<tr><td data-label="方面">恢复</td><td data-label="Claude Code：hook 返回 defer">claude -p --resume &lt;session-id&gt;，同一调用再次触发 hook，hook 返回 allow 或 deny</td><td data-label="Managed Agents：always_ask / auto 的 ask">发送 user.tool_confirmation（allow / deny，可带 deny_message）</td></tr>
+<tr><td data-label="方面">限制</td><td data-label="Claude Code：hook 返回 defer">只在 -p 非交互模式、且本轮只有一个工具调用时生效；session 默认保留 30 天</td><td data-label="Managed Agents：always_ask / auto 的 ask">沙箱状态从创建起保留 30 天</td></tr>
+</tbody></table>
+<p id="e0042-1" data-points="p0042">MCP Apps 是 MCP 的一项扩展。工具描述可以指向 ui:// 资源，由宿主把这段 HTML 放进沙箱里面的 iframe 去渲染；界面和宿主之间，走的是 postMessage 之上的 JSON-RPC 来通信。它适合用来做审批卡片的界面，可协议本身并没有定义审批语义。把用户答复写回 inbox 这一步，仍须由自己来接。</p>
+<p id="e0043-1" data-points="p0043">常驻 Agent 往往要有用户的密码或访问令牌才派得上用场。文章推荐的模式是：在运行环境之外放一个代理。随后 Agent 发出的请求不带凭证，由代理注入真实凭证，然后再转发。</p>
+<figure class="figure orig" data-asset="img-10" id="img-10" data-points="p0043"><img src="images/07_3_2128267368833150976.jpg" alt="原图 10 示意图"><figcaption><b>原图 10 · 凭证留在边界外，出站时再由代理注入</b><span class="how">怎么看：凭证不要进运行环境。随后 Agent 只发出不带凭证的请求，由边界外的代理在出站时注入。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">7.3 凭证</a></p></figcaption></figure>
+<p id="e0043-2" data-points="p0043">同一思路在官方资料里，至少能看到三种落地形态。</p>
+<ul>
+<li id="e0043-3" data-points="p0043">Agent SDK 那份安全部署指南，是把这层代理放在 Agent 那条安全边界的外侧，由它注入凭证、维护白名单，并记下审计日志。文中推荐的组件里，包括 Envoy 自己附带的 credential_injector，另外还可选用 mitmproxy，以及 Squid 和 LiteLLM。网络隔离可以是：容器本身无网络，只经由代理上的 Unix socket 出去；或者虚拟机只经过 vsock 连到代理。</li>
+<li id="e0043-4" data-points="p0043">Managed Agents 则为每个终端用户准备一个 vault，并在创建 session 的时候引用它。凭证类型有三种：可自动刷新的 mcp_oauth、static_bearer，另外还有 environment_variable 这一类。环境变量这一类在沙箱里只是占位，出站时才换成真值。还可以用 allowed_hosts 限制目标主机，用 injection_location 来规定：只改请求头，或只改请求体。</li>
+<li id="e0043-5" data-points="p0043">至于 Claude Code 沙箱，则给命令看每会话一个占位值。沙箱代理只在请求发往指定主机时，才换成真值。</li>
+</ul>
+<div class="callout limit" id="e0044-1" data-points="p0044"><p>出站替换有两处已知局限。其一，需要在本地用密钥算签名的客户端，例如 AWS SigV4，会失败，因为本地拿到的只是占位符。其二，用密钥换来的新令牌，例如 OAuth 里那种 client-credentials 授权方式，会以明文回到沙箱。这类交换应在边界外做完，再把换来的令牌放进 vault。另外，即便域名已在白名单里，仍可能被用来外泄数据。</p></div>
+<div class="callout" id="e0045-1" data-points="p0045"><p><b>riba2534 的分析。</b>官方文写的是「run 拿着用户的访问权限」。另一篇讨论 Agent 身份和访问模型的 Anthropic 文章则主张——自治 Agent 不该去借用户的凭证，而应有自己的身份，例如 Slack app、GitHub App，或者是服务账号；权限按频道分隔，并能一键吊销，因为请求者已经离线，Agent 却还在响应事件。作者认为这两种说法，对常驻 Agent 都能成立，不过后一种更贴合好几个人长期共用的场合。动手前值得先拍板：它到底是「用户这边的分身」，还是「一个拥有独立账号的同事」。</p></div>
+</section>
+<section class="sec" id="s8" data-toc="Outbox" data-source-section="s1">
+<header class="doc-head"><h2>多数常驻场景，一个直接投递的 send 就够用</h2></header>
+<p id="e0047-1" data-points="p0047">大多数对话里，Claude 的回复是流式摊在屏幕上的，用户看得见推理、调用工具和写出答案的过程。常驻 Agent 不一样：工作多半是在后台完成，用户手里往往只有结果和很少的细节，很难一步步跟着看过程。</p>
+<p id="e0047-2" data-points="p0047">一次 run 的结束只有三条路：往 outbox 送出一条消息；判断这次什么都不必发；或者用延迟工具调用去请求许可、补充信息。</p>
+<figure class="figure orig" data-asset="img-11" id="img-11" data-points="p0047"><img src="images/11_3_2128267396989509632.jpg" alt="原图 11 示意图"><figcaption><b>原图 11 · 一次 run 怎么收尾；正式发件箱只为节奏和重投</b><span class="how">怎么看：三种结束方式是发一条、什么都不发、或用延迟工具调用等人。正式 outbox 不是默认必建的，只为控制节奏和从投递错误里恢复。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 8 节开篇 Outbox</a></p></figcaption></figure>
+<p id="e0047-3" data-points="p0047">作者的判断是，大多数常驻 Agent，只用一种直接投出去的「send」工具往往就够了。真正值得另建正式 outbox 的，只有两种情况：一是要控制发消息的节奏，二是希望能从投递错误里恢复。对照见下面原表。</p>
+<p id="e0047-4" data-points="p0047">正式的发件箱（outbox）和收件箱（inbox）是成对的：一张出站消息表，加上一个叫做 dispatcher 的组件，也就是跟 worker 对应的后台服务。dispatcher 会读出待发消息，决定这一次投递什么，再发给用户。延迟工具调用产生的请求，既可以交给 outbox，也可以就在你自己的界面里出现。</p>
+<table class="data orig" data-asset="tbl-11" id="tbl-11" data-points="p0048">
+<caption>原表 11 · 直接发送的 send 工具与正式 outbox<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">8.1 什么时候需要正式的 outbox</a></p></caption>
+<thead><tr><th scope="col">维度</th><th scope="col">直接发送的 send 工具</th><th scope="col">正式 outbox + dispatcher</th></tr></thead>
+<tbody>
+<tr><td data-label="维度">适合</td><td data-label="直接发送的 send 工具">消息少、失败可接受、单一渠道</td><td data-label="正式 outbox + dispatcher">需要合并、限频、免打扰时段，或投递失败要重试</td></tr>
+<tr><td data-label="维度">失败处理</td><td data-label="直接发送的 send 工具">在 run 里重试或报告失败</td><td data-label="正式 outbox + dispatcher">dispatcher 独立重试，不占用 Agent 的 run</td></tr>
+<tr><td data-label="维度">节奏控制</td><td data-label="直接发送的 send 工具">只能靠提示词约束 Agent</td><td data-label="正式 outbox + dispatcher">由确定性代码执行：合并几条为一条、延后到合适时间</td></tr>
+<tr><td data-label="维度">实现成本</td><td data-label="直接发送的 send 工具">一个工具</td><td data-label="正式 outbox + dispatcher">一张表 + 一个后台服务</td></tr>
+</tbody></table>
+<p id="e0049-1" data-points="p0049">投递之外，常驻 Agent 还要调发送量。发太多会显得吵，发太少又会漏掉用户本来需要知道的那些事。文章建议用 evals 来找平衡点；动手时最好先保持安静，再一点点争取用户注意力。</p>
+<p id="e0049-2" data-points="p0049">官方 2026-10 那份讲 scheduled 调度 agent 的教程，用每日简报把这条原则落成了几条可核对的做法。</p>
+<ul>
+<li id="e0049-3" data-points="p0049">提示词里先写决策原则，大意是：拿不准就先不写；大多数日子只有几条，有时甚至一条也没有。</li>
+<li id="e0049-4" data-points="p0049">发出之前要回源核实，每一条都再确认一遍来源。</li>
+<li id="e0049-5" data-points="p0049">发送要幂等：先看频道里当天标题的消息在不在；只有 Slack 既返回成功、又带回消息时间戳，才算真正发出去，这之后才去更新 ledger，并更新读取位置。运行记录分成「发送中」「已发送」「可能已发送」这三档。</li>
+<li id="e0049-6" data-points="p0049">读失败并不等于没事。某个来源若读取失败，应把这个来源的读取位置留下来，并在简报末尾注明这一次没读到，而不能把这种情况当成「今天没有新事」。</li>
+</ul>
+<div class="callout" id="e0050-1" data-points="p0050"><p><b>riba2534 的分析。</b>Anthropic 讲 eval 设计的文章，并没有直接讨论主动性或发送量。作者认为那套方法仍可迁移：把「发不发」做成判断，并把「该发哪几条」做成打了标签的样例，写明这一次该提醒还是该沉默；用程序去统计「提醒得准不准、找得全不全」，再用 LLM 评审去逐条看内容。数据里还要特意放进那些「平静的日子」，以及那些「数据源没读成功的日子」，免得模型只学会少发消息。至于 Claude Duet 那篇发布文，也承认何时该发消息这个判断「仍在调」。</p></div>
+<p id="e0051-1" data-points="p0051">落到 Managed Agents 产品上，这个 send 工具多半做成自定义工具（也就是 custom tool）。随后 Agent 会发出一条名为 agent.custom_tool_use 的事件，由你的系统真正去发送，再把结果以 user.custom_tool_result 这种事件回传回去。服务端若收到同一调用的重复回传，会接受但不生效。这只护住 session 这一侧；外部已经做掉的副作用，仍要自己做幂等。</p>
+</section>
+<section class="sec" id="s9" data-toc="五个原语如何咬合" data-source-section="s1">
+<header class="doc-head"><h2>单次 run 很短，整条循环却会一直转下去</h2></header>
+<p id="e0052-1" data-points="p0052">文章最后把五个原语收成一个循环。每一次 run，都从 inbox 当中的某一个事件起头，来源可能是用户消息，也可能是 webhook 或定时器。随后 worker 取走事件并启动 run，在新建或已有的 session 里边叫醒 Agent。随后 Agent 先读记忆建立基线，再在权限范围内行动，最后把学到的内容写回记忆。run 结束时，它往 outbox 写下一条，由 dispatcher 送到用户手里。循环无限进行，但单次 run 都很短。</p>
+<p id="e0052-2" data-points="p0052">一次 run 也可以给自己设定时器，稍后再醒。用户若回复消息，这条答复会重新作为事件写回 inbox。</p>
+<p id="e0052-2b" data-points="p0052">作者随即用一句话点破，短 run 何以仍让人觉得一直在线：</p>
+<blockquote class="quote" id="q0052"><p id="q0052-p" data-points="p0052">「每次 run 都很短，但循环无限进行，这就是 Agent 让人觉得一直在线的原因。」</p><cite>riba2534《常驻 Agent 系统架构分析》 · <a href="https://x.com/riba2534/status/2128267712434765973">第 9 节</a></cite></blockquote>
+<p id="e0052-3" data-points="p0052">配图用一条具体链路把循环走完：GitHub 上某条 PR 新出现一条评论，Agent 判断应当合并，但合并要等用户批准；批准之后，它恢复 session，做完合并并汇报结果，再设一个次日早晨去检查 CI 的 follow-up。</p>
+<figure class="figure orig" data-asset="img-12" id="img-12" data-points="p0052"><img src="images/12_3_2128267446356451328.jpg" alt="原图 12 示意图"><figcaption><b>原图 12 · 从 webhook 走到审批、送达，再预约下一次</b><span class="how">怎么看：按时间顺序：webhook 进 inbox，worker 拉起 run，权限卡住就用延迟工具调用等人；批准作为新事件回来，恢复 session，经 outbox 送达，再用 follow-up 预约下一次。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 9 节</a></p></figcaption></figure>
+<p id="e0053-1" data-points="p0053">这条链路上，每一个环节都可能出故障，五个原语各自兜住其中一段。</p>
+<table class="data orig" data-asset="tbl-12" id="tbl-12" data-points="p0053">
+<caption>原表 12 · 五个原语分别兜住的故障<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 9 节 五个原语如何咬合</a></p></caption>
+<thead><tr><th scope="col">环节</th><th scope="col">可能的故障</th><th scope="col">由谁保证</th></tr></thead>
+<tbody>
+<tr><td data-label="环节">webhook 到达</td><td data-label="可能的故障">重复投递；响应慢被判失败</td><td data-label="由谁保证">inbox 按来源 ID 去重；handler 写入即返回</td></tr>
+<tr><td data-label="环节">worker 启动 run</td><td data-label="可能的故障">两个 run 并发；worker 中途崩溃</td><td data-label="由谁保证">每个 inbox 单 worker；inbox 为事实来源，新 worker 重取事件</td></tr>
+<tr><td data-label="环节">Agent 建立上下文</td><td data-label="可能的故障">忘记之前做过什么；重复提醒</td><td data-label="由谁保证">memory：指令、索引、任务进度、已发消息</td></tr>
+<tr><td data-label="环节">执行高风险动作</td><td data-label="可能的故障">无人值守下误操作；凭证泄露</td><td data-label="由谁保证">permissions：分类器、always_ask、凭证代理</td></tr>
+<tr><td data-label="环节">等待用户批准</td><td data-label="可能的故障">worker 被阻塞几个小时</td><td data-label="由谁保证">deferred tool call：run 结束、session 保存，答复作为新事件回来</td></tr>
+<tr><td data-label="环节">送达结果</td><td data-label="可能的故障">投递失败；消息太多太吵</td><td data-label="由谁保证">outbox + dispatcher：重试、合并、限频</td></tr>
+<tr><td data-label="环节">下一次唤醒</td><td data-label="可能的故障">忘了跟进</td><td data-label="由谁保证">timers：follow-up 到期由 scheduler 写回 inbox</td></tr>
+</tbody></table>
+</section>
+<section class="sec" id="s10" data-toc="托管方案" data-source-section="s1">
+<header class="doc-head"><h2>托管接走最重的那层基础设施，接缝却还在</h2></header>
+<p id="e0054-1" data-points="p0054">文末介绍了用 Claude 的 Managed Agents（目前仍是 beta）来搭建常驻 Agent 的路径，说它解决了记忆这一项，还有可靠性以及安全这些最难的部分。</p>
+<figure class="figure orig" data-asset="img-13" id="img-13" data-points="p0054"><img src="images/05_3_2128267475271995392.jpg" alt="原图 13 示意图"><figcaption><b>原图 13 · 托管接走 run、记忆、权限和定时，入口出口仍要自建</b><span class="how">怎么看：先分清哪些被托管、哪些仍要自建。入口一侧的 inbox 与 follow-up，以及出口的 outbox，仍落在自建一侧。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 10 节开篇</a></p></figcaption></figure>
+<table class="data orig" data-asset="tbl-13" id="tbl-13" data-points="p0055">
+<caption>原表 13 · 托管提供与仍需自建<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 10 节开篇</a></p></caption>
+<thead><tr><th scope="col">原语</th><th scope="col">托管提供</th><th scope="col">仍需自建</th><th scope="col">对接接口</th></tr></thead>
+<tbody>
+<tr><td data-label="原语">Run / session</td><td data-label="托管提供">harness、沙箱、session 日志、故障恢复、压缩</td><td data-label="仍需自建">—</td><td data-label="对接接口">创建 session、事件流、webhook</td></tr>
+<tr><td data-label="原语">Event inbox</td><td data-label="托管提供">运行中事件排队</td><td data-label="仍需自建">handler、事件表、去重、单 worker</td><td data-label="对接接口">POST /v1/sessions/{id}/events</td></tr>
+<tr><td data-label="原语">Timers</td><td data-label="托管提供">schedule：scheduled deployments</td><td data-label="仍需自建">follow-up 定时器与 scheduler</td><td data-label="对接接口">自定义 set_timer 工具 + user.message</td></tr>
+<tr><td data-label="原语">Memory</td><td data-label="托管提供">memory store（版本、只读）、dreams（研究预览）</td><td data-label="仍需自建">记忆结构设计</td><td data-label="对接接口">session 的 resources</td></tr>
+<tr><td data-label="原语">Permissions</td><td data-label="托管提供">permission policies、vault</td><td data-label="仍需自建">审批界面</td><td data-label="对接接口">requires_action → user.tool_confirmation</td></tr>
+<tr><td data-label="原语">Outbox</td><td data-label="托管提供">—</td><td data-label="仍需自建">send 工具、出站表、dispatcher</td><td data-label="对接接口">agent.custom_tool_use → user.custom_tool_result</td></tr>
+</tbody></table>
+<p id="e0055-1" data-points="p0055">对照原表可以看到：托管用把 brain 与 hands 拆开的办法，提供可恢复的 session；组件上则有 memory 存储、permission 策略、vault，再加上 scheduled 定时部署，覆盖四个原语的大部分。至于 inbox、follow-up 与 outbox，仍需自建。</p>
+<p id="e0056-1" data-points="p0056">Managed Agents 把 brain 和 hands 拆开：harness、沙箱、session 日志，在这里分成三个可以分开替换的部分。沙箱出故障时，harness 可以再另外分配一个；等到 harness 自己出了故障，新的 harness 会从日志里的最后一个事件恢复起来。这个设计的来历，写在 Anthropic 那篇研究文里，题目是《Scaling Managed Agents》。</p>
+<figure class="figure orig" data-asset="img-14" id="img-14" data-points="p0057"><img src="images/15_3_2128267503403151360.jpg" alt="原图 14 示意图"><figcaption><b>原图 14 · 日志放在外面：循环无状态，沙箱可以替换</b><span class="how">怎么看：拆开之后，session 是放在 harness 和沙箱之外、专门做追加写入的那份事件日志；harness 自己是无状态循环；沙箱按需创建、可以替换。凭证不进沙箱。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">10.1 可靠性从哪来：brain 与 hands 分离</a></p></figcaption></figure>
+<p id="e0057-1" data-points="p0057">拆分之前，session、harness 以及沙箱，当时都挤在同一个容器里。容器成了要精心照料的「宠物」：它一挂，session 也就丢了。工程师还进不了装着用户数据的容器去做调试。</p>
+<p id="e0057-2" data-points="p0057">拆分之后，session 变成放在 harness 和沙箱之外、专门做追加写入的那份事件日志。harness 本身是无状态循环，靠 wake(sessionId) 这一接口，再配合 getSession(id) 和 emitEvent(id, event) 这两个接口，用来跟那份日志打交道。沙箱、MCP 服务器和自定义工具被收成同一个接口：执行某个名字的操作并返回字符串。真正要跑的时候，再用 provision 去创建。</p>
+<p id="e0057-3" data-points="p0057">安全边界也一起改了：凭证永远不进沙箱；harness 同样接触不到凭证。MCP 的 OAuth 令牌放在 vault 里，再由代理按 session 去调用外部服务。</p>
+<p id="e0057-4" data-points="p0057">效果写在研究文里：容器改成按需创建后，第一枚 token 的延迟里，p50 约 60%，p95 则下降超过 90%。作者认为，这和五个原语和这套拆法，其实是同一思路落在不同层次——状态放进可重放的日志，执行单元则做成可替换、而且无状态的。</p>
+<p id="e0058-1" data-points="p0058">Managed Agents 里，托管 session 的状态一共只有四种：先是 idle 和 running，再加上 rescheduling 这一态（瞬时错误后自动重试中），以及 terminated（碰上不可恢复的错误，或已经被归档）。任务正常结束后，session 回到的是 idle，并不会变成 terminated。进入 idle 时，由 stop_reason 说明原因。</p>
+<ul>
+<li id="e0058-2" data-points="p0058">end_turn 表示本轮正常结束，被中断时也是这个值；再发一条 user.message 就能继续。</li>
+<li id="e0058-3" data-points="p0058">requires_action 表示有工具调用在等待，被挡住的事件 ID，会记到 stop_reason.event_ids 这一字段里，这时需要把工具结果或确认回传回去。</li>
+<li id="e0058-4" data-points="p0058">至于 budget_reached，它表示已经碰到预算上限；提高或删除预算之后，会自动恢复。</li>
+</ul>
+<table class="data orig" data-asset="tbl-14" id="tbl-14" data-points="p0058">
+<caption>原表 14 · session 的关键约束<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">10.2 session 的状态与关键约束</a></p></caption>
+<thead><tr><th scope="col">约束</th><th scope="col">内容</th><th scope="col">对常驻 Agent 的影响</th></tr></thead>
+<tbody>
+<tr><td data-label="约束">beta 状态</td><td data-label="内容">所有接口需要 managed-agents-2026-04-01 头，行为可能在版本间调整</td><td data-label="对常驻 Agent 的影响">预留适配成本</td></tr>
+<tr><td data-label="约束">数据保留</td><td data-label="内容">不支持 ZDR 与 HIPAA（Legacy ZDR 下的自托管除外）；session 记录保留到你删除</td><td data-label="对常驻 Agent 的影响">敏感数据场景需评估</td></tr>
+<tr><td data-label="约束">沙箱状态</td><td data-label="内容">从创建起保留 30 天，期间有活动也不延长</td><td data-label="对常驻 Agent 的影响">长期状态放记忆，不放沙箱</td></tr>
+<tr><td data-label="约束">速率限制</td><td data-label="内容">每个组织：创建类接口每分钟 300 次，读取类（含事件流）每分钟 1,200 次</td><td data-label="对常驻 Agent 的影响">大量用户同时唤醒时要排队</td></tr>
+<tr><td data-label="约束">预算</td><td data-label="内容">按公开价格计（模型 token、web search、运行时每小时 0.08 美元）；在两次模型请求之间检查，可能超出一次请求的费用；只能在创建时设置</td><td data-label="对常驻 Agent 的影响">给每个 session 设上限</td></tr>
+<tr><td data-label="约束">Webhook</td><td data-label="内容">最多 3 次投递、不保序、失败即丢弃</td><td data-label="对常驻 Agent 的影响">只能当信号，要对账</td></tr>
+</tbody></table>
+</section>
+<section class="sec" id="s11" data-toc="评估与选型" data-source-section="s1">
+<header class="doc-head"><h2>这套设计先把问题收成成熟模式，但有些地方文章没有说透</h2></header>
+<p id="e0059-1" data-points="p0059">作者认为这套设计首先好在：问题被归约到成熟模式。像 inbox，还有 scheduler，以及 outbox，都是消息系统里已经验证过许多年的结构。可靠性来自数据库和写死的代码，而不是来自模型，读者也不必另造一套基础设施。</p>
+<p id="e0059-2" data-points="p0059">其次，Agent loop 仍然不变。不必为了常驻场景再做一套「主动型模型框架」；已有的工具可以接着用，提示词和评测也是。</p>
+<p id="e0059-3" data-points="p0059">再者，每个原语都有清晰的不变量，例如坚持单 worker，并以 inbox 为事实来源，同时把定时器与 inbox 分开存放；记忆只留查不到的内容、凭证不进运行环境，以及先安静。这些都可以独立测试。</p>
+<p id="e0059-4" data-points="p0059">最后，自建与托管用的是同一套说法。作者先讲自建，再说明托管接管了哪些部分，责任边界因此看得清楚。</p>
+<p id="e0060-1" data-points="p0060">下面这张表是作者列出的、文章没有说透的地方，连同说明和建议一并保留，供查阅。</p>
+<table class="data orig" data-asset="tbl-15" id="tbl-15" data-points="p0060">
+<caption>原表 15 · 文章没有说透的地方<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">11.2 文章没有说透的地方</a></p></caption>
+<thead><tr><th scope="col">问题</th><th scope="col">说明</th><th scope="col">建议</th></tr></thead>
+<tbody>
+<tr><td data-label="问题">副作用幂等</td><td data-label="说明">inbox 提供至少一次语义，worker 崩溃后 run 会重放，但文章没提外部副作用的幂等</td><td data-label="建议">发送、合并、写工单前按稳定 ID 检查</td></tr>
+<tr><td data-label="问题">托管 schedule 双入口</td><td data-label="说明">scheduled deployment 绕过 inbox，与自建 inbox 并存时单 worker 保证失效</td><td data-label="建议">定时只往 inbox 写事件，或按用户加锁</td></tr>
+<tr><td data-label="问题">Webhook 语义</td><td data-label="说明">托管 webhook 最多 3 次、不保序、会静默丢弃</td><td data-label="建议">webhook 只唤醒，状态以 API 对账为准</td></tr>
+<tr><td data-label="问题">「已发消息」记忆</td><td data-label="说明">四类记忆里唯一没有官方参考实现的一类</td><td data-label="建议">参考教程的 ledger 设计</td></tr>
+<tr><td data-label="问题">缓存与 run 间隔</td><td data-label="说明">文章建议用缓存降低固定开销，但没提 run 间隔超过 TTL 时缓存失效</td><td data-label="建议">按间隔选 TTL，见第 6 章</td></tr>
+<tr><td data-label="问题">可写记忆的注入风险</td><td data-label="说明">处理外部内容的 run 写记忆，会把注入内容带给后续所有 run</td><td data-label="建议">参考资料挂只读；写入前过滤</td></tr>
+<tr><td data-label="问题">分类器不等于人审</td><td data-label="说明">auto mode 在真实越权动作上漏报 17%</td><td data-label="建议">不可逆且高代价的动作固定走人审</td></tr>
+<tr><td data-label="问题">身份模型</td><td data-label="说明">「run 持有用户权限」与官方身份文章主张的「Agent 独立身份」有张力</td><td data-label="建议">多人共用、长期运行时考虑独立身份</td></tr>
+<tr><td data-label="问题">成本口径</td><td data-label="说明">78% 与 40% 来自不同口径</td><td data-label="建议">按自己的负载测「每完成一件事的成本」</td></tr>
+</tbody></table>
+<p id="e0061-1" data-points="p0061">下图是作者整理出的选型路径，不是原文内容。要回答的核心判断有四个：数据能不能交给托管服务；触发是不是以固定节奏为主；要不要跨 run 的对话或跟进；以及要不要深度定制调度与权限。</p>
+<figure class="figure orig" data-asset="img-15" id="img-15" data-points="p0061"><img src="images/04_3_2128267532574629888.jpg" alt="原图 15 示意图"><figcaption><b>原图 15 · 用四个问题看自建、托管还是混合</b><span class="how">怎么看：这是作者整理的选型路径，不是官方文里的原图。四个问题用来看清取舍和缺口，本页不替你选定产品或技术栈。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">11.3 自建、托管还是混合</a></p></figcaption></figure>
+<div class="callout extra" id="e-choose">
+<p><b>补充 · 练习（只帮你看清取舍和缺口，不替你选型）。</b>用这四个问题对照自己的一条常驻任务：数据能不能交给托管服务；触发是不是以固定节奏为主；要不要跨 run 的对话或跟进；要不要深度定制调度与权限。再对照原表 13，标出哪些已有、哪些仍缺。不要根据本页直接下「该自建」或「该托管」的结论。</p>
+</div>
+</section>
+<section class="sec" id="s12" data-toc="小测" data-source-section="s1">
+<header class="doc-head"><h2>小测：先分清体验、入口和口径</h2></header>
+<p class="extra">下面五题对应本页最容易混在一起的判断。答错时只标你选的那一项，不会直接给出正确项。可以回看对应节后再试。</p>
+<div class="quiz"><script type="application/json">
+[{"q":"文章里说的「常驻」，到底指什么？","opts":["这是对用户体验的描述：Agent 多数时候都在休眠，被叫醒后只跑一小段，再把现场写回外部存储","这是一种运行方式：进程一直占着资源，持续消耗 token，以保证随时在线","这是对 Agent loop 的改写：内核本身被改成了永不结束的循环"],"a":0,"why":"第一节就把标题点破了：常驻描述的是体验。Agent 多数时候都在休眠、不消耗 token；被叫醒后只跑一小段，把现场写回外部存储，然后再睡。内核（Agent loop）并没有被改掉。","back":3},{"q":"新事件来了、worker 被叫醒之后，应当以什么为事实来源？","opts":["以内存里的唤醒通知为准即可，通知丢了再等下一次 webhook","每个事件源直接启动一个 run，这样最不容易丢事件","worker 被叫醒后先从 inbox 拉取最新事件；inbox 才是唯一的事实来源，一个 inbox 同一时间只允许一个活跃 worker"],"a":2,"why":"四条实践写得很清楚：inbox 才是唯一的事实来源，唤醒信号只是提示，丢了也没关系，要以表为准。一个 inbox 同一时间只允许一个活跃 worker，免得两个 run 抢同一件事。让每个事件源直接去调 Agent，正是文中指出的两类问题来源。","back":4},{"q":"托管方案里的定点部署，会怎么把 session 拉起来？","opts":["和自己建的 timer 一样，先由调度器往 inbox 写入一行，再交给唯一的 worker 取走","到点就直接开 session，并送出部署里配好的初始事件，不经过 inbox；和自建 inbox 并存时会形成两个入口","它只负责唤醒 worker，真正启动 run 的仍是 inbox 表里的那一行"],"a":1,"why":"原表写明：这种定点部署到点会直接开 session，不走 inbox；和自建 inbox 并存时就会出现两个入口。作者还推断，到了这一步，「同时只有一个 worker」这项保证，对定时 session 不再成立。自建的 follow-up 才是走 inbox 的那一类。","back":5},{"q":"文章里的 78% 和 40% 可以怎样使用？","opts":["两者口径不同：78% 来自在接近饱和的 SWE-bench Pro 子集上「每解决一题要花多少」，40% 出自发布文的常规负载，不宜直接比较","两者是同一把尺子：都可以用来证明长周期工作最赚","40% 就是把 78% 里失败的尝试去掉之后，在同一基准上得到的结果"],"a":0,"why":"把两个数字放回出处后，口径对不上。78% 侧重说明饱和任务上更省，并不能直接当成「长周期工作最赚」的证据。40% 出自另一篇发布文，文中没有定义典型负载。方向都是「更便宜」，不等于口径相同。","back":2},{"q":"需要完整、可对账的事件状态时，该怎么做？","opts":["依赖 Managed Agents 的 webhook：它是耐久日志，按顺序保证每条事件都到达","webhook 只适合用来叫醒；它最多投递 3 次，也不保序，失败就丢掉。完整状态要用 SSE 事件流或列表接口来对账","SSE 只推 type 和资源 id，详情必须再依靠 webhook 来补齐，所以 webhook 更可靠"],"a":1,"why":"文档把 webhook 写成不是一条耐久日志：最多 3 次、不保序、失败即丢且没有任何提示。完整事件在 SSE 流里；webhook 往往只有 type 和资源 id。需要可对账的完整状态时，要用 SSE 或列表接口。","back":4}]
+</script></div>
+</section>
+<section class="sec" id="s13" data-toc="来源与链接" data-source-section="s1">
+<header class="doc-head"><h2>对照原帖、官方博客和未确认的图</h2></header>
+<p class="callout extra">教学用的来源是 riba2534 的 <a href="https://x.com/riba2534/status/2128267712434765973">X 帖</a>。对照用的官方博客是 William Hu 的 <a href="https://claude.com/resources/articles/building-always-on-agents">Building always-on agents</a>（datePublished 2026-11-13）。本页不是官方页的替代。站内官方原文学习页见 <a href="../../research/always-on-agents/always-on-agents.html">常驻 agent：多数时间在休眠</a>。作者个人简介不是本页教学内容，需要时见原帖署名。</p>
+<figure class="figure extra" data-asset="img-unconfirmed" id="img-unconfirmed"><img src="images/06_3_2128266742740987905.png" alt="未确认：思想泡装饰图，没有图 N 标题，正文没有对应口令"><figcaption><b>未确认</b> · 文内图 images/06_3_2128266742740987905.png。这是一张思想泡装饰图，没有「图 N」标题，正文也没有对应口令，用途未确认。本页不把它编进讲解主线，也不给它补写用意。</figcaption></figure>
+<p class="extra">15 张有图题的文内图已按正文图号归入各节。文件名序号与图号不一致，见页头采集说明。</p>
+</section>
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+if(!sections.length)return;
+const ids=new Set($$('[id]').map(n=>n.id));
+sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
+const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
+const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
+const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
+const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
+function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
+if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
+function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
+toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+const key='pos:'+location.pathname;let queued=false,restoring=true;
+function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+}
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
+ if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+});update();
+})();
+</script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
+(function(root){
+function delta(start,end,low,high,pad=16){if(start<low+pad)return start-low-pad;if(end>high-pad)return end-high+pad;return 0}
+function focus(svg,scroller){
+ let frame=scroller.getBoundingClientRect(),bottom=innerHeight-88;
+ const top=document.querySelector('.top')?.getBoundingClientRect().bottom||56;
+ if(frame.bottom<=top||frame.top+112>bottom){
+  scroller.closest('.sim').scrollIntoView({block:'start',behavior:'instant'});
+  frame=scroller.getBoundingClientRect();
+ }
+ for(let p=scroller.parentElement;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowY)){const r=p.getBoundingClientRect();bottom=Math.min(bottom,r.top+p.clientHeight)}}
+ const space=Math.max(112,Math.min(innerHeight*.4,bottom-frame.top));scroller.style.maxHeight=space+'px';
+ frame=scroller.getBoundingClientRect();const node=svg.querySelector('.fl-node.act');if(!node)return;const r=node.getBoundingClientRect();
+ scroller.scrollTop+=delta(r.top,r.bottom,frame.top,frame.top+scroller.clientHeight);
+ scroller.scrollLeft+=delta(r.left,r.right,frame.left,frame.left+scroller.clientWidth);
+}
+root.LessonGeometry={delta,focus};if(typeof module!=='undefined')module.exports={delta,focus};
+})(typeof window==='undefined'?globalThis:window);
+</script><script>/* Shared material/explanation pairing, original-image dialog and copy actions. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],ic=window.lessonIcon;
+window.lessonCopy=async(text,button)=>{try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);else{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();if(!document.execCommand('copy'))throw Error('copy');t.remove()}button.textContent='已复制'}catch(e){button.textContent='复制未成功，请选中文字复制'}};
+$$('.pair.codewalk,.pair.read-pair,.pair.material-pair').forEach(pair=>{
+ const source=$('.pair-source',pair),notes=$('.pair-notes',pair);if(!source||!notes)return;
+ const pre=$('pre[data-lines]',source),code=pre&&$('code',pre),steps=$$('.step',notes);let lines=[],raw='';
+ if(code){raw=code.textContent;const first=Number(pre.dataset.lines)||1;code.textContent='';const pieces=raw.replace(/\n$/,'').split('\n');pieces.forEach((text,i)=>{const line=document.createElement('span');line.className='code-line';line.dataset.line=String(first+i);line.textContent=text;code.appendChild(line);lines.push(line)});
+  const panel=document.createElement('div');panel.className='code-panel';source.before(panel);
+  const toolbar=document.createElement('div');toolbar.className='code-toolbar';
+  const hint=document.createElement('span');hint.className='code-scroll-hint';hint.textContent='长行可横向滚动';
+  const button=document.createElement('button');button.className='btn sm copy-code';button.innerHTML=ic('copy')+' 复制代码';button.onclick=()=>window.lessonCopy(raw,button);
+  toolbar.append(hint,button);panel.append(toolbar,source);
+ }
+ let active=null;
+ function select(step){if(!step||active===step)return;active=step;steps.forEach(s=>s.classList.toggle('is-active',s===step));let targets=[];
+  if(code){const ranges=(step.dataset.hl||'').split(',').map(v=>v.split('-').map(Number));lines.forEach(line=>{const n=Number(line.dataset.line),on=ranges.some(([a,b=a])=>n>=a&&n<=b);line.classList.toggle('hl',on);if(on)targets.push(line)})}
+  else{const ids=(step.dataset.explains||step.dataset.target||'').split(/\s+/);$$('.source-block,[data-material]',source).forEach(block=>{const on=ids.includes(block.dataset.sourceId||block.id);block.classList.toggle('is-active',on);if(on)targets.push(block)})}
+  if(targets.length){const a=targets[0].getBoundingClientRect(),b=targets[targets.length-1].getBoundingClientRect(),r=source.getBoundingClientRect();const bottom=r.top+source.clientHeight;source.scrollTop+=b.bottom-a.top>source.clientHeight-32?a.top-r.top-16:window.LessonGeometry.delta(a.top,b.bottom,r.top,bottom)}
+ }
+ const update=()=>{
+  const rect=notes.getBoundingClientRect(),material=source.closest('.code-panel')||source;
+  const top=Math.max(0,$(".top")?.getBoundingClientRect().bottom||0,innerWidth<=820?material.getBoundingClientRect().bottom:0),bottom=Math.min(innerHeight,rect.bottom);
+  if(bottom<=top)return;
+  const line=top+(bottom-top)*.4;let step=steps[0];
+  for(const s of steps)if(s.getBoundingClientRect().top<=line)step=s;
+  const last=steps.at(-1),lastRect=last?.getBoundingClientRect();
+  if(scrollY+innerHeight>=document.documentElement.scrollHeight-2&&lastRect?.top<bottom&&lastRect.bottom>top)step=last;
+  select(step);
+ };
+ let queued=false;addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;update()})}},{passive:true});addEventListener('resize',update);
+ steps.forEach(step=>{step.addEventListener('focusin',()=>select(step));step.addEventListener('click',e=>{select(step);const a=e.target.closest('a');if(a?.hash&&source.querySelector(a.hash)){e.preventDefault();source.focus()}})});select(steps[0]);addEventListener('load',update);
+});
+$$('figure img').forEach(img=>{const button=document.createElement('button');button.className='image-open';button.type='button';button.setAttribute('aria-label','放大图片：'+img.alt);img.replaceWith(button);button.appendChild(img);button.onclick=()=>{
+ const dialog=document.createElement('dialog');dialog.className='image-dialog';dialog.setAttribute('aria-label',img.alt);const close=document.createElement('button');close.className='btn dialog-close';close.innerHTML=ic('x')+' 关闭';const large=img.cloneNode();large.removeAttribute('loading');dialog.append(close,large);document.body.appendChild(dialog);close.onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>{dialog.remove();button.focus()});dialog.showModal();close.focus();
+}});
+$$('details.more summary').forEach(s=>{if(!s.textContent.trim())s.textContent='展开细节';s.insertAdjacentHTML('afterbegin',ic('chevron-right'))});
+})();
+</script><script>/* 学习搭子 固定组件库 — 不要在课程里改这个文件。 */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const data=(box,kind)=>JSON.parse(box.querySelector('script[type="application/json"]')?.textContent||box.dataset[kind]);
+const ic=window.lessonIcon;
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function component(selector,render){
+  $$(selector).forEach(box=>{try{render(box)}catch(error){
+    const message=document.createElement('p');message.className='component-error';
+    message.textContent='这张图的数据有误';message.setAttribute('role','status');
+    box.replaceWith(message);console.error('组件数据有误',error);
+  }});
+}
+
+/* ---------- flow：用 JSON 画流程图 ----------
+ spec = {w,h,nodes:[{id,x,y,t,s?,c?,w?}],edges:[{f,t,l?,bend?}]}  节点坐标是中心点 */
+function drawFlow(svg,spec){
+  svg.innerHTML='';
+  const defs=el('defs',{},svg);
+  [['a','var(--meta)'],['b','var(--blue)'],['red','var(--amber)'],['amber','var(--amber)'],['green','var(--green)']].forEach(([id,c])=>{const m=el('marker',{id:'ar'+id+svg.dataset.uid,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m)});
+  const N={};spec.nodes.forEach(n=>N[n.id]={...n,w:n.w||150,h:n.h||(n.s?70:56)});
+  const ns=Object.values(N);
+  let x0=Math.min(...ns.map(n=>n.x-n.w/2)),x1=Math.max(...ns.map(n=>n.x+n.w/2)),y0=Math.min(...ns.map(n=>n.y-n.h/2)),y1=Math.max(...ns.map(n=>n.y+n.h/2));
+  const B={x0,x1,y0,y1};
+  const eg=el('g',{},svg),ng=el('g',{},svg);svg._edges={};svg._nodes={};
+  const clip=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;const s=Math.min(Math.abs((a.w/2+6)/(dx||1e-9)),Math.abs((a.h/2+6)/(dy||1e-9)));return[a.x+dx*s,a.y+dy*s]};
+  spec.edges.forEach(e=>{const a=N[e.f],b=N[e.t];let d,lx,ly;
+    if(e.route){ /* 沿外圈走的直角线：top|bottom|left|right，lane 控制离外框的距离 */
+      const g=30+(e.lane||0)*30,oa=e.oa||0,ob=e.ob||0;
+      if(e.route==='top'||e.route==='bottom'){const t=e.route==='top',Y=t?B.y0-g:B.y1+g,ya=a.y+(t?-1:1)*(a.h/2+2),yb=b.y+(t?-1:1)*(b.h/2+8);
+        d=`M${a.x+oa},${ya} V${Y} H${b.x+ob} V${yb}`;lx=(a.x+oa+b.x+ob)/2;ly=Y+(t?-8:18);
+        t?(y0=Math.min(y0,Y-26)):(y1=Math.max(y1,Y+26));}
+      else{const l=e.route==='left',X=l?B.x0-g:B.x1+g,xa=a.x+(l?-1:1)*(a.w/2+2),xb=b.x+(l?-1:1)*(b.w/2+8);
+        d=`M${xa},${a.y+oa} H${X} V${b.y+ob} H${xb}`;lx=X+(l?-8:8);ly=(a.y+b.y)/2;
+        l?(x0=Math.min(x0,X-90)):(x1=Math.max(x1,X+90));}
+    }else{const[p1,q1]=clip(a,b),[p2,q2]=clip(b,a);const mx=(p1+p2)/2,my=(q1+q2)/2,len=Math.hypot(p2-p1,q2-q1)||1,bd=e.bend||0;
+      const cx=mx-(q2-q1)/len*bd,cy=my+(p2-p1)/len*bd;d=`M${p1},${q1} Q${cx},${cy} ${p2},${q2}`;
+      const qx=.25*p1+.5*cx+.25*p2,qy=.25*q1+.5*cy+.25*q2,sg=bd>=0?1:-1;lx=qx-(q2-q1)/len*sg*14;ly=qy+(p2-p1)/len*sg*14+4;}
+    const mk=e.c||'a';const p=el('path',{d,class:'fl-edge '+(e.c||''),'marker-end':`url(#ar${mk}${svg.dataset.uid})`},eg);p._mk=mk;
+    let lab=null;if(e.l){const anc=e.route==='left'?'end':e.route==='right'?'start':'middle';lab=el('text',{x:lx,y:ly,'text-anchor':anc,class:'fl-elab '+(e.c||''),stroke:'var(--paper)','stroke-width':5,'paint-order':'stroke'},eg);lab.textContent=e.l}
+    svg._edges[e.f+'>'+e.t]={p,lab}});
+  ns.forEach(n=>{const g=el('g',{class:'fl-node '+(n.c||'')},ng);
+    el('rect',{x:n.x-n.w/2,y:n.y-n.h/2,width:n.w,height:n.h,rx:14},g);
+    const t=el('text',{x:n.x,y:n.y+(n.s?-4:6),'text-anchor':'middle'},g);t.textContent=n.t;
+    if(n.s){const s=el('text',{x:n.x,y:n.y+18,'text-anchor':'middle',class:'sub'},g);s.textContent=n.s}
+    svg._nodes[n.id]=g});
+  /* 自动贴合：viewBox 只包住内容，图会放大填满面板 */
+  const P=spec.pad??8,W=x1-x0+2*P,H=y1-y0+2*P+20;
+  svg.setAttribute('viewBox',`${x0-P} ${y0-P-10} ${W} ${H}`);
+  svg.style.setProperty('--flow-width',W+'px');svg.style.setProperty('--flow-height',H+'px');
+  const scroll=document.createElement('div');scroll.className='flow-scroll';
+  svg.replaceWith(scroll);scroll.appendChild(svg);
+  if(!scroll.closest('.sim')&&W>innerWidth-78){const t=document.createElement('p');t.className='flow-tip';t.textContent='← 左右滑动看全图 →';scroll.after(t)}
+  svg._set=(act,edge)=>{for(const k in svg._nodes)svg._nodes[k].classList.toggle('act',k===act);
+    for(const k in svg._edges){const on=k===edge,E=svg._edges[k];E.p.classList.toggle('act',on);E.p.setAttribute('marker-end',`url(#ar${on?'b':E.p._mk}${svg.dataset.uid})`);E.lab&&E.lab.classList.toggle('act',on)}};
+  svg._set(svg.dataset.act,svg.dataset.edge);
+  svg._center=()=>{if(!matchMedia('(max-width:820px)').matches)return;
+    const active=Object.values(svg._nodes).find(n=>n.classList.contains('act'));if(!active)return;
+    const a=active.getBoundingClientRect(),r=scroll.getBoundingClientRect();
+    scroll.scrollLeft+=a.left+a.width/2-r.left-r.width/2;
+  };
+}
+let uid=0;
+component('svg.flow',s=>{s.dataset.uid=++uid;drawFlow(s,data(s,'flow'))});
+
+/* ---------- sim：一步步走的模拟器 ----------
+ data-sim = {flow:{...}, steps:[{act,edge,msg:{r:user|asst|tool|err|sys,n?,t},say}], alt?:{label,steps:[...]}} */
+component('.sim',box=>{
+  const spec=data(box,'sim');if(spec.alt&&!spec.alts)spec.alts=[spec.alt];const AL=spec.alts||[];const gname='br'+(++uid);
+  box.innerHTML=`<div class="ctl"><button class="btn sm" data-a="step">下一步</button><button class="btn sm" data-a="play">${ic("play")} 自动</button><button class="btn sm" data-a="reset">重置</button>
+   <label>速度 <input type="range" min="300" max="2500" step="100" value="1200"></label></div>${AL.length?`<div class="ctl branches"><label><input type="radio" name="${gname}" value="-1" checked> ${esc(spec.label||'正常路径')}</label>${AL.map((a,j)=>`<label><input type="radio" name="${gname}" value="${j}"> ${esc(a.label)}</label>`).join('')}</div>`:''}
+   <div class="body"><svg class="flow"></svg><div class="log"></div></div><div class="narr"></div>`;
+  if(spec.layout==='wide')box.classList.add('wide');
+  const svg=$('.body > svg.flow',box);svg.dataset.uid=++uid;drawFlow(svg,spec.flow);
+  const fs=svg.parentElement,tip=document.createElement('p');tip.className='flow-tip';tip.textContent='点图放大看字，再点回到全图';fs.after(tip);
+  const focus=()=>{if(!fs.classList.contains('zoom'))return svg._center();window.LessonGeometry.focus(svg,fs)};
+  const zoom=document.createElement('button');zoom.className='btn sm zoom-toggle';zoom.innerHTML=ic('zoom-in')+' 放大图';zoom.setAttribute('aria-pressed','false');tip.replaceWith(zoom);const toggle=()=>{const on=fs.classList.toggle('zoom');zoom.innerHTML=ic(on?'zoom-out':'zoom-in')+(on?' 返回全图':' 放大图');zoom.setAttribute('aria-pressed',String(on));if(!on){fs.style.maxHeight='';fs.scrollTop=0}focus()};fs.onclick=toggle;zoom.onclick=toggle;window.addEventListener('resize',focus);window.addEventListener('load',()=>requestAnimationFrame(()=>{const params=new URLSearchParams(location.search);if((params.has('sim')||params.has('zoom'))&&!(window.__H??location.hash)&&box===$('.sim')){const section=box.closest('.sec,.card');if(window.lessonNav.layout==='deck')window.goCard($$('.card').indexOf(section)+1);else section.scrollIntoView({block:'start',behavior:'instant'})}focus()}));window.addEventListener('lesson:navigate',()=>requestAnimationFrame(focus));
+  const log=$('.log',box),narr=$('.narr',box),radios=$$('input[type=radio]',box),spd=$('input[type=range]',box),play=$('[data-a=play]',box);
+  let i=0,timer=null,predicted=!spec.predict;const prediction=document.createElement('div');if(spec.predict){prediction.className='prediction callout';prediction.innerHTML='<p>先预测：'+esc(spec.predict)+'</p><label>你的判断<textarea rows="2"></textarea></label><button class="btn sm" data-a="predict">提交预测，再看过程</button>';box.prepend(prediction)};const sel=()=>{const r=radios.find(r=>r.checked);return r?+r.value:-1};const steps=()=>sel()>=0?AL[sel()].steps:spec.steps;
+  const hint=spec.note?esc(spec.note)+'　点「下一步」开始。':'点「下一步」开始。';const reset=()=>{i=0;log.innerHTML='';narr.innerHTML=hint;svg._set(null,null);stop()};
+  const stop=()=>{clearTimeout(timer);timer=null;play.innerHTML=ic('play')+' 自动'};
+  const step=()=>{const S=steps();if(i>=S.length){narr.textContent='流程结束。点「重置」再走一遍。';stop();return false}
+    const s=S[i++];svg._set(s.act,s.edge);focus();if(s.msg){const d=document.createElement('div');d.className='msg '+s.msg.r;
+      d.innerHTML=`<b>${esc(s.msg.n||({user:'用户',asst:'模型',tool:'工具结果',err:'出错',sys:'系统提示词'}[s.msg.r]))}</b>${esc(s.msg.t)}`;log.appendChild(d);log.scrollTop=1e9}
+    narr.innerHTML=`<b>第 ${i}/${S.length} 步</b>　${esc(s.say)}`;return true};
+  const loop=()=>{if(step())timer=setTimeout(loop,+spd.value);else stop()};
+  box.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a==='predict'){predicted=true;prediction.hidden=true;step()}if(a==='step'){stop();if(predicted)step();else prediction.querySelector('textarea').focus()}if(a==='reset')reset();if(a==='play'){if(!predicted){prediction.querySelector('textarea').focus();return}if(timer)stop();else{play.innerHTML=ic('pause')+' 暂停';loop()}}};
+  narr.innerHTML=hint;radios.forEach(r=>r.onchange=reset);
+  const P=new URLSearchParams(location.search);if(P.get('alt')&&radios[+P.get('alt')]){radios[+P.get('alt')].checked=true}for(let n=+P.get('sim')||0;n>0;n--)step();if(P.get('sim')){predicted=true;prediction.hidden=true}if(P.get('zoom')){fs.classList.add('zoom');zoom.setAttribute('aria-pressed','true');zoom.innerHTML=ic('zoom-out')+' 返回全图'} /* 自查用：?sim=5&alt=1&zoom=1 */
+});
+
+/* ---------- bars：横向条形图 ----------
+ data-bars = {unit, items:[{l,v,c?:blue|amber|green|red,note?}], caption?}  数字必须来自原文 */
+component('.bars',box=>{const B=data(box,'bars'),mx=Math.max(1,...B.items.filter(i=>i.v!=null).map(i=>i.v));
+  box.innerHTML=B.items.map(i=>`<div class="bar ${i.c||''}"><span class="bl">${esc(i.l)}</span>${i.v==null?`<span class="bmiss">${esc(i.miss||'原文未给数字')}</span>`:`<span class="bt"><i style="width:${(i.v/(B.axis==='independent'?Math.max(1,i.v):mx)*100).toFixed(1)}%"></i></span><span class="bv">${esc(i.v)}${esc(i.unit||B.unit||'')}</span>`}${i.note?`<span class="bn">${esc(i.note)}</span>`:''}</div>`).join('')+(B.caption?`<div class="bc">${esc(B.caption)}</div>`:'')});
+
+/* ---------- quiz：页内小测 ----------
+ data-quiz = [{q,opts:[...],a:正确下标,why,back:答错时回到第几张卡片}] */
+component('.quiz,.checkpoint',box=>{
+  const checkpoint=box.classList.contains('checkpoint');box.classList.add('quiz');const raw=data(box,checkpoint?'checkpoint':'quiz'),Q=Array.isArray(raw)?raw:[raw],P=new URLSearchParams(checkpoint?'':location.search);
+  let k=Math.max(0,Math.min(Q.length-1,(parseInt(P.get('q'))||1)-1));
+  const answers=Q.map(()=>({first:null,selected:null,retries:0}));
+  const score=()=>answers.filter((s,i)=>s.first===Q[i].a).length;
+  const complete=()=>answers.every(s=>s.selected!==null);
+  const reviewButton=i=>{
+    const target=window.lessonNav.layout==='deck'?$$('.card')[Q[i].back-1]:document.getElementById('s'+Q[i].back);
+    const title=target.dataset.toc||$('h2,h1,h3',target)?.textContent||'相关内容';
+    return `<button class="btn sm" data-review="${i}">回看：${esc(title)}</button>`;
+  };
+  function summary(){
+    const wrong=answers.map((s,i)=>s.first!==Q[i].a?i:-1).filter(i=>i>=0);
+    const recovered=wrong.filter(i=>answers[i].selected===Q[i].a).length;
+    box.innerHTML=`<div class="qt">小测总结</div><p>首次得分：${score()} / ${Q.length}。重试答对：${recovered} 题。</p>
+      <div>${wrong.length?wrong.map(i=>`<p>第 ${i+1} 题：${esc(Q[i].q)} ${reviewButton(i)} <button class="btn sm" data-question="${i}">回到此题</button></p>`).join(''):'没有首次错题。'}</div>
+      <p>用自己的话复述这页的核心机制，再举一个新场景。</p><label>你的复述<textarea class="retelling" rows="3"></textarea></label><button class="btn sm" data-copy-result="1">${ic("copy")} 复制学习结果 JSON</button><button class="btn sm" data-question="0">查看作答</button>`;
+  }
+  function render(){const q=Q[k],s=answers[k];
+    box.innerHTML=`<div class="qn">第 ${k+1} / ${Q.length} 题 ${checkpoint?'· 不计分':'· 首次答对 '+score()}</div><div class="qt">${esc(q.q)}</div>
+      ${q.opts.map((o,j)=>`<button class="opt ${s.selected===null?'':j===s.selected?(j===q.a?'ok':'no'):''}" data-j="${j}" aria-pressed="${j===s.selected}">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join('')}
+      <div class="fb" aria-live="polite">${s.selected===null?'':s.selected===q.a?ic('check')+' 对。'+esc(q.why):ic('x')+' 不对。先回去看看，或再试一次。'}
+      ${s.selected!==null&&s.selected!==q.a?reviewButton(k)+' <button class="btn sm" data-retry="1">再试一次</button>':''}</div>
+      <div class="nav"><button class="btn sm" data-n="-1" ${k?'':'disabled'}>上一题</button>
+      <button class="btn sm main" data-n="1" ${s.selected===null?'disabled':''}>${checkpoint?'完成检查':k===Q.length-1?'查看总结':'下一题'}</button></div>`;
+  }
+  box.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.review!==undefined){const i=+t.dataset.review;window.lessonNav.go(Q[i].back);
+      let ret=$('#quiz-return');if(!ret){ret=document.createElement('button');ret.id='quiz-return';ret.className='btn sm';document.body.appendChild(ret)}
+      ret.textContent='回到小测';ret.onclick=()=>{window.lessonNav.returnTo(box);ret.remove()};return;
+    }
+    if(t.dataset.copyResult!==undefined){const result={path:location.pathname,firstScore:score(),total:Q.length,answers:answers.map((s,i)=>({question:i+1,first:s.first,selected:s.selected,retries:s.retries,wrong:s.first!==Q[i].a,review:'#s'+Q[i].back})),retelling:$('.retelling',box).value};window.lessonCopy(JSON.stringify(result,null,2),t);return}
+    if(t.dataset.question!==undefined){k=+t.dataset.question;render();return}
+    if(t.dataset.retry){answers[k].selected=null;answers[k].retries++;render();return}
+    if(t.dataset.n){if(checkpoint&&+t.dataset.n===1){box.querySelector('.nav').hidden=true;return}if(k===Q.length-1&&+t.dataset.n===1){if(complete())summary();else{k=answers.findIndex(s=>s.selected===null);render()}return}k+=+t.dataset.n;render();return}
+    if(t.dataset.j===undefined||answers[k].selected!==null)return;
+    const j=+t.dataset.j;answers[k].selected=j;if(answers[k].first===null)answers[k].first=j;render();const nv=$('.nav',box);nv&&nv.scrollIntoView&&nv.scrollIntoView({block:'nearest'});
+  };
+  render();
+  const pk=P.get('pick'),pick=pk==='wrong'?Q[k].opts.findIndex((_,i)=>i!==Q[k].a):pk!==null&&/^\d+$/.test(pk)?+pk:-1;
+  if(pick>=0&&$$('.opt',box)[pick])$$('.opt',box)[pick].click();
+
+});
+
+})();
+</script><script>/* End-of-build readiness marker, used by the screenshot harness. */
+document.querySelector('.theme-toggle').onclick=window.__tt;
+window.__lessonReady=true;
+</script><script>/* ---------- 学完了：点一下记为已学完（存在本机浏览器） ---------- */
+(function(){if(window.__finish)return;window.__finish=1;
+if(!document.querySelector('.deck'))return;
+const st=document.createElement('style');st.textContent=`.fin-btn{position:fixed;right:16px;bottom:76px;z-index:50;padding:10px 16px;border-radius:999px;border:0;background:#16a34a;color:#fff;font:600 15px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}.fin-btn.done{background:#e5e7eb;color:#166534}`;document.head.appendChild(st);
+const p=n=>String(n).padStart(2,'0');
+const doneKeys=()=>{const out=new Set();const seed=location.pathname;const vs=new Set([seed]);if(seed.endsWith('/index.html')){const d=seed.slice(0,-10);vs.add(d);vs.add(d.replace(/\/$/,'')||'/')}else if(seed.endsWith('/')){vs.add(seed+'index.html');vs.add(seed.replace(/\/$/,'')||'/')}else if(!/\.[a-z0-9]+$/i.test(seed)){vs.add(seed+'/');vs.add(seed+'/index.html')}for(const u of vs){out.add(u);const m=u.match(/^(.*)\/courses\/(.+)$/);if(m)out.add(m[1]+'/'+m[2]);const m2=u.match(/^(.*)\/(cs146s)\/(.+)$/);if(m2&&!u.includes('/courses/'))out.add(m2[1]+'/courses/'+m2[2]+'/'+m2[3])}return[...out]};
+const getDone=()=>{for(const k of doneKeys()){const d=localStorage.getItem('done:'+k);if(d)return d}return null};
+const setDone=v=>{for(const k of doneKeys())localStorage.setItem('done:'+k,v)};
+const clearDone=()=>{for(const k of doneKeys())localStorage.removeItem('done:'+k)};
+const b=document.createElement('button');b.className='fin-btn';document.body.appendChild(b);
+const show=()=>{const d=getDone();b.classList.toggle('done',!!d);b.textContent=d?'✓ 已学完 '+d:'✓ 学完了';b.title=d?'再点一下取消':''};show();
+b.onclick=()=>{if(getDone()){if(confirm('取消「已学完」记录？'))clearDone()}else{const x=new Date();setDone(x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate()))}show()};
+})();
+</script><script src="../../assets/gh.js" defer></script><script src="../../assets/progress.js" defer></script></body></html>
