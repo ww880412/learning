@@ -69,3 +69,5 @@
 | Harrison Chase How to build a knowledge factory：把公司经验变成智能体下次能用的知识 | — | — | 2026-11-22 | — | — | — | — | — |
 | Tao Wang 主流大模型厂商在“记忆”上的探索路线 | — | — | 2026-12-01 | — | — | — | — | — |
 | LofiSu Anthropic Agent Infra 阅读路线 | — | — | 2026-12-01 | — | — | — | — | — |
+| Addy Osmani 你的雄心才是 Agent 的瓶颈 | — | — | 2026-12-02 | — | — | — | — | — |
+| SylanV 生产级 Agent 背后的 Agent Runtime | — | — | 2026-12-02 | — | — | — | — | — |
