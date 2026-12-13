@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>CS146S 第 1 讲 · 用 200 行代码写一个 Claude Code</title><style>
+<title>用 200 行代码写一个 Claude Code（智能体循环）</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,384 +84,748 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
-</style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">CS146S 第 1 讲 · 用 200 行代码写一个 Claude Code</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><header class="hero" id="intro"><p class="kicker" id="explain-1" data-points="p0001 p0002">The Modern Software Developer · CS146S L01 · Stanford · Fall 2026 · Mihail Eric · themodernsoftware.dev</p><h1>编程智能体：从两层循环读到完整代码</h1><p class="lede">先理解工具请求如何变成电脑上的操作，再用错误分支检验自己的判断。</p><p>约 25 分钟；前置：能读 Python 的函数、循环和字典。代码来自材料包，页面不会运行这段程序。</p><div class="links"><a href="https://themodernsoftware.dev">官方课程</a><a href="https://github.com/mihail911/modern-software-dev-assignments">作业仓库</a><a href="#codewalk">直接读代码</a><a href="#s9">尝试模拟器</a></div></header><section class="sec" id="s15" data-source-section="s2" data-toc="课程背景与学习目标"><span class="kicker">课程导读</span><h2>工具变强后，工程师仍要负责系统与业务判断</h2><p id="explain-2" data-points="p0003 p0004">讲义记录的是 2026 年秋季的课程背景。教师把 2025 年 12 月 Opus 4.5 的发布视为编程智能体能力上升的节点：2025 年做过的预测基本兑现，差距基本补上了；编程工具已从「编程助手」走向真正的智能体式工作（Coding assistant → true agentic work），在工作中用 AI 已经是必须的。讲义同时提醒：智能体变得太强，也带来了新的挑战。</p><p id="explain-3" data-points="p0006 p0007">行业更广泛地采用 AI，意味着公司需要你们；成为「AI-native」是新的目标。但门槛也更高了：软件开发者的生产力达到历史最高，期望也随之提高。讲义要学生关注整体的系统级思考、架构和抽象，并说把这些和 AI-first 的开发实践结合起来，你就不可替代。课程鼓励学生理解业务、架构和抽象，持续试验 AI 工作方式；不能只满足于生成代码。</p><p id="explain-4" data-points="p0008">讲义先做了对比：去年的趋势是以「AI 会取代这些岗位」为由砍掉初级岗位，现在团队想提升技能、把自己转型得更 AI-native。讲义也提到，有公司不再招 L3/L4，至少期待 L5 级的工作质量。这是教师对当时环境的描述，不是所有公司的招聘规则。讲者说你们是在这一代里成长起来的，很多人开始学 CS 时 ChatGPT 刚出来；今天学 CS 的学生可以比他当年强一个数量级，因为有了 AI 编程，工程师上手技术栈和工具的速度前所未有。只要按系统去思考、懂业务背景、想清楚有韧性的架构和抽象，AI 会让你的生产力像绑上了火箭。</p><p id="explain-6" data-points="p0012 p0014 p0015">课程希望有经验的工程师能达到 10x 的工作效果。课件「The Takeaway」的总纲是人与智能体协作的工程（Human-agent engineering），依次列出：专注于尚未被 AI 取代的技能——业务和产品理解、成为技术架构师（培养对软件系统的好品味）、沟通很关键；LLM 的水平取决于你（LLMs are only as good as you are）；好的上下文带来好代码，你看不懂自己的代码库，LLM 也看不懂；防止 AI 垃圾产出（AI slop）；大胆试验。更好的上下文来自你对仓库的理解，沟通和软件判断仍是人的责任。</p><p class="src official">来源：L01-slides.txt，开场至 The Takeaway · <a href="https://themodernsoftware.dev">官方课程</a></p><p id="explain-5" data-points="p0010">课程围绕可迁移的工程原则展开；学会判断工具怎样工作，比记住某个产品的用法更重要。</p><span class="source-anchor" data-source-section="s1"><a href="https://themodernsoftware.dev">讲义：The Modern Software Developer · CS146S L01</a></span><span class="source-anchor" data-source-section="s2"><a href="https://themodernsoftware.dev">讲义：State of the World: 2026</a></span><span class="source-anchor" data-source-section="s3"><a href="https://themodernsoftware.dev">讲义：What That Means For You</a></span><span class="source-anchor" data-source-section="s4"><a href="https://themodernsoftware.dev">讲义：This class is about principles not tools</a></span><span class="source-anchor" data-source-section="s5"><a href="https://themodernsoftware.dev">讲义：The Takeaway</a></span></section><section class="sec" id="s16" data-source-section="s6" data-toc="课程安排与交付"><h2>学习效果通过作业、开源贡献和项目检验</h2><p id="explain-7" data-points="p0013 p0017 p0019 p0020">课程共 10 周；讲义列出周二、周四 5:30–6:20 pm 上课。材料与额外阅读放在课程页。讲义用一页「10 weeks in 1 slide」概括 10 周（这页讲义文字里没有各周主题，见课程网站）。讲义也明说：这门课会很难（This class is going to be hard）。</p><ul><li id="explain-10" data-points="p0020">6 次作业（每周 1 次），练习课堂方法。</li><li id="explain-11" data-points="p0020">3–4 次开源仓库贡献，以及 1 个开放式期末项目。</li><li id="explain-12" data-points="p0020">成绩按项目 50%、作业 15%、开源贡献 30%、参与 5% 分配。</li></ul><p id="explain-13" data-points="p0021 p0022">15 个开源合作项目：Vercel、Warp、Marimo、Milvus、Pi、CrewAI、Browserbase、HeyGen、CopilotKit、Semgrep、OpenHands、Cmux、Arize、Sloth、Anyscale。目的是让学生进入真实复杂代码库。</p><p id="explain-8" data-points="p0018">授课人 Mihail Eric 曾在 Stanford 学习，在 Amazon Alexa 做过语言模型，创办并出售过 ML 教育企业，也创办过 YC 支持的 AI 编程公司。讲义写他在 Monaco 负责 AI，并为多家公司提供顾问服务。</p><p id="explain-9" data-points="p0018 p0022">2 位助教：Isaac Kan、Vijay Daita。客座讲师来自 Claude Code、Devin、Replit、Factory 的创建与工程团队；讲义说这些公司融资数十亿美元、估值数百亿美元，提醒学生别错过这些讲座。</p><p class="src official"><a href="https://themodernsoftware.dev">官方课程</a> · <a href="https://github.com/mihail911/modern-software-dev-assignments">作业仓库</a></p><span class="source-anchor" data-source-section="s6"><a href="https://themodernsoftware.dev">讲义：Course Logistics</a></span><span class="source-anchor" data-source-section="s7"><a href="https://themodernsoftware.dev">讲义：Course Logistics</a></span><span class="source-anchor" data-source-section="s8"><a href="https://themodernsoftware.dev">讲义：Course Logistics</a></span></section><section class="sec" id="s1" data-source-section="s10"><header class="section-head"><span class="kicker">这一讲讲什么？</span><h2>编程智能体 = 两层循环 + 一个对话列表</h2><p>外层循环读你的一句话。内层循环反复问模型、执行工具，直到模型不再要工具。</p><p class="key callout">所有状态只存在一个地方：<code>conversation</code> 列表（对话列表）。</p></header>
-  <div class="visual"><svg class="flow" data-act="inner" data-edge="inner&gt;llm"><script type="application/json">{"w": 700, "h": 460, "nodes": [{"id": "user", "x": 100, "y": 80, "t": "你", "s": "在终端输入", "c": "blue"}, {"id": "outer", "x": 100, "y": 250, "t": "外层循环", "s": "读一句输入"}, {"id": "inner", "x": 340, "y": 250, "t": "内层循环", "s": "直到没有工具调用"}, {"id": "llm", "x": 600, "y": 70, "t": "大模型", "s": "只输出文字", "c": "amber"}, {"id": "tool", "x": 600, "y": 420, "t": "3 个工具", "s": "在本机执行", "c": "green"}], "edges": [{"f": "user", "t": "outer", "l": "一句任务"}, {"f": "outer", "t": "inner"}, {"f": "inner", "t": "llm", "l": "整个对话列表", "bend": -40}, {"f": "llm", "t": "inner", "l": "tool: 一行", "bend": -40}, {"f": "inner", "t": "tool", "l": "执行", "bend": -40}, {"f": "tool", "t": "inner", "l": "tool_result", "bend": -40}]}</script></svg></div>
-  <div class="explanation">
-  
-  
-  <div class="detail"><p id="explain-17" data-points="p0026 p0027">课件把步骤写成 4 步：读终端输入并追加进对话；告诉模型有哪些工具；模型在合适时请求工具；程序在模型外执行工具并返回结果。课件列的工具名是 Read_file、List_dir、Edit_file；官方代码里叫 <code>read_file</code>、<code>list_files</code>、<code>edit_file</code>。</p><p id="explain-14" data-points="p0023">官方实现约 200 行 Python，只有 3 个工具：<code>read_file</code>、<code>list_files</code>、<code>edit_file</code>。课件标题就是「How to Build Claude Code in 200 Lines of Code」。</p></div>
-  <div class="src official">S1 课件「How to Build Claude Code in 200 Lines of Code」「It’s that simple」；S2 coding_agent_from_scratch.py:147–188<a href="https://themodernsoftware.dev">课程出处</a></div></div>
-<span class="source-anchor" data-source-section="s9"><a href="https://themodernsoftware.dev">讲义：How to Build Claude Code in 200 Lines of Code</a></span></section>
-
-<section class="sec" id="s2" data-source-section="s11"><header class="section-head"><span class="kicker">为什么需要循环？</span><h2>模型碰不到你的电脑，客户端替它动手</h2><p>模型只把文字变成文字。它不能打开文件。</p><p class="key callout">客户端在模型外（off-LLM）执行工具，再把结果写回对话。</p></header>
-  <div class="visual"><svg class="flow" data-act="client" data-edge="client&gt;pc"><script type="application/json">{"w": 660, "h": 420, "nodes": [{"id": "llm", "x": 330, "y": 80, "t": "大模型", "s": "输入文字 → 输出文字", "c": "amber"}, {"id": "client", "x": 330, "y": 230, "t": "客户端程序", "s": "Cursor / Claude Code / 本课代码", "c": "blue", "w": 260}, {"id": "pc", "x": 330, "y": 370, "t": "你的电脑", "s": "文件系统", "c": "green"}], "edges": [{"f": "llm", "t": "client", "l": "一段文字", "bend": -30}, {"f": "client", "t": "llm", "l": "对话列表", "bend": -30}, {"f": "client", "t": "pc", "l": "读 / 改文件"}]}</script></svg></div>
-  <div class="explanation">
-  
-  
-  <div class="detail"><p id="explain-16" data-points="p0025">课件原话：用户和客户端（Windsurf、Cursor、Claude Code）交互，客户端和底层大模型跑一个循环。大模型有时发出工具调用，由客户端在模型外执行。</p><p>所以「模型调用工具」这个说法不准确：模型只<b>请求</b>，程序才<b>执行</b>。</p></div>
-  <div class="src official">S1 课件「It’s that simple」<a href="https://themodernsoftware.dev">课程出处</a></div></div>
-<span class="source-anchor" data-source-section="s10"><a href="https://themodernsoftware.dev">讲义：Steps</a></span></section>
-
-<section class="sec" id="s3" data-source-section="s11"><header class="section-head"><span class="kicker">和你已有的经验怎么连起来？</span><h2>你用过的 AI 编程工具，骨架就是这个循环</h2><p>左边是界面上的现象，右边是本课代码里对应的机制。</p><p>后面几讲讲的上下文管理，管的就是这个列表。</p></header>
-  <div class="visual"><div class="pairs">
-   <div class="compare"><div class="b"><b>你看到的（Cursor / Claude Code）</b>「我先看一下 hello.py」→ 文件内容出现 →「已修改」</div><div class="a"><b>底下发生的</b>模型回复 <code>tool: read_file(...)</code> → 程序读文件 → 结果追加进对话 → 再问模型</div></div>
-   <div class="compare"><div class="b"><b>你看到的</b>智能体「记得」刚才读过的文件</div><div class="a"><b>底下发生的</b>文件内容就在对话列表里，每次调用都整个发给模型</div></div>
-  </div></div>
-  <div class="explanation">
-  
-  
-  <div class="src extra">补充：衔接说明；循环结构来自 S1 课件「It’s that simple」<a href="https://themodernsoftware.dev">课程出处</a></div></div>
-</section>
-
-<section class="sec" id="s4" data-source-section="s11"><header class="section-head"><span class="kicker">模型怎么知道有哪些工具？</span><h2>工具说明写进系统提示词，模型只能靠读它</h2><p>程序用 <code>inspect</code> 取出每个函数的 docstring 和参数签名，拼进提示词。</p><p class="key callout">提示词规定回复格式：只回一行 <code>tool: 名字(JSON)</code>。</p></header>
-  <div class="visual"><p class="callout extra">原稿的代码节选已并入<a href="#codewalk">逐行代码走读</a>；那里保留完整的官方文件和缩进。</p></div>
-  <div class="explanation">
-  
-  
-  <div class="detail"><ul><li>这条提示词放在对话列表第 0 条，角色是 <code>developer</code>（:148–151）。</li><li>docstring 写错，模型就会用错工具。函数注释在这里就是给模型看的说明书。</li><li><code>{{JSON_ARGS}}</code> 的双括号是 Python <code>format</code> 的转义，模型实际看到 <code>{JSON_ARGS}</code>。</li></ul></div>
-  <div class="src official">S2 coding_agent_from_scratch.py:13–22、102–115；S1 课件「Steps」<a href="https://themodernsoftware.dev">课程出处</a></div></div>
-</section>
-
-<section class="sec" id="s5" data-source-section="s11"><header class="section-head"><span class="kicker">程序怎么从文字里认出工具调用？</span><h2>逐行找 <code>tool:</code> 开头，切出名字，再解析 JSON</h2><p>例：<code>tool: read_file({"filename":"hello.py"})</code> → 名字 <code>read_file</code>，参数是一个字典。</p><p class="key callout">解析失败的行被静默跳过，不报错。</p></header>
-  <div class="visual"><p class="callout extra">原稿的代码节选已并入<a href="#codewalk">逐行代码走读</a>；那里保留完整的官方文件和缩进。</p></div>
-  <div class="explanation">
-  
-  
-  <div class="detail"><ul><li><code>raw_decode</code> 只解析开头的一个 JSON 对象，返回对象和结束位置。所以结尾的 <code>)</code> 不影响解析。</li><li>一次回复可以有多行 <code>tool:</code>，每一行都会被执行（:176 的 for 循环）。</li><li>返回空列表 = 没有工具调用 = 内层循环结束。这就是循环的停止条件。</li></ul></div>
-  <div class="src official">S2 coding_agent_from_scratch.py:117–137<a href="https://themodernsoftware.dev">课程出处</a></div></div>
-<div class="pair codewalk" id="codewalk" data-asset="code-original"><div class="pair-source" tabindex="0" aria-label="Python 原代码"><span class="source-anchor">原代码：coding_agent_from_scratch.py · L1–193 · <a href="https://themodernsoftware.dev">课程来源</a></span><pre data-lines="1"><code data-language="python">import inspect
-import json
-import os
-from dotenv import load_dotenv
-from openai import OpenAI
-from typing import List, Dict, Any, Tuple
-from pathlib import Path
-
-load_dotenv()
-
-openai_client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
-
-SYSTEM_PROMPT = """
-You are a helpful coding assistant whose goal is to help complete coding tasks. 
-You have access to a series of tools you can execute. Here are the tools you have access to:
-
-{tool_list_str}
-
-When you want to use a tool reply with exactly one line in the format: 'tool: TOOL_NAME({{JSON_ARGS}})' and nothing else.
-Use compact single-line JSON with double quotes. After receiving a tool_result(...) message, continue the task.
-If no tool is needed, respond normally.
-"""
-
-YOU_COLOR = "\u001b[94m"
-ASSISTANT_COLOR = "\u001b[93m"
-RESET_COLOR = "\u001b[0m"
-
-def resolve_abs_path(path_str: str) -&gt; Path:
-    path = Path(path_str).expanduser()
-    if not path.is_absolute():
-        path = (Path.cwd() / path).resolve()
-    return path
-
-def read_file_tool(filename: str) -&gt; Dict[str, Any]:
-    """
-    Gets the full content of a file provided by the user.
-    :param filename: The name of the file to read.
-    :return: The full content of the file.
-    """
-    full_path = resolve_abs_path(filename)
-    print(full_path)
-    with open(str(full_path), "r") as f:
-        content = f.read()
-    return {
-        "file_path": str(full_path),
-        "content": content
-    }
-
-def list_files_tool(path: str) -&gt; Dict[str, Any]:
-    """
-    Lists the files in a directory provided by the user.
-    :param path: The path to the directory to list files from.
-    :return: A list of files in the directory.
-    """
-    full_path = resolve_abs_path(path)
-    all_files = []
-    for item in full_path.iterdir():
-        all_files.append({
-            "filename": item.name,
-            "type": "file" if item.is_file() else "dir"
-        })
-    return {
-        "path": str(full_path),
-        "files": all_files
-    }
-
-def edit_file_tool(path: str, old_str: str, new_str: str) -&gt; Dict[str, Any]:
-    """
-    Replaces first occurrence of old_str with new_str in file. If old_str is empty, creates/overwrites file with new_str.
-    :param path: The path to the file to edit.
-    :param old_str: The string to replace.
-    :param new_str: The string to replace with.
-    :return: A dictionary with the path to the file and the action taken.
-    """
-    full_path = resolve_abs_path(path)
-    p = Path(full_path)
-    if old_str == "":
-        p.write_text(new_str, encoding="utf-8")
-        return {
-            "path": str(full_path),
-            "action": "created_file"
-        }
-    original = p.read_text(encoding="utf-8")
-    if original.find(old_str) == -1:
-        return {
-            "path": str(full_path),
-            "action": "old_str not found"
-        }
-    edited = original.replace(old_str, new_str, 1)
-    p.write_text(edited, encoding="utf-8")
-    return {
-        "path": str(full_path),
-        "action": "edited"
-    }
-
-TOOL_REGISTRY = {
-    "read_file": read_file_tool,
-    "list_files": list_files_tool,
-    "edit_file": edit_file_tool
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
 }
 
-def get_tool_str_representation(tool_name: str) -&gt; str:
-    tool = TOOL_REGISTRY[tool_name]
-    return f"""
-    Name: {tool_name}
-    Description: {tool.__doc__}
-    Signature: {inspect.signature(tool)}
-    """
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
 
-def create_full_system_prompt() -&gt; str:
-    tool_str_repr = ""
-    for tool_name in TOOL_REGISTRY:
-        tool_str_repr += "TOOL\n===" + get_tool_str_representation(tool_name)
-        tool_str_repr += f"\n{"="*15}\n"
-    return SYSTEM_PROMPT.format(tool_list_str=tool_str_repr)
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
 
-def extract_tool_invocations(text: str) -&gt; List[Tuple[str, Dict[str, Any]]]:
-    """Return list of (tool_name, args) requested in 'tool: name({...})' lines.
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
 
-    The parser expects single-line, compact JSON in parentheses.
-    """
-    invocations: List[Tuple[str, Dict[str, Any]]] = []
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if not line.startswith("tool:"):
-            continue
-        # Expected format: tool: NAME(JSON)
-        try:
-            after = line[len("tool:") :].strip()
-            name, rest = after.split("(", 1)
-            name = name.strip()
-            args, _ = json.JSONDecoder().raw_decode(rest)
-            invocations.append((name, args))
-        except Exception:
-            # Ignore malformed tool requests
-            continue
-    return invocations
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
 
-def execute_llm_call(conversation: List[Dict[str, str]]) -&gt; str:
-    response = openai_client.responses.create(
-        model="gpt-5.6-terra",
-        input=conversation,
-        max_output_tokens=5000,
-    )
-    return response.output_text
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
 
-def run_coding_agent_loop():
-    conversation = [{
-        "role": "developer",
-        "content": create_full_system_prompt()
-    }] 
-    while True:
-        try:
-            user_msg = input(f"{YOU_COLOR}You{RESET_COLOR}: ")
-        except (EOFError, KeyboardInterrupt):
-            break
-        conversation.append({
-            "role": "user",
-            "content": user_msg.strip()
-        })
-        while True:
-            assistant_resp = execute_llm_call(conversation)
-            tool_invocations = extract_tool_invocations(assistant_resp)
-            if not tool_invocations:
-                print(f"{ASSISTANT_COLOR}Assistant{RESET_COLOR}: {assistant_resp}")
-                conversation.append({
-                    "role": "assistant",
-                    "content": assistant_resp
-                })
-                break
-            print(f"{ASSISTANT_COLOR}Assistant{RESET_COLOR}: {assistant_resp}")
-            conversation.append({
-                "role": "assistant",
-                "content": assistant_resp
-            })
-            for name, args in tool_invocations:
-                tool = TOOL_REGISTRY[name]
-                resp = []
-                if name == "read_file":
-                    resp = tool(args.get("filename", "."))
-                elif name == "list_files":
-                    resp = tool(args.get("path", "."))
-                elif name == "edit_file":
-                    resp = tool(args.get("path", "."), args.get("old_str", ""), args.get("new_str", ""))
-                conversation.append({
-                    "role": "user",
-                    "content": f"tool_result({json.dumps(resp)})"
-                })
-            
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
 
-
-if __name__ == "__main__":
-    run_coding_agent_loop()</code></pre></div><div class="pair-notes"><div class="step" tabindex="0" data-hl="1-26" id="explain-18" data-points="p0028"><h3>先准备客户端与文本协议</h3><p>dotenv 从环境载入 API key；OpenAI 客户端只负责模型请求。SYSTEM_PROMPT 约定单行 tool: 协议，这里没有运行工具。</p></div><div class="step" tabindex="0" data-hl="28-65"><h3>读文件和列目录发生在本机</h3><p>路径先展开并转为绝对路径。read_file_tool 返回全文；list_files_tool 返回每个条目的名字与类型。</p></div><div class="step" tabindex="0" data-hl="67-94"><h3>编辑工具只替换第一处</h3><p>old_str 为空时直接写整个文件；不为空时先找原串。找不到就返回 old_str not found，找到才替换一次。</p></div><div class="step" tabindex="0" data-hl="96-115"><h3>注册表和函数说明一起定义工具</h3><p>注册表把模型看到的名字映射到函数。inspect 抽取注释与签名，再拼成模型开场会读到的工具说明。</p></div><div class="step" tabindex="0" data-hl="117-137"><h3>逐行解析请求，格式坏了就跳过</h3><p>先去首尾空格，再看是否以 tool: 开头。JSONDecoder 只解析最前面的 JSON 值；格式异常在这里被吞掉。</p></div><div class="step" tabindex="0" data-hl="139-145"><h3>每次都发送整个对话列表</h3><p>Responses API 收到 input=conversation，模型名是 gpt-5.6-terra，输出上限为 5000。返回的 output_text 会进入后面的解析器。</p></div><div class="step" tabindex="0" data-hl="147-170"><h3>两层循环分别等待用户和处理工具请求</h3><p>外层把用户输入追加进列表。内层问模型；没有工具调用就保存 assistant 回复并退出内层，继续等待用户。</p></div><div class="step" tabindex="0" data-hl="171-188"><h3>程序执行工具，把结果变回消息</h3><p>按工具名查注册表，取参数调用本机函数。结果序列化成 tool_result(...)，以 user 角色追加，再进入下一轮模型请求。</p></div></div></div></section>
-
-<section class="sec" id="s6" data-source-section="s11"><header class="section-head"><span class="kicker">循环到底怎么转？</span><h2>内层循环不停，直到模型的回复里没有工具调用</h2><p>每次问模型，都把<b>整个</b>对话列表发过去。</p><p class="key callout">工具结果用 <code>user</code> 角色追加，内容包在 <code>tool_result(...)</code> 里。</p></header>
-  <div class="visual"><p class="callout extra">原稿的代码节选已并入<a href="#codewalk">逐行代码走读</a>；那里保留完整的官方文件和缩进。</p></div>
-  <div class="explanation">
-  
-  
-  <div class="detail"><ul><li>为什么用 <code>user</code> 角色：本课不用 API 自带的工具调用功能，结果只能伪装成一条普通消息。系统提示词告诉模型：看到 <code>tool_result(...)</code> 就继续任务。</li><li>内层循环没有轮数上限。模型一直要工具，程序就一直跑（补充：代码里没有上限）。</li></ul></div>
-  <div class="src official">S2 coding_agent_from_scratch.py:147–188<a href="https://themodernsoftware.dev">课程出处</a></div></div>
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
+</style></head><body>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">用 200 行代码写一个 Claude Code（智能体循环）</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="intro" data-view="shared" data-toc="导言" data-source-section="s1">
+<header class="doc-head">
+<span class="kicker">CS146S　/　第 1 讲　·　编程智能体</span>
+<h1>用 200 行代码写一个 Claude Code</h1>
+<p class="byline" id="explain-1" data-points="course">Stanford University · CS146S L01。2026 年秋 · Mihail Eric</p>
+<div class="links"><a href="https://themodernsoftware.dev">课程主页与讲义</a>　<a href="https://github.com/mihail911/modern-software-dev-assignments">课程作业仓库</a></div>
+</header>
+<p id="definition" class="extra">你让智能体把 Hello 改成 Hi。它说要读文件时，谁去打开文件？它又是怎么知道文件里写了什么的？</p>
+<nav class="lenses" aria-label="学习入口"><a href="#s1">读懂循环</a><a href="#s9">模拟改文件</a><a href="#s14">做六道题</a></nav>
 </section>
-
-<section class="sec" id="s7" data-source-section="s11"><header class="section-head"><span class="kicker">示例运行：列表怎么变化？</span><h2>一句任务，对话列表从 1 条长到 7 条</h2><p>第 2、4 条是模型请求，第 3、5 条是工具结果。第 6 条没有 <code>tool:</code>，内层循环 break。</p><p class="key callout">注意参数名：<code>read_file</code> 用 <code>filename</code>，另外两个用 <code>path</code>。</p></header>
-  <div class="visual"><div class="stack">
-   <div class="row developer"><span class="i">0</span><span class="r">developer</span><span class="t">系统提示词 + 3 个工具说明</span></div>
-   <div class="row user"><span class="i">1</span><span class="r">user</span><span class="t">把 hello.py 里的 Hello 改成 Hi</span></div>
-   <div class="row assistant"><span class="i">2</span><span class="r">assistant</span><span class="t">tool: read_file({"filename":"hello.py"})</span></div>
-   <div class="row result"><span class="i">3</span><span class="r">user</span><span class="t">tool_result({"file_path": "/work/hello.py", "content": "print(\"Hello\")\n"})</span></div>
-   <div class="row assistant"><span class="i">4</span><span class="r">assistant</span><span class="t">tool: edit_file({"path":"hello.py","old_str":"Hello","new_str":"Hi"})</span></div>
-   <div class="row result new"><span class="i">5</span><span class="r">user</span><span class="t">tool_result({"path": "/work/hello.py", "action": "edited"})</span></div>
-   <div class="row assistant new"><span class="i">6</span><span class="r">assistant</span><span class="t">已把 Hello 改成 Hi。</span></div>
-  </div></div>
-  <div class="explanation">
-  
-  
-  <div class="detail"><p>返回值格式和代码一致：<code>read_file</code> 返回 <code>file_path</code> + <code>content</code>（:44–47），<code>edit_file</code> 返回 <code>path</code> + <code>action</code>（:91–94）。</p><p>路径 <code>/work</code> 和模型的回复文字是示例数据，用来演示格式。</p></div>
-  <div class="src extra">补充：运行数据为示例；消息格式来自 S2 coding_agent_from_scratch.py:157–188<a href="https://themodernsoftware.dev">课程出处</a></div></div>
+<section class="sec" id="s15" data-source-section="s2" data-toc="工程判断">
+<header class="doc-head"><span class="kicker">课程背景　/　工程判断</span><h2>智能体能接手任务，工程师仍要理解业务和系统</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="explain-2" data-points="shift" data-source-section="s2">Eric 在 2026 年秋回顾行业变化。2025 年 12 月初 Claude Opus 4.5 发布后，编程智能体能力大增。它从编程助手变成了任务执行者。他认为 2025 年的预测已接近兑现。工作中使用 AI 成了必备技能，能力越强也越有新挑战。</p>
+</div><div><p id="explain-3" data-points="hiring" data-source-section="s3">企业需要会用 AI 的人，生产率上升也推高了门槛。去年有企业预期 AI 会取代初级岗位，因而撤岗。如今团队想学习把 AI 融入开发（AI-native）。部分雇主不招 L3、L4，或规定能力必须至少达到 L5。许多同学在 ChatGPT 问世时入门。</p>
+<p id="explain-4" data-points="leverage" data-source-section="s3">和自己当年相比，Eric 认为今天学生的水平有可能高出一个数量级。AI 能让人更快掌握技术栈和工具。Eric 看重的是懂业务、能为系统选可靠的架构和恰当抽象的工程师。在开发中优先用好 AI，能进一步提高他们的生产率，让他们更难被取代。</p>
+</div></div>
+<div class="compare close"><div><p id="explain-5" data-points="principles" data-source-section="s4">课程面向有经验的工程师，重在原则，不在特定工具。讲师用 1 张幻灯片概括 10 周，把效率提升到 10 倍当作目标。</p>
+</div><div><p id="explain-6" data-points="judgment" data-source-section="s5">人机协作要练 AI 尚未取代的本领。把产品需求讲清楚，靠沟通统一设计取舍。大胆试验，同时把关代码质量。</p>
+<p id="context-limit" data-points="context" data-source-section="s5">Eric 认为，模型能做多好，取决于使用者。给出恰当的上下文，才更容易写好代码。自己看不懂代码库，就不能指望模型替你弄清它。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s15-shift" data-points="shift" data-source-section="s2"><small>Eric · 2026 年观察</small><strong>从编程助手到接手任务。</strong>2025 年 12 月初 Claude Opus 4.5 发布后，智能体能力大增。Eric 判断 2025 年的预测已接近兑现。AI 成为工作必备技能，强大的智能体也带来新挑战。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s15-jobs" data-points="hiring" data-source-section="s3"><caption>招聘和培养的变化</caption><tbody>
+<tr><th scope="row">需求</th><td>AI 普及带来用人需求。去年有企业因预期 AI 会取代初级岗位而撤岗，如今团队转向 AI-native 培训。</td></tr>
+<tr><th scope="row">门槛</th><td>产出增加，预期提高。部分雇主不招 L3、L4，或规定能力必须至少达到 L5。</td></tr>
+<tr><th scope="row">学生</th><td>许多人在 ChatGPT 问世时入门。</td></tr>
+</tbody></table>
+<p id="dense-s15-study" data-points="leverage" data-source-section="s3" class="tools">Eric 估计，学生或比他当年强一个数量级。AI 加速学习技术栈和工具。懂业务、能为系统选可靠的架构和抽象，再优先用 AI 开发，生产率更高，也更难被取代。</p>
+</div></div>
+<div class="compare manual"><div><p id="dense-s15-context" data-points="context" data-source-section="s5"><small>人机协作</small><strong>写得好，先得说得清。</strong>Eric 认为使用者的理解限制了模型的表现。好的上下文有助于写出好代码。人读不懂代码库，就不能指望模型读懂。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" id="dense-s15-goal" data-points="principles" data-source-section="s4" data-unit="倍" data-source-lines="51-57"><b>10 倍</b><span>有经验工程师的效率目标。1 张幻灯片概括 10 周。学原则，不专攻某个工具。</span></div></div>
+<table role="table" id="dense-s15-skills" data-points="judgment" data-source-section="s5"><caption>人机协作中 AI 尚未接手的判断</caption><tbody>
+<tr><th scope="row">设计</th><td>理解业务与产品，靠沟通敲定架构。</td></tr>
+<tr><th scope="row">验证</th><td>积极试验，守住代码质量。</td></tr>
+</tbody></table>
+</div></div>
+</div>
 </section>
-
-<section class="sec" id="s8" data-source-section="s11"><header class="section-head"><span class="kicker">深入一层：代价在哪里？</span><h2>每多一步，下一次调用就要重发更多文字</h2><p>模型没有记忆，对话列表就是它的全部记忆。</p><p class="key callout">读过的文件越多，每次调用就越长。</p></header>
-  <div class="visual"><div class="stack">
-   <div class="row user"><span class="i">①</span><span class="r">第 1 次</span><span class="t">发送第 0–1 条 → 2 条消息</span></div>
-   <div class="row user"><span class="i">②</span><span class="r">第 2 次</span><span class="t">发送第 0–3 条 → 4 条（含整个 hello.py）</span></div>
-   <div class="row user"><span class="i">③</span><span class="r">第 3 次</span><span class="t">发送第 0–5 条 → 6 条</span></div>
-   <div class="row bad"><span class="i">…</span><span class="r">大项目</span><span class="t">读 20 个文件 → 每次调用都重发 20 个文件的全文</span></div>
-  </div></div>
-  <div class="explanation">
-  
-  
-  <div class="detail"><p>本课代码不做任何裁剪：列表只追加，不删除。课件的总结写「Good context leads to good code」。第 1 周作业要你观察真实产品在对话变长后，请求内容怎么变化。这是后面讲上下文工程的起点。</p></div>
-  <div class="src extra">补充：推论来自 S2 :162 每次传入整个 conversation；S1 课件「The Takeaway」<a href="https://themodernsoftware.dev">课程出处</a></div></div>
+<section class="sec" id="s16" data-source-section="s6" data-toc="课程实践">
+<header class="doc-head"><span class="kicker">课程安排　/　课程实践</span><h2>期末项目占总成绩的一半，开源贡献占三成</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="explain-7" data-points="when" data-source-section="s7">周二、周四下午 5:30–6:20 上课。课程主页收录讲义、补充阅读和作业链接。Eric 提醒大家，这门课难度不低。</p>
+</div><div><p id="explain-8" data-points="people" data-source-section="s6">Eric 在斯坦福读本科和研究生。他在旧金山的销售科技公司 Monaco 负责 AI。他为数十家公司做过顾问，客户从种子期企业到上市公司都有。</p>
+<p id="assistants" data-points="people" data-source-section="s6">他参与了 Amazon Alexa 的早期大模型开发。他创办并出售过机器学习教育公司，也创办过 YC 支持的 AI 编程公司。2 位助教是 Isaac Kan 和 Vijay Daita。</p>
+</div></div>
+<div class="compare close"><div><p id="marks" data-points="work" data-source-section="s7">项目占总评 50%，作业占 15%。开源贡献占 30%，课堂参与占 5%。</p>
+</div><div><div class="stats"><div class="stat" id="explain-10" data-points="work" data-source-section="s7" data-unit="次" data-source-lines="101"><b>6 次</b><span>作业按每周 1 次安排，练习当堂方法。</span></div></div>
+<div class="stats"><div class="stat" id="explain-11" data-points="work" data-source-section="s7" data-unit="次" data-source-lines="103"><b>3–4 次</b><span>向开源软件仓库提交贡献。</span></div></div>
+<div class="stats"><div class="stat" id="explain-12" data-points="work" data-source-section="s7" data-unit="个" data-source-lines="104"><b>1 个</b><span>开放式期末项目，综合运用 AI 编程原则。</span></div></div>
+</div></div>
+<div class="compare close"><div><p id="explain-9" data-points="partners" data-source-section="s8">课程与 15 个以 AI 为核心的开源项目合作。做贡献要先读懂复杂代码库，再把改动放进现有系统。</p>
+</div><div><p id="partners" data-points="partners" data-source-section="s8">合作项目有 Vercel、Warp、Marimo、Milvus、Pi、CrewAI、Browserbase、HeyGen、CopilotKit、Semgrep、OpenHands、Cmux、Arize、Sloth 和 Anyscale。</p>
+<p id="explain-13" data-points="talks" data-source-section="s8">Eric 推荐听创始人和工程主管的分享。嘉宾来自 Claude Code、Devin、Replit、Factory 等团队。讲义概述融资达数十亿美元、估值达数百亿美元，没给逐家数字。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s16-times" data-points="when" data-source-section="s7"><small>学习安排</small><strong>项目占一半成绩。</strong>周二、周四下午 5:30–6:20。课程主页提供讲义、阅读和作业链接。Eric 提醒课程难度高。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s16-tasks" data-points="work" data-source-section="s7"><caption>成绩占比与交付要求</caption><tbody>
+<tr><th scope="row">项目 50%</th><td>1 个开放式期末项目，用上 AI 编程原则。</td></tr>
+<tr><th scope="row">作业 15%</th><td>共 6 次，每周 1 次，练习课堂方法。</td></tr>
+<tr><th scope="row">开源 30%</th><td>向仓库贡献 3–4 次。</td></tr>
+<tr><th scope="row">参与 5%</th><td>课堂参与。</td></tr>
+</tbody></table>
+<p id="dense-s16-team" data-points="people" data-source-section="s6" class="tools">Eric 在斯坦福读过本科和研究生，任 Monaco 的 AI 负责人，为种子期到上市阶段的数十家公司做过顾问。参与 Amazon Alexa 早期大模型开发，创办并出售机器学习教育公司，也创办过 YC 支持的 AI 编程公司。2 位助教为 Isaac Kan、Vijay Daita。</p>
+</div></div>
+<div class="compare manual"><div><p id="dense-s16-partners" data-points="partners" data-source-section="s8"><strong>在复杂代码库里实际做贡献。</strong>开源作业对接 15 个以 AI 为核心的合作项目。</p>
+</div><div class="matrix-wrap"><p id="dense-s16-names" data-points="partners" data-source-section="s8" class="tools">Vercel、Warp、Marimo、Milvus、Pi、CrewAI、Browserbase、HeyGen、CopilotKit、Semgrep、OpenHands、Cmux、Arize、Sloth、Anyscale。</p>
+<table role="table" id="dense-s16-guests" data-points="talks" data-source-section="s8"><caption>Eric 推荐的嘉宾课</caption><tbody>
+<tr><th scope="row">讲者</th><td>Claude Code、Devin、Replit、Factory 等团队的创始人和工程主管。</td></tr>
+<tr><th scope="row">讲义概述</th><td>融资数十亿美元，估值数百亿美元。未逐家列明。</td></tr>
+</tbody></table>
+</div></div>
+</div>
 </section>
-
-<section class="sec" id="s9" data-source-section="s11">
-  <div class="head-full"><span class="kicker">动手：自己走一遍循环（补充示例）</span><h2>每一步都是：问模型、解析一行、执行、追加结果</h2></div>
-  <div class="visual"><div class="sim"><script type="application/json">{"label": "正常路径", "note": "串起来的示例：模型回复是预先写好的，消息格式和工具返回值照官方代码 coding_agent_from_scratch.py。", "flow": {"nodes": [{"id": "user", "x": 110, "y": 70, "t": "你", "s": "一句任务", "c": "blue"}, {"id": "llm", "x": 450, "y": 70, "t": "大模型", "s": "只输出文字", "c": "amber"}, {"id": "loop", "x": 110, "y": 300, "t": "内层循环", "s": "解析 tool: 行"}, {"id": "tool", "x": 450, "y": 300, "t": "3 个工具", "s": "在本机执行", "c": "green"}], "edges": [{"f": "user", "t": "loop", "l": "任务"}, {"f": "loop", "t": "llm", "l": "整个对话列表", "bend": -28}, {"f": "llm", "t": "loop", "l": "回复", "bend": -28}, {"f": "loop", "t": "tool", "l": "执行", "bend": -30}, {"f": "tool", "t": "loop", "l": "tool_result", "bend": -30}]}, "steps": [{"act": "user", "edge": "user>loop", "msg": {"r": "user", "t": "把 hello.py 里的 Hello 改成 Hi"}, "say": "外层循环读到输入，追加为第 1 条。第 0 条是系统提示词。"}, {"act": "llm", "edge": "loop>llm", "msg": {"r": "asst", "t": "tool: list_files({\"path\":\".\"})"}, "say": "把 2 条消息发给模型。模型回复一行 tool: 请求。"}, {"act": "tool", "edge": "loop>tool", "say": "extract_tool_invocations 切出名字 list_files 和参数，程序执行 list_files_tool。"}, {"act": "loop", "edge": "tool>loop", "msg": {"r": "tool", "t": "tool_result({\"path\": \"/work\", \"files\": [{\"filename\": \"hello.py\", \"type\": \"file\"}]})"}, "say": "结果以 user 角色追加。有工具调用，所以不 break，继续问模型。"}, {"act": "llm", "edge": "loop>llm", "msg": {"r": "asst", "t": "tool: read_file({\"filename\":\"hello.py\"})"}, "say": "这次发送 4 条。模型请求读文件。"}, {"act": "loop", "edge": "tool>loop", "msg": {"r": "tool", "t": "tool_result({\"file_path\": \"/work/hello.py\", \"content\": \"print(\\\"Hello\\\")\\n\"})"}, "say": "文件全文进入对话列表。"}, {"act": "llm", "edge": "loop>llm", "msg": {"r": "asst", "t": "tool: edit_file({\"path\":\"hello.py\",\"old_str\":\"Hello\",\"new_str\":\"Hi\"})"}, "say": "模型看到真实内容，请求修改。"}, {"act": "loop", "edge": "tool>loop", "msg": {"r": "tool", "t": "tool_result({\"path\": \"/work/hello.py\", \"action\": \"edited\"})"}, "say": "replace(old_str, new_str, 1) 只换第一处。结果追加。"}, {"act": "llm", "edge": "llm>loop", "msg": {"r": "asst", "t": "已把 Hello 改成 Hi。"}, "say": "解析结果是空列表：没有工具调用，内层循环 break，回到外层等你输入。"}], "alts": [{"label": "出错分支：edit_file 找不到 old_str", "steps": [{"act": "user", "edge": "user>loop", "msg": {"r": "user", "t": "把 hello.py 里的 Hello 改成 Hi"}, "say": "同样的任务。"}, {"act": "llm", "edge": "loop>llm", "msg": {"r": "asst", "t": "tool: edit_file({\"path\":\"hello.py\",\"old_str\":\"hello\",\"new_str\":\"Hi\"})"}, "say": "模型没先读文件，猜错了大小写。"}, {"act": "tool", "edge": "loop>tool", "say": "original.find(old_str) 返回 -1（:84）。工具不抛异常，返回一个字典。"}, {"act": "loop", "edge": "tool>loop", "msg": {"r": "err", "t": "tool_result({\"path\": \"/work/hello.py\", \"action\": \"old_str not found\"})"}, "say": "错误被当成普通结果追加。程序没有崩溃。"}, {"act": "llm", "edge": "loop>llm", "msg": {"r": "asst", "t": "tool: read_file({\"filename\":\"hello.py\"})"}, "say": "模型读到错误，改为先读文件。"}, {"act": "loop", "edge": "tool>loop", "msg": {"r": "tool", "t": "tool_result({\"file_path\": \"/work/hello.py\", \"content\": \"print(\\\"Hello\\\")\\n\"})"}, "say": "拿到真实内容。"}, {"act": "llm", "edge": "loop>llm", "msg": {"r": "asst", "t": "tool: edit_file({\"path\":\"hello.py\",\"old_str\":\"Hello\",\"new_str\":\"Hi\"})"}, "say": "这次 old_str 正确。"}, {"act": "loop", "edge": "tool>loop", "msg": {"r": "tool", "t": "tool_result({\"path\": \"/work/hello.py\", \"action\": \"edited\"})"}, "say": "修改成功。"}, {"act": "llm", "edge": "llm>loop", "msg": {"r": "asst", "t": "已修改。"}, "say": "错误写回了对话列表，模型才能自己修正。"}]}], "predict": "当工具名存在，但 old_str 没找到时，程序会退出，还是把结果送回模型？"}</script></div></div>
-<div class="src extra">串起来的示例：模型回复是预先写好的，消息格式和工具返回值照官方代码 coding_agent_from_scratch.py<a href="https://themodernsoftware.dev">课程出处</a></div>
+<section class="sec" id="s1" data-source-section="s9" data-toc="智能体循环">
+<header class="doc-head"><span class="kicker">实作 01　/　智能体循环</span><h2>客户端把终端对话和工具调用连成循环</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="explain-14" data-points="build" data-source-section="s9">本周用 200 行代码写一个 Claude Code，借搭建过程理解智能体。你在终端交给它一项任务，面对的是客户端。客户端维持对话，反复与大语言模型（LLM）交换消息。</p>
+</div><div><p id="explain-17" data-points="build" data-source-section="s9">循环从一条输入开始。客户端把它追加到对话，告诉模型有哪些可用工具。模型按需提出请求，客户端执行，再把结果回传。下一次回答就可以依据刚拿到的信息。</p>
+<div class="callout extra"><b>补充 · 练习里的两层循环</b><p>外层等你输入。内层处理这项任务，中途可以多次请求工具。没有工具请求时，内层结束，外层再等下一句。</p></div>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s1-goal" data-points="build" data-source-section="s9"><small>智能体循环</small><strong>一项任务可以问模型多次。</strong>本周以 200 行代码搭建 Claude Code 式客户端，先了解它怎样工作，再学怎样用。终端输入加入对话，客户端告知可用工具。</p>
+</div><div class="matrix-wrap"><p id="dense-s1-loop" data-points="build" data-source-section="s9" class="diagram"><span class="label">模型按需提出请求</span><span class="sequence"><span class="node"><span>模型请求</span></span><span class="node"><span>客户端执行</span></span><span class="node"><span>回传结果</span></span></span></p>
+<div class="callout extra"><b>补充 · 练习分工</b><p>外层接收任务，内层反复问模型。没有工具请求就返回外层。</p></div>
+</div></div>
+</div>
 </section>
-
-<section class="sec" id="s10" data-source-section="s11"><header class="section-head"><span class="kicker">哪些情况会出错？</span><h2>只有一种错误回到了模型，其余会崩溃或被吞掉</h2><p>错误写回对话，模型才能修正。</p><p class="key callout">抛出的异常不会进入对话，程序直接退出。</p></header>
-  <div class="visual"><div class="stack">
-   <div class="row result"><span class="i">:84</span><span class="r">可恢复</span><span class="t">old_str 找不到 → 返回 {"action": "old_str not found"}，模型可以重试</span></div>
-   <div class="row bad"><span class="i">:177</span><span class="r">崩溃</span><span class="t">模型写错工具名 → TOOL_REGISTRY[name] 抛 KeyError，整个程序退出</span></div>
-   <div class="row bad"><span class="i">:42</span><span class="r">崩溃</span><span class="t">读不存在的文件 → open() 抛 FileNotFoundError，没有 try</span></div>
-   <div class="row bad"><span class="i">:134</span><span class="r">静默</span><span class="t">JSON 写坏 → 这一行被跳过；全部跳过时，这条回复被当成最终答案</span></div>
-   <div class="row bad"><span class="i">:77</span><span class="r">危险</span><span class="t">old_str 为空 → 直接用 new_str 覆盖整个文件</span></div>
-  </div></div>
-  <div class="explanation">
-  
-  
-  <div class="detail"><p>改进方向（补充）：在执行工具外包一层 try，把异常文字写成 <code>tool_result</code>；工具名不存在时也返回错误说明；解析失败时告诉模型格式错了。这样每一种失败都变成模型能读到的信息。</p></div>
-  <div class="src official">S2 coding_agent_from_scratch.py，行号见左图；改进方向为补充<a href="https://themodernsoftware.dev">课程出处</a></div></div>
+<section class="sec" id="s2" data-source-section="s9" data-toc="谁在执行">
+<header class="doc-head"><span class="kicker">实作 02　/　谁在执行</span><h2>模型提出请求，客户端在模型外执行</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="explain-16" data-points="outside" data-source-section="s9">模型说想读文件时，它发出了请求。此时模型还没拿到文件里的文字。打开文件这个动作在模型外完成，执行者是客户端。</p>
+</div><div><p id="run" data-points="outside" data-source-section="s9">沿着结果往回找就能分清两者。客户端把读到的内容送回模型，模型才能根据文件中的实际文字决定下一步。请求里只有文件名时，文件名本身无法证明文件里写了什么。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s2-who" data-points="outside" data-source-section="s9"><strong>发请求和动手的是两个角色。</strong>工具在模型外运行。客户端负责执行并送回结果。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s2-how" data-points="outside" data-source-section="s9"><caption>一次读取，谁掌握什么</caption><tbody>
+<tr><th scope="row">模型</th><td>给出要读的文件名，提出请求。</td></tr>
+<tr><th scope="row">客户端</th><td>打开文件，取得内容。</td></tr>
+</tbody></table>
+<p id="dense-s2-return" data-points="outside" data-source-section="s9" class="diagram"><span class="label">文件内容怎样回到模型手中</span><span class="sequence"><span class="node"><span>文件内容</span></span><span class="node"><span>客户端</span></span><span class="node"><span>模型</span></span></span></p>
+</div></div>
+</div>
 </section>
-
-<section class="sec" id="s11" data-source-section="s11"><header class="section-head"><span class="kicker">为什么这样设计？</span><h2>本课用最少的零件，换来每一步都看得见</h2><p id="explain-15" data-points="p0024">课件的立场：先理解智能体怎么造出来，才能用好它。</p><p class="key callout">文本协议和 3 个工具让每一步都看得见（补充推断）。</p></header>
-  <div class="visual"><div class="pairs">
-   <div class="compare"><div class="a"><b>本课：文本协议</b>模型输出一行 <code>tool: NAME(JSON)</code>，程序自己解析</div><div class="b"><b>另一种：API 原生工具调用</b>把 JSON Schema 交给 API，返回结构化的调用对象</div></div>
-   <div class="compare"><div class="a"><b>好处</b>任何能输出文字的模型都能用；每一步都看得见，适合教学</div><div class="b"><b>代价</b>格式全靠提示词约束；模型写错 JSON 就被静默跳过</div></div>
-   <div class="compare"><div class="a"><b>本课：只有 3 个工具</b>读、列、改</div><div class="b"><b>代价</b>不能运行测试或命令；改完不知道对不对</div></div>
-  </div></div>
-  <div class="explanation">
-  
-  
-  <div class="detail"><p>官方理由只有 S1 课件「How to Build Claude Code in 200 Lines of Code」页：「要理解怎么用好编程智能体，先要理解它怎么造出来。」左边的好处和代价是根据代码的推断，标为补充。</p></div>
-  <div class="src extra">补充：取舍分析；官方理由来自 S1 课件，代码来自 S2<a href="https://themodernsoftware.dev">课程出处</a></div></div>
+<section class="sec" id="s3" data-source-section="s9" data-toc="常见客户端">
+<header class="doc-head"><span class="kicker">实作 03　/　常见客户端</span><h2>不同的编程客户端都能把任务交给模型</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="clients" data-points="clients" data-source-section="s9">讲义把 Windsurf、Cursor 和 Claude Code 放在同一位置。用户面对这些客户端，客户端再与底层模型循环交互。</p>
+</div><div><p id="interfaces" data-points="clients" data-source-section="s9">换一个客户端，仍可以按分工读懂一次调用。先找谁接收用户的任务，再看模型有没有要求用工具，最后看谁把请求变成动作。这种比较只涉及分工，推不出三者的内部代码相同。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s3-clients" data-points="clients" data-source-section="s9"><strong>三种入口，同一种分工。</strong>Windsurf、Cursor、Claude Code 都是客户端的例子。讲义只比较交互角色。</p>
+</div><div class="matrix-wrap"><p id="dense-s3-rows" data-points="clients" data-source-section="s9" class="diagram"><span class="label">客户端和模型的交互循环</span><span class="sequence"><span class="node"><span>接收任务</span></span><span class="node"><span>询问模型</span></span><span class="node"><span>按需执行</span></span></span></p>
+<p class="tools extra">模型发请求，客户端执行。讲义没有比较产品内部实现。</p>
+</div></div>
+</div>
 </section>
-
-<section class="sec" id="s12" data-source-section="s11"><header class="section-head"><span class="kicker">深入一层：真实产品多了什么？</span><h2>真实请求把工具单独放进 <code>tools</code> 字段</h2><p>本课把工具说明拼进系统提示词；Anthropic API 的请求分 <code>system</code>、<code>tools</code>、<code>messages</code> 三块。</p><p>作业要你回答：每一节提示词换来什么行为，防止什么失败。</p><p class="key callout">每条结论都要标 [OBSERVED] 或 [INFERRED]，并引用请求和消息序号。</p></header>
-  <div class="visual"><div class="stack">
-   <div class="head">第 1 周作业：用 mitmproxy 截下真实 Claude Code 的请求，逐块拆</div>
-   <div class="row developer"><span class="i">1</span><span class="r">system</span><span class="t">分节注解：结构、语气和长度、何时不该动手、环境信息；还有对话中途插入的 &lt;system-reminder&gt;</span></div>
-   <div class="row result"><span class="i">2</span><span class="r">tools</span><span class="t">数清工具：内置、MCP 提供、延迟加载可搜索；挑两个不同的工具分析接口设计</span></div>
-   <div class="row assistant"><span class="i">3</span><span class="r">messages</span><span class="t">找证据：错误恢复、计划、子智能体、对话变长后请求怎么变</span></div>
-  </div></div>
-  <div class="explanation">
-  
-  
-  
-  <div class="detail"><ul><li>录的会话要满足 4 条：改至少两个文件；至少失败一次；有明确计划；用你自己的仓库。</li><li>评分：截获 15、系统提示词 25、工具 25、行为分析 25、反思 10，共 100 分。</li><li>引用前必须删掉密钥和私密内容，用可见标记 [REDACTED: …]。</li><li><code>.claude/settings.json</code> 只放在项目级，不放 <code>~/.claude/</code>。</li></ul></div>
-  <div class="src official">S4 week1/assignment.md · <a href="https://github.com/mihail911/modern-software-dev-assignments/blob/master/week1/assignment.md">作业原文</a> · <a href="https://themodernsoftware.dev">课程出处</a></div></div>
-<p class="callout extra">本节作业细节已对照课程仓库的 week1/assignment.md 逐条核实（2026-10-26 抓取）：4 条录制要求、5 部分分值、[REDACTED: …] 标记和项目级 settings 都与原文一致。</p></section>
-
-<section class="sec" id="s13" data-source-section="s10"><header class="section-head"><span class="kicker">接下来学什么？</span><h2>下一讲读顶尖智能体的系统提示词</h2><p>这门课讲原则，不讲工具。</p><p>本讲的系统提示词只有几行；下一讲看生产级的系统提示词。</p><p class="key callout">课件原话：Good context leads to good code。</p></header>
-  <div class="visual"><div class="stack">
-   <div class="head">课件「The Takeaway」摘两条（完整列表见第一节）</div>
-   <div class="row user"><span class="i">1</span><span class="r">原则</span><span class="t">LLMs are only as good as you are</span></div>
-   <div class="row user"><span class="i">2</span><span class="r">原则</span><span class="t">Good context leads to good code</span></div>
-   <div class="head">课程网站：下一讲</div>
-   <div class="row result new"><span class="i">→</span><span class="r">9 月 24 日</span><span class="t">深入读顶尖编程智能体的系统提示词</span></div>
-  </div></div>
-  <div class="explanation">
-  
-  
-  
-  <div class="detail"><ul><li>评分：期末项目 50%，开源贡献 30%，作业 15%，课堂参与 5%。</li><li>作业 6 次，每周 1 次；开源贡献 3 到 4 次，合作项目有 15 个。</li><li>延伸阅读：Building a Coding Agent（视频）、Lessons from Building Claude Code、Dive into Claude Code（论文）。</li><li>课件开头的判断：2025 年 12 月 Claude Opus 4.5 发布后，编程智能体能力大幅提升，在工作中使用 AI 已经是必须的。</li></ul></div>
-  <div class="src official">S1 课件「The Takeaway」「Course Logistics」；S3 课程网站第 1 周<a href="https://themodernsoftware.dev">课程出处</a></div></div>
-<span class="source-anchor" data-source-section="s11"><a href="https://themodernsoftware.dev">讲义：Let’s build a coding agent from scratch!</a></span></section>
-
-<section class="sec" id="s14" data-source-section="s11">
-  <div class="head-full"><span class="kicker">小测（补充：题目由学习搭子出）</span><h2>用 6 个新场景检查你会不会用这个循环</h2></div>
-  <div class="visual"><div class="quiz"><script type="application/json">[{"q": "模型回复：「我来读文件 tool: read_file(…)」，tool: 不在行首。会发生什么？", "opts": ["这一行被跳过，回复被当成最终答案，内层循环结束", "正常执行 read_file", "程序抛出异常退出"], "a": 0, "why": "parser 先 strip，再要求行以 tool: 开头。不满足就 continue，最后返回空列表。误区：模型自己调用了工具。实际是程序解析文字后执行。", "back": 5}, {"q": "模型请求 tool: run_tests({})。会怎样？", "opts": ["返回错误，模型换个工具", "TOOL_REGISTRY[name] 抛 KeyError，整个程序退出", "被静默跳过"], "a": 1, "why": "解析成功，但注册表里没有这个名字，第 177 行没有保护。", "back": 10}, {"q": "按「一句任务，对话列表从 1 条长到 7 条」的运行，第 3 次调用模型时发送了几条消息？", "opts": ["1 条：只发最新一条", "3 条：只发工具结果", "6 条：第 0–5 条全部"], "a": 2, "why": "execute_llm_call(conversation) 每次传入整个列表。误区：模型记得读过的文件。实际是文件内容在对话列表里，每次重发。", "back": 8}, {"q": "为什么工具结果用 user 角色追加？", "opts": ["因为本课用文本协议，没有专门的工具结果角色", "因为 user 角色更便宜", "因为模型只读 user 消息"], "a": 0, "why": "不用 API 原生工具调用，结果只能作为普通消息；系统提示词告诉模型看到 tool_result 就继续。", "back": 6}, {"q": "edit_file 找不到 old_str 时，智能体会怎样？", "opts": ["程序崩溃退出", "工具返回 old_str not found，结果追加进对话，模型可以重试", "这次调用被静默跳过"], "a": 1, "why": "第 84 行判断找不到，第 85–88 行返回一个字典，不抛异常。误区：工具出错智能体就停下。写回对话的错误能让模型自己修正。", "back": 9}, {"q": "想让读不存在的文件时智能体能自己恢复，最小改动是？", "opts": ["给模型更长的提示词", "去掉 read_file", "执行工具时包 try，把异常文字写成 tool_result 追加"], "a": 2, "why": "错误写回对话，模型才能读到并修正。", "back": 10}]</script></div></div>
-<div class="src extra">小测题目由学习搭子出，依据「逐行找 tool: 开头，切出名字，再解析 JSON」「内层循环不停，直到模型的回复里没有工具调用」「每多一步，下一次调用就要重发更多文字」「每一步都是：问模型、解析一行、执行、追加结果」「只有一种错误回到了模型，其余会崩溃或被吞掉」（来源见各节）<a href="https://themodernsoftware.dev">课程出处</a></div>
+<section class="sec" id="s4" data-source-section="s10" data-toc="可用工具">
+<header class="doc-head"><span class="kicker">实作 04　/　可用工具</span><h2>客户端先告诉模型能用哪些工具</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="available" data-points="offer" data-source-section="s10">模型要决定下一步能做什么，先得知道可用工具。面对一项修改任务，知道目录里有哪些文件和知道某个文件的内容，能解决的问题不同。</p>
+</div><div><table role="table" id="file-tools" data-points="offer" data-source-section="s10"><caption>讲义列出的三种能力</caption><tbody>
+<tr><th scope="row">List_dir</th><td>列目录，回答有哪些文件。</td></tr>
+<tr><th scope="row">Read_file</th><td>读取文件，回答正文写了什么。</td></tr>
+<tr><th scope="row">Edit_file</th><td>修改文件，把指定的改动落实到文件里。</td></tr>
+</tbody></table>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s4-offer" data-points="offer" data-source-section="s10"><strong>先列明能力，再按需请求。</strong>客户端告知可用工具，模型按缺少的信息或要做的改动来选。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s4-tools" data-points="offer" data-source-section="s10"><caption>目的决定请求</caption><tbody>
+<tr><th scope="row">找文件</th><td>List_dir 列目录</td></tr>
+<tr><th scope="row">看内容</th><td>Read_file 读取文件</td></tr>
+<tr><th scope="row">改内容</th><td>Edit_file 修改文件</td></tr>
+</tbody></table>
+</div></div>
+</div>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+<section class="sec" id="s5" data-source-section="s10" data-toc="识别请求">
+<header class="doc-head"><span class="kicker">实作 05　/　识别请求</span><h2>客户端要从回复中识别工具请求</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="signal" data-points="request" data-source-section="s9">模型有时会给出工具请求，有时只回答问题。客户端要区分两者，才能决定是否执行工具。</p>
+</div><div><p id="explain-18" data-points="request" data-source-section="s9">拿读文件来说，客户端既要认出模型在请求读取，还要知道读哪个文件。讲义没有指定请求的写法。</p>
+</div></div>
+<div class="extra"><h3>补充 · 小测用的解析规则（伪代码）</h3><div class="pair codewalk" id="codewalk"><div class="pair-source"><pre data-lines="1"><code data-language="text">逐行读取模型回复
+  去掉行首和行尾空白
+  若行首没有 tool: 就跳过
+  取工具名，解析 JSON 参数
+  记下这次请求
+若没有请求，结束内层循环</code></pre></div><div class="pair-notes"><div class="step" tabindex="0" data-hl="1-3"><p>看行首。前面有空格仍可识别，前面有「我来读文件」就跳过这一行。</p></div><div class="step" tabindex="0" data-hl="4-5"><p>取名字和参数。比如 <code>read_file</code> 指定读取，参数说明读哪个文件。</p></div><div class="step" tabindex="0" data-hl="6"><p>检查整条回复。只有所有行都没给出工具请求，内层才结束。</p></div></div></div></div></div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s5-signal" data-points="request" data-source-section="s9"><strong>客户端先判定有没有工具请求。</strong>有请求才执行。讲义没规定写法。</p>
+</div><div class="matrix-wrap"><p id="dense-s5-action" data-points="request" data-source-section="s9" class="diagram"><span class="label">执行前要识别什么</span><span class="sequence"><span class="node"><span>有无请求</span></span><span class="node"><span>工具名称</span></span><span class="node"><span>操作对象</span></span></span></p>
+<div class="callout extra"><b>补充 · 练习规则</b><p>每行去首尾空白后查 <code>tool:</code> 前缀，再取名称和 JSON 参数。标记夹在句中就跳过该行。全无请求则退出内层。</p></div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s6" data-source-section="s10" data-toc="返回结果">
+<header class="doc-head"><span class="kicker">实作 06　/　返回结果</span><h2>工具执行完，结果还要送回模型</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="send-back" data-points="feedback" data-source-section="s9">模型按需请求工具。执行结束时，客户端先拿到结果。它把结果回传给模型，这次操作才能影响接下来的回答。</p>
+</div><div><p id="resume" data-points="feedback" data-source-section="s9">若模型请求读取文件，带回对话的应当是读到的内容。只告诉它已经读过，模型仍不知道文件里写了什么。</p>
+<div class="callout extra"><b>补充 · 练习如何继续</b><p>这个文本协议没有专用的工具结果角色。客户端用 <code>user</code> 消息追加 <code>tool_result</code>，再问模型。若回复没有工具请求，就交给用户，结束内层循环。</p></div>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s6-result" data-points="feedback" data-source-section="s9"><strong>回传让结果进入对话。</strong>模型按需请求。读文件后要把内容带回来，光说读过没有用。</p>
+</div><div class="matrix-wrap"><p id="dense-s6-more" data-points="feedback" data-source-section="s9" class="diagram"><span class="label">有请求时的返回路径</span><span class="sequence"><span class="node"><span>工具输出</span></span><span class="node"><span>客户端</span></span><span class="node"><span>模型</span></span></span></p>
+<div class="callout extra"><b>补充 · 练习分支</b><p>文本协议无专用结果角色。以 <code>user</code> 追加 <code>tool_result</code> 再问。没有请求就结束内层。</p></div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s7" data-source-section="s10" data-toc="对话记录">
+<header class="doc-head"><span class="kicker">实作 07　/　对话记录</span><h2>一项任务可以在对话里留下多条消息</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="input" data-points="append" data-source-section="s10">终端只输入一句任务，客户端却要持续追加对话。一次工具往返里，模型发出的请求和客户端送回的结果各有用途。</p>
+</div><div><p id="growing" data-points="append" data-source-section="s10">请求记录打算做什么，结果说明实际发生了什么。把它们分别记下来，就能看出模型在哪一步得到了新信息。</p>
+<div class="callout extra"><b>补充 · 练习怎样编号</b><p>第 0 条是系统说明。用户任务是第 1 条。列目录占第 2、3 条，读文件占第 4、5 条，修改占第 6、7 条。这里的 7 是索引，包含第 0 条共 8 条，最后的文字答复另记。</p></div>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s7-append" data-points="append" data-source-section="s10"><strong>任务数和消息数不同。</strong>终端任务追加到对话。每轮请求和结果分别交代意图与事实。</p>
+</div><div class="matrix-wrap"><p id="dense-s7-exchange" data-points="append" data-source-section="s10" class="diagram"><span class="label">一次往返如何扩充对话</span><span class="sequence"><span class="node"><span>原有记录</span></span><span class="node"><span>追加请求</span></span><span class="node"><span>追加结果</span></span></span></p>
+<div class="extra"><table role="table"><caption>补充 · 练习按索引记消息</caption><tbody>
+<tr><th scope="row">0 和 1</th><td>系统说明、用户任务。</td></tr>
+<tr><th scope="row">2–3 / 4–5</th><td>列目录 / 读文件，各有请求和结果。</td></tr>
+<tr><th scope="row">6–7</th><td>改文件往返。至此共 8 条，末尾答复另计。</td></tr>
+</tbody></table>
+</div></div></div>
+</div>
+</section>
+<section class="sec" id="s8" data-source-section="s10" data-toc="发送范围">
+<header class="doc-head"><span class="kicker">实作 08　/　发送范围</span><h2>客户端持续追加对话，每轮发送量取决于选取范围</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="record" data-points="history" data-source-section="s10">不断追加，对话就保留了先前的任务和工具结果。讲义未规定每次向模型发送多少历史消息。要算消息数，先看客户端取走了列表的哪部分。</p>
+</div><div><p id="transmit" data-points="history" data-source-section="s10">同一个文件已经读过，和模型这次能看到文件内容，是两个问题。后者要看这一轮传给模型的信息。</p>
+<div class="callout extra"><b>补充 · 练习每次发送整个列表</b><p>第一次发系统说明和任务，共 2 条。列目录的请求和结果加入后，第二次发 4 条。读文件再添两条，第三次发第 0 到 5 条，共 6 条。</p></div>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s8-history" data-points="history" data-source-section="s10"><strong>分开看保存量和发送量。</strong>对话持续追加。讲义未规定发送多少历史。</p>
+</div><div class="matrix-wrap"><p id="dense-s8-sent" data-points="history" data-source-section="s10" class="diagram"><span class="label">模型能看到哪部分记录</span><span class="sequence"><span class="node"><span>已有对话</span></span><span class="node"><span>客户端选取</span></span><span class="node"><span>本次发送</span></span></span></p>
+<div class="callout extra"><b>补充 · 练习按全量算</b><p>系统和任务共 2 条。列目录后增至 4 条。读完再加请求和结果，第三次发 6 条（索引 0–5）。</p></div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s9" data-source-section="s10" data-toc="模拟改文件">
+<header class="doc-head"><span class="kicker">实作 09　/　模拟改文件</span><h2>列目录、读文件和改文件都要经过客户端</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="route" data-points="trace" data-source-section="s10">把 Hello 改成 Hi，可以从列目录开始。得到文件名，再读文件确认大小写，最后才改文件。这里选了一条可行路径，讲义并没有规定每次都要用完三个工具。</p>
+</div><div><p id="file-actions" data-points="trace" data-source-section="s10">每一步都要区分模型的请求和客户端回传的结果。列目录得到名字，读文件得到原文，改文件才会改变内容。若已知道文件名，可以直接请求读取。</p>
+<div class="callout extra"><b>补充 · 模拟中的失败分支</b><p>假设第一次用小写 hello 去匹配。找不到旧文本时，工具把 <code>old_str not found</code> 当结果返回。模型读到它，才有机会先读文件再改。</p></div>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s9-route" data-points="trace" data-source-section="s10"><strong>请求说明意图，回传说明结果。</strong>客户端执行并回传。列目录得文件名，读取见原文，修改才改变内容。已知文件名可跳过列目录。</p>
+</div><div class="matrix-wrap"><p id="dense-s9-actions" data-points="trace" data-source-section="s10" class="diagram"><span class="label">本例的正常路径</span><span class="sequence"><span class="node"><span>列目录</span></span><span class="node"><span>读文件</span></span><span class="node"><span>改文件</span></span></span></p>
+<div class="callout extra"><b>补充 · 模拟中的失败分支</b><p>小写 hello 未命中。工具回传 <code>old_str not found</code>，模型可改为先读后写。</p></div>
+</div></div>
+</div>
+<div class="doc-body extra"><h3>补充演练 · 把 Hello 改成 Hi</h3><p>这是一段预设对话。结果只显示关键信息，不会读写你的文件。</p><div class="sim"><script type="application/json">{"flow": {"nodes": [{"id": "user", "x": 100, "y": 50, "t": "用户", "s": "输入任务", "c": "blue"}, {"id": "model", "x": 420, "y": 50, "t": "模型", "s": "选择工具", "c": "amber"}, {"id": "client", "x": 100, "y": 260, "t": "客户端", "s": "维护对话"}, {"id": "tool", "x": 420, "y": 260, "t": "文件工具", "s": "列、读、改", "c": "green"}], "edges": [{"f": "user", "t": "client", "l": "任务"}, {"f": "client", "t": "model", "l": "对话", "bend": -55}, {"f": "model", "t": "client", "l": "回复", "bend": -55}, {"f": "client", "t": "tool", "l": "执行", "bend": -35}, {"f": "tool", "t": "client", "l": "结果", "bend": -35}]}, "label": "先读后改", "steps": [{"act": "user", "edge": "user>client", "say": "系统说明已在索引 0。追加用户任务，索引为 1。", "msg": {"r": "user", "t": "把 hello.py 里的 Hello 改成 Hi"}}, {"act": "model", "edge": "model>client", "say": "第一次发送系统说明和任务。模型先索要目录。", "msg": {"r": "asst", "t": "tool: list_files({\"path\":\".\"})"}}, {"act": "tool", "edge": "client>tool", "say": "客户端识别请求并运行列目录工具。执行动作本身不占一条消息。"}, {"act": "client", "edge": "tool>client", "say": "把文件名作为结果送回，此时尚未读到文件内容。", "msg": {"r": "tool", "t": "tool_result · hello.py"}}, {"act": "model", "edge": "model>client", "say": "发送 4 条消息。模型请求确认实际内容。", "msg": {"r": "asst", "t": "tool: read_file({\"filename\":\"hello.py\"})"}}, {"act": "client", "edge": "tool>client", "say": "客户端读到大写 H。现在对话里有 6 条消息。", "msg": {"r": "tool", "t": "tool_result · print(\"Hello\")"}}, {"act": "model", "edge": "model>client", "say": "本次发送第 0–5 条。模型按读到的大小写请求修改。", "msg": {"r": "asst", "t": "tool: edit_file({\"path\":\"hello.py\",\"old_str\":\"Hello\",\"new_str\":\"Hi\"})"}}, {"act": "client", "edge": "tool>client", "say": "追加结果到索引 7，连同系统说明共有 8 条。", "msg": {"r": "tool", "t": "tool_result · edited"}}, {"act": "model", "edge": "model>client", "say": "本轮没有工具请求。内层结束，等待下一项任务。", "msg": {"r": "asst", "t": "已把 Hello 改成 Hi。"}}], "alts": [{"label": "旧文本未命中", "steps": [{"act": "user", "edge": "user>client", "say": "系统说明已在索引 0。追加用户任务，索引为 1。", "msg": {"r": "user", "t": "把 hello.py 里的 Hello 改成 Hi"}}, {"act": "model", "edge": "model>client", "say": "这次模型猜错了旧文本的大小写。", "msg": {"r": "asst", "t": "tool: edit_file({\"path\":\"hello.py\",\"old_str\":\"hello\",\"new_str\":\"Hi\"})"}}, {"act": "tool", "edge": "client>tool", "say": "客户端运行修改工具。小写 hello 未命中，文件保持原样。"}, {"act": "client", "edge": "tool>client", "say": "失败原因和普通结果走同一路径，模型可以据此改变计划。", "msg": {"r": "err", "t": "tool_result · old_str not found"}}, {"act": "model", "edge": "model>client", "say": "发送 4 条消息。模型请求确认实际内容。", "msg": {"r": "asst", "t": "tool: read_file({\"filename\":\"hello.py\"})"}}, {"act": "client", "edge": "tool>client", "say": "客户端读到大写 H。现在对话里有 6 条消息。", "msg": {"r": "tool", "t": "tool_result · print(\"Hello\")"}}, {"act": "model", "edge": "model>client", "say": "本次发送第 0–5 条。模型按读到的大小写请求修改。", "msg": {"r": "asst", "t": "tool: edit_file({\"path\":\"hello.py\",\"old_str\":\"Hello\",\"new_str\":\"Hi\"})"}}, {"act": "client", "edge": "tool>client", "say": "追加结果到索引 7，连同系统说明共有 8 条。", "msg": {"r": "tool", "t": "tool_result · edited"}}, {"act": "model", "edge": "model>client", "say": "本轮没有工具请求。内层结束，等待下一项任务。", "msg": {"r": "asst", "t": "已把 Hello 改成 Hi。"}}]}], "predict": "第一次改错了大小写，模型怎样才能知道原因？", "note": "补充演练，回复预设，结果简写，不会操作你的文件。"}</script></div>
+</div></section>
+<section class="sec" id="s10" data-source-section="s10" data-toc="失败反馈">
+<header class="doc-head"><span class="kicker">实作 10　/　失败反馈</span><h2>客户端回传失败原因，模型才有机会调整</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="failed" data-points="failure" data-source-section="s9">工具执行失败后，模型能否改换方法，取决于客户端送回了什么。讲义要求返回执行结果，未说明失败时该怎样处理。</p>
+</div><div><p id="return-error" data-points="failure" data-source-section="s9">若程序在送回结果之前退出，模型就看不到这次失败。若把原因作为结果送回，模型才有机会修正请求。能看到错误也不保证重试成功。</p>
+<div class="callout extra"><b>补充 · 小测假设</b><p>练习用名字查工具表。没有 <code>run_tests</code> 会触发未捕获的 KeyError，程序退出。读不存在的文件也会抛异常。可用 try 捕获异常，把原因写进 <code>tool_result</code>，再追加到对话。</p></div>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s10-error" data-points="failure" data-source-section="s9"><strong>失败信息得先返回。</strong>讲义未说明失败处理。客户端若提前退出，模型无从得知原因。</p>
+</div><div class="matrix-wrap"><p id="dense-s10-reply" data-points="failure" data-source-section="s9" class="diagram"><span class="label">有机会重试的条件</span><span class="sequence"><span class="node"><span>捕获失败</span></span><span class="node"><span>返回原因</span></span><span class="node"><span>模型再判断</span></span></span></p>
+<div class="callout extra"><b>补充 · 小测假设</b><p>查不到 <code>run_tests</code>，未捕获的 KeyError 使程序退出。文件不存在时可用 try 捕获读取异常，追加 <code>tool_result</code>。能重试不保证成功。</p></div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s11" data-source-section="s10" data-toc="构建目标">
+<header class="doc-head"><span class="kicker">实作 11　/　构建目标</span><h2>亲手构建智能体，理解模型与工具如何配合</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="explain-15" data-points="scope" data-source-section="s9">Eric 把构建智能体列为本周的重点。想知道怎么使用它，可以从一项任务如何穿过客户端、模型和工具看起。</p>
+</div><div><div class="stats"><div class="stat" id="scale" data-points="scope" data-source-section="s9" data-unit="行" data-source-lines="127"><b>200 行</b><span>讲义给搭建练习设定的规模。由此无法推断 Claude Code 产品的源码行数。</span></div></div>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s11-purpose" data-points="scope" data-source-section="s9"><strong>亲手搭建，弄清如何使用。</strong>Eric 本周的构建目标是看清客户端与模型的分工。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" id="dense-s11-size" data-points="scope" data-source-section="s9" data-unit="行" data-source-lines="127"><b>200 行</b><span>练习的规模。产品有多少行，讲义没说。</span></div></div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s12" data-source-section="s10" data-toc="工具接口">
+<header class="doc-head"><span class="kicker">实作 12　/　工具接口</span><h2>告诉模型工具名和实际运行工具是两步</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="names" data-points="interface" data-source-section="s10">讲义把列目录的工具叫作 List_dir。告诉模型这个名字和用途，只是让它知道可以提出哪种请求。</p>
+</div><div><p id="protocol" data-points="interface" data-source-section="s10">真正运行工具还需要客户端认得请求中的名字、执行对应动作、再回传结果。讲义未指定传递工具说明的格式。</p>
+<div class="callout extra"><b>补充 · 练习命名</b><p>模拟器把列目录写作 <code>list_files</code>。读、改分别写作 <code>read_file</code> 和 <code>edit_file</code>。同一项能力换了名字，发请求和查表时就得一起换。</p></div>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s12-names" data-points="interface" data-source-section="s10"><strong>工具说明决定可请求的能力。</strong>讲义用 List_dir 表示列目录，未指定工具说明格式。</p>
+</div><div class="matrix-wrap"><p id="dense-s12-role" data-points="interface" data-source-section="s10" class="diagram"><span class="label">一次调用的分工</span><span class="sequence"><span class="node"><span>模型请求</span></span><span class="node"><span>客户端执行</span></span><span class="node"><span>返回结果</span></span></span></p>
+<div class="callout extra"><b>补充 · 练习名称</b><p>列、读、改分别用 <code>list_files</code>、<code>read_file</code>、<code>edit_file</code>。请求名要和工具表一致。</p></div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s13" data-source-section="s11" data-toc="从零搭建">
+<header class="doc-head"><span class="kicker">实作 13　/　从零搭建</span><h2>从终端输入开始，接通一次工具往返</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="from-zero" data-points="start" data-source-section="s9">从零搭建时，可以先走通一次读取。终端收到任务，客户端把输入追加到对话，告诉模型有哪些可用工具，包括读取文件。</p>
+</div><div><p id="round" data-points="start" data-source-section="s9">模型按需请求，客户端在模型外运行读取工具，把结果回传。再看下一轮回答，你能指出它依据的是哪一次返回的内容吗？</p>
+<div class="callout extra"><b>补充 · 用一句话自测</b><p>假设删掉读文件的返回消息，模型现在只知道文件名。它还能据此区分 Hello 和 hello 吗？</p></div>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-s13-start" data-points="start" data-source-section="s9"><strong>从零接通一次读取。</strong>终端输入追加到对话。客户端告知工具，模型按需请求。</p>
+</div><div class="matrix-wrap"><p id="dense-s13-cycle" data-points="start" data-source-section="s9" class="diagram"><span class="label">让文件内容进入下一轮判断</span><span class="sequence"><span class="node"><span>模型请求</span></span><span class="node"><span>客户端读取</span></span><span class="node"><span>回传内容</span></span></span></p>
+<div class="callout extra"><b>补充 · 自测</b><p>删掉返回的内容，只凭文件名能确认大小写吗？</p></div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s14" data-source-section="s11" data-toc="六题小测" data-view="shared">
+<header class="doc-head"><span class="kicker">练习　/　六题小测</span><h2>六个场景，检验你能否追踪一次工具调用</h2></header>
+<div class="doc-body"><p class="extra">按本页补充练习的文本协议作答。消息从第 0 条编号，题中的第 1 到第 7 条指任务到修改结果，不含系统说明。首次作答计分，可回看和重试。</p><div class="quiz"><script type="application/json">[{"q": "模型回复：「我来读文件 tool: read_file(…)」，tool: 不在行首。会发生什么？", "opts": ["这一行被跳过，回复被当成最终答案，内层循环结束", "正常执行 read_file", "程序抛出异常退出"], "a": 0, "why": "行首检查发生在去掉首尾空白之后。标记前还有正文，这行被跳过。整条回复没有可识别的请求，内层结束。", "back": 5}, {"q": "模型请求 tool: run_tests({})。会怎样？", "opts": ["返回错误，模型换个工具", "TOOL_REGISTRY[name] 抛 KeyError，整个程序退出", "被静默跳过"], "a": 1, "why": "名字能解析出来，但练习的工具表没有 run_tests。查表触发 KeyError，程序没有捕获它。", "back": 10}, {"q": "按「一句任务，对话列表从 1 条长到 7 条」的运行，第 3 次调用模型时发送了几条消息？", "opts": ["1 条：只发最新一条", "3 条：只发工具结果", "6 条：第 0–5 条全部"], "a": 2, "why": "系统说明和任务占两条。列目录、读文件各加一对请求和结果。全量发送共六条。", "back": 8}, {"q": "为什么工具结果用 user 角色追加？", "opts": ["因为本课用文本协议，没有专门的工具结果角色", "因为 user 角色更便宜", "因为模型只读 user 消息"], "a": 0, "why": "练习把工具结果封装成普通 user 消息，以 tool_result 标明用途。这是这套文本协议的选择。", "back": 6}, {"q": "edit_file 找不到 old_str 时，智能体会怎样？", "opts": ["程序崩溃退出", "工具返回 old_str not found，结果追加进对话，模型可以重试", "这次调用被静默跳过"], "a": 1, "why": "未找到旧文本在这条分支里是一个返回值。把它追加到对话后，模型可以先核实原文。", "back": 9}, {"q": "想让读不存在的文件时智能体能自己恢复，最小改动是？", "opts": ["给模型更长的提示词", "去掉 read_file", "执行工具时包 try，把异常文字写成 tool_result 追加"], "a": 2, "why": "在执行处捕获读取异常，并把原因作为工具结果追加，下一轮模型才有机会调整路径。", "back": 10}]</script></div>
+</div></section>
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
