@@ -10,6 +10,7 @@
 | X 好文 | x-posts/addy-agents-manager/addy-agents-manager.html | Addy Osmani《Your coding agents made you a manager》图文长读（制作材料在 _private，不发布） | https://x.com/addyosmani/status/2119332146485891501 |
 | 技术研究 | research/always-on-agents/always-on-agents.html | William Hu《Building always-on agents》全文讲解（2026-11-15 制作，未学完；下次从核心应用题开始。精读版已加密） | https://claude.com/resources/articles/building-always-on-agents |
 | 技术研究 | research/lauren-tan-all-code-is-slop/lauren-tan-all-code-is-slop.html | Lauren Tan《All Code Is Slop (Except Mine)》全文讲解（2026-11-17 制作，未学完；王长川长帖只作归纳。精读已加密） | https://ai.engineer/code/2026/talks/lauren-tan |
+| 技术研究 | research/building-persistent-agents/building-persistent-agents.html | LangChain《Building Persistent Agents》双编法学习页（2026-12-13 发布，同一页可切换精度和高密度，默认精度；正本是 LangChain 英文白皮书，不是 SylanV 的中文讲述；未学完。无新增加密精读页） | https://www.langchain.com/blog/building-persistent-agents |
 | X 好文 | x-posts/feicai-grokbot-codex/feicai-grokbot-codex.html | Feicai《用 Grok Bot + Codex 搭建多 Agent 团队》导读。进行中，未学完。精读已加密 | https://x.com/zhu185178/status/2120171874676347035 |
 | X 好文 | x-posts/jex-software-engineering-handbook/jex-software-engineering-handbook.html | jexchan《推荐一本书，AI 时代的软件工程手册》导读。进行中，未学完。精读已加密，明文不在仓库 | https://x.com/jexchan/status/2122924389293535563 |
 | X 好文 | x-posts/addy-verification/addy-verification.html | Addy Osmani《How the Claude Code team thinks about verification》全文讲解。进行中，未学完。精读已加密 | https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/ |
