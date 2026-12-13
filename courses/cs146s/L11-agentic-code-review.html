@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>CS146S · 10/27 Agentic 代码审查</title><style>
+<title>CS146S · 10/27 Agentic 代码审查：最佳实践与架构</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,76 +84,683 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">CS146S · 10/27 Agentic 代码审查</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" data-toc="开场：课务，以及为什么要做代码审查" id="s1" data-source-section="s1">
-  <header class="doc-head"><span class="kicker">公开课 · Stanford CS146S · 第 6 周周二 · 2026-10-27 · Mihail Eric</span><h1>CS146S · 10/27 Agentic 代码审查：最佳实践与架构</h1>
-  <p class="lede" id="h-lede">代码生成越来越快，代码审查成了新的瓶颈。这一讲的课件先讲审查为什么值得做、能抓到什么，引用 Blake Smith 的「代码审查需求层次」；再讲 AI 原生代码审查的成熟度阶梯（从人审一切，到单 agent 审查，到按风险分级、自带自我改进的多 agent 审查）、多层检查、按风险路由的审查流程、并行的多维审查加汇总裁判；最后讲怎样设计一个 agentic 代码审查器——审查和生成用不同模型、给足上下文、能验证、控制成本、用历史数据做评估——以及现成的工具选项。</p>
-  <p class="links"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">课件（Google Slides） <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://themodernsoftware.dev">课程网站 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span>本页导读约 12 分钟</span></p></header>
-  <div class="doc-body">
-<p class="callout limit" id="e1">这一讲课程网站没有提供讲课实录（截至 2026-10-28 网站只给了课件链接），页面只依据课件 16 页；讲者口头讲了什么未确认。第 8、9、11、12 页是没有标题的示意图或截图，课件没有注明来源，图的出处未确认。</p>
-<figure class="figure orig" data-asset="a0002" data-points="p0002" id="fa0002"><img src="L11-img/p01.png" alt="幻灯片第 1 页"><figcaption><b>原图 1 · 封面</b> <span class="source-anchor" data-source-section="s1">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 1 页</a></span><span class="how">怎么看：The Modern Software Developer、CS146S、Stanford University, Fall 2026、Mihail Eric。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0004" data-points="p0004" id="fa0004"><img src="L11-img/p02.png" alt="幻灯片第 2 页"><figcaption><b>原图 2 · 课务</b> <span class="source-anchor" data-source-section="s2">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 2 页</a></span><span class="how">怎么看：作业 5 周日截止；剩余的额度（Grok、Cognition）；客座讲座在 STLC 111（之后所有周四的课都在这里），本周客座是 Cognition 的首席研究官 Silas Alberti。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0006" data-points="p0006" id="fa0006"><img src="L11-img/p03.png" alt="幻灯片第 3 页"><figcaption><b>原图 3 · 小节标题页</b> <span class="source-anchor" data-source-section="s3">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 3 页</a></span><span class="how">怎么看：Agentic Code Review。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0008" data-points="p0008" id="fa0008"><img src="L11-img/p04.png" alt="幻灯片第 4 页"><figcaption><b>原图 4 · 为什么要做代码审查</b> <span class="source-anchor" data-source-section="s4">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 4 页</a></span><span class="how">怎么看：代码审查是让自己成为更好的工程师、提升团队整体代码质量杠杆最高的活动之一：发现并修复 bug；在团队里形成共同的心智模型。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0010" data-points="p0010" id="fa0010"><img src="L11-img/p05.png" alt="幻灯片第 5 页"><figcaption><b>原图 5 · 审查能抓到什么</b> <span class="source-anchor" data-source-section="s5">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 5 页</a></span><span class="how">怎么看：逻辑和正确性错误；可读性与可维护性；性能；安全；最佳实践（团队心照不宣的经验）。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0012" data-points="p0012" id="fa0012"><img src="L11-img/p06.png" alt="幻灯片第 6 页"><figcaption><b>原图 6 · 代码审查的需求层次</b> <span class="source-anchor" data-source-section="s6">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 6 页</a></span><span class="how">怎么看：一座金字塔，标注来源 Blake Smith。从最重要（底部）到最不重要（顶部）：心智对齐（Mental Alignment）、正确的方案（Correct Solution）、设计讨论（Design Discussion）、找 bug（Find Bugs）、风格（Style）。</span></figcaption></figure>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s1"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">The Modern Software</a></span> · <span class="source-anchor" data-source-section="s2"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">Logistics</a></span> · <span class="source-anchor" data-source-section="s3"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">Agentic Code</a></span> · <span class="source-anchor" data-source-section="s4"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">Why</a></span> · <span class="source-anchor" data-source-section="s5"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">What review</a></span> · <span class="source-anchor" data-source-section="s6"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">Source: Blake</a></span></div>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">CS146S · 10/27 Agentic 代码审查：最佳实践与架构</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec" id="s1" data-toc="审查的价值与优先级" data-source-section="s1">
+<header class="hero doc-head"><span class="kicker">CS146S　/　10 月 27 日　·　第 11 讲</span>
+<h1>Agentic 代码审查：最佳实践与架构</h1>
+<div class="links"><span class="byline">Mihail Eric　·　斯坦福大学</span><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">原始讲义（Google Slides）</a></div>
+<h2>Blake Smith 把心智对齐排在找 bug 之前</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="h-lede" data-points="topic">让智能体参与代码审查（Agentic Code Review），先要弄清审查的目标。团队要对这次改动解决什么问题、代码怎样工作形成共同理解。</p>
+</div><div><p id="why" data-points="value">Mihail Eric 把审查看作高回报的工程活动之一。它既有助于个人成长，也能提高团队代码质量。</p>
+<p id="gain" data-points="value">一份审查意见可以直接指出错误，帮助作者修复。讨论方案的过程，也让同事对代码如何工作形成共同理解。</p>
+</div></div>
+<div class="compare close"><div><p id="rank" data-points="priority"><b>把有限的注意力放在哪里？</b> Blake Smith 的金字塔按重要性排序。底层的心智对齐最重要，顶端的风格最不重要。</p>
+</div><div><div class="dense-table"><table id="levels" data-points="priority" role="table"><caption>从塔底读到塔顶</caption><tbody>
+<tr><th scope="row">心智对齐</th><td>大家理解的是同一个问题吗？</td></tr>
+<tr><th scope="row">方案正确</th><td>改动能解决这个问题吗？</td></tr>
+<tr><th scope="row">设计讨论</th><td>团队如何看待实现方案？</td></tr>
+<tr><th scope="row">找 bug</th><td>实现中还藏着哪些错误？</td></tr>
+<tr><th scope="row">风格</th><td>写法是否一致？</td></tr>
+</tbody></table>
+</div></div></div>
+<p id="criteria" data-points="scope"><b>审查范围比找错更广。</b> 除了逻辑与正确性，还要看可读性和可维护性、性能、安全。团队经验也会形成最佳实践，审查时可以把这些惯例讲清楚。</p>
+<div class="further"><h3>当期课程安排</h3><p id="course" data-points="course">斯坦福大学 2026 年秋季的 CS146S 由 Mihail Eric 主讲。</p>
+<p id="logistics" data-points="class">作业 5 在周日截止。课件还提醒同学留意 Grok 和 Cognition 的剩余额度。</p>
+<p id="guest" data-points="class">此后的周四讲座都在 STLC 111 举行。预告的嘉宾是 Cognition 首席研究官 Silas Alberti。</p>
+</div></div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-focus" data-points="topic value"><small>Agentic 代码审查</small><strong>让智能体参与审查，也要看团队是否理解了同一个问题。</strong>Mihail Eric 认为，代码审查是促进个人成长、提高团队代码质量的高回报活动之一。</p>
+<p id="dense-rank" data-points="priority" class="tools">Blake Smith 的图从最重要的塔底排到最不重要的塔顶。</p>
+</div><div class="matrix-wrap"><div class="entries questions"><span class="label">审查优先级 · 从高到低</span><p class="group" id="dense-levels" data-points="priority"><span class="entry"><b>首位</b><span>心智对齐</span></span><span class="entry"><b>其次</b><span>方案正确</span></span><span class="entry"><b>中间</b><span>设计讨论</span></span><span class="entry"><b>其后</b><span>找 bug</span></span><span class="entry"><b>末位</b><span>风格</span></span></p></div>
+<div class="diagram"><span class="label">两种收益</span><p id="dense-gain" data-points="value" class="relations"><span class="node"><span>发现并修复错误</span></span><span class="node"><span>形成共同理解</span></span></p></div>
+<p id="dense-criteria" data-points="scope" class="tools"><b>检查范围</b>　逻辑与正确性、可读性与可维护性、性能、安全，以及来自团队经验的最佳实践。</p>
+</div></div>
+<p id="dense-class" data-points="course class" class="meta"><b>当期课务</b>　斯坦福 CS146S · 2026 秋 · Mihail Eric。作业 5 周日截止，留意 Grok、Cognition 剩余额度。后续周四讲座均在 STLC 111，嘉宾为 Cognition 首席研究官 Silas Alberti。</p>
+<nav class="dense-links" aria-label="本节原图"><a href="#fa0008">图 4 · 收益</a><a href="#fa0010">图 5 · 范围</a><a href="#fa0012">图 6 · 优先级</a></nav>
+</div>
+<aside class="collection-notes"><p class="src extra" id="e1">依据 2026 年 10 月 28 日取得的 16 页讲义。课程网站当时未提供讲课实录，无法确认口头补充。第 8、9、11、12 页内嵌图的原始出处未注明。</p></aside>
+<nav class="launch" aria-label="章节导航"><a href="#s1">本节开头</a><a href="#s2">下一节 · AI 原生审查</a></nav>
+<figure class="figure orig" id="fa0002" data-source-section="s1" data-asset="a0002">
+<img src="L11-img/p01.png" width="800" height="450" alt="幻灯片第 1 页 · 课程与讲者">
+<figcaption>原图 1 · 课程封面标明了讲者和学期。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 1 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0004" data-source-section="s2" data-asset="a0004">
+<img src="L11-img/p02.png" width="800" height="450" alt="幻灯片第 2 页 · 当周课务">
+<figcaption>原图 2 · 作业、可用额度与周四讲座安排。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 2 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0006" data-source-section="s3" data-asset="a0006">
+<img src="L11-img/p03.png" width="800" height="450" alt="幻灯片第 3 页 · 本讲主题">
+<figcaption>原图 3 · 本讲把智能体用于代码审查。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 3 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0008" data-source-section="s4" data-asset="a0008">
+<img src="L11-img/p04.png" width="800" height="450" alt="幻灯片第 4 页 · 为什么值得审查">
+<figcaption>原图 4 · 找出错误与建立团队共识，分别作用于代码和人。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 4 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0010" data-source-section="s5" data-asset="a0010">
+<img src="L11-img/p05.png" width="800" height="450" alt="幻灯片第 5 页 · 审查覆盖面">
+<figcaption>原图 5 · 团队的最佳实践也在审查范围内。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 5 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0012" data-source-section="s6" data-asset="a0012">
+<img src="L11-img/p06.png" width="800" height="450" alt="幻灯片第 6 页 · 审查需求层次">
+<figcaption>原图 6 · 左侧箭头朝上，越靠近底部越重要。<span class="source-anchor">出处：Blake Smith · 课件引图 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 6 页</a></span></figcaption>
+</figure>
 </section>
-<section class="sec" data-toc="一、AI 原生代码审查" id="s2" data-source-section="s7">
-  <header class="doc-head"><span class="kicker">第 7–12 页</span><h2>从人审一切，到按风险分级、自带自我改进的多 agent 审查</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0014" data-points="p0014" id="fa0014"><img src="L11-img/p07.png" alt="幻灯片第 7 页"><figcaption><b>原图 7 · AI 原生代码审查的成熟度阶梯</b> <span class="source-anchor" data-source-section="s7">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 7 页</a></span><span class="how">怎么看：代码审查是新的瓶颈——没能跟上代码生成的速度。阶段 0：人审一切，不可能扩展；阶段 1：单 agent 审查，配合自动修复循环更好，但仍有收益没拿到；阶段 2：按风险分级的多 agent 审查，内置自我改进，工程代码规范存在 skill 知识库里，很多公司正在向这种最佳实践靠拢。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0016" data-points="p0016" id="fa0016"><img src="L11-img/p08.png" alt="幻灯片第 8 页"><figcaption><b>原图 8 · 多层检查，而不是一道关</b> <span class="source-anchor" data-source-section="s8">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 8 页</a></span><span class="how">怎么看：标题 Layers, not one gate，副标题「六层检查，下面还有回滚」。问题从上方进入，依次经过 verification、required CI、AI review、security review、human approval、merge queue + flags 六层，每层拦下一部分，漏到最底下的靠 fast rollback（快速回滚）兜住。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0018" data-points="p0018" id="fa0018"><img src="L11-img/p09.png" alt="幻灯片第 9 页"><figcaption><b>原图 9 · 按风险路由的审查流程</b> <span class="source-anchor" data-source-section="s9">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 9 页</a></span><span class="how">怎么看：一张流程图。PR 作者端到端负责 PR 的生命周期，反复修复直到问题解决并合并；PR 风险分析器按风险给每个 PR 分流：低风险 PR 自动批准，其余进入深度代码审查，逐行分析代码正确性；审查结果发出评论、批准或修改请求；代码审查记忆是组织级的记忆，存放 agent skill 和开发者最佳实践，用虚线箭头反馈回作者和整个流程。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0020" data-points="p0020" id="fa0020"><img src="L11-img/p10.png" alt="幻灯片第 10 页"><figcaption><b>原图 10 · 并行的多维审查</b> <span class="source-anchor" data-source-section="s10">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 10 页</a></span><span class="how">怎么看：一个 Pull request 同时分给四路审查：Security Review、Architecture Review、Code Quality Review、Performance Review，结果汇总（Aggregate）后交给裁判（Judge）。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0022" data-points="p0022" id="fa0022"><img src="L11-img/p11.png" alt="幻灯片第 11 页"><figcaption><b>原图 11 · 安全审查提示的示例</b> <span class="source-anchor" data-source-section="s11">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 11 页</a></span><span class="how">怎么看：一段写给审查 agent 的规则。要标出的（What to Flag）：注入漏洞（SQL、XSS、命令、路径穿越）；改动代码里的认证 / 授权绕过；硬编码的密钥、凭据或 API key；不安全的加密用法；在信任边界上缺少对不可信数据的输入校验。不要标的（What NOT to Flag）：需要不太可能的前提才成立的理论风险；主要防御已经足够时的纵深防御建议；本次 MR 没影响到的未改动代码里的问题；「考虑用某某库」这类建议。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0024" data-points="p0024" id="fa0024"><img src="L11-img/p12.png" alt="幻灯片第 12 页"><figcaption><b>原图 12 · AI 原生审查的实际输出</b> <span class="source-anchor" data-source-section="s12">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 12 页</a></span><span class="how">怎么看：一张审查评论截图（OpenCode Code Review）：结论 Approved，所有检查通过，再按 Security、AGENTS.md、Code Quality、Performance 等维度分别给出 LGTM 和说明。截图分辨率低，细节文字以原图为准。</span></figcaption></figure>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s7"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">AI-Native Code</a></span> · <span class="source-anchor" data-source-section="s8"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">（无标题图）</a></span> · <span class="source-anchor" data-source-section="s9"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">（无标题图）</a></span> · <span class="source-anchor" data-source-section="s10"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">AI-Native Code</a></span> · <span class="source-anchor" data-source-section="s11"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">（无标题图）</a></span> · <span class="source-anchor" data-source-section="s12"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">AI-Native Code</a></span></div>
+<section class="sec" id="s2" data-toc="风险分级与多层检查" data-source-section="s7">
+<header class="doc-head"><span class="kicker">02　/　AI 原生代码审查</span><h2>按风险分配审查力度，用多层检查减少遗漏</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="pace" data-points="lag">代码生成提速，审查跟不上，审查就成了新的瓶颈。讲义用三个阶段说明由谁审、哪些改动需要细审。</p>
+</div><div><p id="manual" data-points="manual"><b>阶段 0 · 全量人审</b>　每项改动都由人工审查。代码越写越快，这种安排无法扩展。</p>
+<p id="single" data-points="single"><b>阶段 1 · 单智能体</b>　让智能体先审一遍已有改善。尤其是配合自动修复循环，修改后还能再查，但仍有提升空间。</p>
+<p id="multi" data-points="multi"><b>阶段 2 · 多智能体</b>　按风险分级审查，把工程规范放入技能知识库。系统内置自我改进机制。讲者认为许多公司正在向这种做法靠拢。</p>
+</div></div>
+<div class="compare close"><div><p id="layers" data-points="layers"><b>为什么还需要人工批准？</b> 图 8 里的 AI 审查只占一层。整个流程用六层检查分担任务，避免依赖单一关口。</p>
+<p id="rollback" data-points="fallback">每层都有可能漏过问题。沿图中的虚线，一处问题甚至会穿过全部检查。六层之外还要能快速回滚，撤回有问题的改动。</p>
+</div><div><div class="dense-table"><table id="checks" data-points="layers" role="table"><caption>图 8 的六层防线 · 由上至下</caption><tbody>
+<tr><th scope="row">第一层</th><td>验证</td></tr>
+<tr><th scope="row">第二层</th><td>必过的持续集成检查（CI）</td></tr>
+<tr><th scope="row">第三层</th><td>AI 审查</td></tr>
+<tr><th scope="row">第四层</th><td>安全审查</td></tr>
+<tr><th scope="row">第五层</th><td>人工批准</td></tr>
+<tr><th scope="row">第六层</th><td>合并队列与功能开关</td></tr>
+</tbody></table>
+</div></div></div>
+<div class="compare close"><div><p id="owner" data-points="author"><b>谁跟进到最后？</b> 合并请求（PR）的作者全程负责。收到反馈后，作者要反复修正，直到问题处理完、改动合并。</p>
+</div><div><p id="routes" data-points="routing">风险分析器接收每个 PR。图中的低风险分支可以自动批准。走深审分支时，审查器会逐行核对代码的正确性。</p>
+<p id="feedback" data-points="outcome">深审可以给出评论、批准或要求修改。结果流入组织级审查记忆，供后续审查使用。</p>
+<p id="memory" data-points="outcome">记忆里存着智能体技能和开发者最佳实践。图中的双向虚线把这份记忆与作者连接起来。</p>
+</div></div>
+<p id="judge" data-points="judge"><b>进入专项审查后，各自看什么？</b> 图 10 把同一份 PR 交给四个角色。它们分别看安全、架构、代码质量和性能。汇总裁判接收各项意见，形成综合判断。</p>
+<div class="dense-table"><table id="risks" data-points="flag" role="table"><caption>安全审查示例 · 哪些问题值得报告</caption><tbody>
+<tr><th scope="row">注入等风险</th><td>包括 SQL 注入、XSS、命令注入和路径遍历。</td></tr>
+<tr><th scope="row">身份与权限</th><td>改动中能绕过认证或授权。</td></tr>
+<tr><th scope="row">敏感信息</th><td>硬编码秘密、凭据或 API 密钥。</td></tr>
+<tr><th scope="row">密码学</th><td>密码学方法不安全。</td></tr>
+<tr><th scope="row">信任边界</th><td>不可信输入进入系统时，缺少校验。</td></tr>
+</tbody></table>
+</div><p id="exclusions" data-points="suppress" class="callout limit"><b>示例中哪些情况不报？</b> 前提极难成立的理论风险可以略过。主要防护已充分时，也不提纵深防御建议。未改动且不受本次合并请求影响的旧问题，以及单纯的换库偏好，都不报。</p>
+<div class="compare close"><div><p id="report" data-points="report"><b>一份通过意见能说明什么？</b> 图 12 是 OpenCode 的复审报告。它逐项检查了安全、AGENTS.md、代码质量和性能。通过的结论只针对本次改动。</p>
+</div><div><p id="proof" data-points="report isolation">并发处理合并请求时，复审确认了三处修复。每个请求都有错误隔离和失败日志。单个请求失败时返回空列表，就不会使整批任务失败。</p>
+<p id="writing" data-points="writes">文件只在成功路径写入。出错时记录原因并保留原文件。无令牌时，写入空列表前还要检查文件是否存在。</p>
+</div></div>
+<div class="compare close"><div><p id="safe" data-points="safety"><b>安全栏</b>　令牌只传给客户端，不记入日志。报告还核对了路径限制、输入校验，并注明所查依赖无已知漏洞。</p>
+</div><div><p id="document" data-points="scopecheck"><b>文档与性能栏</b>　并发处理、类型整合与错误处理属于内部变化。文档约定的接口、调用方式与输出没变，AGENTS.md 无需更新。性能栏确认两级并发模式沿用了先前获批的设计。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-pace" data-points="lag multi"><small>审查能力</small><strong>审查跟不上代码生成，审查就成了新瓶颈。</strong>讲者观察到，许多公司正在向阶段 2 靠拢。</p>
+</div><div class="matrix-wrap"><table id="dense-maturity" data-points="manual single multi" role="table"><caption>三个阶段的分工与局限</caption><tbody>
+<tr><th scope="row">阶段 0</th><td>全靠人工逐项审查，无法扩展。</td></tr>
+<tr><th scope="row">阶段 1</th><td>单智能体有改善，配合自动修复循环更好，仍有提升空间。</td></tr>
+<tr><th scope="row">阶段 2</th><td>多智能体按风险分级，内置自我改进。工程规范存入技能知识库。</td></tr>
+</tbody></table>
+</div></div>
+<div class="compare manual"><div><p id="dense-layers" data-points="layers"><small>图 8 · 检查层次</small><strong>六层检查各有分工，单一关口会有遗漏。</strong>AI 审查和人工批准各占一层。</p>
+<p id="dense-rollback" data-points="fallback" class="tools">同一个问题可能被六层检查全部漏过。六层之外，靠快速回滚撤回改动。</p>
+</div><div class="matrix-wrap"><div class="entries questions"><span class="label">按图从上往下读</span><p class="group" id="dense-checks" data-points="layers"><span class="entry"><b>第 1 层</b><span>验证</span></span><span class="entry"><b>第 2 层</b><span>必过的持续集成检查（CI）</span></span><span class="entry"><b>第 3 层</b><span>AI 审查</span></span><span class="entry"><b>第 4 层</b><span>安全审查</span></span><span class="entry"><b>第 5 层</b><span>人工批准</span></span><span class="entry"><b>第 6 层</b><span>合并队列与功能开关</span></span></p></div>
+</div></div>
+<div class="compare manual"><div><p id="dense-owner" data-points="author"><small>图 9 · 分流</small><strong>合并请求（PR）由作者全程跟进，反复修正直至合并。</strong></p>
+<p id="dense-memory" data-points="outcome" class="tools">作者与组织级审查记忆双向交流。记忆保存智能体技能和开发者最佳实践。</p>
+</div><div class="matrix-wrap"><table id="dense-routes" data-points="routing" role="table"><caption>每个 PR 都先做风险分析</caption><tbody>
+<tr><th scope="row">低风险</th><td>自动批准</td></tr>
+<tr><th scope="row">深审</th><td>逐行检查正确性</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">深审结果的去向</span><p id="dense-feedback" data-points="outcome" class="sequence"><span class="node"><span>评论、批准或要求修改</span></span><span class="node"><span>写入组织级审查记忆</span></span></p></div>
+<div class="diagram"><span class="label">图 10 · 专项分工</span><p id="dense-judge" data-points="judge" class="sequence"><span class="node"><span>同一 PR</span></span><span class="node"><span>安全、架构、代码质量、性能</span></span><span class="node"><span>汇总裁判</span></span></p></div>
+</div></div>
+<div class="compare manual"><div><p id="dense-report" data-points="report"><small>图 12 · 复审示例</small><strong>OpenCode 复审确认本次改动通过。</strong>安全、AGENTS.md、代码质量和性能都给出了通过意见。</p>
+<p id="dense-isolation" data-points="report isolation" class="tools"><b>错误隔离</b>　此前三处问题已修复。并发处理时，单个请求失败就记日志并返回空列表，不影响整批任务。</p>
+<p id="dense-writing" data-points="writes" class="tools"><b>写入条件</b>　成功才写，出错保留原文件。无令牌时先查文件是否存在，再决定是否写空列表。</p>
+<p id="dense-safe" data-points="safety" class="tools"><b>安全</b>　令牌仅交客户端，不记日志。核对路径限制和输入校验，所查依赖无已知漏洞。</p>
+<p id="dense-document" data-points="scopecheck" class="tools"><b>变更范围</b>　内部并发、类型和错误处理调整，接口、调用与输出不变，AGENTS.md 无需更新。沿用已批准的两级并发模式。</p>
+</div><div class="matrix-wrap"><table id="dense-security" data-points="flag suppress" role="table"><caption>图 11 · 安全审查示例的取舍</caption><tbody>
+<tr><th scope="row">应报</th><td>SQL 注入、XSS、命令注入、路径遍历。<br>改动中绕过认证或授权。<br>硬编码秘密、凭据或 API 密钥。<br>不安全的密码学用法。<br>信任边界处未校验不可信输入。</td></tr>
+<tr><th scope="row">不报</th><td>前提极难成立的理论风险。<br>主要防护充分时的纵深防御建议。<br>未改且不受本次变更影响的问题。<br>单纯换库建议。</td></tr>
+</tbody></table>
+</div></div>
+<nav class="dense-links" aria-label="本节原图"><a href="#fa0014">图 7 · 阶段</a><a href="#fa0016">图 8 · 分层</a><a href="#fa0018">图 9 · 分流</a><a href="#fa0020">图 10 · 分工</a><a href="#fa0022">图 11 · 边界</a><a href="#fa0024">图 12 · 报告</a></nav>
+</div>
+<nav class="launch" aria-label="章节导航"><a href="#s2">本节开头</a><a href="#s3">下一节 · 审查器的设计</a></nav>
+<figure class="figure orig" id="fa0014" data-source-section="s7" data-asset="a0014">
+<img src="L11-img/p07.png" width="800" height="450" alt="幻灯片第 7 页 · 三阶段成熟度">
+<figcaption>原图 7 · 从阶段 0 到阶段 2，审查的分工随之变化。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 7 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0016" data-source-section="s8" data-asset="a0016">
+<img src="L11-img/p08.png" width="800" height="450" alt="幻灯片第 8 页 · 六层检查与快速回滚">
+<figcaption>原图 8 · 沿中间虚线向下看，问题可能穿过所有检查。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 8 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0018" data-source-section="s9" data-asset="a0018">
+<img src="L11-img/p09.png" width="800" height="450" alt="幻灯片第 9 页 · 合并请求按风险分流">
+<figcaption>原图 9 · 绿色分支止于批准，蓝色分支继续给出审查结果。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 9 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0020" data-source-section="s10" data-asset="a0020">
+<img src="L11-img/p10.png" width="800" height="450" alt="幻灯片第 10 页 · 专项审查汇总">
+<figcaption>原图 10 · 中间四个方框各有职责，右边才做汇总。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 10 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0022" data-source-section="s11" data-asset="a0022">
+<img src="L11-img/p11.png" width="800" height="450" alt="幻灯片第 11 页 · 安全审查的报告边界">
+<figcaption>原图 11 · 上下两组分别划定应报告和不报告的范围。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 11 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0024" data-source-section="s12" data-asset="a0024">
+<img src="L11-img/p12.png" width="800" height="450" alt="幻灯片第 12 页 · OpenCode 复审意见">
+<figcaption>原图 12 · 先看复审结论，再看代码质量栏列出的修复依据。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 12 页</a></span></figcaption>
+</figure>
 </section>
-<section class="sec" data-toc="二、怎样设计 agentic 代码审查器，以及现成的选项" id="s3" data-source-section="s13">
-  <header class="doc-head"><span class="kicker">第 13–16 页</span><h2>审查和生成用不同模型；按任务复杂度挑模型；用带已知 bug 的历史 PR 做评估</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0026" data-points="p0026" id="fa0026"><img src="L11-img/p13.png" alt="幻灯片第 13 页"><figcaption><b>原图 13 · 设计（上）：模型多样化与上下文</b> <span class="source-anchor" data-source-section="s13">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 13 页</a></span><span class="how">怎么看：审查用的模型要和生成用的不同（Model inverter）；上下文要用心准备：文档和工单（Jira、Linear、docs）经 MCP gateway、代码库经 Codebase indexer，一起送进 Review agent。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0028" data-points="p0028" id="fa0028"><img src="L11-img/p14.png" alt="幻灯片第 14 页"><figcaption><b>原图 14 · 设计（下）：验证、成本与评估</b> <span class="source-anchor" data-source-section="s14">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 14 页</a></span><span class="how">怎么看：验证——启动开发容器测试不同的代码流程；成本效率——按任务复杂度挑模型：代码上下文用便宜 / 快的模型，浏览器操作用小 / 中型但推理更强的模型，深度 bug 分析用前沿模型；评估——用带已知 bug 的历史 PR，以及发现过问题并回滚的事件。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0030" data-points="p0030" id="fa0030"><img src="L11-img/p15.png" alt="幻灯片第 15 页"><figcaption><b>原图 15 · 现成选项</b> <span class="source-anchor" data-source-section="s15">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 15 页</a></span><span class="how">怎么看：通用：Claude Code、Greptile、Coderabbit、Devin；安全：Vercel deepsec、Wiz security、Semgrep。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0032" data-points="p0032" id="fa0032"><img src="L11-img/p16.png" alt="幻灯片第 16 页"><figcaption><b>原图 16 · 问答页</b> <span class="source-anchor" data-source-section="s16">出处：CS146S 10/27 课件 · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">幻灯片第 16 页</a></span><span class="how">怎么看：Questions?</span></figcaption></figure>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s13"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">Design of</a></span> · <span class="source-anchor" data-source-section="s14"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">Design of</a></span> · <span class="source-anchor" data-source-section="s15"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">Options</a></span> · <span class="source-anchor" data-source-section="s16"><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">Questions?</a></span></div>
+<section class="sec" id="s3" data-toc="审查器的设计与评估" data-source-section="s13">
+<header class="doc-head"><span class="kicker">03　/　模型、上下文与验证</span><h2>审查器需要上下文，也要实际运行代码</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="diverse" data-points="diverse"><b>让谁来审？</b> 讲者建议为审查选用与生成代码时不同的模型。课件把这种搭配标作 Model inverter。</p>
+</div><div><div class="dense-table"><table id="inputs" data-points="context" role="table"><caption>审查智能体从两条路径获得上下文</caption><tbody>
+<tr><th scope="row">需求背景</th><td>文档和工单（如 Jira、Linear）经 MCP 网关，传给审查智能体。</td></tr>
+<tr><th scope="row">实现背景</th><td>索引器整理代码库，供审查智能体查找代码。</td></tr>
+</tbody></table>
+</div></div></div>
+<div class="compare close"><div><p id="run" data-points="verify"><b>怎样核对判断？</b> 启动开发容器，在里面运行不同的代码路径，检验改动实际会怎样执行。</p>
+<p id="cost" data-points="cost"><b>怎样控制成本？</b> 依据任务复杂度选模型。只取代码上下文与追查深层错误，需要的能力不同。</p>
+</div><div><div class="dense-table"><table id="tasks" data-points="cost" role="table"><caption>按任务分配模型</caption><tbody>
+<tr><th scope="row">代码上下文</th><td>适合便宜、响应快的模型。</td></tr>
+<tr><th scope="row">浏览器操作</th><td>用中小模型，并把推理强度调高。</td></tr>
+<tr><th scope="row">深度 bug 分析</th><td>用前沿模型处理复杂问题。</td></tr>
+</tbody></table>
+</div></div></div>
+<p id="measure" data-points="eval"><b>如何评估审查器本身？</b> 一类材料是带有已知缺陷的历史 PR。另一类是已发现且伴随代码回退的事故。两者都能让人对照已知问题，检查审查器能否发现它们。</p>
+<div class="dense-table"><table id="tools" data-points="options" role="table"><caption>讲义列出的工具选项</caption><tbody>
+<tr><th scope="row">通用审查</th><td>Claude Code、Greptile、Coderabbit、Devin</td></tr>
+<tr><th scope="row">安全审查</th><td>Vercel deepsec、Wiz security、Semgrep</td></tr>
+</tbody></table>
+</div><p id="questions" data-points="end" class="meta">工具按用途分组，讲义没有给出性能排名。最后一页留给提问，没有记录现场回答。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-diverse" data-points="diverse"><small>模型与输入</small><strong>讲者建议生成与审查用不同模型。</strong>课件称这种搭配为 Model inverter。</p>
+</div><div class="matrix-wrap"><div class="diagram"><span class="label">两路上下文汇入同一审查智能体</span><p class="sequence" id="dense-inputs" data-points="context"><span class="node"><span>文档与工单<br>Jira、Linear</span></span><span class="node"><span>MCP 网关</span></span><span class="node"><span>审查智能体</span></span></p><p class="sequence" id="dense-code" data-points="context"><span class="node"><span>代码库</span></span><span class="node"><span>代码库索引器</span></span><span class="node"><span>审查智能体</span></span></p></div></div></div>
+<div class="compare manual"><div><p id="dense-cost" data-points="cost"><small>运行与评估</small><strong>按任务复杂度选模型，控制成本。</strong></p>
+<p id="dense-run" data-points="verify" class="tools"><b>验证改动</b>　启动开发容器，测试不同代码路径。</p>
+<p id="dense-measure" data-points="eval" class="tools"><b>评估审查器</b>　用有已知缺陷的历史 PR，以及已发现且伴随回退的事故。</p>
+</div><div class="matrix-wrap"><table id="dense-tasks" data-points="cost" role="table"><caption>任务与模型的搭配</caption><tbody>
+<tr><th scope="row">代码上下文</th><td>便宜、响应快的模型</td></tr>
+<tr><th scope="row">浏览器操作</th><td>中小模型，提高推理强度</td></tr>
+<tr><th scope="row">深度 bug 分析</th><td>前沿模型</td></tr>
+</tbody></table>
+<div class="entries "><span class="label">按用途选工具</span><p class="group" id="dense-tools" data-points="options"><span class="entry"><b>通用</b><span>Claude Code、Greptile、Coderabbit、Devin</span></span><span class="entry"><b>安全</b><span>Vercel deepsec、Wiz security、Semgrep</span></span></p></div>
+</div></div>
+<p id="dense-questions" data-points="end" class="meta">课件列出选项后进入提问，没有工具排名或现场回答。</p>
+<nav class="dense-links" aria-label="本节原图"><a href="#fa0026">图 13 · 上下文</a><a href="#fa0028">图 14 · 验证</a><a href="#fa0030">图 15 · 工具</a></nav>
+</div>
+<nav class="launch" aria-label="章节导航"><a href="#s3">本节开头</a><a href="#s4">下一节 · 小测</a></nav>
+<figure class="figure orig" id="fa0026" data-source-section="s13" data-asset="a0026">
+<img src="L11-img/p13.png" width="800" height="450" alt="幻灯片第 13 页 · 模型与上下文入口">
+<figcaption>原图 13 · 上路接文档与工单，下路接代码库。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 13 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0028" data-source-section="s14" data-asset="a0028">
+<img src="L11-img/p14.png" width="800" height="450" alt="幻灯片第 14 页 · 验证、成本与评估">
+<figcaption>原图 14 · 在容器中验证改动，用历史材料评估审查器。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 14 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0030" data-source-section="s15" data-asset="a0030">
+<img src="L11-img/p15.png" width="800" height="450" alt="幻灯片第 15 页 · 通用与安全工具">
+<figcaption>原图 15 · 工具按通用和安全分成两组。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 15 页</a></span></figcaption>
+</figure>
+<figure class="figure orig" id="fa0032" data-source-section="s16" data-asset="a0032">
+<img src="L11-img/p16.png" width="800" height="450" alt="幻灯片第 16 页 · 提问环节">
+<figcaption>原图 16 · 课件在此留出提问时间。<span class="source-anchor">出处：Mihail Eric · CS146S · <a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">讲义第 16 页</a></span></figcaption>
+</figure>
 </section>
-<section class="sec" data-toc="小测：3 道题" id="s4" data-source-section="extra">
-  <div class="head-full"><span class="kicker">小测</span><h2>用三道题检查理解</h2></div>
-  <div class="stage"><div class="quiz"><script type="application/json">[{"q": "按 Blake Smith 的需求层次，代码审查最重要的一层是什么？", "opts": ["风格", "找 bug", "心智对齐"], "a": 2, "why": "第 6 页金字塔底部（Most important）是 Mental Alignment，顶部（Least important）是 Style。", "back": 1}, {"q": "课件说很多公司正在靠拢的「阶段 2」是什么样的审查？", "opts": ["人审一切", "单 agent 审查加自动修复", "按风险分级的多 agent 审查，内置自我改进，规范存在 skill 知识库"], "a": 2, "why": "第 7 页的成熟度阶梯：阶段 0 不可扩展，阶段 1 仍有收益没拿到，阶段 2 是多 agent、按风险分级、自我改进。", "back": 2}, {"q": "设计审查器时，深度 bug 分析应该用什么模型？", "opts": ["前沿模型", "最便宜最快的模型", "和生成代码完全相同的模型"], "a": 0, "why": "第 14 页按任务复杂度挑模型：深度 bug 分析 → 前沿模型；第 13 页还建议审查和生成用不同模型。", "back": 3}]</script></div></div>
+<section class="sec" id="s4" data-toc="小测 · 3 道题" data-source-section="extra" data-view="shared" style="min-height:calc(100vh - var(--view-offset, 100px))">
+<header class="doc-head"><span class="kicker">04　/　课后练习</span><h2>小测 · 审查优先级、风险分级与模型选择</h2></header>
+<div class="stage"><div class="quiz"><script type="application/json">[{"q": "按 Blake Smith 的需求层次，代码审查最重要的一层是什么？", "opts": ["风格", "找 bug", "心智对齐"], "a": 2, "why": "第 6 页金字塔底部（Most important）是 Mental Alignment，顶部（Least important）是 Style。", "back": 1}, {"q": "课件说很多公司正在靠拢的「阶段 2」是什么样的审查？", "opts": ["人审一切", "单 agent 审查加自动修复", "按风险分级的多 agent 审查，内置自我改进，规范存在 skill 知识库"], "a": 2, "why": "第 7 页的成熟度阶梯：阶段 0 不可扩展，阶段 1 仍有收益没拿到，阶段 2 是多 agent、按风险分级、自我改进。", "back": 2}, {"q": "设计审查器时，深度 bug 分析应该用什么模型？", "opts": ["前沿模型", "最便宜最快的模型", "和生成代码完全相同的模型"], "a": 0, "why": "第 14 页按任务复杂度挑模型：深度 bug 分析 → 前沿模型；第 13 页还建议审查和生成用不同模型。", "back": 3}]</script></div></div>
+<nav class="launch" aria-label="复习"><a href="#s1">审查优先级</a><a href="#s2">风险分级</a><a href="#s3">模型选择</a><a href="https://docs.google.com/presentation/d/1u8WYtFj0O9yc4H4JX9D4URYKhDzvrAGKLzn38DXSrak/edit">Mihail Eric · 原始讲义</a></nav>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
