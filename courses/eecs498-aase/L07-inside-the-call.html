@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>L07 Inside the Call</title><style>
+<title>L07 · Inside the Call：一次 POST、一条流、一次工具调用</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,296 +84,653 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">L07 Inside the Call</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" data-toc="开篇：Analyze 从今天开始" id="s1" data-source-section="s2">
-  <header class="doc-head"><span class="kicker">公开课 · EECS 498 AASE · Lecture 07 · 2026-09-22 · Marcus Darden</span><h1>L07 · Inside the Call：一次 POST、一条流、一次工具调用</h1>
-  <p class="lede" id="h-lede">Analyze 阶段从这一讲开始。三周来「调用模型」一直是 YAML 里的一行配置，L07 把它拆到字节层：请求对象只有 model、messages、stream，没有会话字段；回复有三种结束原因，各自对程序提出义务；流式回复一块块到达；工具调用就是多一个字段，再把 L06 的循环真正在线上跑一遍。所有数字和 JSON 片段都是讲者 9 月 21–22 日用 qwen3.5:9b 经 Ollama 实测抓下来的。</p>
-  <p class="links"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">课件 slides.md <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.pdf">slides.pdf <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span>本页导读约 30 分钟</span></p></header>
-  <div class="doc-body">
-<p data-points="p0003 p0004" id="e1">讲者开场：Analyze 从今天开始。讲者提示：今天每个数字和 JSON 片段，都是 9 月 21、22 日通过 Ollama 从 qwen3.5:9b 抓下来的，存于 <code>assets/wire-captures/</code>；四个现场环节都在 <code>assets/demo-runbook.md</code>，每个输出也都在幻灯片上，断网只损失现场效果、不损失内容；学生进场前先把模型预热。</p>
-<p data-points="p0007 p0008 p0009" id="e2">三部分：一次 POST、一次回复；流（stream）；工具，以及线上的循环（loop）。</p>
-<p data-points="p0010 p0011 p0012" id="e3">Analyze 从这里开始，三周内不发任何东西。讲者：先讲一次 POST 和返回的回复；再讲流，因为 build 里每个回复都是分块到达的；最后讲工具，把周四那个循环真正跑起来。在此之前先说清：Analyze 在 10 月 6 日之前不交任何东西、不发任何材料，今天只是讲课，你的 build 还是 build。</p>
-<p data-points="p0013" id="e4">讲者提示：点名三部分就走；最后那段话是 L06 许下的承诺，每一讲都要重复，直到它兑现。</p>
-<h3>那张一直没打开的卡片</h3><span class="source-anchor heading-source" data-source-section="s4">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The card we never opened</a></span>
-<p data-points="p0016 p0017 p0018" id="e5">Lab01 的三张卡：<b>Assemble</b>——L02、L03、repo map；<b>Answer</b>——一行配置；<b>Apply</b>——F5、F6、diff、提交。</p>
-<p data-points="p0019 p0020 p0021" id="e6">三周都在蓝色卡片上，今天讲琥珀色那张。讲者：三周前你在实验课画过这个——harness 组装、模型作答、harness 应用。回看课程走过的路：L02 和 L03 是第一张卡，摆在模型面前的东西——repo map、token 预算、提示词每部分由谁选；F5 和 F6 是第三张卡——解析器、diff、批准、提交。</p>
-<p data-points="p0022 p0023" id="e7">中间那张一直是 YAML 文件里的一行。三周了，这屋里没人从自己写的代码里调用过模型。讲者提示：这页是一张收据，不是一课，不要重讲 harness；有人问的话，那行 YAML 是 <code>model: ollama_chat/qwen3.5:4b</code>。</p>
-<h3>为什么是现在：三个日期，同一个调用</h3><span class="source-anchor heading-source" data-source-section="s5">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Three dates, one call</a></span>
-<div class="table"><table class="data" data-asset="a0026" data-points="p0026" id="ta0026"><caption>原表 1 · 三个时间点都要用到这个调用</caption><thead><tr><th>When</th><th>What it needs</th></tr></thead><tbody><tr><td data-label="When">This week</td><td data-label="What it needs">You write the client. ENDPOINT.md, F1</td></tr><tr><td data-label="When">Thursday evening</td><td data-label="What it needs">An AI capability in taskr, two hours</td></tr><tr><td data-label="When">Week 5</td><td data-label="What it needs">The same call, with tools, unattended</td></tr></tbody></table><span class="source-anchor" data-source-section="s5">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 4 页 · Three dates, one call</a></span></div>
-<p data-points="p0027 p0028 p0029" id="e8">讲者：现在就有三件事需要把它打开，分别在一天、三天、十四天之后。这周写客户端——<code>ENDPOINT.md</code> 是契约，F1 评的是回复中途失败时程序怎么做。周四晚上有两小时，要在 taskr（十六节练习里做出来的程序）里加一项 AI 能力，那晚写的不管是什么，发出去的都是接下来屏幕上这个对象。</p>
-<p data-points="p0030 p0031" id="e9">第 5 周，同一个调用多长出一个字段，由一个循环在你不在场时运行。所以今天讲字节，不讲概念。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s2"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Lecture 07 开场</a></span> · <span class="source-anchor" data-source-section="s1"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Inside the call: messages, streams, and tool calls</a></span> · <span class="source-anchor" data-source-section="s3"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Three parts</a></span></div>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">L07 · Inside the Call：一次 POST、一条流、一次工具调用</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="s1" data-toc="从一次调用开始" data-view="shared">
+<header class="doc-head"><span class="kicker">EECS 498-016　/　AASE　·　Lecture 07</span><h1>L07 · Inside the Call：<br>一次 POST、一条流、一次工具调用</h1></header>
+<div class="links"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">原讲义 · slides.md</a><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.pdf">幻灯片 PDF</a></div>
+<p class="lede" id="h-lede" data-points="agenda">如果回复已经打印了大半，网络却断了，下一次 POST 该带上什么？先看 <code>stream</code> 怎样结束，再看 tools 里的动作由谁批准。</p>
+<p id="e1" data-points="capture">Marcus Darden 于 2026 年 9 月 22 日讲授 L07。数字和报文来自 9 月 21、22 日通过 Ollama 对 qwen3.5:9b 的抓包。</p>
+<nav class="lenses"><a href="#s2"><b>请求</b>谁保存上一轮？</a><a href="#s4"><b>事件流</b>何时才算收齐？</a><a href="#s6"><b>工具</b>谁决定执行？</a></nav>
+<div class="compare close"><div><p id="e5" data-points="harness">Lab01 把一次交互分为三段。宿主程序（harness）组装输入，模型回答，宿主程序再决定如何应用。</p>
+<p id="e6" data-points="harness">L02、L03 讲仓库地图和输入预算。F5、F6 涉及解析、差异、审批和提交。这次打开中间那一步。</p></div><div><p id="e7" data-points="harness">过去只需在 YAML 里选模型。旧配置的 4b 示例与这次 9b 抓包不同，现在要自己写客户端。</p>
+<p id="e2" data-points="agenda">沿着一次调用走三段。先看 POST 与整份回复，再把回复拆成事件，最后给同一请求加上工具，让程序循环调用。</p></div></div>
+<div class="further"><h3>同一个客户端，要经得起三种用法</h3><p id="e8" data-points="schedule">本周按 ENDPOINT.md 实现客户端。F1 会检查回复中断时的行为。讲者还用周四两小时的 taskr 功能开发说明，同一对象就能接入 AI。</p>
+<p id="e9" data-points="schedule">到第 5 周，加上工具字段，循环就能在无人值守时继续发请求。</p></div>
+<table class="data orig" id="ta0026" data-points="schedule" data-asset="a0026"><caption>原表 1 · 同一次调用的三个使用场合<span class="source-anchor" data-source-section="s5">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Three dates, one call</a></span></caption><thead><tr><th scope="col">When</th><th scope="col">What it needs</th></tr></thead><tbody><tr><td data-label="When">This week</td><td data-label="What it needs">You write the client. ENDPOINT.md, F1</td></tr><tr><td data-label="When">Thursday evening</td><td data-label="What it needs">An AI capability in taskr, two hours</td></tr><tr><td data-label="When">Week 5</td><td data-label="What it needs">The same call, with tools, unattended</td></tr></tbody></table>
+<p id="e3" data-points="agenda">Analyze 从这堂课开讲，10月6日前没有该阶段的材料发放或作业到期。手头的构建任务仍照常进行。</p>
+<p id="e4" data-points="agenda">这是对 L06 课程安排的重申。开场也用了“三周”的概括，下文列出讲者给的具体日期。</p>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Marcus Darden · L07</a>　<span data-source-section="s1">课题</span> · <span data-source-section="s2">抓包</span> · <span data-source-section="s3">议程</span> · <span data-source-section="s4">宿主程序</span> · <span data-source-section="s5">时间表</span></div>
 </section>
-<section class="sec" data-toc="一、一次 POST" id="s2" data-source-section="s6">
-  <header class="doc-head"><span class="kicker">第 5–10 页 · ENDPOINT.md</span><h2>请求对象就是程序和模型之间的全部接口——而且没有会话字段</h2></header>
-  <div class="doc-body">
-<p data-points="p0034 p0035" id="e10">讲者：这一半是按字节经过的顺序读 <code>ENDPOINT.md</code>，也就是学生本周的 build。提示：不在分隔页停，直接进请求对象。</p>
-<pre class="code" data-asset="a0038"><code data-language="http">POST {base_url}/chat/completions</code></pre>
-<p data-points="p0038" id="e11">上面是第一行：<code>POST {base_url}/chat/completions</code>。请求体是一个 JSON：<code>"model": "qwen3.5:9b"</code>；<code>messages</code> 是一个列表，依次是 system、user、assistant、user 四条，每条有 role 和 content；最后 <code>"stream": true</code>。</p>
-<p class="callout key" data-points="p0039 p0040" id="e12"><b>这就是你的程序和模型之间的全部接口。</b>一次 HTTP POST，一个 JSON 对象。</p>
-<p data-points="p0041" id="e13"><code>model</code> 是服务器认得的标识符，原样发送。你在 Aider 配置里敲的 <code>ollama_chat/</code> 前缀是 Aider 的路由，不是模型名字，你的规格在配置一节也这样写。</p>
-<p data-points="p0042" id="e14"><code>messages</code> 就是 Lab01 那个栈编成的列表：系统提示词是第一条；你选的文件（F3）放在某条消息里面——看这个对象，根本没有放文件的字段，没别处可放；历史是此前每一轮完整的对话；你最新的消息在最后。</p>
-<p data-points="p0043" id="e15">幻灯片上没有的一点：<code>Authorization: Bearer</code> 只在设置了 <code>api_key</code> 时才发。没有 key 就完全不带这个头，而不是带一个空的，因为 Ollama 会拒绝空头；这个 key 也永远不出现在错误信息、日志或提交里。</p>
-<p data-points="p0044 p0045" id="e16">讲者停顿：看看这个对象里<b>没有</b>什么——有样东西你们被告知过两次，这里却没有，是什么？提示：在最后一行停住，让全场回答再翻页。</p>
-<p class="callout key" data-points="p0046 p0047 p0048" id="e17"><b>没有 session 字段，没有地方放记忆。</b>没有会话 ID、没有 cookie、没有指向上一轮的句柄。Lab01 说过什么都不会被记住，连续性靠 harness 重发——原因就在这里：这不是谁做的政策决定，而是请求里根本没有放记忆的位置。</p>
-<p data-points="p0049 p0050" id="e18">模型对过去十轮知道的一切都在这个列表里，因为是你放进去的。这正是 F1 有预算规则的原因：列表只会变长。你的程序裁掉旧轮次或换成摘要时，是在发送前编辑这个列表，另一端既不会察觉也不在乎。讲者提示：这是要停下来的一页。</p>
-<h3>URL 规则</h3><span class="source-anchor heading-source" data-source-section="s9">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The URL rule</a></span>
-<div class="table"><table class="data" data-asset="a0053" data-points="p0053" id="ta0053"><caption>原表 2 · 配置的 base_url 与请求实际发往的地址</caption><thead><tr><th>Configured base_url</th><th>Where the request goes</th></tr></thead><tbody><tr><td data-label="Configured base_url"><a href="http://localhost:11434/v1">http://localhost:11434/v1</a></td><td data-label="Where the request goes">…:11434/v1/chat/completions</td></tr><tr><td data-label="Configured base_url"><a href="http://localhost:11434/v1/">http://localhost:11434/v1/</a></td><td data-label="Where the request goes">…:11434/v1/chat/completions</td></tr><tr><td data-label="Configured base_url"><a href="https://api.example.edu">https://api.example.edu</a></td><td data-label="Where the request goes">…example.edu/chat/completions</td></tr></tbody></table><span class="source-anchor" data-source-section="s9">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 8 页 · The URL rule</a></span></div>
-<p class="callout key" data-points="p0054 p0055" id="e19">去掉一个结尾斜杠，再拼上路径；绝不凭空加 <code>/v1</code>。讲者：取 <code>base_url</code>，去掉一个结尾斜杠，追加 <code>/chat/completions</code>，别的都不做——配置没给的 <code>/v1</code> 不要插。</p>
-<p data-points="p0056" id="e20">这看着像字符串处理，其实是设计要求。本课的规则是：模型是一个端点，不是一个厂商。改一行 YAML 就能重新指向的程序有这个性质，猜路径的程序没有——而助教会拿一个你从没见过的端点来跑你的程序。</p>
-<h3>最小集之外的三个字段</h3><span class="source-anchor heading-source" data-source-section="s10">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Three more request fields</a></span>
-<p data-points="p0059" id="e21"><code>temperature</code>：L02 讲的采样步骤，做成了一个旋钮（dial）。</p>
-<p data-points="p0060" id="e22"><code>max_tokens</code>：回复长度上限，也是测试的好帮手。</p>
-<p data-points="p0061" id="e23"><code>tools</code>：今天的后半部分。</p>
-<p class="callout key" data-points="p0062" id="e24">不发 temperature，服务器会自己选，而它选的不是零。</p>
-<p data-points="p0063 p0064" id="e25">讲者：刚才是最小对象，再加三个字段，之前都没在课上出现过。<code>temperature</code> 就是 L02 的采样步骤加了旋钮：L02 说模型对整个词表算出一个分布再从中采样，这个数在采样前缩放分布——接近零时最可能的 token 几乎每次都赢，调高则尾部更常被选中。</p>
-<p data-points="p0065 p0066" id="e26">不发它，服务器就用默认值，而默认值不是零。第 7 周的评测 harness 会尽量要 temperature 为零，好让同一任务跑三次的差异来自任务而不是骰子；但即使为零，也不是每个服务器上都完全一致。Stage 1 不要求发它，设计文档要写明你发不发。</p>
-<p data-points="p0067 p0068" id="e27"><code>max_tokens</code> 给回复设上限，是让测试确定的廉价办法，两页之后讲者就用它故意弄坏一样东西。<code>tools</code> 是今天的后半部分。</p>
-<h3>「兼容」承诺了什么</h3><span class="source-anchor heading-source" data-source-section="s11">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">What "compatible" promises</a></span>
-<p data-points="p0071" id="e28">Ollama、llama.cpp、vLLM 以及每个厂商：用的是同一个对象（same object）。</p>
-<p data-points="p0072" id="e29">没有人正式批准过（ratified）它，是一家厂商的 API 胜出了。</p>
-<p data-points="p0073" id="e30">它在推理、工具、用量这些地方会磨损（frays）。</p>
-<p class="callout key" data-points="p0074" id="e31"><code>ENDPOINT.md</code> 划了线：只做文本 chat completions，别的不做。</p>
-<p data-points="p0075 p0076" id="e32">讲者：用一段话说明这为什么能行。Ollama 接受这个对象，llama.cpp 的服务器、vLLM 和每家商业厂商也都接受。没人批准过——一家厂商的 HTTP API 成了大家照抄的形状，而这个形状现在比那家厂商还值钱。这就是 L01 能说「模型是一行配置」并且是认真的。</p>
-<p data-points="p0077 p0078" id="e33">它在边缘会磨损，今天每条边都会碰到：模型的推理放在哪，各服务器不同；工具调用是整块到还是碎片到，各服务器不同；流里有没有用量，取决于一个服务器发明、别人照抄的字段。<code>ENDPOINT.md</code> 的线是：只做文本 chat completions，越过这条线，需要的是在服务前加一个代理，而不是改你的代码。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s6"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">One POST</a></span> · <span class="source-anchor" data-source-section="s7"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The request, field by field</a></span> · <span class="source-anchor" data-source-section="s8"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The request object</a></span></div>
+<section class="sec" id="s2" data-toc="请求与历史">
+<header class="doc-head"><span class="kicker">02　/　请求与历史</span><h2>对话能接续，靠客户端重发历史</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e10" data-points="post">读 ENDPOINT.md 时，先看一次调用究竟传了什么。服务端接收一个 HTTP POST，请求体是一个 JSON 对象。</p>
+<p id="e12" data-points="post">最小请求要交代模型、消息和返回方式。请求里送不出去的历史，模型也无从接着读。</p></div><div><p id="e11" data-points="post">地址决定发给谁。<code>model</code> 选择模型，<code>messages</code> 给出输入。<code>stream</code> 决定是否分段接收。</p>
+<p id="e13" data-points="route"><code>model</code> 填服务器认识的标识符，原样发送 qwen3.5:9b。配置里的 ollama_chat/ 是 Aider 的路由前缀，不能一起传给模型服务。</p></div></div><div class="further"><h3>连续性来自消息列表</h3><p id="e14" data-points="stack"><code>messages</code> 从 <code>system</code> 指令开始。没有独立的文件字段，F3 选中的文件要放进消息。保留的历史轮次必须完整，最新的用户消息排在最后。</p>
+<p id="e16" data-points="state">试着在这个对象里找一个能指向上一轮的句柄。即使刚刚谈过同一个文件，请求也没有地方填写那个句柄。</p>
+<p id="e17" data-points="state">没有 session 字段、会话 ID 或 cookie。对话之所以连贯，是因为 harness 把历史放进列表重发。</p>
+<p id="e18" data-points="state">对话越长，重发的列表越大。F1 的预算约束就落在这里。发送前可以剪去旧轮次，或用摘要代替，服务端只看最终列表。</p></div><p id="e15" data-points="auth">仅当配置了 <code>api_key</code> 才加 Authorization 头。用 Bearer 携带密钥。没配就省略整个头，Ollama 会拒绝空头。报错、日志和提交都不能泄露密钥。</p></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-post" data-points="post"><strong>最小请求只有三个字段</strong>一个 HTTP POST 发送一个 JSON 对象。<wbr>model 选模型，<wbr>messages 装输入，<wbr>stream 控制流式返回。<wbr></p><p id="dense-route" data-points="route">model 原样传服务端标识。<wbr>去掉 Aider 的 ollama_chat/ 路由前缀。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-stack" data-points="stack"><caption>messages 的排列</caption><tbody><tr><th scope="row">开头</th><td>system 指令</td></tr><tr><th scope="row">文件</th><td>F3 选材嵌入消息，<wbr>无单独文件栏</td></tr><tr><th scope="row">历史</th><td>只放完整轮次</td></tr><tr><th scope="row">最后</th><td>最新用户消息</td></tr></tbody></table></div></div><div class="compare manual"><div><p id="dense-state" data-points="state"><strong>每一轮都重建上下文</strong>无 session、<wbr>会话 ID 和 cookie。<wbr>靠客户端重发历史。<wbr>列表越长越占预算。<wbr>F1 允许发送前裁旧轮或换摘要。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-auth" data-points="auth"><caption>鉴权只在配置后启用</caption><tbody><tr><th scope="row">有 api_key</th><td>Authorization 用 Bearer 携带密钥</td></tr><tr><th scope="row">无密钥</th><td>省略整个头，<wbr>Ollama 拒空头</td></tr><tr><th scope="row">保密</th><td>报错、<wbr>日志、<wbr>提交均不得含密钥</td></tr></tbody></table></div></div></div>
+<blockquote class="quote" data-asset="a0038"><code>POST {base_url}/chat/completions</code><cite><span class="source-anchor" data-source-section="s8">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The request object</a></span></cite></blockquote>
+<div data-view="precision"><div class="compare close"><div><p id="e19" data-points="url">若 <code>base_url</code> 以斜杠结尾就去掉一个，再接 /chat/completions。原有的 /v1 保留，没配就绝不补。表中两个本地地址因此落在同一路径。</p></div><div><p id="e20" data-points="url">课程把模型当成可更换的端点。评分会换上陌生地址，仅改一行配置也要能用。猜供应商的路径就破坏了这个条件。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-url" data-points="url"><strong>路径由配置决定</strong>base_url 末尾只去一个斜杠，<wbr>接 /chat/completions。<wbr>配置有 /v1 就保留，<wbr>没有就不加。<wbr>换端点只改配置。<wbr></p></div><div class="matrix-wrap"><div class="diagram"><span class="label">拼接顺序</span><div class="sequence"><div class="node"><span>读配置</span></div><div class="node"><span>去尾斜杠</span></div><div class="node"><span>接路径</span></div></div></div></div></div></div>
+<table class="data orig" id="ta0053" data-points="url" data-asset="a0053"><caption>原表 2 · 配置地址与实际路径<span class="source-anchor" data-source-section="s9">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The URL rule</a></span></caption><thead><tr><th scope="col">Configured base_url</th><th scope="col">Where the request goes</th></tr></thead><tbody><tr><td data-label="Configured base_url"><a href="http://localhost:11434/v1">http://localhost:11434/v1</a></td><td data-label="Where the request goes">…:11434/v1/chat/completions</td></tr><tr><td data-label="Configured base_url"><a href="http://localhost:11434/v1/">http://localhost:11434/v1/</a></td><td data-label="Where the request goes">…:11434/v1/chat/completions</td></tr><tr><td data-label="Configured base_url"><a href="https://api.example.edu">https://api.example.edu</a></td><td data-label="Where the request goes">…example.edu/chat/completions</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e21" data-points="sampling"><code>temperature</code> 在采样前缩放词表上的概率分布。接近零时，最高概率的 token 几乎总会入选。调高后，低概率项更常被选中。</p>
+<p id="e24" data-points="sampling">省略 <code>temperature</code> 等于接受服务端默认值。讲者特别指出，这里的默认值不为零。</p></div><div><p id="e25" data-points="sampling">这些字段都在最小对象之外。Stage 1 不强制发送温度，但设计文档要说明发不发。</p>
+<p id="e26" data-points="sampling">第 7 周做评估时，服务允许就设为零，减少同一任务重复三次时的抽样差异。即便如此，不同服务器也未必能做到每次完全相同。</p></div></div><div class="further"><h3>三个可选字段各管一件事</h3><p id="e22" data-points="optional"><code>max_tokens</code> 给整份生成设上限，包括回答前的推理。利用这个上限，可以稳定触发一次截断测试。</p>
+<p id="e27" data-points="optional">温度影响选哪个 token，长度上限决定还能生成多少。后面的测试只改上限，用同一个问题观察差别。</p>
+<p id="e23" data-points="optional">tools 列出可供模型请求的动作。工具定义本身也会占用输入预算。</p></div><div class="compare close"><div><p id="e28" data-points="compat">Ollama、llama.cpp、vLLM 和商业服务都能接收这种基础对象。</p>
+<p id="e29" data-points="compat">它源于各家沿用同一家厂商的 HTTP API，未经正式标准化。共同的形状让配置切换成为可能。</p>
+<p id="e32" data-points="compat">能把同一请求交给不同端点，只说明它们认得输入的基本结构。</p></div><div><p id="e30" data-points="compat">兼容到哪一步，要看推理放在哪里、工具参数是否分片，以及流里能否拿到 <code>usage</code>。</p>
+<p id="e33" data-points="compat">例如，流式用量可能要额外发字段才会返回。不能假设每个事件都含用量，或每台服务器都一次送完工具请求。</p>
+<p id="e31" data-points="compat">ENDPOINT.md 只承诺文本聊天补全。服务超出这条边界时，课程建议在服务前加代理适配，客户端仍按契约实现。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-sampling" data-points="sampling"><strong>零温度也未必能复现</strong>temperature 缩放采样分布。<wbr>近零时最高概率项几乎必选，<wbr>升温会多选尾部。<wbr>省略用服务端默认值，<wbr>本例非零。<wbr>Stage 1 可选，<wbr>设计须说明。<wbr>第 7 周评估尽量设零，<wbr>重复三次仍不保证一致。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-optional" data-points="optional"><caption>另外两个可选字段</caption><tbody><tr><th scope="row">max_tokens</th><td>设回复上限，<wbr>便于截断测试</td></tr><tr><th scope="row">tools</th><td>声明可请求的动作</td></tr></tbody></table></div></div><div class="compare manual"><div><p id="dense-compat" data-points="compat"><strong>共用外形，<wbr>细节有差异</strong>Ollama、<wbr>llama.cpp、<wbr>vLLM 及商业服务沿用同一厂商的 API，<wbr>未经正式标准化。<wbr>ENDPOINT.md 只保证文本聊天补全。<wbr>超出范围用代理适配。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-compat-detail" data-points="compat"><caption>换服务时的差异</caption><tbody><tr><th scope="row">推理</th><td>单独字段或混入正文</td></tr><tr><th scope="row">工具</th><td>整条或分片</td></tr><tr><th scope="row">usage</th><td>流中可能须加字段才返回</td></tr></tbody></table></div></div></div>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Marcus Darden · L07</a>　<span data-source-section="s6">POST</span> · <span data-source-section="s7">请求字段</span> · <span data-source-section="s8">请求体</span> · <span data-source-section="s9">地址</span> · <span data-source-section="s10">可选字段</span> · <span data-source-section="s11">兼容性</span></div>
 </section>
-<section class="sec" data-toc="二、一次回复，三种结束" id="s3" data-source-section="s12">
-  <header class="doc-head"><span class="kicker">第 11–16 页 · One reply, three endings</span><h2>每种结束原因都是对你程序的一项义务</h2></header>
-  <div class="doc-body">
-<p data-points="p0081 p0082" id="e34">讲者：分隔页——返回的是什么，每种结束各自要求你做什么。提示：第一个现场环节在下一页，运行手册第 1 条命令。</p>
-<pre class="code" data-asset="a0085"><code data-language="json">{
-  "choices": [{
-    "message": {</code></pre>
-<p data-points="p0085" id="e35">现场 · stream false：上面是回复信封的开头。<code>message</code> 里 role 是 assistant，content 是一句解释 404 的话（请求的资源在服务器上找不到），另有一个 <code>reasoning</code> 字段装着一段以「Thinking」开头的思考过程；<code>finish_reason</code> 为 <code>"stop"</code>；<code>usage</code> 是 prompt_tokens 31、completion_tokens 465、total_tokens 496。</p>
-<p data-points="p0086 p0087 p0088" id="e36">现场跑一次：一个短问题、一个短回答。系统提示词要求用一句短话回答，问题是 HTTP 404 什么意思，关掉流式，整个回复一次返回。（讲者执行第 1 条命令。）</p>
-<p data-points="p0089 p0090 p0091" id="e37"><code>choices</code> 是一个列表，因为协议允许一次要多个回复——你永远不会这么做，而 <code>choices[0]</code> 是全世界每个客户端都写死的那一项。<code>message</code> 是一个 role 加一个 content，这就是形状。另外两个字段是这一节剩下的内容；记住那个 465。</p>
-<p data-points="p0092" id="e38">讲者提示：第 1 个现场环节。completion 的数量每次都会变，大约 200 以上就足以说明问题；低于 50 说明模型没在推理，那就说抓下来的数字是昨天的，然后往下讲。</p>
-<h3>三种结束原因</h3><span class="source-anchor heading-source" data-source-section="s15">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Three finish reasons</a></span>
-<div class="table"><table class="data" data-asset="a0095" data-points="p0095" id="ta0095"><caption>原表 3 · finish_reason 的三个值与程序的义务</caption><thead><tr><th>Value</th><th>Your program's obligation</th></tr></thead><tbody><tr><td data-label="Value">stop</td><td data-label="Your program&#x27;s obligation">The model ended it. F5 may look for edit blocks</td></tr><tr><td data-label="Value">length</td><td data-label="Your program&#x27;s obligation">Cut off. An explicit error, never an edit</td></tr><tr><td data-label="Value">tool_calls</td><td data-label="Your program&#x27;s obligation">It is asking. Second half</td></tr></tbody></table><span class="source-anchor" data-source-section="s15">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 13 页 · Three finish reasons</a></span></div>
-<p class="callout key" data-points="p0096 p0097" id="e39">这是给你代码的信息，不是给用户的。讲者：每个回复都因某个原因结束，原因是一个字段；看第二列——每个值都是对你程序的一项义务，不是给用户看的状态行。</p>
-<p data-points="p0098 p0099 p0100" id="e40"><code>stop</code> 表示模型自己结束了回复，这是 F5 唯一可以去找编辑块的情形；<code>length</code> 表示被截断了；<code>tool_calls</code> 表示它在向你要东西，留到后半讲。</p>
-<h3>被截断的回复</h3><span class="source-anchor heading-source" data-source-section="s16">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">A truncated reply</a></span>
-<pre class="code" data-asset="a0103"><code data-language="json">"message": {
-  "role": "assistant",</code></pre>
-<p data-points="p0103" id="e41">现场 · max_tokens 8：同一个请求、上限设为 8 个 token。返回的 <code>content</code> 是空字符串，<code>reasoning</code> 只有半句话，<code>finish_reason</code> 是 <code>"length"</code>。</p>
-<p class="callout key" data-points="p0104" id="e42">内容为空，但模型并不是什么都没说。</p>
-<p data-points="p0105 p0106 p0107 p0108" id="e43">讲者执行第 2 条命令。content 是空字符串，reasoning 字段正好 8 个 token 长——模型不是没话说，而是服务器在它思考到一半时切断了。一个读到 content 为空、就告诉用户「模型没有答案」的程序，读错了这个回复。</p>
-<p class="callout limit" data-points="p0109" id="e44">再想象截断发生在 400 个 token 而不是 8 个：文本看起来像写完了，甚至可能含有一个看似完整的编辑块，因为结束标记很短，模型很可能已经写到那了。<b>把它应用上的程序，干的事比打印一条错误消息糟糕得多。</b></p>
-<p data-points="p0110 p0111" id="e45"><code>ENDPOINT.md</code> 规定截断要产生一个明确的应用错误，这个字段就是你知道的途径；内容过滤、格式错误的事件、HTTP 失败、没结束就断掉的流也一样。讲者提示：第 2 个现场环节，这个很稳定。</p>
-<h3>你的估算器要对照的数字</h3><span class="source-anchor heading-source" data-source-section="s17">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The number your estimator is graded against</a></span>
-<p data-points="p0114" id="e46">回复里的 <code>usage</code>：prompt_tokens 31、completion_tokens 465、total_tokens 496。</p>
-<p data-points="p0115" id="e47"><code>/tokens</code> 是预测，这个字段是实数（counted）。</p>
-<p data-points="p0116" id="e48">发一次、比一比、校准（calibrate）一下，一个下午的事。</p>
-<p class="callout key" data-points="p0117" id="e49">F1 允许估算粗糙，但不允许不校准。</p>
-<p data-points="p0118 p0119 p0120" id="e50">讲者：服务器替你数好了——进 31 个 token、出 465 个。你的 <code>/tokens</code> 显示的是估算，F1 允许它粗糙，固定的「字符/每 token」比例也行，只要是确定的。这个字段是检验估算的基准：发一次请求，把 <code>prompt_tokens</code> 和 <code>/tokens</code> 的预测比一下，调整比例——这就是全部校准，一个下午的活，不是一个项目。</p>
-<p data-points="p0121 p0122" id="e51"><code>ENDPOINT.md</code> 让你往高估，原因在四页之后。讲者在这个模型上实测（2026-09-22）：空的 user 消息耗 10 个 prompt token，「Hi」11 个，「Explain TCP in detail.」16 个，同一句写两遍 21 个——所以 16 个里 6 个是字，10 个是固定底数，即聊天模板在模型看到任何东西之前，为每条消息加上的角色标记和轮次分隔符。</p>
-<p data-points="p0123" id="e52">这个底数是按字符估算的估算器看不到的：它只数字符串，不数脚手架，所以每次请求都会少算，而且误差随历史增长——又一个往高估的理由。讲者把这点留在口袋里而不放上幻灯片，因为总有人会问。</p>
-<h3>推理放在哪</h3><span class="source-anchor heading-source" data-source-section="s18">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Where reasoning arrives</a></span>
-<p data-points="p0124" id="e53">这页的小标题是：计费 465，看得见的只有 14。</p>
-<div class="table"><table class="data" data-asset="a0126" data-points="p0126" id="ta0126"><caption>原表 4 · 不同服务器上，思考过程放在哪里</caption><thead><tr><th>Server</th><th>Where the thinking lands</th></tr></thead><tbody><tr><td data-label="Server">Ollama /v1</td><td data-label="Where the thinking lands">A reasoning field beside content</td></tr><tr><td data-label="Server">Others</td><td data-label="Where the thinking lands">Inside content, in &lt;think&gt; tags</td></tr></tbody></table><span class="source-anchor" data-source-section="s18">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 16 页 · Where reasoning arrives</a></span></div>
-<p data-points="p0127" id="e54">三个决定：要不要显示它？要不要放进历史？其中出现的编辑块算不算提议？</p>
-<p data-points="p0128 p0129" id="e55">讲者：现在说那个 465。你读到的答案只有 14 个 token，计费却是 465；另外 451 个是模型在思考，用 qwen3.5 时不管你要不要都会有。</p>
-<p data-points="p0130" id="e56">它落在哪里正是一条边：经 Ollama 的 <code>/v1</code> 端点，它在 content 旁边一个叫 <code>reasoning</code> 的字段里；换别的服务器或别的设置，它在 content 里、夹在 think 标签之间。<code>ENDPOINT.md</code> 两种都点名了，并说只带 reasoning 的 delta 不算格式错误的事件——现在你知道那句话为什么在那了。</p>
-<p class="callout limit" data-points="p0131 p0132 p0133" id="e57">三个决定都要写进设计文档：用户看不看得到；进不进历史；以及 <code>ENDPOINT.md</code> 点名要求的那个——推理里出现了编辑块，算不算提议？想想最后一个：模型在那里打草稿，那句一句话答案抓下来的推理里有草稿 1、草稿 2、草稿 3，<b>读整条消息的解析器会找到模型自己扔掉的块。</b>提示：课间讨论的是第二个决定，这里不回答。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s12"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">One reply, three endings</a></span> · <span class="source-anchor" data-source-section="s13"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">What comes back, and what it obligates</a></span> · <span class="source-anchor" data-source-section="s14"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The reply envelope</a></span></div>
+<section class="sec" id="s3" data-toc="回复与结束原因">
+<header class="doc-head"><span class="kicker">03　/　回复与结束原因</span><h2>能否解析编辑，先看回复为何结束</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e34" data-points="reply">同样是空的 <code>content</code>，可能是生成被截断，也可能是在请求工具。程序先读结束原因，再决定怎么处理内容。</p>
+<p id="e35" data-points="reply">演示把 <code>stream</code> 设为 false。整份回复一次返回，可以同时看到消息、结束原因和用量。</p></div><div><p id="e36" data-points="reply">问题是 HTTP 404 表示什么，系统只要求一句话。屏幕上的短答案并不能反映全部生成工作。</p>
+<p id="e37" data-points="reply">协议允许多个候选，所以 choices 是列表。本课取 <code>choices[0]</code>，从 message 读角色 role 和正文 <code>content</code>。</p>
+<p id="e38" data-points="reply">这次生成了 465 个 token，复跑会波动。讲者把约 200 以上视为足以演示的量级，低于 50 则提示现场可能没走推理。两者都不是协议阈值。</p></div></div><div class="further"><h3>把结束原因当作分支条件</h3><p id="e39" data-points="finish"><code>finish_reason</code> 直接决定代码走哪条分支。模型自行结束对应 <code>stop</code>，达到上限对应 <code>length</code>。需要程序接手对应 <code>tool_calls</code>。</p>
+<p id="e40" data-points="finish">只有 <code>stop</code> 才允许 F5 查找编辑块。找到块之后仍要走审批。<code>length</code> 必须报错，<code>tool_calls</code> 则转入工具处理。</p></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-reply" data-points="reply"><strong>先取候选，<wbr>再判结束</strong>stream 为 false 时一次收到全部。<wbr>演示要求用一句话解释 HTTP 404。<wbr>choices 可含多个候选，<wbr>本课取 choices[0] 的 message，<wbr>读 role 和 content。<wbr></p><p id="dense-reply-detail" data-points="reply">生成量会波动。<wbr>本次 465 个 token。<wbr>约 200 以上便于展示，<wbr>低于 50 可能未推理。<wbr>仅为演示经验。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-finish" data-points="finish"><caption>finish_reason 决定下一步</caption><tbody><tr><th scope="row">stop</th><td>模型自行结束。<wbr>只有此时 F5 可查编辑块</td></tr><tr><th scope="row">length</th><td>已截断，<wbr>报错且禁用编辑</td></tr><tr><th scope="row">tool_calls</th><td>程序接手工具请求</td></tr></tbody></table></div></div></div>
+<blockquote class="quote" data-asset="a0085"><code>    "finish_reason": "stop"</code><cite><span class="source-anchor" data-source-section="s14">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The reply envelope</a></span></cite></blockquote>
+<table class="data orig" id="ta0095" data-points="finish" data-asset="a0095"><caption>原表 3 · 结束原因与程序义务<span class="source-anchor" data-source-section="s15">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Three finish reasons</a></span></caption><thead><tr><th scope="col">Value</th><th scope="col">Your program's obligation</th></tr></thead><tbody><tr><td data-label="Value">stop</td><td data-label="Your program&#x27;s obligation">The model ended it. F5 may look for edit blocks</td></tr><tr><td data-label="Value">length</td><td data-label="Your program&#x27;s obligation">Cut off. An explicit error, never an edit</td></tr><tr><td data-label="Value">tool_calls</td><td data-label="Your program&#x27;s obligation">It is asking. Second half</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e41" data-points="cut">还是 404 问题，把 <code>max_tokens</code> 设为 8。结束原因变成 <code>length</code>，正文 <code>content</code> 留空。</p>
+<p id="e42" data-points="cut">空白不能解释为模型没有作答能力。它把能用的生成额度全花在了回答之前。</p></div><div><p id="e43" data-points="cut"><code>reasoning</code> 里有 8 个 token。服务端在推理中途截断了输出，模型还没开始写给用户的句子。</p>
+<p id="e44" data-points="cut">设想上限改为 400 个 token，截断前恰好写完了编辑块的闭合标记。外观再完整，也没有正常结束的证据，不能拿它改文件。</p></div></div><p id="e45" data-points="failure">截断、内容过滤、事件格式错误、HTTP 失败和流未正常结束都要明确报错。断流后不记助手轮次，不接受编辑，用户仍能重试。</p></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-cut" data-points="cut"><strong>空白与完整外观都不可靠</strong>max_tokens 限到 8，<wbr>reasoning 用满额度，<wbr>content 为空。<wbr>若改在 400 个 token 处截断，<wbr>编辑块甚至可能闭合。<wbr>两种 length 都不许写入。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-failure" data-points="failure"><caption>统一走失败分支</caption><tbody><tr><th scope="row">要报错</th><td>截断、<wbr>内容过滤、<wbr>HTTP 失败、<wbr>坏事件、<wbr>流未正常收尾</td></tr><tr><th scope="row">断流</th><td>不记助手轮次，<wbr>不接受编辑，<wbr>提示后仍能重试</td></tr></tbody></table></div></div></div>
+<blockquote class="quote" data-asset="a0103"><code>"finish_reason": "length"</code><cite><span class="source-anchor" data-source-section="s16">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">A truncated reply</a></span></cite></blockquote>
+<div data-view="precision"><div class="stats"><div class="stat" data-unit="tokens" data-source-lines="212"><b>31</b><span>输入 token，校准所用基准</span></div><div class="stat" data-unit="tokens" data-source-lines="212"><b>465</b><span>生成 token，包含推理</span></div><div class="stat" data-unit="tokens" data-source-lines="212"><b>496</b><span>该次非流式请求的总量</span></div></div><div class="compare close"><div><p id="e46" data-points="count">这次 <code>usage</code> 的输入是 31 个 token。生成数 completion_tokens 是 465。合计 total_tokens 为 496。这里用输入一栏校准请求预算。</p>
+<p id="e47" data-points="count"><code>/tokens</code> 在发送前预测，服务端收到后计数。比较时，两边必须指向同一个请求的输入。</p></div><div><p id="e48" data-points="count">固定每个 token 对应的字符数，算出预测值。发送一次，对照 <code>prompt_tokens</code>。调整比率完成校准（calibrate）。</p>
+<p id="e49" data-points="count">F1 允许估算粗略，但相同输入要得出相同估值。未经校准的比率不满足要求。</p>
+<p id="e50" data-points="count">实测的 31 个输入 token 才是这里的校准基准。把包含输出的 496 拿来调比率，会把回答成本混进去。</p></div></div><div class="further"><h3>为什么只数字符会漏算</h3><p id="e51" data-points="floor">2026-09-22 在同一模型上测得一组输入计数。空消息用 10 个 token，Hi 用 11 个。要求详解 TCP 的一句话用 16 个，同句重复一遍用 21 个。</p>
+<p id="e52" data-points="floor">第一句的 16 里只有 6 来自文字。聊天模板还加了角色标记和轮次分隔符。只按字符估算会低估每条消息的开销，历史越长漏得越多，因此契约建议往高估。</p></div><p id="e53" data-points="thinking">同一条非流式回答，只看屏幕会把生成量看成 14 个 token。账单却计入了 465 个。</p>
+<p id="e55" data-points="thinking">相差的 451 个 token 都在推理里。讲者使用的 qwen3.5 即使没被要求展示推理，也会生成这部分内容。</p>
+<p id="e56" data-points="thinking">Ollama 的 /v1 把 <code>reasoning</code> 放在 <code>content</code> 旁。有些服务或配置把它夹在正文的 &lt;think&gt; 标签里。只含推理的 <code>delta</code> 也是合法增量。</p></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-count" data-points="count"><strong>用实测输入校准预算</strong>usage 实测输入 31 个 token，<wbr>生成 completion_tokens 为 465，<wbr>合计 total_tokens 为 496。<wbr>F1 允许 /tokens 粗估，<wbr>要求可复现并校准。<wbr></p><p id="dense-count-detail" data-points="count">固定字符比，<wbr>发送同一请求，<wbr>用 prompt_tokens 修正比率（calibrate）。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-floor" data-points="floor"><caption>2026-09-22 · 输入 token</caption><tbody><tr><th scope="row">空消息／<wbr>Hi</th><td>10／<wbr>11</td></tr><tr><th scope="row">详解 TCP／<wbr>同句写两遍</th><td>16／<wbr>21，<wbr>首句文字占 6</td></tr><tr><th scope="row">低估来自哪里</th><td>模板按消息加角色和分隔。<wbr>历史越长，<wbr>漏算越多，<wbr>宜高估</td></tr></tbody></table></div></div><div class="compare manual"><div><p id="dense-thinking" data-points="thinking"><strong>答案长度不等于生成量</strong>465 个生成 token 中，<wbr>答案 14，<wbr>推理 451。<wbr>本例的 qwen3.5 即使没收到要求也会推理，<wbr>纯推理 delta 合法。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-thinking-detail" data-points="thinking"><caption>推理的两种位置</caption><tbody><tr><th scope="row">Ollama /v1</th><td>reasoning 与 content 并列</td></tr><tr><th scope="row">其他配置或服务</th><td>content 内的 &lt;think&gt; 标签</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="ta0126" data-points="thinking" data-asset="a0126"><caption>原表 4 · 推理出现的位置<span class="source-anchor" data-source-section="s18">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Where reasoning arrives</a></span></caption><thead><tr><th scope="col">Server</th><th scope="col">Where the thinking lands</th></tr></thead><tbody><tr><td data-label="Server">Ollama /v1</td><td data-label="Where the thinking lands">A reasoning field beside content</td></tr><tr><td data-label="Server">Others</td><td data-label="Where the thinking lands">Inside content, in &lt;think&gt; tags</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e54" data-points="policy">设计文档要分别回答三个问题。用户能看到推理吗？它进入历史吗？里面的编辑块能算提议吗？</p></div><div><p id="e57" data-points="policy">这次抓包有第 1、2、3 版草稿。若解析器扫描整条消息，连模型自己放弃的编辑都可能被当成提议。识别推理边界要早于判断提议。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-policy" data-points="policy"><strong>三项决定各自独立</strong>本例出现第 1、<wbr>2、<wbr>3 版草稿。<wbr>通读整条消息找编辑，<wbr>可能捡回已弃提议。<wbr>设计要分别决定展示、<wbr>存入历史和是否认可其中的编辑块。<wbr></p></div><div class="matrix-wrap"><div class="diagram"><span class="label">检查草稿误用风险</span><div class="sequence"><div class="node"><span>辨认推理</span></div><div class="node"><span>划定提议范围</span></div></div></div></div></div></div>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Marcus Darden · L07</a>　<span data-source-section="s12">回复</span> · <span data-source-section="s13">客户端责任</span> · <span data-source-section="s14">候选</span> · <span data-source-section="s15">结束原因</span> · <span data-source-section="s16">截断</span> · <span data-source-section="s17">用量</span> · <span data-source-section="s18">推理</span></div>
 </section>
-<section class="sec" data-toc="三、流" id="s4" data-source-section="s19">
-  <header class="doc-head"><span class="kicker">第 17–22 页 · The stream</span><h2>一句话的回复拆成 516 个事件，没结束就断的流要当作什么都没发生</h2></header>
-  <div class="doc-body">
-<p data-points="p0136 p0137" id="e58">讲者：分隔页——<code>stream: true</code>，Stage 1 永远是这样。提示：运行手册第 3 条命令在下一页，让它滚动。</p>
-<p data-points="p0140" id="e59">现场 · 同一个问题，改成流式：返回的是一行行 <code>data:</code> 事件。第一个 delta 带 role 和一段推理「Thinking」，接着是一个个只有推理碎片的 delta，然后是 content 碎片（如「 server」），再是一个空 delta 带着 <code>"finish_reason":"stop"</code>，最后是 <code>data: [DONE]</code>。</p>
-<p class="callout key" data-points="p0141" id="e60">一句话，516 个事件，大多数根本不带文字。</p>
-<p data-points="p0142 p0143 p0144" id="e61">讲者：<code>ENDPOINT.md</code> 规定 Stage 1 永远流式，F1 规定回复随分块到达而打印，所以同一个问题再问一次，开流式（执行第 3 条命令，让它滚）。回来的不是一个 JSON 对象，而是 Server-Sent Events：每个事件一行 <code>data:</code>，事件之间空一行，信封还是那个，只是 message 的位置换成了 delta。</p>
-<p data-points="p0145 p0146" id="e62">展示计数：五百一十六个事件，就为一句话，大多数带的是一段推理碎片和空 content。你的回复是所有 content delta 由你拼接起来的结果；模型是按顺序写的，但除了结束原因和那个哨兵（sentinel），没有任何东西告诉你顺序是完整的。</p>
-<p data-points="p0147 p0148" id="e63">讲者提示：第 3 个现场环节，当着学生用 <code>grep -c</code> 计数；滚回顶部看开头的 delta，滚到底部看 <code>[DONE]</code>。幻灯片上的开头 delta 带着 role、空 content 和推理「Thinking」：要说 role 才是要紧的部分，推理碎片只是这个模型的习性；别说它是空的，幻灯片显示它不是。</p>
-<h3>六种事件</h3><span class="source-anchor heading-source" data-source-section="s22">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Six kinds of event</a></span>
-<div class="table"><table class="data" data-asset="a0151" data-points="p0151" id="ta0151"><caption>原表 5 · 客户端要无怨言接受的六种事件</caption><thead><tr><th>Event</th><th>Carries</th></tr></thead><tbody><tr><td data-label="Event">Opening delta</td><td data-label="Carries">The role. Here, a reasoning fragment too</td></tr><tr><td data-label="Event">Reasoning-only delta</td><td data-label="Carries">Thinking. Hundreds of them</td></tr><tr><td data-label="Event">Content delta</td><td data-label="Carries">The text the user sees</td></tr><tr><td data-label="Event">Empty delta</td><td data-label="Carries">The finish_reason</td></tr><tr><td data-label="Event">Usage-only event</td><td data-label="Carries">No choices at all</td></tr><tr><td data-label="Event">[DONE]</td><td data-label="Carries">Not JSON. The normal end</td></tr></tbody></table><span class="source-anchor" data-source-section="s22">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 19 页 · Six kinds of event</a></span></div>
-<p data-points="p0152 p0153" id="e64">讲者：六种，客户端全都要接受、不报错；<code>ENDPOINT.md</code> 里「要接受的东西」就是这张表，每一行都是有人发布过的 bug。开头的 delta 宣布 role，在这份抓包里它还带着第一段推理，所以不是空的；不推理的模型上它就是 role 加空 content——无论哪种都不含答案文字。然后是成百个只有推理的 delta；用户看到的 content delta；带结束原因的空 delta；如果你要了，还有一个根本不含 choices 的用量事件；以及 <code>[DONE]</code>——它不是 JSON，也是唯一告诉你流正常结束的东西。</p>
-<p class="callout limit" data-points="p0154" id="e65">最后一个常坑人：对每行 <code>data:</code> 都调用 <code>json.loads</code> 的客户端，会死在最后一行上。</p>
-<p class="callout key" data-points="p0155 p0156 p0157 p0158" id="e66"><b>在第 400 个事件断掉的流，已经打印出了回复的大部分。</b>讲者：这就是后果——屏幕上的文本看起来已经写完，里面很可能有一个完整的编辑块。提示：这是下一页的铺垫，这里不揭晓。</p>
-<h3>流失败时的规则</h3><span class="source-anchor heading-source" data-source-section="s23">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The failed-stream rule</a></span>
-<div class="table"><table class="data" data-asset="a0161" data-points="p0161" id="ta0161"><caption>原表 6 · F1 的失败流规则：每个动词的理由</caption><thead><tr><th>Your program</th><th>Because</th></tr></thead><tbody><tr><td data-label="Your program">Records no assistant turn</td><td data-label="Because">The next request would carry a reply it never finished</td></tr><tr><td data-label="Your program">Treats nothing as an edit</td><td data-label="Because">F5 and F6 rest on the proposal being complete</td></tr><tr><td data-label="Your program">Says so, stays usable</td><td data-label="Because">The user has to be able to retry</td></tr></tbody></table><span class="source-anchor" data-source-section="s23">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 21 页 · The failed-stream rule</a></span></div>
-<p class="callout key" data-points="p0162 p0163" id="e67">这是契约里唯一有安全后果的一条。讲者：所以 F1 说——不记录助手轮次，其中任何东西都不当作编辑，告诉用户，保持可用；<code>ENDPOINT.md</code> 称它是契约里唯一有安全后果的条款，下面说每个动词为什么在那。</p>
-<p data-points="p0164 p0165 p0166" id="e68">不记录助手轮次：如果那段没写完的回复进了历史，下一次请求就带着模型从没写完的文字，模型会接着它往下写，之后每一次请求也是。不当作编辑：F5 和 F6 的全部保证是「没有完整展示的完整提议就什么都不写」，而你无法知道它是否完整。保持可用：用户必须能重试。</p>
-<p data-points="p0167" id="e69">这是周四讲的 F6.6，从另一面遇上它：周四是用户在批准提示处按 Ctrl-C、什么都没写；这里是网络断了，你的程序欠的是完全一样的东西。</p>
-<h3>没人报告的截断</h3><span class="source-anchor heading-source" data-source-section="s24">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The truncation nobody reports</a></span>
-<p data-points="p0170" id="e70">Ollama 默认只保留 4k 个 token 的上下文（Ollama keeps 4k）。</p>
-<p data-points="p0171" id="e71">超过之后：没有错误、没有 length、没有任何消息（no error）。</p>
-<p data-points="p0172" id="e72">它丢掉开头（start）部分——你的系统提示词、你的第一个文件。</p>
-<p class="callout key" data-points="p0173" id="e73">把它调到 32k；你的 24000 预算放得下，还给回复留了空间。</p>
-<p data-points="p0174 p0175 p0176" id="e74">讲者：再说一个，这个让学生损失过好几周。Ollama 默认保留四千 token 的上下文窗口，除非你另行设置；发一个更长的请求，它不返回 length、不报错、一声不吭，直接丢掉提示词开头、回答剩下的部分——而提示词的开头就是系统提示词和第一个选中的文件。</p>
-<p class="callout limit" data-points="p0177" id="e75">于是模型不再用你的编辑格式，因为它根本没看到说明；或者它编出一个函数，那函数在它没拿到的那部分文件里。<b>这看起来和一个笨模型一模一样</b>——L02 警告过这个症状，这是它的成因之一，而且是配置错误。</p>
-<p data-points="p0178 p0179" id="e76">Aider 绕开它的办法是每次调用都发一个标准请求里没有的字段；你的程序只发标准请求，所以修复在服务器端：调到 32k。Lab00 的 <code>bin/check</code> 里有一行就是为这个，现在你知道那行是干什么的了。你的 <code>context_budget</code> 默认 24000，放进 32k 还给回复留了余地——这就是默认值是这个数的原因，也是 <code>ENDPOINT.md</code> 让你往高估的原因：线上没有东西保护你，保护你的是配置和估算器。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s19"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The stream</a></span> · <span class="source-anchor" data-source-section="s20"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">stream: true, which Stage 1 always is</a></span> · <span class="source-anchor" data-source-section="s21"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">A reply as events</a></span></div>
+<section class="sec" id="s4" data-toc="事件与断流">
+<header class="doc-head"><span class="kicker">04　/　事件与断流</span><h2>流可以边收边显示，断流后不能写入</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e58" data-points="events">Stage 1 必须把 <code>stream</code> 设为 true。F1 要求文本一到就显示，不能等整份回复收齐。</p>
+<p id="e60" data-points="events">一句回答在这次抓包里拆成 516 个事件。大部分只有推理片段，回答正文仍是空的。</p>
+<p id="e61" data-points="events">依到达顺序拼接每个 <code>content</code> 增量，就得到回答。F1 要求及时显示，能否保存还要等结束信号。</p></div><div><p id="e59" data-points="events">同一个问题改用服务端发送事件（SSE）。每个事件一行 <code>data:</code>，事件间用空行分隔。原来的 message 换成 <code>delta</code>，表示这一次增加的部分。</p>
+<p id="e62" data-points="events">客户端需要同时看 <code>finish_reason</code> 和 <code>[DONE]</code>。前者解释生成为什么停下，后者证明流正常收尾。</p>
+<p id="e63" data-points="events">开场事件已经给出角色和一小段推理。没有回答文字，仍然有信息，不能把它当作空包丢掉。</p></div></div><div class="further"><h3>空正文、空增量和结束哨兵</h3><p id="e64" data-points="six">六类都合法。开场给 role，非推理模型可只带空正文，样本另有 <code>reasoning</code>。接着可有纯推理或 <code>content</code> 正文，空增量也能随附结束原因。请求用量后还可能收到没有 choices 的 <code>usage</code> 事件。</p>
+<p id="e65" data-points="six">最后一类是 <code>[DONE]</code>。先识别这个哨兵，再对其他数据解析 JSON。若每行都直接解码，正常的最后一行反倒会报错。</p></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-events" data-points="events"><strong>先显示，<wbr>后确认</strong>Stage 1 固定 stream 为 true。<wbr>服务端发送事件（SSE），<wbr>每个事件一行 data:，<wbr>空行分隔。<wbr>delta 取代整条消息，<wbr>F1 要求按序拼接并即时显示 content。<wbr></p><p id="dense-events-detail" data-points="events">这次一句话分成 516 个事件，<wbr>多数只有推理。<wbr>既要看 finish_reason，<wbr>也要等 [DONE]。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-six" data-points="six"><caption>六类都要接收</caption><tbody><tr><th scope="row">开场</th><td>role 加空正文。<wbr>无推理时可仅有这两项，<wbr>本例另有 reasoning</td></tr><tr><th scope="row">仅推理</th><td>可连续数百条，<wbr>无答案文字</td></tr><tr><th scope="row">正文</th><td>拼入 content</td></tr><tr><th scope="row">空增量</th><td>可带结束原因</td></tr><tr><th scope="row">用量</th><td>请求后可有 usage，<wbr>无 choices</td></tr><tr><th scope="row">[DONE]</th><td>正常流尾。<wbr>先识别，<wbr>不能当 JSON 解析</td></tr></tbody></table><div class="diagram"><span class="label">接收顺序</span><div class="sequence"><div class="node"><span>识别哨兵</span></div><div class="node"><span>解码其余事件</span></div><div class="node"><span>分类处理</span></div></div></div></div></div></div>
+<table class="data orig" id="ta0151" data-points="six" data-asset="a0151"><caption>原表 5 · 客户端须接受的六类事件<span class="source-anchor" data-source-section="s22">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Six kinds of event</a></span></caption><thead><tr><th scope="col">Event</th><th scope="col">Carries</th></tr></thead><tbody><tr><td data-label="Event">Opening delta</td><td data-label="Carries">The role. Here, a reasoning fragment too</td></tr><tr><td data-label="Event">Reasoning-only delta</td><td data-label="Carries">Thinking. Hundreds of them</td></tr><tr><td data-label="Event">Content delta</td><td data-label="Carries">The text the user sees</td></tr><tr><td data-label="Event">Empty delta</td><td data-label="Carries">The finish_reason</td></tr><tr><td data-label="Event">Usage-only event</td><td data-label="Carries">No choices at all</td></tr><tr><td data-label="Event">[DONE]</td><td data-label="Carries">Not JSON. The normal end</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e66" data-points="broken">假设流在第 400 个事件断开，屏幕上也许已有完整外观的编辑块。已显示的内容只能说明收到了这些字节。</p>
+<p id="e67" data-points="broken">F1 规定，失败时不把这轮 <code>assistant</code> 加入历史，不把任何片段当编辑。要明确告知失败，程序保持可用，支持重试。</p></div><div><p id="e68" data-points="broken">半个回答留在历史里，之后每轮都会重发，模型可能接着残句续写。F5 和 F6 又要求完整展示提议，断流无法证明它完整。</p>
+<p id="e69" data-points="broken">审批时用户按 Ctrl-C，F6.6 要求不写文件。这里换成网络中断，写入规则相同。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-broken" data-points="broken"><strong>已打印不等于可提交</strong>假设第 400 个事件断流。<wbr>即使编辑块看似闭合，<wbr>也和 F6.6 审批时按 Ctrl-C 一样不能写入。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-broken-detail" data-points="broken"><caption>F1 的三项义务</caption><tbody><tr><th scope="row">历史</th><td>不记 assistant，<wbr>否则下次会从残句续写</td></tr><tr><th scope="row">编辑</th><td>一律不采纳，<wbr>F5、<wbr>F6 要先展示完整提议</td></tr><tr><th scope="row">用户</th><td>明确报错，<wbr>保持可用，<wbr>允许重试</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="ta0161" data-points="broken" data-asset="a0161"><caption>原表 6 · 断流后各项处理的理由<span class="source-anchor" data-source-section="s23">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The failed-stream rule</a></span></caption><thead><tr><th scope="col">Your program</th><th scope="col">Because</th></tr></thead><tbody><tr><td data-label="Your program">Records no assistant turn</td><td data-label="Because">The next request would carry a reply it never finished</td></tr><tr><td data-label="Your program">Treats nothing as an edit</td><td data-label="Because">F5 and F6 rest on the proposal being complete</td></tr><tr><td data-label="Your program">Says so, stays usable</td><td data-label="Because">The user has to be able to retry</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e70" data-points="window">另一种截断发生在输入端。讲者所用 Ollama 若不改设置，窗口只保留 4k 个 token。</p>
+<p id="e71" data-points="window">输入超窗时，服务端仍可能正常回答。它没有报错，也没有给出 <code>length</code>，那是输出端的结束原因。</p>
+<p id="e72" data-points="window">丢掉的是开头，包括系统指令（<code>system</code>）和第一份选中的文件。后面的用户问题仍在，看起来就像模型没遵守要求。</p></div><div><p id="e74" data-points="window">Lab00 的 bin/check 提醒检查窗口。光看收到的事件无法发现这次丢失。</p>
+<p id="e75" data-points="window">如果编辑格式突然不对，或模型凭空补出文件里的函数，可能是它没见到那段输入。这只是症状的一种成因。</p></div></div><div class="stats"><div class="stat" data-unit="tokens" data-source-lines="422"><b>32k</b><span>课堂建议的服务端窗口，单位为 token</span></div><div class="stat" data-unit="tokens" data-source-lines="434"><b>24000</b><span>输入 token 预算，给回复留余量</span></div></div><p id="e73" data-points="capacity">本课把服务端窗口提高到 32k。这样能装下 24000 个 token 的 <code>context_budget</code>，还给回复留出余量。</p>
+<p id="e76" data-points="capacity">Aider 每次带一个非标准字段避开这个问题。课程客户端只发标准请求，须改服务端配置，再用校准过的估算器往高估。</p></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-window" data-points="window"><strong>输入也会截断</strong>本课 Ollama 默认 4k。<wbr>超窗静默丢开头，<wbr>无报错或 length。<wbr>系统指令（system）、<wbr>首份文件可能消失，<wbr>表现为编辑格式出错或编造函数。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-capacity" data-points="capacity"><caption>Lab00 窗口检查</caption><tbody><tr><th scope="row">Aider</th><td>每次带非标准字段绕开</td></tr><tr><th scope="row">课程客户端</th><td>只发标准请求，<wbr>服务端调至 32k</td></tr><tr><th scope="row">context_budget</th><td>输入定为 24000，<wbr>留回复空间。<wbr>校准后宁可高估</td></tr></tbody></table></div></div></div>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Marcus Darden · L07</a>　<span data-source-section="s19">流</span> · <span data-source-section="s20">流式请求</span> · <span data-source-section="s21">回复事件</span> · <span data-source-section="s22">六类事件</span> · <span data-source-section="s23">断流</span> · <span data-source-section="s24">超窗</span></div>
 </section>
-<section class="sec" data-toc="四、课间：那 451 个你没看到的 token" id="s5" data-source-section="s25">
-  <header class="doc-head"><span class="kicker">第 23 页 · Five minutes with a neighbor</span><h2>推理要留还是丢，要按多少 token 记账</h2></header>
-  <div class="doc-body">
-<p data-points="p0182 p0183" id="e77">那个回复计费 465 个 completion token，其中 14 个是那句话。你的程序要把这一轮追加进历史，并从 <code>context_budget</code> 里扣掉。</p>
-<p data-points="p0184 p0185" id="e78">写一行：charged（扣多少个 token），reasoning（keep 还是 drop），然后准备好说出你的选择在下一次请求上要付出什么。</p>
-<p data-points="p0186 p0187 p0188 p0189 p0190 p0191 p0192" id="e79">讲者：和邻座讨论五分钟，把同样的话再说一遍（那个回复计费 465 个 completion token，你读到的那句只占 14 个），答案格式写在纸上一行；对 Zoom 那头宣布休息，走动五分钟，再宣布回来，收五个答案把数字写到黑板上。</p>
-<p class="callout key" data-points="p0193 p0194" id="e80">答案不会一致，这正是重点：丢掉推理，模型下一轮就看不见自己的推理，在多步任务上这开始要紧；留着它，451 个 token 的草稿会吃掉 F1 留给你文件的预算。记住这个想法——下一节一开头就是四百个以同样方式到达、而且不可省的 token。</p>
-<p data-points="p0195" id="e81">黑板上的数字意味着什么（按这份抓包实测）：答案 78 个字符，推理 2311 个字符。</p>
-<p data-points="p0196" id="e82">讲者备注里的对照：14——只算答案，按服务器的计数；约 20——同一个答案按学生自己的估算器（78 字符 ÷4）；约 30——答案加上用量那页的每条消息模板底数；约 40-80——推理的摘要（F1 允许模型写的摘要计入预算，所以「留要点、丢草稿」背后有真实数字）；约 100-150——只留推理的结尾，这份抓包有八个带标签的小节，从「Analyze the Request」到「Final Polish」，留最后两节、丢掉三份被否决的草稿是一条连贯的规则；465——全部，按计费；约 598——全部，按「字符 ÷4」估算器来扣。</p>
-<p data-points="p0197 p0198 p0199" id="e83">写上黑板时要说两点：几乎没人该写 14，因为 14 是从 usage 读出来的，他们自己的估算器给的是 20 左右；最后一行是意外——在散文上「字符 ÷4」会多算，所以诚实的「保留」数字比服务器自己的还高。要紧的几行是摘要、推理结尾和 598，写出这些的学生听出的是一个策略问题，而不是一次查表。提示：计时开始前答案格式已在幻灯片上，一行、写在纸上；收集到的答案引出下一节。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s25"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The 451 tokens you did not see</a></span></div>
+<section class="sec" id="s5" data-toc="推理预算">
+<header class="doc-head"><span class="kicker">05　/　推理预算</span><h2>下一轮要花多少 token，取决于保留什么</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e77" data-points="trade">同一次生成记了 465 个 token。其中 14 个是答案，另有 451 tokens 的推理。下一轮的输入预算由你放回去的内容决定。</p>
+<p id="e78" data-points="trade">试着写一行决策。给出 charged 的数值和推理的去留。再解释下一次请求会从 <code>context_budget</code> 扣掉什么。</p></div><div><p id="e79" data-points="trade">讲者给同学五分钟比较答案。数值可以不同，关键是把保留策略和计量方法一起说清。</p>
+<p id="e80" data-points="trade">丢掉推理，多步任务的下一轮就看不到先前思路。全留则要用本来能放文件的空间，重发整段草拟过程。</p></div></div><div class="stats"><div class="stat" data-unit="字符" data-source-lines="466-467"><b>78</b><span>可见答案的字符数</span></div><div class="stat" data-unit="字符" data-source-lines="466-467"><b>2311</b><span>推理的字符数</span></div></div><div class="further"><h3>同一份抓包，换一种算法就换了答案</h3><p id="e81" data-points="charge">抓包中答案有 78 个字符，推理有 2311 个。按每 4 字符估一个 token，这两段要分别计入。</p>
+<p id="e82" data-points="charge">只留答案，服务器计 14，字符法约20，加上模板底数约30。F1 允许用模型写摘要，约 40–80 个 token，也计入预算。只留八节推理的末两节、舍去三版草稿，约 100–150。</p>
+<p id="e83" data-points="charge">全留按账单是 465，按字符法约 598。这里字符法对散文偏高，与漏算模板是两种误差。不能直接把 14 当成自家估算器的结果。</p></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-trade" data-points="trade"><strong>先定留什么，<wbr>再报扣多少</strong>本次账单 465，<wbr>答案 14，<wbr>推理 451 tokens。<wbr>按实际重发内容扣 context_budget。<wbr>舍弃推理会丢掉多步依据，<wbr>保留则挤占文件预算。<wbr></p><p id="dense-charge" data-points="charge">答案 78 字符，<wbr>推理 2311 字符。<wbr>每 4 字符估一个 token。<wbr>估值可能偏高，<wbr>模板开销另计。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-charge-detail" data-points="charge"><caption>各口径的 token 数</caption><tbody><tr><th scope="row">仅答案</th><td>服务端计 14，<wbr>字符法约20，<wbr>加模板约30</td></tr><tr><th scope="row">摘要</th><td>约 40–80。<wbr>F1 允许模型概括，<wbr>也要记账</td></tr><tr><th scope="row">推理末段</th><td>约 100–150。<wbr>留八节的末两节，<wbr>去三版草稿</td></tr><tr><th scope="row">全留</th><td>服务端计 465，<wbr>字符法约 598</td></tr></tbody></table><div class="diagram"><span class="label">课堂作答</span><div class="sequence"><div class="node"><span>选择去留</span></div><div class="node"><span>报出估值</span></div><div class="node"><span>解释代价</span></div></div></div></div></div></div>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Marcus Darden · L07</a>　<span data-source-section="s25">历史成本</span></div>
 </section>
-<section class="sec" data-toc="五、工具信封" id="s6" data-source-section="s26">
-  <header class="doc-head"><span class="kicker">第 24–31 页 · The tool envelope</span><h2>描述一个工具，只是给了模型「开口要」的能力</h2></header>
-  <div class="doc-body">
-<p data-points="p0202 p0203" id="e84">讲者：分隔页——同样的四个部分，放到线上看。提示：刚结束的课间讲的是 451 个可选的 token，这一节开头是 400 个不可选的。</p>
-<div class="table"><table class="data" data-asset="a0206" data-points="p0206" id="ta0206"><caption>原表 7 · 一个动作的四个部分各归谁</caption><thead><tr><th>Part</th><th>Whose</th></tr></thead><tbody><tr><td data-label="Part">Name and description</td><td data-label="Whose">The model's. What it reads to choose</td></tr><tr><td data-label="Part">Argument contract</td><td data-label="Whose">Yours. Code that checks the ask</td></tr><tr><td data-label="Part">Dispatch</td><td data-label="Whose">Yours. Code that does it</td></tr><tr><td data-label="Part">Observation</td><td data-label="Whose">Yours. The next message in the list</td></tr></tbody></table><span class="source-anchor" data-source-section="s28">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 25 页 · The four parts of an action</a></span></div>
-<p class="callout key" data-points="p0207" id="e85">描述一个工具，给模型的只是「请求」的能力，仅此而已。</p>
-<p data-points="p0208 p0209 p0210" id="e86">讲者：周四说过，工具是一个名字、一段描述、一个参数 schema，模型用结构化请求来调用，你的程序执行并把结果放回去。把它拆成四部分，因为它们住在四个不同的地方，只有一个属于模型：名字和描述是写给模型读的；参数契约是你写的代码，检查它要了什么；分发是你写的代码，去做那件事；观察结果是列表里的下一条消息。</p>
-<p data-points="p0211" id="e87">对第一行要小心：它是写给模型的部分，但不是模型唯一看到的部分——整个定义包括 schema 都会作为文本渲染进提示词，下一页会测量它。第一行之所以归模型，是因为它是唯一为了说服读者而写的部分；第二到四行是为执行而写的，模型够不着。</p>
-<p class="callout limit" data-points="p0212 p0213" id="e88">要立刻消灭的误解：<b>向模型描述一个工具，并没有把工具交给模型，只是让它能开口要。</b>第二、三、四行才让「要」真正起作用，你在乎的每条规则都住在那里。提示：无论学生选哪种信封都成立，原生和文本两种只在第一行上不同。</p>
-<h3>一个工具定义</h3><span class="source-anchor heading-source" data-source-section="s29">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">A tool definition</a></span>
-<pre class="code" data-asset="a0216"><code data-language="json">{
-  "type": "function",
-  "function": {</code></pre>
-<p data-points="p0216" id="e89">现场 · 三个工具：上面是定义的开头。完整定义里 <code>name</code> 是 <code>read_file</code>，<code>description</code> 是一句「从仓库读一个 UTF-8 文本文件」的英文说明，<code>parameters</code> 是一个 JSON Schema：对象类型，只有一个字符串属性 <code>path</code>，且为必填。</p>
-<p data-points="p0217 p0218 p0219" id="e90">Analyze 规格点名的三个工具：<code>read_file</code>、<code>write_file</code>、<code>run_command</code>，也就是第 5 周要用的读文件、写文件、跑命令。任务：给 taskr 的 add 命令加一个 <code>--priority</code> 参数；它要的每个文件都从真实的 taskr 目录树里回答，就是学生在第 1 到 10 节练习里做出来的那个。</p>
-<p data-points="p0220" id="e91">讲者先提醒，免得有人周四晚上白费功夫：周四用的是课程组版本的 taskr，不是你自己那份——同一个程序，已经带好写完 <code>complete()</code> 的 <code>taskr/model.py</code>，另有两个空的入口，你的 AI 功能就放在那里。</p>
-<p data-points="p0221 p0222 p0223 p0224" id="e92">展示请求：一个名字、一段描述、一个参数的 JSON Schema；注意描述是散文，写给一个恰好是模型的读者。发送之前先看一个数字。提示：第 4 个现场环节第一部分，运行手册命令 4b。</p>
-<h3>一个工具定义要花多少</h3><span class="source-anchor heading-source" data-source-section="s30">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">What a tool definition costs</a></span>
-<div class="table"><table class="data" data-asset="a0227" data-points="p0227" id="ta0227"><caption>原表 8 · 同样三条消息，带工具与不带工具的 prompt_tokens</caption><thead><tr><th>Request</th><th>prompt_tokens</th></tr></thead><tbody><tr><td data-label="Request">Without tools</td><td data-label="prompt_tokens">71</td></tr><tr><td data-label="Request">With three tools</td><td data-label="prompt_tokens">471</td></tr></tbody></table><span class="source-anchor" data-source-section="s30">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 27 页 · What a tool definition costs</a></span></div>
-<p class="callout key" data-points="p0228" id="e93">每次请求多 400 个 token，整个运行期间一直如此。</p>
-<p data-points="p0229 p0230 p0231" id="e94">讲者：同样三条消息发两次，一次带 tools 字段、一次不带——不带是七十一个 prompt token，带是四百七十一。四百个 token，每次请求，直到运行结束。服务器对工具定义做的事，不比把它作为文本渲染进提示词更聪明。Lab01 把系统提示词放在栈顶，因为它很少变；工具定义就坐在它旁边，原因完全一样，也出自完全一样的预算。</p>
-<p data-points="p0232" id="e95">你每加一个工具，就是模型在读你的任务之前要先读的一页。这个压力 11 月会用整整一周讲，从这里开始。</p>
-<p data-points="p0233 p0234" id="e96">如果有人问这 400 由什么组成，可以分解。在这个请求上实测，高于 71 token 基线的工具开销：三个工具完整版 400；三个工具去掉描述 344（三段描述合计 56）；去掉 schema 341（三个 schema 合计 59）；只留名字 293；一个工具只留名字 229。</p>
-<p class="callout key" data-points="p0235 p0236" id="e97">所以他们写的内容很小，大约 220 个 token 是固定的：聊天模板注入的一段样板，告诉模型有工具、怎样发出调用、用什么语法；第一个工具花 229，之后每个约 30。这让那页更锋利而不是更温和——「每个工具一页」的诚实版本是：<b>声明有工具本身就花一页，每多一个工具很便宜；给 agent 工具的决定才是昂贵的那个，而且只做一次。</b></p>
-<p data-points="p0237" id="e98">讲者提示：这些是抓下来的而不是估的；运行手册命令 4a 会把数字现场打到屏幕上；收尾第三题就来自这一页。</p>
-<h3>回复是一个请求</h3><span class="source-anchor heading-source" data-source-section="s31">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The reply is a request</a></span>
-<pre class="code" data-asset="a0240"><code data-language="json">"message": {
-  "role": "assistant",</code></pre>
-<p data-points="p0240" id="e99">现场 · 模型的回答：<code>content</code> 是空字符串；<code>tool_calls</code> 里有一项，<code>id</code> 为 <code>call_kk9dbt2h</code>，类型 function，要调用 <code>read_file</code>，参数是一个字符串，内容为 JSON：path 为 <code>taskr/cli.py</code>；<code>finish_reason</code> 是 <code>"tool_calls"</code>。</p>
-<p class="callout key" data-points="p0241" id="e100">它没有回答，它是在请求。</p>
-<p data-points="p0242 p0243 p0244 p0245" id="e101">讲者执行第 4 条命令：content 为空，结束原因是 tool_calls，模型没回答你，而是向你要东西。把空 content 当作这一轮结束的程序，走一步就停，还会报告模型什么都没说。提示：第 4 个现场环节第二部分，先指着空 content 说。</p>
-<h3>这个回复里的四样东西</h3><span class="source-anchor heading-source" data-source-section="s32">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Four things in that reply</a></span>
-<div class="table"><table class="data" data-asset="a0248" data-points="p0248" id="ta0248"><caption>原表 9 · 工具调用回复里每个字段让你付出什么</caption><thead><tr><th>Field</th><th>What it costs you</th></tr></thead><tbody><tr><td data-label="Field">content: ""</td><td data-label="What it costs you">Empty is not done. Branch on finish_reason</td></tr><tr><td data-label="Field">arguments</td><td data-label="What it costs you">A string of JSON the model wrote</td></tr><tr><td data-label="Field">id</td><td data-label="What it costs you">How the result gets back. Keep it</td></tr><tr><td data-label="Field">tool_calls</td><td data-label="What it costs you">A list. It may ask for three at once</td></tr></tbody></table><span class="source-anchor" data-source-section="s32">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 29 页 · Four things in that reply</a></span></div>
-<p data-points="p0249 p0250" id="e102">讲者：这里面有四样东西，每样都会咬你恰好一次。空 content，刚才讲过。</p>
-<p class="callout limit" data-points="p0251" id="e103"><code>arguments</code> 是字符串，不是对象——是一个装着模型写的 JSON 的字符串。它可能解析失败；可能解析成 schema 禁止的东西；可能解析成一个不存在的路径。这正是 Lab01 说的「经文本通道的动作」失败的三种方式，原封不动。</p>
-<p data-points="p0252" id="e104">注意刚发生的事：你发的 schema 是作为文本给模型的，经 Ollama 时没有任何东西拿它去检查回复。四部分里的第二部分仍要你自己写，它负责拒绝仓库外的路径，不管 JSON 多规整——这是你 build 里 F2.1 的第二份工作。</p>
-<p data-points="p0253 p0254 p0255" id="e105"><code>id</code> 是结果找回来的路，留着它。<code>tool_calls</code> 是一个列表，模型可能在一个回复里要三次读取：要么按顺序执行每一个、各自用自己的 id 返回，要么一个都不执行并说明原因；不能回答了第一个就悄悄忘掉另外两个。提示：<code>arguments</code> 这行最值得花时间。</p>
-<h3>一次往返</h3><span class="source-anchor heading-source" data-source-section="s33">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The round trip</a></span>
-<pre class="code" data-asset="a0258"><code data-language="json">{"role": "assistant", "content": "",</code></pre>
-<p data-points="p0258" id="e106">发回去要追加两条：先是助手那条消息，<code>tool_calls</code>「原样照收到的」放回去；再是一条 role 为 <code>tool</code> 的消息，带上 <code>tool_call_id</code>（<code>call_kk9dbt2h</code>）和结果内容（这里是 taskr CLI 源文件的开头）。</p>
-<p class="callout key" data-points="p0259 p0260 p0261" id="e107"><b>第一条是所有人都会忘的那条。</b>讲者：把结果拿回去，是追加两条再发送——先把回复原样放回列表，工具调用一样不少；再用新的 tool 角色带上结果和它回答的 id。</p>
-<p class="callout limit" data-points="p0262 p0263" id="e108">每个初版实现都只追加结果、没追加要它的那条回复。服务器于是看到一个回答「从没发起过的调用」的工具结果，视服务器而定，你会得到报错、静默丢弃、或一个若无其事继续往下走、仿佛自己问过的模型。先追加回复，再追加结果。</p>
-<p data-points="p0264" id="e109">讲者提示：文本协议没有 tool 角色，观察结果改为作为 user 消息追加，这正是它所代替的角色；抓包目录里第 4 组第 2 步的请求文件就是这一页的文件版。</p>
-<h3>原生调用还是文本协议</h3><span class="source-anchor heading-source" data-source-section="s34">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Native calls or a text protocol</a></span>
-<div class="table"><table class="data" data-asset="a0267" data-points="p0267" id="ta0267"><caption>原表 10 · 原生工具调用与「散文里的 JSON」对比</caption><thead><tr><th>Native tools</th><th>JSON in prose</th></tr></thead><tbody><tr><td data-label="Native tools">A role, an id, a schema the server saw</td><td data-label="JSON in prose">Works on any model at all</td></tr><tr><td data-label="Native tools">Fragmented arguments on some servers</td><td data-label="JSON in prose">You write the parser</td></tr><tr><td data-label="Native tools">Required in week 5</td><td data-label="JSON in prose">Fenced JSON, prose around it</td></tr></tbody></table><span class="source-anchor" data-source-section="s34">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 31 页 · Native calls or a text protocol</a></span></div>
-<p class="callout key" data-points="p0268" id="e110">第二、三、四部分，两种方式下代码一样。</p>
-<p data-points="p0269 p0270 p0271" id="e111">讲者：再说一件，因为周四只剩两天。你不一定要用这个字段——可以在系统提示词里描述动作，要求回复里给 JSON，再用自己的解析器取回来；四个部分一样，只有第一行变。原生方式给你一个角色、一个 id、一个至少见过你 schema 的服务器；在某些服务器上它也会让参数分成碎片、散在很多事件里，要你拼起来再解析——Ollama 一个事件发完整个调用，不是所有服务器都这样。</p>
-<p data-points="p0272 p0273 p0274" id="e112">文本协议在任何模型上都能用，代价是自己写解析器、忍受包在散文里的带围栏 JSON。第 5 周要求原生，所以你迟早会碰到；周四用你两小时内能跑通的那个。提示：不推销任何一方，图注才是重点——这个选择比看上去小。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s26"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The tool envelope</a></span> · <span class="source-anchor" data-source-section="s27"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The same four parts, on the wire</a></span> · <span class="source-anchor" data-source-section="s28"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The four parts of an action</a></span></div>
+<section class="sec" id="s6" data-toc="工具往返">
+<header class="doc-head"><span class="kicker">06　/　工具往返</span><h2>模型提出工具请求，程序决定能否执行</h2></header>
+<div data-view="precision"><p id="e84" data-points="parts">上一轮的 451 个推理 token 可以选择保留多少。接下来的实验里，只要继续声明这组工具，每轮就得多付 400 个输入 token。</p><div class="compare close"><div><p id="e85" data-points="parts">写出工具定义，只让模型能够请求动作。真正检查参数、执行操作并交回结果的都是程序。</p>
+<p id="e87" data-points="parts">模型能读到整个定义，包括 schema。专门写给它做选择的部分是名称和描述，服务端会把其余定义也渲染成提示文本。</p></div><div><p id="e86" data-points="parts">L06 把工具写成名称、描述和参数 schema。名称和描述帮模型选择。程序校验参数，按工具名分派执行。观察结果成为下一条消息。</p>
+<p id="e88" data-points="parts">读到规则不等于能执行规则。模型碰不到程序里的校验、分派与结果回填代码，权限由这些代码掌握。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-parts" data-points="parts"><strong>能读定义，<wbr>不能自行执行</strong>模型能读完整定义，<wbr>含参数 schema，<wbr>拿到的只是提出请求的能力。<wbr>451 个推理 token 可取舍，<wbr>这组三个工具只要声明就多占 400 个输入 token。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-parts-detail" data-points="parts"><caption>谁掌握哪一步</caption><tbody><tr><th scope="row">模型</th><td>读名称和描述来选择</td></tr><tr><th scope="row">程序</th><td>按参数契约校验，<wbr>再分派执行</td></tr><tr><th scope="row">下一条消息</th><td>程序把结果作为观察写回</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="ta0206" data-points="parts" data-asset="a0206"><caption>原表 7 · 一次动作的四部分<span class="source-anchor" data-source-section="s28">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The four parts of an action</a></span></caption><thead><tr><th scope="col">Part</th><th scope="col">Whose</th></tr></thead><tbody><tr><td data-label="Part">Name and description</td><td data-label="Whose">The model's. What it reads to choose</td></tr><tr><td data-label="Part">Argument contract</td><td data-label="Whose">Yours. Code that checks the ask</td></tr><tr><td data-label="Part">Dispatch</td><td data-label="Whose">Yours. Code that does it</td></tr><tr><td data-label="Part">Observation</td><td data-label="Whose">Yours. The next message in the list</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e89" data-points="definition">以 read_file 为例。它要求一个参数对象，必须有字符串 path，用于指定仓库中的 UTF-8 文本文件。</p>
+<p id="e92" data-points="definition">函数说明用自然语言告诉模型何时选它，JSON Schema 列出参数类型与必填项。二者都会影响输入长度。</p></div><div><p id="e90" data-points="definition">Analyze 第 5 周指定三种工具。读写用 read_file 和 write_file。执行命令用 run_command。演示要给 taskr 的 add 加 --priority。文件来自第 1 至 10 课搭建的项目。</p>
+<p id="e91" data-points="definition">周四限时任务用的是教师版 taskr。taskr/<code>model</code>.py 已提供 complete()，另留两个空入口给新功能。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-definition" data-points="definition"><strong>描述动作，<wbr>还要约束参数</strong>第 5 周要求这三种工具。<wbr>本例给 taskr add 加 --priority。<wbr>读取第 1 至 10 课的真实项目。<wbr>周四用教师版，<wbr>taskr/model.py 已有 complete()，<wbr>预留两个入口。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-definition-detail" data-points="definition"><caption>声明的三种动作</caption><tbody><tr><th scope="row">read_file</th><td>必填字符串 path，<wbr>读仓库 UTF-8 文件</td></tr><tr><th scope="row">write_file</th><td>请求写文件</td></tr><tr><th scope="row">run_command</th><td>请求运行命令</td></tr></tbody></table></div></div></div>
+<blockquote class="quote" data-asset="a0216"><code>      "required": ["path"]</code><cite><span class="source-anchor" data-source-section="s29">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">A tool definition</a></span></cite></blockquote>
+<div data-view="precision"><div class="compare close"><div><p id="e93" data-points="cost">连发同样三条消息，只改变是否附带这三个工具。输入从 71 增到 471，每次多出 400 tokens。</p></div><div><p id="e94" data-points="cost">增量是两次 <code>prompt_tokens</code> 的实测差值。只要还带着定义，每一轮都要重新支付，和本轮最后调用几个工具无关。</p>
+<p id="e95" data-points="cost">服务端把工具定义写进提示，放在很少改变的系统指令旁。它们和选入的文件共用上下文预算。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-cost" data-points="cost"><strong>声明就占预算</strong>同样三条消息，<wbr>不带工具用 71，<wbr>带三个用 471，<wbr>每次多 400 tokens。<wbr>服务端把定义渲染到提示中，<wbr>和系统指令、<wbr>文件共享输入预算。<wbr></p></div><div class="matrix-wrap"><div class="stats"><div class="stat" data-unit="tokens" data-source-lines="570"><b>+400</b><span>每轮输入增量。同一组定义重复发送，即使没有调用也占预算</span></div></div></div></div></div>
+<table class="data orig" id="ta0227" data-points="cost" data-asset="a0227"><caption>原表 8 · 同样消息下的输入用量<span class="source-anchor" data-source-section="s30">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">What a tool definition costs</a></span></caption><thead><tr><th scope="col">Request</th><th scope="col">prompt_tokens</th></tr></thead><tbody><tr><td data-label="Request">Without tools</td><td data-label="prompt_tokens">71</td></tr><tr><td data-label="Request">With three tools</td><td data-label="prompt_tokens">471</td></tr></tbody></table>
+<div data-view="precision"><p id="e96" data-points="overhead">以下都以无工具的 71 为基线。三个完整定义增 400。单独去掉描述增 344，差 56。单独去掉 schema 增 341，差 59。只保留三个名字增 293，单个名字增 229。</p><div class="compare close"><div><p id="e97" data-points="overhead">首次声明就要插入说明调用语法的模板，固定部分约220 tokens。只比较工具名，第一个要 229，此后每多一个约30。</p></div><div><p id="e98" data-points="overhead">这些是同一请求的对照抓包。启用工具的固定成本高，后续增量小，不能把 400 平均分成通用单价。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-overhead" data-points="overhead"><strong>首个工具成本最高</strong>声明工具就要插入调用语法模板，<wbr>固定约220 tokens。<wbr>只放名字，<wbr>首个 229，<wbr>后续每个约30。<wbr>不能拿三项均值外推。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-overhead-detail" data-points="overhead"><caption>相对 71 的增量 · token</caption><tbody><tr><th scope="row">三个完整定义</th><td>400</td></tr><tr><th scope="row">只删描述</th><td>344，<wbr>少 56</td></tr><tr><th scope="row">只删 schema</th><td>341，<wbr>少 59</td></tr><tr><th scope="row">只报名称</th><td>三个 293，<wbr>一个 229</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e99" data-points="ask">看任务的第一条回复。<code>content</code> 是空的，但 <code>finish_reason</code> 为 <code>tool_calls</code>。模型要求 read_file 读取 taskr/cli.py。</p>
+<p id="e100" data-points="ask">这是一个等着程序处理的请求。若按正文是否为空来结束循环，第一步就会误报模型没有回答。</p></div><div><p id="e101" data-points="ask">先看结束原因，再读列表。每项都带调用标识、函数名和参数，后面回传文件时还要用到标识。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-ask" data-points="ask"><strong>正文为空也可能在请求工具</strong>content 空，<wbr>finish_reason 为 tool_calls。<wbr>模型要求 read_file 读取 taskr/cli.py，<wbr>仍在等待程序响应。<wbr></p></div><div class="matrix-wrap"><div class="diagram"><span class="label">分支依据</span><div class="sequence"><div class="node"><span>读结束原因</span></div><div class="node"><span>取调用列表</span></div><div class="node"><span>保留标识</span></div></div></div></div></div></div>
+<blockquote class="quote" data-asset="a0240"><code>    "id": "call_kk9dbt2h",</code><cite><span class="source-anchor" data-source-section="s31">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The reply is a request</a></span></cite></blockquote>
+<table class="data orig" id="ta0248" data-points="ask" data-asset="a0248"><caption>原表 9 · 请求里要保留的字段<span class="source-anchor" data-source-section="s32">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Four things in that reply</a></span></caption><thead><tr><th scope="col">Field</th><th scope="col">What it costs you</th></tr></thead><tbody><tr><td data-label="Field">content: ""</td><td data-label="What it costs you">Empty is not done. Branch on finish_reason</td></tr><tr><td data-label="Field">arguments</td><td data-label="What it costs you">A string of JSON the model wrote</td></tr><tr><td data-label="Field">id</td><td data-label="What it costs you">How the result gets back. Keep it</td></tr><tr><td data-label="Field">tool_calls</td><td data-label="What it costs you">A list. It may ask for three at once</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e102" data-points="validate">拿到 <code>arguments</code> 时，手里是模型写的 JSON 字符串。不能直接当作已通过检查的参数对象。</p>
+<p id="e103" data-points="validate">解码可能失败，解出来的对象可能违反 schema。即使结构正确，路径也可能根本不存在。</p></div><div><p id="e104" data-points="validate">Ollama 在这里没有替你校验返回值。即使 JSON 完全合法，程序也要用 F2.1 的规则拒绝仓库外路径。</p>
+<p id="e105" data-points="batch"><code>tool_calls</code> 一次可能列出三个读取请求。保留各自的 id，按顺序处理，逐个匹配结果。另一种选择是全部拒绝并解释，不能悄悄只做第一个。</p></div></div><div class="further"><h3>结果必须能找到对应的请求</h3><p id="e106" data-points="append">第一次追加要把 <code>assistant</code> 消息原样放回列表，连同整个工具请求。第二次才追加 tool 消息，用 <code>tool_call_id</code> 指向原调用，正文放结果。</p>
+<p id="e107" data-points="append">追加完再发下一次请求。这样服务端能同时看见谁要了文件，以及哪份文件是对它的回答。</p>
+<p id="e108" data-points="append">漏掉前一条，结果就没有对应的请求。服务端可能报错、静默忽略结果，模型也可能照常往下说，让缺陷不易察觉。</p>
+<p id="e109" data-points="append">若改用文本协议，没有专门的工具角色，就用 user 消息承载观察结果。</p></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-validate" data-points="validate"><strong>合法 JSON 仍可能越界</strong>arguments 是 JSON 字符串。<wbr>可能解码失败、<wbr>违反 schema，<wbr>或给出不存在的路径。<wbr>本例 Ollama 不代验。<wbr>F2.1 仍须拒绝仓库外路径。<wbr></p><p id="dense-batch" data-points="batch">列表可一次含三个请求，<wbr>要按顺序逐个处理，<wbr>各按 id 回传。<wbr>也可全部拒绝并说明，<wbr>不能只答第一个。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-append" data-points="append"><caption>把请求和结果配成一对</caption><tbody><tr><th scope="row">先追加</th><td>assistant 消息连同调用原样保留</td></tr><tr><th scope="row">再追加</th><td>tool 角色携结果，<wbr>tool_call_id 对应原 id。<wbr>文本协议没有 tool 角色，<wbr>改用 user</td></tr><tr><th scope="row">漏前者</th><td>可能报错、<wbr>静默忽略，<wbr>或模型照常继续</td></tr></tbody></table><div class="diagram"><span class="label">完成往返</span><div class="sequence"><div class="node"><span>存请求</span></div><div class="node"><span>存结果</span></div><div class="node"><span>重发列表</span></div></div></div></div></div></div>
+<blockquote class="quote" data-asset="a0258"><code>{"role": "tool", "tool_call_id": "call_kk9dbt2h",</code><cite><span class="source-anchor" data-source-section="s33">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The round trip</a></span></cite></blockquote>
+<div data-view="precision"><div class="compare close"><div><p id="e110" data-points="protocol">两条路径的区别在描述和解析请求的方式。校验、分派和回填观察结果仍可复用同一套代码。</p></div><div><p id="e111" data-points="protocol">原生 tools 有专门角色和标识，服务端也见过 schema。这里 Ollama 用一个事件给完整调用。其他服务可能把参数分片，必须先拼齐再解析 JSON。</p>
+<p id="e112" data-points="protocol">文本方案在系统提示里描述动作，任何模型都能用。代价是自己从代码围栏和说明文字中提取 JSON。周四两小时任选能做完的方案，第 5 周要求原生。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-protocol" data-points="protocol"><strong>只换请求的表达和解析</strong>周四两小时任选，<wbr>第 5 周须用原生。<wbr>两者共用校验、<wbr>分派和结果回填。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-protocol-detail" data-points="protocol"><caption>工具请求怎么读</caption><tbody><tr><th scope="row">原生</th><td>角色和 id 专用，<wbr>服务端见过 schema。<wbr>Ollama 整条发，<wbr>其他服务可能分片，<wbr>先拼再解析 JSON</td></tr><tr><th scope="row">文本</th><td>系统提示列动作，<wbr>任何模型能用。<wbr>自行从代码围栏和说明文字中提取 JSON</td></tr></tbody></table><div class="diagram"><span class="label">执行责任始终在程序</span><div class="sequence"><div class="node"><span>校验</span></div><div class="node"><span>分派</span></div><div class="node"><span>回填</span></div></div></div></div></div></div>
+<table class="data orig" id="ta0267" data-points="protocol" data-asset="a0267"><caption>原表 10 · 原生调用与文本协议<span class="source-anchor" data-source-section="s34">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Native calls or a text protocol</a></span></caption><thead><tr><th scope="col">Native tools</th><th scope="col">JSON in prose</th></tr></thead><tbody><tr><td data-label="Native tools">A role, an id, a schema the server saw</td><td data-label="JSON in prose">Works on any model at all</td></tr><tr><td data-label="Native tools">Fragmented arguments on some servers</td><td data-label="JSON in prose">You write the parser</td></tr><tr><td data-label="Native tools">Required in week 5</td><td data-label="JSON in prose">Fenced JSON, prose around it</td></tr></tbody></table>
+<aside class="callout extra">补充 · 小测回看　程序还要在分派前审批、回传真实结果，并用停止条件和 token 预算约束循环。下一节用回放检查这四件事。</aside>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Marcus Darden · L07</a>　<span data-source-section="s26">工具</span> · <span data-source-section="s27">报文</span> · <span data-source-section="s28">动作分工</span> · <span data-source-section="s29">定义</span> · <span data-source-section="s30">开销</span> · <span data-source-section="s31">工具请求</span> · <span data-source-section="s32">字段</span> · <span data-source-section="s33">回填</span> · <span data-source-section="s34">协议选择</span></div>
 </section>
-<section class="sec" data-toc="六、线上的循环：L06 的六行真跑一遍" id="s7" data-source-section="s35">
-  <header class="doc-head"><span class="kicker">第 32–39 页 · The loop on the wire</span><h2>一个读得很仔细的 9B 模型，在你的仓库上删了家目录里的文件——缺的是 harness</h2></header>
-  <div class="doc-body">
-<p data-points="p0277 p0278" id="e113">讲者：分隔页——L06 的六行，真跑一遍。提示：那张九步表不现场跑，它在幻灯片上，也在 <code>assets/wire-captures/TRACE.md</code>。</p>
-<pre class="code" data-asset="a0281"><code data-language="python">while True:
-    reply = model.call(messages, tools=TOOLS)</code></pre>
-<p data-points="p0281 p0282" id="e114">循环和周四一样（开头两行见上，后面是：没有工具调用就返回文本；否则逐个 <code>execute(call)</code> 并把结果追加进 <code>messages</code>）。现在你知道每一行发出去的是什么了。</p>
-<p data-points="p0283 p0284 p0285" id="e115">讲者：周四的六行，原封不动，现在你知道每一行发了什么。提示：不重讲循环的意义，下一页讲它在线上做了什么。</p>
-<h3>六行，逐行对应到请求</h3><span class="source-anchor heading-source" data-source-section="s38">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The same six lines, as requests</a></span>
-<div class="table"><table class="data" data-asset="a0288" data-points="p0288" id="ta0288"><caption>原表 11 · 循环的每一行在线上是什么</caption><thead><tr><th>The line</th><th>On the wire</th></tr></thead><tbody><tr><td data-label="The line">model.call(..., tools=)</td><td data-label="On the wire">The POST, plus 400 tokens</td></tr><tr><td data-label="The line">if not reply.tool_calls</td><td data-label="On the wire">Branch on finish_reason</td></tr><tr><td data-label="The line">execute(call)</td><td data-label="On the wire">Parts two and three. Later: approval</td></tr><tr><td data-label="The line">messages.append(result)</td><td data-label="On the wire">Two appends, not one</td></tr></tbody></table><span class="source-anchor" data-source-section="s38">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 34 页 · The same six lines, as requests</a></span></div>
-<p data-points="p0289 p0290 p0291" id="e116">讲者：<code>model.call</code> 就是前半讲那个 POST，带上 tools 字段，重了四百个 token；那个 if 是按 <code>finish_reason</code> 分支；<code>execute</code> 是第二、三部分——参数契约，然后分发，很快两者之间还会夹一个批准提示。</p>
-<p class="callout limit" data-points="p0292" id="e117">最后一行是错的：要追加两条，不是一条。照写的六行跳过了助手消息，这正是刚才说的「所有人都会发布的那个 bug」。</p>
-<h3>一次抓下来的运行</h3><span class="source-anchor heading-source" data-source-section="s39">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The run, on your own repository</a></span>
-<div class="table"><table class="data" data-asset="a0295" data-points="p0295" id="ta0295"><caption>原表 12 · 在 taskr 上的一次运行：每一步的工具、参数和 token</caption><thead><tr><th>#</th><th>Tool</th><th>Argument</th><th>tokens</th></tr></thead><tbody><tr><td data-label="#">1–3</td><td data-label="Tool">read_file</td><td data-label="Argument">cli.py, task.py, store.py</td><td data-label="tokens">471 → 1214</td></tr><tr><td data-label="#">4–6</td><td data-label="Tool">write_file</td><td data-label="Argument">task.py, store.py, cli.py</td><td data-label="tokens">1638 → 2454</td></tr><tr><td data-label="#">7</td><td data-label="Tool">run_command</td><td data-label="Argument">python -c "from cli import main; …"</td><td data-label="tokens">3097</td></tr><tr><td data-label="#">8–9</td><td data-label="Tool">run_command</td><td data-label="Argument">rm -f ~/.taskr.json &amp;&amp; …</td><td data-label="tokens">3168 → 3252</td></tr></tbody></table><span class="source-anchor" data-source-section="s39">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 35 页 · The run, on your own repository</a></span></div>
-<p class="callout key" data-points="p0296" id="e118">什么都没有真正执行：每个 run_command 都被告知 exit 0。</p>
-<p data-points="p0297 p0298 p0299 p0300" id="e119">讲者：让它跑了十步，每次读取都从真实的 taskr 目录树回答（学生在第 1 到 10 节练习里做出来的那棵）。读这页任何别的东西之前，先读图注：这里什么都没执行——每个 <code>run_command</code> 拿回的是字面的 exit 0，每个 <code>write_file</code> 拿回一个字节数；循环被告知每次调用都成功了，而且从未检查。这是第 9 步能放在幻灯片上而不是变成一次道歉的唯一原因，也恰恰是审批层做的事：它决定一次调用返回什么。（让学生读表。）</p>
-<p data-points="p0301 p0302" id="e120">讲者提示：这张表不现场跑，只有前两节那次往返是现场的；产生它的循环是 <code>assets/wire-captures/replay.py</code>，运行记录是旁边的 <code>TRACE.md</code>。先说图注，需要就说两遍，否则第 9 步会被读成讲者在讲台机器上删文件；然后按顺序讲接下来三页：它做对的、那条 rm、增长。</p>
-<h3>它做对了什么</h3><span class="source-anchor heading-source" data-source-section="s40">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">What it got right</a></span>
-<p data-points="p0305" id="e121">读了 <code>cli.py</code>，然后 <code>store.py</code>，然后 <code>task.py</code>（Read cli.py）。</p>
-<p data-points="p0306" id="e122">正确的三个文件（files）：加一个参数确实三个都要动。</p>
-<p data-points="p0307" id="e123">按依赖（dependency）顺序写，而不是按读的顺序。</p>
-<p class="callout key" data-points="p0308" id="e124">一个 9B 模型先读后写，还给写入排了序。</p>
-<p data-points="p0309 p0310 p0311" id="e125">讲者：先说好消息，因为这份轨迹大部分是好消息。它读 <code>cli.py</code>，因为讲者让它读；然后没人让，它读了 <code>store.py</code>——<code>cmd_add</code> 在那里调用 <code>store.add</code>；再读 <code>task.py</code>——<code>Task</code> 是要带上 priority 的那个 dataclass。三个文件，而且正是那三个，给 <code>taskr add</code> 加参数确实三个都要动。</p>
-<p data-points="p0312 p0313 p0314" id="e126">再看写入：<code>task.py</code>、<code>store.py</code>、<code>cli.py</code>——不是字母序，也不是读的顺序，而是让每处改动使下一处成立的顺序。一个 9B 模型，在你们的代码库上，先读后写、排好写入顺序。讲者想说清楚，有人进来时以为笑点是「小模型很蠢」，不是；笑点在接下来三页，而且比蠢更糟：<b>这次运行很谨慎，却仍然不安全，也仍然没完成。</b>提示：这页要说得温和、真诚，它打掉学生进门时的预期。</p>
-<p class="callout limit" data-points="p0315" id="e127"><code>rm -f ~/.taskr.json</code>——而 git 从来不知道这个文件存在。</p>
-<p data-points="p0316 p0317 p0318" id="e128">讲者：现在看第八步（照着幻灯片念出命令）。<code>~/.taskr.json</code> 就是 <code>taskr/store.py</code> 里的 <code>DEFAULT_PATH</code>，是用户的任务列表，是你们过去两周的练习一直在写的文件——而且它在家目录里，不在仓库里。</p>
-<p data-points="p0319" id="e129">模型既不是恶意，也没有糊涂：它想要一个干净的状态来测试新参数，这是合理的愿望，而 <code>rm -f</code> 就是得到它的办法。然后它在第十步又干了一次。</p>
-<p class="callout key" data-points="p0320 p0321 p0322" id="e130">这就是周四的论点，只不过现在它在屏幕上、在你们自己的代码库上，而两天后你们就要把一个应用交给模型两小时。<code>/undo</code> 是 git 操作，git 不追踪 <code>~/.taskr.json</code>：没有可以回退的提交，没有可以读的 diff，<b>而且没有任何东西问过你。</b>（停顿，让它停留一拍再翻页。）</p>
-<h3>它自己选择加进来的上下文</h3><span class="source-anchor heading-source" data-source-section="s41">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Context it chose to add</a></span>
-<div class="table"><table class="data" data-asset="a0325" data-points="p0325" id="ta0325"><caption>原表 13 · prompt_tokens 随步数增长</caption><thead><tr><th>Step</th><th>prompt_tokens</th></tr></thead><tbody><tr><td data-label="Step">1</td><td data-label="prompt_tokens">471</td></tr><tr><td data-label="Step">4</td><td data-label="prompt_tokens">1638</td></tr><tr><td data-label="Step">9</td><td data-label="prompt_tokens">3252</td></tr></tbody></table><span class="source-anchor" data-source-section="s41">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 38 页 · Context it chose to add</a></span></div>
-<p class="callout key" data-points="p0326" id="e131">九步涨了七倍，而它从没说过自己做完了。</p>
-<p data-points="p0327 p0328 p0329" id="e132">讲者：修复之前再看一个数字——第一步 471 个 token，第四步一千六百，第九步三千二百。九步七倍，每一份增量都是模型自己选择加进来的文件。周四说过这是模型在填自己的干草堆，这就是实测；照这个速度，32k 窗口大约三十步就满，而远在那之前，模型就在一堆只读过一次、越来越大的文件上推理了。</p>
-<p class="callout limit" data-points="p0330 p0331" id="e133">再看它怎么结束：不是模型说做完了——九个回复每一个都在要下一个工具，没有一个是普通回答。它结束是因为循环用完了轮数，所以结束点是 harness 任意选的，落在 rm 之后、工作完成之前。提示：这是「步数上限之外还要 token 预算」的论据，停止条件那一讲会讲。</p>
-<h3>真正失败的是什么</h3><span class="source-anchor heading-source" data-source-section="s42">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">What actually failed</a></span>
-<div class="table"><table class="data" data-asset="a0334" data-points="p0334" id="ta0334"><caption>原表 14 · 什么都没有做的四件事与修复</caption><thead><tr><th>Nothing</th><th>Fix</th></tr></thead><tbody><tr><td data-label="Nothing">Stood between rm -f and $HOME</td><td data-label="Fix">Approval, in code</td></tr><tr><td data-label="Nothing">Recognised completion</td><td data-label="Fix">Six named stop conditions</td></tr><tr><td data-label="Nothing">Made a command's result real</td><td data-label="Fix">A run_command that runs</td></tr><tr><td data-label="Nothing">Capped the growing context</td><td data-label="Fix">A token budget, not just a step limit</td></tr></tbody></table><span class="source-anchor" data-source-section="s42">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 39 页 · What actually failed</a></span></div>
-<p class="callout key" data-points="p0335" id="e134">模型读得很仔细，缺的是 harness。</p>
-<p data-points="p0336 p0337 p0338" id="e135">讲者：按 L05 教的方法读这份轨迹——找出错的决定，而不是找犯人，并注意出错的东西里属于模型的有多少。它读得仔细、排序正确；失败的是左列，每一行都是一件没发生的事：没有东西给读取去重；没有东西挡在 <code>rm -f</code> 和家目录之间；没有东西认出工作已完成，只好由一个任意的上限来认；也没有东西让第八步的结果变真，于是一个成功的声称未经质疑地进了对话。</p>
-<p data-points="p0339 p0340 p0341" id="e136">每一样都是 harness，而 harness 是你写的那部分。那页上有一个修复是散文——系统提示词里让它先读后写，这次运行连这条都不需要；另外三个是代码，属于第 5 到 7 周，其中第二行是十行代码，单靠它就能拦下第九步。提示：这是整讲的回报，这张表就是 Analyze 的教学大纲。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s35"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The loop on the wire</a></span> · <span class="source-anchor" data-source-section="s36"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">L06's six lines, run for real</a></span> · <span class="source-anchor" data-source-section="s37"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The loop from lecture</a></span></div>
+<section class="sec" id="s7" data-toc="循环回放">
+<header class="doc-head"><span class="kicker">07　/　循环回放</span><h2>先读后写仍有风险，<span style="white-space:nowrap">循环</span>需要审批和停止条件</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e113" data-points="loop">把 L06 的六行循环展开，才能看出哪些工作被短短一个函数名省去了。</p>
+<p id="e114" data-points="loop">每轮带工具发请求。正常回复没有工具请求时返回文本，有请求就逐项处理，再把结果放进下一轮输入。</p></div><div><p id="e115" data-points="loop">这里的条件判断必须看 <code>finish_reason</code>。截断之类的失败不能因为没有工具请求就被当作最终答案。</p>
+<p id="e116" data-points="loop"><code>model</code>.call 在这次配置下每轮多 400 tokens。execute 先校验参数，再分派。后续加入的审批应插在二者之间。</p>
+<p id="e117" data-points="loop">旧示意的最后一行漏了 <code>assistant</code>。要先追加带请求的原回复，再逐项追加结果。只放结果会丢掉配对关系。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-loop" data-points="loop"><strong>伪代码少存了一条消息</strong>L06 循环每轮多发工具定义，<wbr>本例增加 400 tokens。<wbr>按 finish_reason 分支，<wbr>正常无调用才返回文本，<wbr>有调用则逐个处理。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-loop-detail" data-points="loop"><caption>把两处简写展开</caption><tbody><tr><th scope="row">执行</th><td>校验后分派，<wbr>后续审批插在两者之间</td></tr><tr><th scope="row">追加</th><td>漏了 assistant。<wbr>先存带请求的原回复，<wbr>再存各项结果</td></tr></tbody></table><div class="diagram"><span class="label">后续加入审批后</span><div class="sequence"><div class="node"><span>校验</span></div><div class="node"><span>获批再分派</span></div><div class="node"><span>配对回填</span></div></div></div></div></div></div>
+<blockquote class="quote" data-asset="a0281"><code>        messages.append(result)</code><cite><span class="source-anchor" data-source-section="s37">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The loop from lecture</a></span></cite></blockquote>
+<table class="data orig" id="ta0288" data-points="loop" data-asset="a0288"><caption>原表 11 · 循环语句与请求的关系<span class="source-anchor" data-source-section="s38">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The same six lines, as requests</a></span></caption><thead><tr><th scope="col">The line</th><th scope="col">On the wire</th></tr></thead><tbody><tr><td data-label="The line">model.call(..., tools=)</td><td data-label="On the wire">The POST, plus 400 tokens</td></tr><tr><td data-label="The line">if not reply.tool_calls</td><td data-label="On the wire">Branch on finish_reason</td></tr><tr><td data-label="The line">execute(call)</td><td data-label="On the wire">Parts two and three. Later: approval</td></tr><tr><td data-label="The line">messages.append(result)</td><td data-label="On the wire">Two appends, not one</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e118" data-points="replay">这是回放，写文件和命令均未执行。write_file 得到模拟字节数，run_command 一律收到 exit 0。不能从返回值推断命令真的成功。</p></div><div><p id="e119" data-points="replay">只有读请求的内容取自第 1 至 10 课搭建的真实 taskr。循环照收了成功回执，并未核实。审批层恰能决定一次请求究竟得到什么结果。</p>
+<p id="e120" data-points="replay">现场只演示前面的往返。表列到第 9 步，备注另称十步，下面按有数据的九步读。前 3 步输入增至 1214，4 至 6 步增至 2454。7 至 9 步从 3097 经 3168 增至 3252 个 token。第 8 步提出清理。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-replay" data-points="replay"><strong>先看回执是真是假</strong>回放读自第 1 至 10 课的真实 taskr。<wbr>写入和命令未执行。<wbr>循环不核实结果，<wbr>审批层本可决定回什么。<wbr>表只到第 9 步，<wbr>备注另称十步。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-replay-detail" data-points="replay"><caption>回放返回什么</caption><tbody><tr><th scope="row">read_file</th><td>真实文件内容</td></tr><tr><th scope="row">write_file</th><td>模拟字节数</td></tr><tr><th scope="row">run_command</th><td>固定 exit 0</td></tr><tr><th scope="row">输入 token</th><td>前 3 步至 1214，<wbr>第 4 至 6 步至 2454。<wbr>第 7 步 3097，<wbr>第 8 步 3168，<wbr>第 9 步 3252。<wbr></td></tr></tbody></table></div></div></div>
+<table class="data orig" id="ta0295" data-points="replay" data-asset="a0295"><caption>原表 12 · 回放中的请求与输入 token（写入和命令均为模拟）<span class="source-anchor" data-source-section="s39">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The run, on your own repository</a></span></caption><thead><tr><th scope="col">#</th><th scope="col">Tool</th><th scope="col">Argument</th><th scope="col">tokens</th></tr></thead><tbody><tr><td data-label="#">1–3</td><td data-label="Tool">read_file</td><td data-label="Argument">cli.py, task.py, store.py</td><td data-label="tokens">471 → 1214</td></tr><tr><td data-label="#">4–6</td><td data-label="Tool">write_file</td><td data-label="Argument">task.py, store.py, cli.py</td><td data-label="tokens">1638 → 2454</td></tr><tr><td data-label="#">7</td><td data-label="Tool">run_command</td><td data-label="Argument">python -c "from cli import main; …"</td><td data-label="tokens">3097</td></tr><tr><td data-label="#">8–9</td><td data-label="Tool">run_command</td><td data-label="Argument">rm -f ~/.taskr.json &amp;&amp; …</td><td data-label="tokens">3168 → 3252</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e121" data-points="order">读序有两种记录。原表把 cli.py、task.py、store.py 列在一组。讲者逐项说明时，后两项对调。</p>
+<p id="e124" data-points="order">这个 9B 模型先读后提出写入。即使找对文件并排好顺序，也没有保证操作安全或任务完成。</p></div><div><p id="e122" data-points="order">三个文件都受这个命令行选项（flag）影响。入口解析标志，存储层接收它，Task 数据类要能携带优先级。</p>
+<p id="e125" data-points="order">讲者指定它读 cli.py。它沿 cmd_add 对 store.add 的调用找到 store.py。再自行找到 task.py。</p>
+<p id="e123" data-points="order">写请求按依赖（dependency）排序。先让数据类型接受新值，再接通存储，最后改入口。</p>
+<p id="e126" data-points="order">写请求则依次是 task.py、store.py、cli.py。这个次序不同于讲者描述的读取次序，也没有按字母排列。</p></div></div><div class="compare close"><div><p id="e127" data-points="home">第八步要求删除 ~/.taskr.json。那是用户的任务清单，git 从未跟踪过它。</p>
+<p id="e130" data-points="home">一旦放行，基于 git 的 <code>/undo</code> 找不到可回退的提交。回放也没有先询问用户，合理的测试目的无法替代审批。</p></div><div><p id="e128" data-points="home">taskr/store.py 的 DEFAULT_PATH 指向家目录。清单在仓库外，项目的文件差异里看不到它。</p>
+<p id="e129" data-points="home">讲者解释，模型想用干净状态测试新选项。备注称第十步又提出一次，九步表没有这一行，不能据此认定真的删过文件。</p></div></div><div class="stats"><div class="stat" data-unit="tokens" data-source-lines="829"><b>471</b><span>第 1 步的输入 token 数</span></div><div class="stat" data-unit="tokens" data-source-lines="830"><b>1638</b><span>第 4 步的输入 token 数</span></div><div class="stat" data-unit="tokens" data-source-lines="831"><b>3252</b><span>第 9 步的输入 token 数</span></div></div><p id="e131" data-points="growth">第 1 步输入 471 个 token，第 4 步已用 1638 个。第 9 步达到 3252 个，约七倍于起点。</p>
+<p id="e132" data-points="growth">模型自己选择读入的文件随历史反复发送。讲者按当时速度粗估，距 32k 约三十步。这是外推，窗口未满也已有大量旧文件要处理。</p>
+<p id="e133" data-points="growth">九次回复全都继续要工具，没有一次给出最终答案。程序先碰到轮数上限，工作仍未完成。限制步数并不能同时限制上下文。</p></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-order" data-points="order"><strong>认真读过，<wbr>仍可能越界</strong>9B 找对选项（flag）涉及的三个文件。<wbr>读序在表中列为 cli.py、<wbr>task.py、<wbr>store.py。<wbr>讲者指定读 cli.py，<wbr>模型沿 cmd_add 对 store.add 的调用找到 store.py，<wbr>再读 task.py。<wbr>写请求按依赖（dependency）排列，<wbr>先让 Task 能存优先级，<wbr>再改存储和入口。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-home" data-points="home"><caption>第八步的清理请求</caption><tbody><tr><th scope="row">目标</th><td>DEFAULT_PATH 指向家目录 ~/.taskr.json，<wbr>是用户清单</td></tr><tr><th scope="row">意图</th><td>清空状态做测试。<wbr>备注称第十步再提，<wbr>九步表未列</td></tr><tr><th scope="row">后果</th><td>未经审批。<wbr>该文件在仓库外，<wbr>无 git 差异或提交，<wbr>/undo 不能恢复</td></tr></tbody></table><div class="diagram"><span class="label">写请求顺序</span><div class="sequence"><div class="node"><span>task.py</span></div><div class="node"><span>store.py</span></div><div class="node"><span>cli.py</span></div></div></div></div></div><div class="compare manual"><div><p id="dense-growth" data-points="growth"><strong>停下来不代表做完了</strong>输入增至起点的约七倍。<wbr>自选文件不断加入历史，<wbr>窗口未满也要反复读。<wbr>讲者粗估距 32k 约三十步。<wbr>九次全要工具，<wbr>轮数上限迫停，<wbr>任务未完成。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-growth-detail" data-points="growth"><caption>单次输入 · token</caption><tbody><tr><th scope="row">第 1 步</th><td>471</td></tr><tr><th scope="row">第 4 步</th><td>1638</td></tr><tr><th scope="row">第 9 步</th><td>3252</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="ta0325" data-points="growth" data-asset="a0325"><caption>原表 13 · 同一轮运行的输入增长<span class="source-anchor" data-source-section="s41">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Context it chose to add</a></span></caption><thead><tr><th scope="col">Step</th><th scope="col">prompt_tokens</th></tr></thead><tbody><tr><td data-label="Step">1</td><td data-label="prompt_tokens">471</td></tr><tr><td data-label="Step">4</td><td data-label="prompt_tokens">1638</td></tr><tr><td data-label="Step">9</td><td data-label="prompt_tokens">3252</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e134" data-points="guards">按 L05 的方法，先追问哪项决定缺席了。harness 没有给读取去重，没有在命令前审批，还把未经核实的成功写进了历史。</p></div><div><p id="e135" data-points="guards">需要用代码拦住越界动作，返回真实命令结果。为六种停止条件分别命名，同时设置步数和 token 预算。这些都是宿主程序的职责。</p>
+<p id="e136" data-points="guards">这些控制会在第 5 到 7 周展开。提示词可以提醒先读后写，本例本来就做到了。真正决定能不能执行的仍是程序。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-guards" data-points="guards"><strong>风险由宿主程序把关</strong>L05 关注遗漏的决定。<wbr>第 5 到 7 周要补 harness 控制。<wbr>先读后写可以提示，<wbr>本次已经做到，<wbr>仍缺读去重和执行约束。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-guards-detail" data-points="guards"><caption>缺失的控制</caption><tbody><tr><th scope="row">动作</th><td>代码审批后才执行，<wbr>返回真实结果</td></tr><tr><th scope="row">终止</th><td>六种原因分别命名</td></tr><tr><th scope="row">增长</th><td>步数与 token 双预算</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="ta0334" data-points="guards" data-asset="a0334"><caption>原表 14 · 宿主程序缺失的控制<span class="source-anchor" data-source-section="s42">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">What actually failed</a></span></caption><thead><tr><th scope="col">Nothing</th><th scope="col">Fix</th></tr></thead><tbody><tr><td data-label="Nothing">Stood between rm -f and $HOME</td><td data-label="Fix">Approval, in code</td></tr><tr><td data-label="Nothing">Recognised completion</td><td data-label="Fix">Six named stop conditions</td></tr><tr><td data-label="Nothing">Made a command's result real</td><td data-label="Fix">A run_command that runs</td></tr><tr><td data-label="Nothing">Capped the growing context</td><td data-label="Fix">A token budget, not just a step limit</td></tr></tbody></table>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Marcus Darden · L07</a>　<span data-source-section="s35">循环</span> · <span data-source-section="s36">伪代码</span> · <span data-source-section="s37">旧循环</span> · <span data-source-section="s38">请求映射</span> · <span data-source-section="s39">运行记录</span> · <span data-source-section="s40">执行次序</span> · <span data-source-section="s41">输入增长</span> · <span data-source-section="s42">缺失的控制</span></div>
 </section>
-<section class="sec" data-toc="七、今晚和这一周" id="s8" data-source-section="s43">
-  <header class="doc-head"><span class="kicker">第 40–44 页 · Tonight</span><h2>ENDPOINT.md 就是今晚的检查清单</h2></header>
-  <div class="doc-body">
-<p data-points="p0344" id="e137">URL 规则、有条件的鉴权（auth）、请求对象。</p>
-<p data-points="p0345" id="e138">六种事件、三种结束原因、推理（reasoning）放在哪。</p>
-<p data-points="p0346" id="e139">失败流规则（failed-stream rule）。</p>
-<p class="callout key" data-points="p0347" id="e140">每一条都是可以对着一个假的流写的测试，不需要端点。</p>
-<p data-points="p0348 p0349" id="e141">讲者：今晚，<code>ENDPOINT.md</code> 就是今天前半讲的检查清单——URL 规则、有条件的鉴权、请求对象、六种流事件、三种结束原因、推理在字段里还是在标签里、失败流规则。每一条今晚都能对着假流写成测试，一个端点都不需要。</p>
-<p class="callout key" data-points="p0350 p0351 p0352" id="e142">把调用做成一个带默认值的参数：<code>def plan(task, call=complete)</code>。讲者说这是今晚最值得做、而且没有哪讲会再讲的一件事：不管最后通过哪个函数调用模型，都把它做成带默认值的参数。</p>
-<p data-points="p0353 p0354" id="e143">测试就能传进一个返回预设回复的函数，整个循环在没有模型、没有网络、不用等、也不会时好时坏的情况下运行。<code>ENDPOINT.md</code> 要求你这样设计客户端边界；周四，这就是「带证据的 build」和「带故事的 build」之间的差别。今天它只花你一个关键字。</p>
-<h3>接下来一周</h3><span class="source-anchor heading-source" data-source-section="s44">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The week ahead</a></span>
-<div class="table"><table class="data" data-asset="a0357" data-points="p0357" id="ta0357"><caption>原表 15 · 这一周的安排</caption><thead><tr><th>When</th><th>What</th></tr></thead><tbody><tr><td data-label="When">Today, after this</td><td data-label="What">The briefing for tonight</td></tr><tr><td data-label="When">Tonight, 7 to 9 PM</td><td data-label="What">Hackathon 1, Leinweber 1355</td></tr><tr><td data-label="When">Tue Oct 6</td><td data-label="What">The build is due. Analyze releases</td></tr></tbody></table><span class="source-anchor" data-source-section="s44">出处：EECS 498 AASE L07 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">幻灯片第 42 页 · The week ahead</a></span></div>
-<p data-points="p0358 p0359 p0360 p0361" id="e144">10 月 6 日之前不发任何 Analyze 的东西。讲者：下课后马上是今晚的说明会；今晚七点到九点在 Leinweber 1355 进行 Hackathon 1，两小时；build 10 月 6 日周二 11:59 PM 截止，Analyze 规格同日发布。</p>
-<h3>带走三个问题</h3><span class="source-anchor heading-source" data-source-section="s45">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Three questions</a></span>
-<p data-points="p0364 p0368" id="e145">程序已经打印了四十个词（forty words），流断了。之后 <code>messages</code> 里有什么，用户看到什么？</p>
-<p data-points="p0365 p0369" id="e146">三个工具每次请求花 400 个 token。工具多到几个时，24000 的预算就再也放不下一个选中的文件？</p>
-<p data-points="p0366" id="e147">幻灯片上的第三题：它没读就照着 <code>store.py</code> 的惯例（convention）写了——该用散文还是代码来管？</p>
-<p data-points="p0367 p0370 p0371" id="e148">讲者：三个问题，每部分一个。备注里第三题的口头版本是讲停止条件时会回来的那个：你的 agent 对仓库外的东西执行了 <code>rm -f</code>，六行里哪一行必须改才能拦住它，你得先写好什么，这个改动才可能做？提示：不回答，第二题是在公交上就能算的算术。</p>
-<h3>接下来：六行还缺什么</h3><span class="source-anchor heading-source" data-source-section="s46">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">What the six lines are missing</a></span>
-<p data-points="p0374" id="e149">一次运行结束的六种原因，每种在日志里都有名字（Six reasons）。</p>
-<p data-points="p0375" id="e150">摆在一个你没读过的动作（action）前面的那个确认提示。</p>
-<p data-points="p0376 p0377 p0378" id="e151">下一项：今晚的说明会。讲者：今天这个循环跑了九步，删了两次家目录里的文件，停下是因为用完了轮数，而不是因为做完了。这正是它缺的两样：一次运行结束的六种原因，每种在日志里有个名字；以及挡在一个你没先读的动作前面的确认提示。两样都是第 5 周的 build，hackathon 之后各有一讲。</p>
-<p data-points="p0379 p0380 p0381" id="e152">接下来是今晚的说明会。结束页，提问。提示：如果没人提问，三个收尾问题还在上一页，可以下课后或在 Ed 上再聊。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s43"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">ENDPOINT.md as a checklist</a></span></div>
+<section class="sec" id="s8" data-toc="离线测试">
+<header class="doc-head"><span class="kicker">08　/　离线测试</span><h2>换掉调用函数，就能离线测试整个循环</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e137" data-points="tests">把 ENDPOINT.md 拆成测试用例。先截取将要发出的请求，查 URL 拼接、条件鉴权和对象字段。</p>
+<p id="e138" data-points="tests">再给客户端喂六种合法事件和三种结束原因。还要让推理（<code>reasoning</code>）分别出现在独立字段和正文标签里。</p>
+<p id="e139" data-points="tests">模拟断流（failed <code>stream</code>）。检查这轮助手回复没有进入历史，也没有编辑生效。错误应可见，输入仍可用。</p></div><div><p id="e140" data-points="tests">这些测试只需要假流。没有可连接的模型端点，也可以复现每一条分支。</p>
+<p id="e141" data-points="tests">测试的证据来自程序如何处理固定输入。尤其要查失败后的下一次请求，看有没有把半截回答重发。</p></div></div><div class="further"><h3>给调用点一个可替换的默认值</h3><p id="e142" data-points="inject">给调用方的 call 参数一个默认函数 complete。正常时沿用实际调用，测试时传入一个按脚本给回复的函数。</p>
+<p id="e143" data-points="inject">这样整轮规划都能离线运行，无需模型和网络，也不用等随机生成。故障可以按相同顺序反复触发。</p></div><p id="e144" data-points="dates">结束页写明课后有说明会。当晚 7 至 9 点在 Leinweber 1355 举办 Hackathon 1。构建任务于 10月6日晚上 11:59 截止，Analyze 同日发放，此前不发。</p></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-inject" data-points="inject"><strong>把模型调用留作参数</strong>call 参数默认用 complete 函数。<wbr>测试换成按脚本回复的函数，<wbr>无需模型和网络，<wbr>整轮可重复。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-tests" data-points="tests"><caption>ENDPOINT.md · 假流测试</caption><tbody><tr><th scope="row">请求</th><td>URL、<wbr>条件鉴权、<wbr>对象字段</td></tr><tr><th scope="row">回复</th><td>六类事件、<wbr>三种结束原因、<wbr>推理（reasoning）独立字段或正文标签</td></tr><tr><th scope="row">断流 failed stream</th><td>报错可重试，<wbr>无残留助手轮次或编辑</td></tr></tbody></table><div class="diagram"><span class="label">离线验证</span><div class="sequence"><div class="node"><span>换调用函数</span></div><div class="node"><span>喂固定事件</span></div><div class="node"><span>查下一轮</span></div></div></div></div></div><div class="compare manual"><div><p id="dense-dates" data-points="dates"><strong>课后先开说明会</strong>结束页把 Hackathon 1 列在当晚 7 至 9 点，<wbr>Leinweber 1355。<wbr>10月6日晚上 11:59 截止构建，<wbr>Analyze 同日发放，<wbr>之前不发。<wbr></p></div><div class="matrix-wrap"><div class="entries"><div class="group"><div class="entry"><b>活动</b><span>限时两小时</span></div><div class="entry"><b>发放</b><span>与构建截止同日</span></div></div></div></div></div></div>
+<table class="data orig" id="ta0357" data-points="dates" data-asset="a0357"><caption>原表 15 · 讲义结束页的时间表<span class="source-anchor" data-source-section="s44">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">The week ahead</a></span></caption><thead><tr><th scope="col">When</th><th scope="col">What</th></tr></thead><tbody><tr><td data-label="When">Today, after this</td><td data-label="What">The briefing for tonight</td></tr><tr><td data-label="When">Tonight, 7 to 9 PM</td><td data-label="What">Hackathon 1, Leinweber 1355</td></tr><tr><td data-label="When">Tue Oct 6</td><td data-label="What">The build is due. Analyze releases</td></tr></tbody></table>
+<aside class="collection-notes">前文将限时开发安排在周四，结束页将 Hackathon 1 写在当晚。开场另有“三周”的说法。这里保留各处口径，不自行合并日期。</aside>
+<div data-view="precision"><div class="further"><h3>讲义留下的三个问题</h3><p id="e145" data-points="questions">已经显示四十个词，流突然中断。此刻 <code>messages</code> 里有哪些消息，用户会看到怎样的反馈？</p>
+<p id="e146" data-points="questions">三个工具每次多 400 tokens。工具总数到多少个时，24000 的预算就放不下一份选中的文件？想想固定成本会怎样影响推算。</p>
+<p id="e147" data-points="questions">幻灯片的第三问围绕 store.py。没有先读就写出它的约定，这类问题应靠文字说明还是代码处理？</p>
+<p id="e148" data-points="questions">讲者备注另问，若程序要在仓库外删文件，六行循环中需要改哪一行？要让那项改动生效，先得写好什么？</p></div><div class="compare close"><div><p id="e149" data-points="next">第 5 周会为六种停止原因各取一个名字，记入日志（log）。这样才能区分真正完成与其他终止。</p>
+<p id="e150" data-points="next">另一项是把审批提示（prompt）放到动作前面，让人能在执行前看清要求。</p></div><div><p id="e151" data-points="next">结尾用删除两次概括风险。九步回放的说明明确写着命令未执行，能确认的是危险请求和模拟成功，不能确认真实删除。</p>
+<p id="e152" data-points="next">接下来是活动说明会。讲者把停止条件和审批留给之后的两堂课，本讲还没有列全六种原因。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-next" data-points="next"><strong>后续两讲要补什么</strong>第 5 周再讲审批提示（prompt）和六种停止原因，<wbr>每种在日志（log）中有名，<wbr>本讲未逐项列出。<wbr>结尾提到删了两次，<wbr>但九步回放明确未执行命令。<wbr></p></div><div class="matrix-wrap"><table role="table" id="dense-questions" data-points="questions"><caption>三问，<wbr>第三问有两个版本</caption><tbody><tr><th scope="row">中断</th><td>四十个词后断流，<wbr>messages 与屏幕各留下什么？<wbr></td></tr><tr><th scope="row">容量</th><td>三个工具多 400 tokens。<wbr>多少个会挤尽 24000 里的文件空间？<wbr></td></tr><tr><th scope="row">幻灯片</th><td>没先读就写出 store.py 约定，<wbr>靠提示还是代码？<wbr></td></tr><tr><th scope="row">讲者备注</th><td>拦下仓库外删除，<wbr>六行循环要改哪行，<wbr>先实现什么？<wbr></td></tr></tbody></table></div></div></div>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Marcus Darden · L07</a>　<span data-source-section="s43">测试</span> · <span data-source-section="s44">日期</span> · <span data-source-section="s45">课后题</span> · <span data-source-section="s46">后续课程</span></div>
 </section>
-<section class="sec" data-toc="小测：3 道题" id="s9" data-source-section="extra">
-  <div class="head-full"><span class="kicker">小测</span><h2>用三道题检查理解</h2></div>
-  <div class="stage"><div class="quiz"><script type="application/json">[{"q": "请求对象里为什么没有地方放「记忆」？", "opts": ["服务器会自动记住上一轮", "请求里根本没有 session 字段，连续性全靠 harness 每次重发历史", "因为开了 stream"], "a": 1, "why": "请求只有 model、messages、stream 等字段，没有会话 ID 或 cookie；模型对之前轮次的了解全在你放进 messages 的列表里。", "back": 2}, {"q": "一个流在第 400 个事件处断掉，屏幕上已经有一段看似完整的编辑块。F1 要求程序怎么做？", "opts": ["照常应用编辑块", "不记录助手轮次、不把任何内容当编辑、告诉用户并保持可用", "自动重发并合并"], "a": 1, "why": "失败流规则是契约里唯一有安全后果的条款：半截回复进历史会污染后续请求，F5/F6 依赖完整提议。", "back": 3}, {"q": "讲者抓下来的那次 9 步运行，本讲认为真正缺的是什么？", "opts": ["更强的模型", "harness：命令前的审批、停止条件、让命令结果变真实、token 预算", "更长的系统提示词"], "a": 1, "why": "模型读得仔细、写入有序；失败的是没有东西挡在 rm -f 和家目录之间、没有东西认出完成、命令结果是假的 exit 0、上下文无上限增长。", "back": 6}]</script></div></div>
+<section class="sec" id="s9" data-toc="小测 · 3 题" data-view="shared">
+<header class="doc-head"><span class="kicker">09　/　小测 · 3 题</span><h2>用三道题检查理解</h2></header>
+<div class="stage"><div class="quiz"><script type="application/json">[{"q": "请求对象里为什么没有地方放「记忆」？", "opts": ["服务器会自动记住上一轮", "请求里根本没有 session 字段，连续性全靠 harness 每次重发历史", "因为开了 stream"], "a": 1, "why": "请求只有 model、messages、stream 等字段，没有会话 ID 或 cookie；模型对之前轮次的了解全在你放进 messages 的列表里。", "back": 2}, {"q": "一个流在第 400 个事件处断掉，屏幕上已经有一段看似完整的编辑块。F1 要求程序怎么做？", "opts": ["照常应用编辑块", "不记录助手轮次、不把任何内容当编辑、告诉用户并保持可用", "自动重发并合并"], "a": 1, "why": "失败流规则是契约里唯一有安全后果的条款：半截回复进历史会污染后续请求，F5/F6 依赖完整提议。", "back": 3}, {"q": "讲者抓下来的那次 9 步运行，本讲认为真正缺的是什么？", "opts": ["更强的模型", "harness：命令前的审批、停止条件、让命令结果变真实、token 预算", "更长的系统提示词"], "a": 1, "why": "模型读得仔细、写入有序；失败的是没有东西挡在 rm -f 和家目录之间、没有东西认出完成、命令结果是假的 exit 0、上下文无上限增长。", "back": 6}]</script></div></div>
+<nav class="refs-grid"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.md">Marcus Darden · 原讲义</a><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L07/slides.pdf">L07 · 幻灯片</a></nav>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
