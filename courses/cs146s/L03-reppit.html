@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>CS146S · 9/29 RePPIT</title><style>
+<title>CS146S · 9/29 高级提示与复杂代码库的上下文工程：用 RePPIT 给一个陌生代码库加功能</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,168 +84,730 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">CS146S · 9/29 RePPIT</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" data-toc="开场：Factory 工作坊与 OSS 合作伙伴计划" id="s1" data-source-section="s1">
-  <header class="doc-head"><span class="kicker">公开课 · Stanford CS146S · 第 2 周周二 · 2026-09-29 · Mihail Eric</span><h1>CS146S · 9/29 高级提示与复杂代码库的上下文工程：用 RePPIT 给一个陌生代码库加功能</h1>
-  <p class="lede" id="h-lede">这一讲的主张是：vibe coding 能走一段路，但在几百上千个文件、上百万行代码的代码库里，上下文窗口会成为硬约束，需要更有章法的流程。讲者用 RePPIT（Research、Propose、Plan、Implement、Test）现场给一个 vibe coding 出来的 Mint 克隆加「按类别的消费趋势线」，逐步展示每一步背后的 skill 提示词，并回答什么时候清上下文、什么时候用强模型；最后给出「任务越难、上下文工程越重」的分级图，以及 Superpowers、OpenSpec 两个同类框架。页面依据课件 18 页与网站讲课实录。</p>
-  <p class="links"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">课件（Google Slides） <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">讲课实录 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://themodernsoftware.dev">课程网站 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span>本页导读约 30 分钟</span></p></header>
-  <div class="doc-body">
-<p data-points="p0040" id="e1">说明：这份实录只在开头有一个时间戳（01:22），没有逐分钟时间戳，所以本页按原段落顺序把实录合并成约 150 词一段，引用写作「实录第 N 段」。讲者先说课程申请周日截止，还没收到回复的大概不能拿学分，但欢迎旁听；这周要记下一个来自 credit partner 的工作坊。合作伙伴分三类：客座讲者、提供算力额度的、OSS 合作伙伴。Factory 是给额度的公司之一，讲者说它最近融资后估值约 50 亿美元。</p>
-<figure class="figure orig" data-asset="a0002" data-points="p0002" id="fa0002"><img src="L03-img/p01.png" alt="幻灯片第 1 页：The Modern Software"><figcaption><b>原图 1 · 封面</b> <span class="source-anchor" data-source-section="s1">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 1 页</a></span><span class="how">怎么看：课程名 The Modern Software Developer、CS146S、Stanford University, Fall 2026、Mihail Eric。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0004" data-points="p0004" id="fa0004"><img src="L03-img/p02.png" alt="幻灯片第 2 页：Logistics"><figcaption><b>原图 2 · 课务</b> <span class="source-anchor" data-source-section="s2">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 2 页</a></span><span class="how">怎么看：两条——Factory 工作坊（周四 6:20–6:45pm）；宣布 OSS 合作伙伴计划，下列 Anyscale (Ray)、Arize AI (Phoenix)、Browserbase、cmux、CopilotKit、CrewAI、HeyGen、Marimo、OpenHands、Pi、Unsloth AI、Vercel、Warp、Zilliz。</span></figcaption></figure>
-<p data-points="p0041" id="e2">Factory 的 CTO Eno 之后会来做讲座。因为提供了额度，Factory 想让大家都上手它的平台：周四 Ashley 来做工作坊，在正常上课时间之外、不强制参加；正课可能提前几分钟结束，之后留 20 到 25 分钟给她。</p>
-<p data-points="p0042 p0043" id="e3">今天正式宣布 OSS 合作伙伴计划，为贡献开源项目，这是作业的一部分。有一张表收集你用来联络的邮箱、Discord 和 Slack，因为各家社区用的渠道不同；之后按大家的排序做类似 stable matching 的分配。学期中会换一次，所以每人至少跟两个合作伙伴，经历上手多个大型代码库的过程，目标是至少 4 次贡献，截止日期在课表里。</p>
-<p data-points="p0043 p0044" id="e4">讲者简单介绍几家：Anyscale 做 ML 推理与训练，Arize 是可观测性平台，Browserbase 做浏览器 agent，cmux 是流行的开发工具，CopilotKit 做 AG-UI 前端 agent 协议，CrewAI 是企业用的 agent 编排平台；Marimo 出自 Stanford，相当于下一代 Jupyter notebook；OpenHands 是走开源路线的编码 agent；Pi 是另一个编码 agent，讲者认为它驱动着 OpenClaw；Unsloth 做开源权重模型的微调；Vercel 是 web 应用平台。HeyGen 的类型实录写得不清楚，未确认。每家至少有一位专门的维护者负责审 PR、作为联络人。</p>
-<p data-points="p0045" id="e5">有的合作伙伴还想做双周 office hours 或来现场见面，讲者说 cmux 的人下周会来，大概会展示他怎样并行驱动几十个 agent。先填排序，来访时间和联络方式之后再通知，多半是加入他们的 Slack 或 Discord 专门频道。</p>
-<p data-points="p0046" id="e6">最后两家：Warp 卖 software factory，允许学生来搭它的 software factory；Zilliz 做向量数据库。然后进入今天的主题：复杂代码库的高级提示与上下文工程。讲者说课程的目标之一，是让理论扎实的优秀开发者拿到在真实工作里成功的工具，今天讲的很多是你在业界工作中会遇到或用到的。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s1"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">The Modern Software</a></span> · <span class="source-anchor" data-source-section="s2"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Logistics</a></span> · <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">CS146S · 9/29 高级提示与复杂代码库的上下文工程：用 RePPIT 给一个陌生代码库加功能</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="s1" data-view="shared" data-toc="从记账应用出发" data-source-section="s1"><header class="doc-head"><span class="kicker">Stanford · CS146S · 第 2 周 · 2026-09-29</span><h1>CS146S · 9/29 高级提示与复杂代码库的上下文工程：用 RePPIT 给一个陌生代码库加功能</h1>
+<p id="h-lede" data-points="intro" class="lede">一份交易记录已经上传，怎样让用户看见每类支出随时间的变化？Mihail Eric 拿到一个自己没写过的记账应用。他用 RePPIT 演示从读代码到验收趋势线的全过程。</p>
+
+<div class="links"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">原始课件</a><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">讲课实录</a></div></header>
+<nav class="lenses" aria-label="本讲线索"><p><a href="#s6"><b>研究</b>哪些信息值得交给代理？</a><a href="#s7"><b>取舍</b>趋势线在哪里算？</a><a href="#s9"><b>验证</b>看见图表能证明什么？</a></p></nav>
+<div class="compare close"><div><p id="e1" data-points="credit" class="">申请已于周日截止。讲者提醒，仍未收到回复的同学大概拿不到学分，仍可旁听。Factory 是提供计算额度的伙伴之一。</p>
+<p id="e2" data-points="credit" class="">周四正课后，Ashley 带大家上手 Factory。课件列的是傍晚 6:20–6:45，口述约 20 到 25 分钟。这是自愿参加的课外工作坊。</p>
+</div><div><p id="e3" data-points="match" class="">开源伙伴计划（OSS）把贡献列为作业。学生填报志愿和联系方式，课程组拟用类似稳定匹配的办法，兼顾伙伴覆盖与学生排序。学期中轮换，至少两家，可做更多。讲者预计目标是至少四次贡献，日期看课表。</p>
+<p id="e4" data-points="support" class="">每家至少有一位维护者，学生能直接联系对方答疑、审查 PR 并推动合入。伙伴包括笔记本项目 Marimo 和开源编程代理 OpenHands。讲者也指出，很多同类代理并未开源。</p>
+<p id="e5" data-points="support" class="">各家的沟通渠道不同，有邮件、GitHub 议题、Slack 和 Discord。先排志愿，再通知联络方式和到访时间。只有部分伙伴另设双周答疑或见面。</p>
+<p id="e6" data-points="support" class="">Warp 让学生参与搭建软件工厂，Zilliz 做向量数据库。面对不同项目，课上的训练目标是把理论基础用到行业里的复杂开发任务中。</p>
+</div></div>
+
+<aside class="collection-notes"><p id="record-note" data-points="record" class="byline">实录只在开头标出 01:22。下文按原顺序以约 150 词合为一段，段号不代表分钟。部分提问听不清，末尾闲谈的说话人也无法可靠辨认。</p>
+</aside>
+<figure class="figure orig" data-asset="a0002" id="fa0002" data-points="intro"><img src="L03-img/p01.png" alt="幻灯片第 1 页：The Modern Software"><figcaption><b>原图 1 · Stanford CS146S 的课程与讲者</b> <span class="source-anchor" data-source-section="s1">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 1 页</a></span></figcaption></figure><figure class="figure orig" data-asset="a0004" id="fa0004" data-points="credit"><img src="L03-img/p02.png" alt="幻灯片第 2 页：Logistics"><figcaption><b>原图 2 · 工作坊时间和开源伙伴名录</b> <span class="source-anchor" data-source-section="s2">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 2 页</a></span></figcaption></figure><div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 1–7 段</a></span></div></section>
+<section class="sec" id="s2" data-toc="上下文窗口" data-source-section="s3">
+<header class="doc-head"><span class="kicker">课件 3–4 页 · 实录第 8 段</span><h2>窗口装得下，代理也可能用不好</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e7" data-points="scale" class="">把几个本地文件交给代理，直接提问往往够用。换成接近 Google 规模的仓库，几百到上千个文件、上百万行代码都可能相关。模型还没读满窗口，性能就可能开始下降。</p>
+</div><div><div class="stats"><div class="stat" data-source-lines="100" data-unit="token" id="cap" data-points="scale"><b>100万 token</b><span>部分代理标称的窗口上限。讲者估计，能有效用于工作的数量很可能更少。</span></div>
+</div><p id="spec-start" data-points="spec" class="">OSS 作业要在陌生仓库里完成复杂改动。讲者主张先整理有关信息，写明目标行为，再据此安排人与代理的工作。他认为这种规格驱动开发在业界很常见，RePPIT 是其中一种做法。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-scale" data-points="scale"><strong>容量与可用量有差距</strong>几个文件还能直接问。到了 Google 量级，几百至上千个文件、上百万行代码，性能可能在窗口用满前就下降。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-spec" data-points="spec"><caption>陌生仓库里的 OSS 任务</caption><tbody><tr><th scope="row">起点</th><td>读懂现有系统，筛出相关上下文</td></tr><tr><th scope="row">协作</th><td>用规格驱动开发，把预期行为写清，再组织复杂改动</td></tr><tr><th scope="row">框架</th><td>讲者认为业界常用这类方法，RePPIT 是一例</td></tr></tbody></table>
+<div class="stats"><div class="stat" data-source-lines="100" data-unit="token" id="dense-cap" data-points="scale"><b>100万</b><span>部分代理标称的窗口上限，单位为 token。能有效利用的可能更少。</span></div>
+</div></div></div>
+</div>
+<figure class="figure orig" data-asset="a0006" id="fa0006" data-points="scale"><img src="L03-img/p03.png" alt="幻灯片第 3 页：Advanced Prompting and"><figcaption><b>原图 3 · 复杂代码库的上下文工程</b> <span class="source-anchor" data-source-section="s3">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 3 页</a></span></figcaption></figure>
+<figure class="figure orig" data-asset="a0008" id="fa0008" data-points="spec"><img src="L03-img/p04.png" alt="幻灯片第 4 页：Orientation"><figcaption><b>原图 4 · 从熟悉仓库到规格驱动开发</b> <span class="source-anchor" data-source-section="s4">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 4 页</a></span></figcaption></figure>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 8 段</a></span></div>
 </section>
-<section class="sec" data-toc="一、今天的目标：超出几个本地文件的规模" id="s2" data-source-section="s3">
-  <header class="doc-head"><span class="kicker">第 3–4 页 · 实录第 8 段</span><h2>并非所有 token 都一样有用</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0006" data-points="p0006" id="fa0006"><img src="L03-img/p03.png" alt="幻灯片第 3 页：Advanced Prompting and"><figcaption><b>原图 3 · 本讲标题页</b> <span class="source-anchor" data-source-section="s3">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 3 页</a></span><span class="how">怎么看：Advanced Prompting and Context Engineering for Complex Codebases。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0008" data-points="p0008" id="fa0008"><img src="L03-img/p04.png" alt="幻灯片第 4 页：Orientation"><figcaption><b>原图 4 · 本讲定位</b> <span class="source-anchor" data-source-section="s4">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 4 页</a></span><span class="how">怎么看：目标——超越临时起意的提示，建立稳健可靠的同步 AI 开发流程；用 AI 快速上手陌生代码库、系统地完成复杂编码任务。课程安排——学习快速上手大型陌生代码库；通过 RePPIT 框架（Research、Propose、Plan、Implement、Test）学习 spec 驱动的工程；了解其他 spec 驱动框架。</span></figcaption></figure>
-<p data-points="p0047" id="e7">讲者说最需要学会的，是在远超几个本地文件的规模上驾驭编码 agent：几百上千个文件、上百万行代码，类似 Google 的规模。到了这个规模就会撞上上下文窗口的固有限制。有的 agent 号称 100 万 token，但<b>并非所有 token 都一样</b>，在性能下降之前能真正用来干活的不到这么多，所以面对复杂软件时必须更有心思。今天会讲上手陌生代码库和解决特别复杂的编码任务，主要讲一个 spec 驱动工程的框架，再点几个其他框架的名字；讲者认为 spec 驱动大概是业界解决较难任务的事实标准。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s3"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Advanced Prompting and</a></span> · <span class="source-anchor" data-source-section="s4"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Orientation</a></span> · <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<section class="sec" id="s3" data-toc="随手生成的边界" data-source-section="s5">
+<header class="doc-head"><span class="kicker">课件 5–6 页 · 实录第 9 段</span><h2>随手生成能做原型，复杂改动需要更多判断</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e8" data-points="vibe" class="">Andrej Karpathy 用 vibe coding 描述过一种写程序的方式。说出想法，接受改动，报错再贴给模型。连代码差异也不看，周末做个用完就丢的项目，照样可能跑起来。</p>
+</div><div><p id="vibe-cost" data-points="vibe" class="">代价在他自己的例子里就能看见。代码渐渐超出自己的理解，模型修不好的问题只好绕开。讲者担心，这种体验会让人低估复杂代码库里判断改动是否合适的难度。</p>
+<p id="stages" data-points="stages" class="">课件写作 RePPIT，实录拼作 REPIT。研究、提案、计划、实现、测试把判断分散到不同环节。其他框架也能沿用这些原则。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-vibe" data-points="vibe"><strong>能跑起来，也可能看不懂</strong>Andrej Karpathy 提出 vibe coding，用周末的一次性小项目举例。跳过差异检查，出错就把报错交回模型。代码可能越写越难懂，修不好就绕行。复杂改动还需要人判断。</p>
+</div><div class="matrix-wrap"><div class="diagram"><span class="label">帖子里的做法</span><div class="sequence"><div class="node">口述需求</div><div class="node">接受改动</div><div class="node">报错再问</div></div></div>
+<table role="table" id="dense-stages" data-points="stages"><caption>讲者把判断拆开</caption><tbody><tr><th scope="row">框架名</th><td>课件 RePPIT，实录 REPIT。原则也见于其他框架</td></tr><tr><th scope="row">动手前</th><td>研究现状、比较提案、形成计划</td></tr><tr><th scope="row">动手后</th><td>实现并测试结果</td></tr></tbody></table>
+</div></div>
+</div>
+<figure class="figure orig" data-asset="a0010" id="fa0010" data-points="vibe"><img src="L03-img/p05.png" alt="幻灯片第 5 页：themodernsoftware.dev"><figcaption><b>原图 5 · Karpathy 描述自己的周末项目</b> <span class="source-anchor" data-source-section="s5">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 5 页</a></span></figcaption></figure>
+<figure class="figure orig" data-asset="a0012" id="fa0012" data-points="vibe"><img src="L03-img/p06.png" alt="幻灯片第 6 页：Vibe coding confuses expectations"><figcaption><b>原图 6 · 随手生成容易带来哪些期待</b> <span class="source-anchor" data-source-section="s6">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 6 页</a></span></figcaption></figure>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 9 段</a></span></div>
 </section>
-<section class="sec" data-toc="二、从 vibe coding 说起" id="s3" data-source-section="s5">
-  <header class="doc-head"><span class="kicker">第 5–6 页 · 实录第 9 段</span><h2>要解决难代码库里的难题，得比 vibe coding 再往上一层</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0010" data-points="p0010" id="fa0010"><img src="L03-img/p05.png" alt="幻灯片第 5 页：themodernsoftware.dev"><figcaption><b>原图 5 · Karpathy 提出 vibe coding 的推文截图</b> <span class="source-anchor" data-source-section="s5">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 5 页</a></span><span class="how">怎么看：Andrej Karpathy 2025 年 2 月 2 日的推文：一种新的编码方式，完全顺着感觉走、接受所有 diff、不看代码，出错就把报错原样粘回去；他说这对周末一次性项目还不错。截图显示 5.3M 次浏览。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0012" data-points="p0012" id="fa0012"><img src="L03-img/p06.png" alt="幻灯片第 6 页：Vibe coding confuses expectations"><figcaption><b>原图 6 · 过渡页</b> <span class="source-anchor" data-source-section="s6">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 6 页</a></span><span class="how">怎么看：一句话「Vibe coding confuses expectations」。</span></figcaption></figure>
-<p data-points="p0048" id="e8">讲者说今天聚焦 RePPIT 五步（实录里写作 REPIT）：research、propose、plan、implement、test，并介绍思路相近的其他框架，核心原则大多相似。「vibe coding」这个词来自 Andrej Karpathy 的一条推文，距今大约一年半；讲者形容那是一个洗澡时冒出的念头：干脆不想了，放手让它开。这很酷，也成了热门推文，<b>但要在难的代码库里解决难的问题，需要比 vibe coding 再往上一层。</b></p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s5"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">themodernsoftware.dev</a></span> · <span class="source-anchor" data-source-section="s6"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Vibe coding confuses expectations</a></span> · <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<section class="sec" id="s4" data-toc="Mint 的扩展问题" data-source-section="s7">
+<header class="doc-head"><span class="kicker">课件 7–9 页 · 实录第 10 段</span><h2>扩展现有的 Mint，先弄清系统怎样运转</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e9" data-points="mint" class="">Mint 能连接信用卡，让用户设预算，按分类查看消费。讲者先请大家设想怎样从头做出同类应用，再把问题改成扩展一个功能已经齐全的版本。</p>
+</div><div><p id="production" data-points="production" class="">在生产环境，现状决定了哪些方案可行。假如你连交易从哪里来都不清楚，就很难指挥代理。先读懂系统，提出几种方案，再为最有希望的一个做计划，随后实现和测试。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-mint" data-points="mint"><strong>换一个起点，任务就变了</strong>Mint 用信用卡交易跟踪消费，让人按分类看支出、设预算。思想实验从仿做产品转到扩展已有系统。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-production" data-points="production"><caption>生产改动要回答的问题</caption><tbody><tr><th scope="row">现状</th><td>交易如何进入系统？弄清后才能指导代理</td></tr><tr><th scope="row">候选</th><td>哪种方案最有希望？为它制订计划</td></tr><tr><th scope="row">交付</th><td>实现后，怎样测试预期行为？</td></tr></tbody></table>
+<div class="diagram"><span class="label">Mint 的产品能力</span><div class="relations"><div class="node">连接信用卡</div><div class="node">设定预算</div><div class="node">按类看支出</div></div></div>
+</div></div>
+</div>
+<figure class="figure orig" data-asset="a0014" id="fa0014" data-points="mint"><img src="L03-img/p07.png" alt="幻灯片第 7 页：How would you build a Mint clone?"><figcaption><b>原图 7 · Mint 的账户、分类支出与预算</b> <span class="source-anchor" data-source-section="s7">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 7 页</a></span></figcaption></figure>
+<figure class="figure orig" data-asset="a0016" id="fa0016" data-points="production"><img src="L03-img/p08.png" alt="幻灯片第 8 页：Writing production AI code requires"><figcaption><b>原图 8 · 生产代码要求有条理的工作方式</b> <span class="source-anchor" data-source-section="s8">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 8 页</a></span></figcaption></figure>
+<figure class="figure orig" data-asset="a0018" id="fa0018" data-points="production"><img src="L03-img/p09.png" alt="幻灯片第 9 页：Principles of Production AI Code"><figcaption><b>原图 9 · 从理解代码到测试的五项工作</b> <span class="source-anchor" data-source-section="s9">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 9 页</a></span></figcaption></figure>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 10 段</a></span></div>
 </section>
-<section class="sec" data-toc="三、思想实验：怎样做一个 Mint 克隆" id="s4" data-source-section="s7">
-  <header class="doc-head"><span class="kicker">第 7–9 页 · 实录第 10 段</span><h2>理解代码库、提方案、计划、实现、测试</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0014" data-points="p0014" id="fa0014"><img src="L03-img/p07.png" alt="幻灯片第 7 页：How would you build a Mint clone?"><figcaption><b>原图 7 · 怎样做一个 Mint 克隆</b> <span class="source-anchor" data-source-section="s7">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 7 页</a></span><span class="how">怎么看：三张 Mint 手机截图——概览（账户、预算、现金流）、消费饼图（Food &amp; Dining）、预算进度条。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0016" data-points="p0016" id="fa0016"><img src="L03-img/p08.png" alt="幻灯片第 8 页：Writing production AI code requires"><figcaption><b>原图 8 · 过渡页</b> <span class="source-anchor" data-source-section="s8">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 8 页</a></span><span class="how">怎么看：一句话——写生产级 AI 代码需要有条理。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0018" data-points="p0018" id="fa0018"><img src="L03-img/p09.png" alt="幻灯片第 9 页：Principles of Production AI Code"><figcaption><b>原图 9 · 生产级 AI 代码的原则</b> <span class="source-anchor" data-source-section="s9">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 9 页</a></span><span class="how">怎么看：五条——理解陌生代码库；提出一些方案；为最有希望的方案做计划；实现；测试。</span></figcaption></figure>
-<p data-points="p0049" id="e9">讲者说有人把这门课叫 vibe coding 课，他不希望这样，这门课讲的是使用编码 agent 的系统性原则。思想实验：怎样做一个 Mint 克隆？Mint 是一款消费者记账应用，可以录预算、连信用卡、追踪各类开销，后来被 Intuit 收购，现在也有 Monarch 等同类。再进一步：假设已经有一个完整的 Mint 克隆，要扩展它。要在生产规模上做，就得有条理：先理解一个不是你写的陌生代码库，知道得足以指挥 agent；然后提方案、挑最有希望的、实现、测试。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s7"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">How would you build a Mint clone?</a></span> · <span class="source-anchor" data-source-section="s8"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Writing production AI code requires</a></span> · <span class="source-anchor" data-source-section="s9"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Principles of Production AI Code</a></span> · <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<section class="sec" id="s5" data-toc="五步与趋势线" data-source-section="s10">
+<header class="doc-head"><span class="kicker">课件 10–12 页 · 实录第 11–12 段</span><h2>用 RePPIT 加一条按类别看支出的趋势线</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e10" data-points="order" class="">演示中的简版 Mint 本身就靠随手提示做出来。讲者没亲手写过它，起初连前端用了什么都不知道。这次他按 RePPIT 的顺序走一遍。测试驱动开发也可以先写测试，再倒推实现。</p>
+</div><div><p id="order-names" data-points="order" class=""><b>Research</b> 研究现状。<b>Propose</b> 提出不同解法。<b>Plan</b> 展开选中的解法。<b>Implement</b> 落实改动。<b>Test</b> 检验结果。两个 P 之间要做选择。</p>
+</div></div>
+<div class="further"><h3>已有分类明细，为什么还要画趋势线？</h3><p id="e11" data-points="demo" class="">上传模拟交易的 CSV 后，能看逐笔分类明细、基本图表和异常提示。应用还能设预算上限。它没有接入信用卡或第三方服务。</p>
+<p id="goal" data-points="demo" class="">现有明细能回答一笔钱花在哪一类。缺的是时间维度。新趋势线要让用户看到各类别的支出随时间怎样变化。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-order" data-points="order"><strong>两个 P 之间要选方案</strong>RePPIT 的五项工作可以调整顺序。测试驱动开发可先写测试，再推导实现。演示原型靠随手提示生成，讲者没写过它的代码。</p>
+<div class="diagram"><span class="label">现场顺序</span><div class="sequence"><div class="node">研究</div><div class="node">提案</div><div class="node">计划</div><div class="node">实现</div><div class="node">测试</div></div></div>
+</div><div class="matrix-wrap"><table role="table" id="dense-demo" data-points="demo"><caption>简版 Mint 的改动边界</caption><tbody><tr><th scope="row">输入</th><td>CSV 模拟交易，无信用卡或第三方连接</td></tr><tr><th scope="row">已有</th><td>逐笔分类、基本图表、预算上限和异常提示</td></tr><tr><th scope="row">缺少</th><td>按类别展示支出随时间变化的趋势线</td></tr></tbody></table>
+<div class="diagram"><span class="label">两个 P 各交付什么</span><div class="sequence"><div class="node">Propose<br>候选解法</div><div class="node">Plan<br>选定解法的细节</div></div></div>
+</div></div>
+</div>
+<figure class="figure orig" data-asset="a0020" id="fa0020" data-points="order"><img src="L03-img/p10.png" alt="幻灯片第 10 页：Use RePPIT"><figcaption><b>原图 10 · 框架名称的课件拼写</b> <span class="source-anchor" data-source-section="s10">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 10 页</a></span></figcaption></figure>
+<figure class="figure orig" data-asset="a0022" id="fa0022" data-points="order"><img src="L03-img/p11.png" alt="幻灯片第 11 页：R esearch"><figcaption><b>原图 11 · 两个 P 分别对应提案和计划</b> <span class="source-anchor" data-source-section="s11">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 11 页</a></span></figcaption></figure>
+<figure class="figure orig" data-asset="a0024" id="fa0024" data-points="demo"><img src="L03-img/p12.png" alt="幻灯片第 12 页：Demo"><figcaption><b>原图 12 · 演示要求按类别展示支出随时间的变化</b> <span class="source-anchor" data-source-section="s12">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 12 页</a></span></figcaption></figure>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 11–12 段</a></span></div>
 </section>
-<section class="sec" data-toc="四、RePPIT 与现场演示的任务" id="s5" data-source-section="s10">
-  <header class="doc-head"><span class="kicker">第 10–12 页 · 实录第 11–12 段</span><h2>给一个讲者自己也不懂前端的 vibe coding 应用加趋势线</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0020" data-points="p0020" id="fa0020"><img src="L03-img/p10.png" alt="幻灯片第 10 页：Use RePPIT"><figcaption><b>原图 10 · 用 RePPIT</b> <span class="source-anchor" data-source-section="s10">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 10 页</a></span><span class="how">怎么看：一句话「Use RePPIT」。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0022" data-points="p0022" id="fa0022"><img src="L03-img/p11.png" alt="幻灯片第 11 页：R esearch"><figcaption><b>原图 11 · RePPIT 五个字母</b> <span class="source-anchor" data-source-section="s11">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 11 页</a></span><span class="how">怎么看：Research、Propose、Plan、Implement、Test，首字母拼成 RePPIT。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0024" data-points="p0024" id="fa0024"><img src="L03-img/p12.png" alt="幻灯片第 12 页：Demo"><figcaption><b>原图 12 · 演示任务</b> <span class="source-anchor" data-source-section="s12">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 12 页</a></span><span class="how">怎么看：Demo——功能：加一条按类别显示消费随时间变化的趋势线。</span></figcaption></figure>
-<p data-points="p0050" id="e10">有人会问：做 TDD 不是先写测试再倒推吗？讲者说也可以，他不规定顺序，核心部分相同，只是重新排列；这是他日常工作里常用的框架，他认识的人也用名字不同的类似原则。他坦白这个 Mint 克隆本身是 vibe coding 出来的：他不是前端开发者，只问了一个 Mint 克隆该是什么样子，功能上够用，现在要扩展它。</p>
-<p data-points="p0051" id="e11">应用能看异常、上传 CSV，没有信用卡集成；有基础图表、预算上限和按类别的逐行明细（数据是编的），但还没有按类别的趋势线。讲者说他不知道这个应用怎么写的——Vue？不知道——但需要往里贡献，所以用这个框架，逐步展示每一步背后的提示。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s10"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Use RePPIT</a></span> · <span class="source-anchor" data-source-section="s11"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">R esearch</a></span> · <span class="source-anchor" data-source-section="s12"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Demo</a></span> · <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<section class="sec" id="s6" data-toc="研究现有代码" data-source-section="s19">
+<header class="doc-head"><span class="kicker">实录第 13–17、20 段</span><h2>研究只记录现状，把改进留给提案</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e12" data-points="research" class=""><b>Research</b> 只回答系统现在怎样工作。研究技能背后是一份提示，要求代理记录现状和行为契约，也就是给定输入时已有的行为。不提改进，不实现功能。</p>
+</div><div><p id="research-out" data-points="research" class="">代理可以读点名的文件，把问题拆成几个调查方向，逐项核对。最后按约定格式写一份结构化文档，说明组件各管什么，可附代码位置。下一步就能据此提案，无须把整个仓库塞入窗口。</p>
+<p id="e15" data-points="model" class="">人也要读这份文档。知道前端用 Vue、后端有什么模型、需要时去哪里查，就有了判断方案好坏的基础。没必要先精通 Terraform 的每一处细节。</p>
+</div></div>
+<div class="further"><h3>研究技能怎样形成和复用</h3><p id="e13" data-points="iteration" class="">讲者手写提示，用了约一年到一年半，边用边改。团队共用同一仓库，同事发现回归就反馈。他称这种试法为定性的 A/B 测试，并没有逐次做正式对照。</p>
+<p id="e14" data-points="tools" class="">只查本地代码可以去掉 Context7。要查第三方库或特定版本的最新文档时，才让这个 MCP 服务帮忙，也可以换别的服务。</p>
+<p id="skills" data-points="tools" class="">技能若已纳入版本控制，克隆仓库时就能拿到。也能打成组织插件，或用全局插件分发多项技能。</p>
+</div>
+<p id="choices" data-points="bridge1" class="callout">研究结束再加上新需求。讲者通常要两个方向差得足够远的提案，给人留下判断空间。再多常有收益递减，大仓库可以重新考虑数量。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-research" data-points="research"><strong>研究文档只写现状</strong>技能提示让代理分头查文件。按格式写出组件和行为契约，即输入对应的现有行为。结构化摘要可附代码位置，无须装入全部源码。不提改进，不实现功能。</p>
+<p class="tools" id="dense-model" data-points="model">代理据此提案。人要判断优劣，得认得 Vue 前端和后端模型，知道去哪查，无须精通 Terraform。</p>
+<p class="tools" id="dense-bridge1" data-points="bridge1">另加需求再要两个不同方向，留给人选择。更多方案常见收益递减，大仓库可重估。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-tools" data-points="tools"><caption>技能与资料从哪里来</caption><tbody><tr><th scope="row">本地代码</th><td>可去掉 Context7</td></tr><tr><th scope="row">外部依赖</th><td>查库或版本的最新文档，可用 Context7 等 MCP 服务</td></tr><tr><th scope="row">技能分发</th><td>技能已入版本库就随克隆取得，也可用组织插件或全局插件包</td></tr></tbody></table>
+<div class="diagram"><span class="label">讲者的提示迭代</span><div class="sequence"><div class="node">手写试用</div><div class="node">团队报回归</div><div class="node">按反馈修改</div></div></div>
+<p class="tools" id="dense-iteration" data-points="iteration">约一年到一年半，由团队定性比较。所谓 A/B 是观察回归，没有逐次做正式实验。</p>
+</div></div>
+</div>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 13–17、20 段</a></span></div>
 </section>
-<section class="sec" data-toc="五、Research：把代码库压成一份文档" id="s6" data-source-section="s19">
-  <header class="doc-head"><span class="kicker">实录第 13–16 段</span><h2>研究阶段只记录现在有什么，不提改进</h2></header>
-  <div class="doc-body">
-<p data-points="p0052" id="e12">第一步是研究：用关于代码库的有用信息给 agent 的上下文播种，但不喂全部原始代码，而是把代码库提炼成一个精简表示，让 agent 有足够的东西开始提方案。讲者有一个「research codebase」skill，背后是一段提示：研究阶段只负责记录代码库里已有的东西，不负责实现或提方案，任务是写清今天存在的行为契约；提示明确说只记录现状、不提改进。<b>关键是最后的产物：一份结构化的研究文档</b>，描述 agent 对各组件的了解，可能带代码引用；提示里也规定了输出格式。</p>
-<p data-points="p0053" id="e13">有学生问这个 skill 是不是测试出来的。讲者说是手写的，大约一年到一年半里迭代出来：从一份文档开始一行一行加，看研究阶段的表现，不喜欢就改；说是 A/B 测试太重，只是很定性的测试。它也提交在团队共享仓库里，其他开发者在用、在测，讲者说这套框架的代码是他们代码库里被审视得最多的部分之一。</p>
-<p data-points="p0054" id="e14">他不是每加一行都做正式对比，但会有人说「这里退化了，改一下」。提示里提到 Context7，一个提供第三方最新文档的 MCP 服务器，只关心本地代码可以删掉那行。另有学生问怎样在新仓库里用这些 skill：如果 skill 提交在版本控制里，克隆就自带；也可以打包成插件在组织内分发，或用封装多个 skill 的全局插件。</p>
-<p data-points="p0055" id="e15">研究这一步第一次在 agent 里建立对代码库的理解，生成了相当详细的现状文档。这份文档有两个用处：给后续步骤播种，也帮讲者自己理解。<b>他坚持认为我们仍需要对现有代码的心智模型</b>——不必懂到 Terraform 的细节，但要能看出有前端和后端、用了 Vue、后端模型是什么形态，足以分辨好坏；这份文档也是给他自己的参考。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<section class="sec" id="s7" data-toc="提案与取舍" data-source-section="s19">
+<header class="doc-head"><span class="kicker">实录第 17–21 段</span><h2>让两个方案走不同的路，再由人权衡</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e16" data-points="proposal" class=""><b>Propose</b> 才把趋势线需求交给代理。前面那份研究只讲现状，可让代理读入，也可直接放进上下文。要求它基于同一份事实，分别提出解法并做初步验证。</p>
+</div><div><p id="proposal-out" data-points="proposal" class="">每份提案交代背景、思路、关键改动、取舍、验证与未决问题。提案不必写成文件。选哪条路，要看产品需求、系统要求和限制。</p>
+<p id="e19" data-points="heuristic" class="">讲者借主成分分析（PCA）的正交方向打比方。两个提案要探索解法空间的不同部分，通常就够人做判断。也可要三四个或更多，只是常见收益递减。大仓库值得重估，另设技能代选是否合适仍未定。</p>
+</div></div>
+<div class="further"><h3>同一条趋势线，可以在哪里计算？</h3><p id="e17" data-points="paths" class=""><b>服务端算。</b> 改上传接口，让响应带回按类别分组的多序列数据。<br><b>客户端算。</b> 直接用已经上传的交易算出各条线，改动只在前端。</p>
+<p id="choice" data-points="paths" class="">讲者为现场演示选第二种，少碰后端就少一个出错的地方。换到实际产品，仍要按需求和系统约束重新权衡。</p>
+</div>
+<div class="further"><h3>已有文档和工具能省掉哪些工作？</h3><p id="e18" data-points="docs" class="">维护良好、准确反映代码的 Markdown 可以复用，改一下研究提示让它从文档起步。文档常常失修。过时内容会误导代理，宁可重做研究，再更新或移除旧文档。也可让代理定期维护，实际却常常没人安排。</p>
+<p id="human" data-points="human" class="">讲者认为，今天最需要人的地方在早期的意图、架构判断和后续代码审查。即使写代码继续进步，人也可能仍要审规格、研究和计划。两年后是否如此还说不准。</p>
+<p id="e20" data-points="adapt" class="">Claude 和 Codex 的内置计划能力已经很好用。讲者也会用自定模板来约束行为、统一产出，方便自己审读。可以改提示或另选流程。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-proposal" data-points="proposal"><strong>用同一份研究比较解法</strong>让代理读入现状文档，或把它放进上下文，再给出趋势线需求。每案列背景、解法、关键改动、取舍、初步验证与未决问题。不必存成文件。</p>
+<p class="tools" id="dense-heuristic" data-points="heuristic">讲者用主成分分析（PCA）打比方。方向要正交，两个方案要覆盖不同解法，通常已够人判断。也可要三四个或更多，但常有收益递减。大仓库可重估，能否交给技能代选未定。</p>
+<p class="tools" id="dense-human" data-points="human">讲者认为人目前要把关意图和架构，审研究、规格与计划，后面做代码审查。两年后是否仍如此未知。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-paths" data-points="paths"><caption>趋势线的计算位置</caption><tbody><tr><th scope="row">服务端</th><td>上传响应新增多序列数据</td></tr><tr><th scope="row">客户端</th><td>直接用已上传交易，只动前端</td></tr><tr><th scope="row">演示选择</th><td>选客户端以少动后端。实际看产品需求和系统约束</td></tr></tbody></table>
+<table role="table" id="dense-docs" data-points="docs"><caption>已有 Markdown 能用吗？</caption><tbody><tr><th scope="row">准确且持续维护</th><td>调整研究技能，从文档起步</td></tr><tr><th scope="row">过时</th><td>旧文档常失修。为免误导先重做研究，再更新或删除旧文档。可定期让代理维护，但常未落实</td></tr></tbody></table>
+<p class="tools" id="dense-adapt" data-points="adapt">Claude、Codex 内置计划可直接用。自定模板便于约束行为、统一产出，可按需改写。</p>
+</div></div>
+</div>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 17–21 段</a></span></div>
 </section>
-<section class="sec" data-toc="六、Propose：两个正交的方案，由人来选" id="s7" data-source-section="s19">
-  <header class="doc-head"><span class="kicker">实录第 17–21 段</span><h2>早期的意图与架构，是今天人最有杠杆的位置之一</h2></header>
-  <div class="doc-body">
-<p data-points="p0056" id="e16">接下来是 propose。到目前为止只有一份通用的现状文档，和要做的功能无关，现在开始变得有主见。「make proposals」是另一个 skill，功能上很简单：基于代码库的精简表示，为这个功能提出两个不同的方案。可以要三四个，但讲者发现超过两个收益递减。方案建立在研究文档之上，可以把文档拉进来或明确放进上下文；产物不一定要写成文件。</p>
-<p data-points="p0057" id="e17">每个方案的重要部分：背景、方案概述、关键改动、取舍、验证、开放问题。讲者说<b>这一步和下一步是用户作为专家最该参与的地方</b>。现场的两个方案：一个在服务端，改上传接口返回多序列；另一个在客户端用已上传的交易，纯前端改动、更轻。为了现场演示少碰后端，他选了方案二；不是演示的话，他会仔细看取舍，由懂产品需求、系统需求和系统限制的技术人员来选。</p>
-<p data-points="p0058" id="e18">学生问：项目已经有大量描述结构的 Markdown 文档，是跳过研究让 agent 读文档，还是重做更好？讲者说完全取决于文档质量：维护得好、准确，就复用并调整 skill 以它为起点；但文档常常没人维护，在读坏文档和从头开始之间，他选从头开始，免得 agent 被过时信息搞糊涂。最佳做法是确保过时文档要么不存在、要么被更新。</p>
-<p data-points="p0059" id="e19">为什么是两个方案？讲者说主要是经验：借 ML 里 PCA 的比喻，他想要彼此正交的主成分，逼 agent 找出解空间里两个不同的区域，通常足够覆盖、又给他的专业判断留空间；更大的代码库可能要重新考虑。要不要另一个 skill 来选方案？也许，但那就交给了 agent 自己决策。讲者认为今天人最有用的两处是：意图与架构，以及代码审查。</p>
-<p data-points="p0060" id="e20">他说这是承认自己仍应在流程早期决定 agent 怎么运行和实现，要把 spec、研究和计划弄清楚，认为这是今天人最有杠杆的位置之一；两年后是否仍然如此很难说。随着 harness 越来越复杂，它们承担了更多这类工作，尤其是规划，Claude 和 Codex 内置的规划能力相当好，他也不总用自己的规划提示，但仍看重统一产物格式。他会公开这些提示，鼓励大家拆开改；以前有位做医疗的学生就按自己的需要扩展了它。<b>这不是一成不变的流程，而是拆解复杂问题的起点。</b></p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<section class="sec" id="s8" data-toc="计划与范围" data-source-section="s19">
+<header class="doc-head"><span class="kicker">实录第 22–24 段</span><h2>计划既要写改什么，也要写哪些事推迟</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e21" data-points="design" class=""><b>Plan</b> 从选定的提案出发。讲者让代理把它写成自己容易审阅的设计文档。先看现状、功能要求和非功能要求，再看决策背后的取舍与技术设计。</p>
+</div><div><p id="design" data-points="design" class="">文档要具体到哪些文件会变，读起来接近一份改动对照。讲者逐项看服务边界是否合理、模块怎么分、数据模型怎样组织。</p>
+<p id="e22" data-points="scope" class="">他还要求标出行号，方便对回代码。以后是否还需要这么细，他也不确定。模板另列测试项目、可观测性、安全和发布安排。</p>
+</div></div>
+<p id="scope" data-points="scope" class="callout"><b>把范围外的事写出来。</b> 放在未来事项中的改动一律推迟。这次只实现范围内的工作，减少代理顺手改动无关代码的机会。</p>
+<div class="further"><h3>为什么研究可以少查，计划却要细审？</h3><p id="e23" data-points="validate" class="">研究主要是压缩已知信息，讲者认为代理已经很擅长，所以比过去少复核。但他不保证研究结果 100% 准确。他细审计划，比起研究更担心实现出错。</p>
+<p id="checks" data-points="validate" class="">即使实现细节越来越能交给代理，人仍要规定输入对应什么输出。单元、集成和冒烟测试都能帮助严查输出，也为前面的判断提供后续验证。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-scope" data-points="scope"><strong>先划出这次不做的事</strong>范围外事项写进未来清单，全部推迟，防止顺手改动。范围内列明测试、可观测性、安全和发布。行号方便对照，以后是否必需还未知。</p>
+<p class="tools" id="dense-validate" data-points="validate">代理擅长压缩信息，讲者减少研究复核，仍无 100% 保证。人要细审计划，更关注实现。先规定行为，再用单元、集成和冒烟测试严查输出。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-design" data-points="design"><caption>选定方案后怎样审设计</caption><tbody><tr><th scope="row">起点</th><td>现状、功能与非功能要求</td></tr><tr><th scope="row">判断</th><td>设计取舍、服务边界、模块、数据模型</td></tr><tr><th scope="row">技术细节</th><td>哪些文件会变，预期行为怎样验收</td></tr></tbody></table>
+<div class="diagram"><span class="label">计划如何约束改动</span><div class="sequence"><div class="node">选定提案</div><div class="node">填写设计文档</div><div class="node">人审后实施</div></div></div>
+</div></div>
+</div>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 22–24 段</a></span></div>
 </section>
-<section class="sec" data-toc="七、Plan：一份设计文档模板" id="s8" data-source-section="s19">
-  <header class="doc-head"><span class="kicker">实录第 22–24 段</span><h2>明确写出不在范围内的东西，防止 agent 跑偏</h2></header>
-  <div class="doc-body">
-<p data-points="p0061" id="e21">进入 plan 阶段。讲者鼓励使用编码 agent 内置的规划能力。他的 skill 本质上是：这里有一份设计文档模板，按选定的方案填好。这个格式他容易读，包含他判断方案质量需要的信息：代码库现状、功能与非功能需求、设计决策与取舍、技术设计，还有一些代码层面的细节，他想看到哪些文件在改，几乎像一份 diff。</p>
-<p data-points="p0062" id="e22">模板里有一处大写字母，说明是人写的：他要求带行号，几个月前加的，为了把方案落到几乎代码级别。模板还包括测试、要跑哪些测试、可观测性和未来考虑。<b>最有价值的之一是明确写出不在实现范围内的东西</b>：放到未来考虑里，并说「别碰，只做范围内的，其余推迟」，这能防止 agent 跑偏去做无关的工作。还有安全、上线等部分；看布局也有帮助：服务边界好不好，模块化是否合适，数据模型是什么。</p>
-<p data-points="p0063" id="e23">学生问怎样验证研究阶段的产物。讲者说他现在对研究阶段的验证比以前少，因为 agent 读代码并提炼的能力已经很好——研究本质上是信息压缩，agent 很擅长，不敢说 100% 可靠，但足够好；他更关心实现。验证也发生在后面的测试里：单元测试、集成测试、冒烟测试是验证方案最有价值的方式之一。如果编码越来越好、实现细节越来越不重要，我们关心的就是输入和输出，必须严格检查输出。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<section class="sec" id="s9" data-toc="实现、测试与审查" data-source-section="s19">
+<header class="doc-head"><span class="kicker">实录第 25–27、29 段</span><h2>浏览器验证行为，代码审查另看实现质量</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e24" data-points="execute" class=""><b>Implement 与 Test</b> 在现场合到了一起。提示只要求按计划实现。Cursor 还自行打开浏览器，生成模拟交易，再尝试从 CSV 入口上传。讲者说半年前还做不到这样。</p>
+</div><div><p id="browser" data-points="execute" class="">不少代理已内置操作浏览器的能力。遇到没有这项能力的工具，可通过 Playwright MCP 等服务补上。开发者要先明确用户操作之后应当看到什么。</p>
+<p id="e25" data-points="behavior" class="">这次的行为契约是上传 CSV 后能看见分类支出趋势线。讲者换到普通浏览器，至少从画面看，功能似乎完成了。这个观察无法证明性能、代码质量或可读性都过关。</p>
+</div></div>
+<div class="further"><h3>让审查回答另一组问题</h3><p id="grades" data-points="behavior" class="">演示技能读取本次代码差异，将问题分为必改、建议修改、可以考虑三档。讲者用它说明做法，没有特别推荐这一个技能。</p>
+<p id="e26" data-points="review" class="">单个技能合查安全、性能、风格、一致性和边界情况。实际也常在 GitHub 打开 PR 时由自动任务启动四五个专项代理。协调代理再把架构等各项发现汇总成一份报告。</p>
+</div>
+<p id="stale" data-points="bridge2" class="callout">演示还留下一个隐患。讲者选定第二案后没有清空上下文，未选的第一案仍可能让代理混淆。平时他会在定案时清空。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-execute" data-points="execute"><strong>只要求按计划实现</strong>Cursor 自行打开浏览器，拿模拟交易试传 CSV，边写边测。讲者说半年前还做不到。没有内置浏览器能力时可接 Playwright MCP。</p>
+<p class="tools" id="dense-bridge2" data-points="bridge2">选定后应清空上下文。演示没清，未选方案可能造成混淆。</p>
+</div><div class="matrix-wrap"><div class="diagram"><span class="label">现场的行为检查</span><div class="sequence"><div class="node">造数据</div><div class="node">上传 CSV</div><div class="node">看趋势线</div></div></div>
+<table role="table" id="dense-behavior" data-points="behavior"><caption>证据能支持什么</caption><tbody><tr><th scope="row">行为</th><td>上传 CSV 后应见分类趋势线。普通浏览器里看似完成</td></tr><tr><th scope="row">代码</th><td>另审差异，检查性能、质量和可读性。按必改、建议、考虑分级。讲者仅用该技能举例</td></tr></tbody></table>
+<p class="tools" id="dense-review" data-points="review">演示用一个技能看安全、性能、风格、一致性和边界。常见分工是 GitHub PR 触发四五个专项代理，再由协调代理汇总架构等发现。</p>
+</div></div>
+</div>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 25–27、29 段</a></span></div>
 </section>
-<section class="sec" data-toc="八、Implement 与 Test：agent 自己开浏览器验证" id="s9" data-source-section="s19">
-  <header class="doc-head"><span class="kicker">实录第 25–27 段</span><h2>行为契约靠测试；性能、可读性等交给代码审查</h2></header>
-  <div class="doc-body">
-<p data-points="p0064" id="e24">讲者说现代开发者的很多时间会花在为输出设定要求上。他的实现提示几乎算不上提示，基本就是「实现这个计划」，讲者自嘲是为了凑出缩写里的 I。Cursor 一边按计划实现，一边隐式地打开浏览器、操作应用、造合成数据并通过 CSV 上传，把实现和测试合成一步；讲者说这在六个月前还做不到。Cursor 等很多 agent 内置这种能力，没有的话可以加 Playwright MCP 一类的服务器，本周晚些时候讲 MCP 时会给选项。</p>
-<p data-points="p0065" id="e25">学生问计划阶段的事（实录只记下半句，未确认）。讲者说这里检查的是行为契约：上传 CSV，应该看到新功能。看起来做完了，在普通浏览器里打开也正常。行为契约之外还有性能、质量、可读性等，这些归代码审查，现在常由 agent 驱动、各管一块。他展示了一个简单的代码审查 skill（不一定推荐，只为引起好奇）：检查 diff，输出必须修、建议修、可以考虑三级，像红黄绿。</p>
-<p data-points="p0066" id="e26">这个 skill 把安全、性能、风格、一致性和边界情况合在一起；实践中常用四五个 agent 各管一块，在 GitHub 开 PR 时由 action 跑这些 agent，再由一个协调 agent 合并成一份报告。学生接着问：每一步都写文档再开新会话吗？什么时候清上下文？某些步骤需要更强的模型吗？</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<section class="sec" id="s10" data-toc="压缩、清空与选模型" data-source-section="s19">
+<header class="doc-head"><span class="kicker">实录第 28–29 段</span><h2>经常压缩上下文，定案后清掉落选方案</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e27" data-points="compact" class=""><b>压缩</b> 是把仍有用的上下文改写成更短的表示。讲者转述一篇研究博客。作者分析自己的代理使用轨迹，考察压缩时机、成本和额外上下文的利用情况。结果发现，代理很少用到更多内容。</p>
+</div><div><p id="e28" data-points="reset" class=""><b>清空</b> 则是换个干净的起点。演示已经选了客户端方案，却把另一案也留着。即使指定第二案，旧内容仍占窗口，可能让代理混淆。讲者建议选定就清空，现场这一步没做。</p>
+<p id="restart" data-points="reset" class="">一般积到几十万 token，讲者会把相关信息压缩后写进文件，再开新会话读入。这样既能接着工作，也不用带上整段历史。</p>
+</div></div>
+<div class="stats"><div class="stat" data-source-lines="140" data-unit="token" id="threshold" data-points="compact"><b>25万至45万 token</b><span>博客建议开始压缩时的大致累计量，随模型而变。讲者的建议是经常压缩。</span></div>
+<div class="stat" data-source-lines="140" data-unit="token" id="used" data-points="compact"><b>约50万</b><span>这项研究估计实际有用的 token 数。相对的是标称百万 token 的窗口，与压缩时点是两个问题。</span></div>
+</div><p id="models" data-points="strength" class="callout">研究、提案、计划承担大部分推理，优先用强模型。实现和测试可以用轻量模型。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-reset" data-points="reset"><strong>定案后，移除另一条路线</strong>演示选了客户端却没清空，另一案会占窗口，还可能混淆目标。平常积到几十万 token，讲者会把要点写进文件，在新会话读入。</p>
+<div class="diagram"><span class="label">重新开始时</span><div class="sequence"><div class="node">提炼要点</div><div class="node">写入文件</div><div class="node">新会话读入</div></div></div>
+</div><div class="matrix-wrap"><table role="table" id="dense-compact" data-points="compact"><caption>讲者转述的博客 · 作者自己的使用轨迹</caption><tbody><tr><th scope="row">压缩时点</th><td>累计约 25万至45万 token，依模型而异。研究也考察成本</td></tr><tr><th scope="row">有效容量</th><td>标称百万 token，可能仅约50万有用。代理很少利用更多信息</td></tr><tr><th scope="row">操作</th><td>经常压缩，把相关内容缩成摘要。没有统一阈值</td></tr></tbody></table>
+<p class="tools" id="dense-strength" data-points="strength">研究、提案、计划集中了大部分推理，用强模型。实现和测试可用轻量模型。</p>
+</div></div>
+</div>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 28–29 段</a></span></div>
 </section>
-<section class="sec" data-toc="九、什么时候压缩、清上下文、用强模型" id="s10" data-source-section="s19">
-  <header class="doc-head"><span class="kicker">实录第 28–29 段</span><h2>经常压缩；选定方案后清上下文；前期用强模型</h2></header>
-  <div class="doc-body">
-<p data-points="p0067" id="e27">讲者说这些更像艺术，但已有人在研究。他会分享一篇研究 compaction 的博文：何时压缩、对成本的影响、积累多少 token 再压缩。一个结论是 250,000 到 450,000 个 token 之间（视模型而定），大约是他们建议压缩的点；他们还发现 agent 实际用到更多上下文的时候并不多。所以号称 100 万 token 的上下文，按这项研究真正有用的也许接近一半。<b>具体的结论是：经常压缩。</b>（博文本身页面未给出处，未确认）</p>
-<p data-points="p0068" id="e28">至于清上下文：讲者说演示里有一处他不推荐——选定方案后通常应该清掉上下文，否则两个方案都留在里面，可能让 agent 搞不清在实现哪个。一般他倾向于清：看到几十万 token 时，把相关信息写进文件，再把这份压缩表示读进一段新上下文。模型选择上：<b>前期（研究、方案、计划）用很强的模型，大部分思考发生在那里</b>；实现乃至测试可以用更轻的模型。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<section class="sec" id="s11" data-toc="有效信息与交接" data-source-section="s13">
+<header class="doc-head"><span class="kicker">课件 13–15 页 · 实录第 30–31 段</span><h2>窗口中有用的部分有限，大任务要逐项交接</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e29" data-points="smart" class="">讲者把实际能帮到任务的内容叫 smart tokens。系统提示、项目规则和任务信息共享窗口。图中项目规则来自 AGENTS.md 或 CLAUDE.md。其余内容可能没被用到，或对当前任务没帮助。</p>
+</div><div><div class="stats"><div class="stat" data-source-lines="144" data-unit="上下文窗口占比" id="fraction" data-points="smart"><b>约一半，至多四分之三</b><span>有用信息占整个上下文窗口的比例。讲者说，这来自人们观察代理何时开始出错的直觉，实际比例可能变化。</span></div>
+</div></div></div>
+<div class="further"><h3>先审规格，再决定投入多少</h3><p id="spec-review" data-points="handoff" class="">讲者把规格审查排在首位，尤其要参与研究、提案和计划。大功能拆成任务清单，每项完成都写下代理做了什么。这份书面记录就是下一项的上下文。</p>
+<p id="levels" data-points="levels" class="">可以直接问 ChatGPT，也可以让 Claude 先做一次计划。若对代码还不够熟，就先研究再计划，甚至多轮重复这两步。何时该换档仍是开放问题。</p>
+<p id="small" data-points="bridge3" class="">讲者给了两个起点。改文案通常直接聊即可，跨文件的小功能若拿不准每个文件的作用，先做计划更稳妥。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-smart" data-points="smart"><strong>smart tokens 是有用的那部分</strong>系统提示、AGENTS.md 或 CLAUDE.md、任务材料共用窗口。能帮到任务的部分可能占约一半，至多四分之三。其余没用上或帮不上忙。这是观察出错时机所得的直觉。</p>
+<p class="tools" id="dense-handoff" data-points="handoff">优先审查规格，深入参与研究、提案、计划。大功能拆项，每项做完写下代理的工作，书面记录交给下一项。</p>
+<div class="diagram"><span class="label">大功能的交接</span><div class="sequence"><div class="node">完成一项</div><div class="node">写下结果</div><div class="node">下项读入</div></div></div>
+</div><div class="matrix-wrap"><table role="table" id="dense-levels" data-points="levels"><caption>四种投入方式，分界尚未确定</caption><tbody><tr><th scope="row">直接问</th><td>与 ChatGPT 对话</td></tr><tr><th scope="row">先计划</th><td>用 Claude 的计划模式</td></tr><tr><th scope="row">先研究</th><td>补足上下文再计划</td></tr><tr><th scope="row">多轮</th><td>反复研究与计划</td></tr></tbody></table>
+<p class="tools" id="dense-bridge3" data-points="bridge3">改文案可直接聊。跨文件的小功能，先做计划更稳。</p>
+</div></div>
+</div>
+<figure class="figure orig" data-asset="a0026" id="fa0026" data-points="smart"><img src="L03-img/p13.png" alt="幻灯片第 13 页：System prompt"><figcaption><b>原图 13 · 窗口内的指令与任务信息</b> <span class="source-anchor" data-source-section="s13">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 13 页</a></span></figcaption></figure>
+<figure class="figure orig" data-asset="a0028" id="fa0028" data-points="handoff"><img src="L03-img/p14.png" alt="幻灯片第 14 页：Best practices"><figcaption><b>原图 14 · 规格审查与大任务的书面交接</b> <span class="source-anchor" data-source-section="s14">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 14 页</a></span></figcaption></figure>
+<figure class="figure orig" data-asset="a0030" id="fa0030" data-points="levels"><img src="L03-img/p15.png" alt="幻灯片第 15 页：Task delegation taxonomy"><figcaption><b>原图 15 · 四种任务委派方式</b> <span class="source-anchor" data-source-section="s15">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 15 页</a></span></figcaption></figure>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 30–31 段</a></span></div>
 </section>
-<section class="sec" data-toc="十、smart token 与最佳实践" id="s11" data-source-section="s13">
-  <header class="doc-head"><span class="kicker">第 13–15 页 · 实录第 30 段</span><h2>上下文里有用的部分大约是一半到四分之三</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0026" data-points="p0026" id="fa0026"><img src="L03-img/p13.png" alt="幻灯片第 13 页：System prompt"><figcaption><b>原图 13 · 上下文窗口里的「聪明」token</b> <span class="source-anchor" data-source-section="s13">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 13 页</a></span><span class="how">怎么看：一个上下文窗口，从上到下是 System prompt、AGENTS.md/CLAUDE.md、Task-specific context，左侧大括号标注它们占窗口里「smart」token 的 ½–¾；虚线以下是「the dumb zone」。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0028" data-points="p0028" id="fa0028"><img src="L03-img/p14.png" alt="幻灯片第 14 页：Best practices"><figcaption><b>原图 14 · 最佳实践</b> <span class="source-anchor" data-source-section="s14">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 14 页</a></span><span class="how">怎么看：仔细审你的 spec；非常大的功能拆成任务列表，每完成一项就把 agent 的工作写进一份书面产物，作为继续下一项的上下文；时刻留意上下文窗口（½–¾ 的 smart token）。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0030" data-points="p0030" id="fa0030"><img src="L03-img/p15.png" alt="幻灯片第 15 页：Task delegation taxonomy"><figcaption><b>原图 15 · 任务委派的分级</b> <span class="source-anchor" data-source-section="s15">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 15 页</a></span><span class="how">怎么看：几种做法——简单提示；做一个计划；先研究再计划；（研究再计划）× N。问题：各在什么时候用？</span></figcaption></figure>
-<p data-points="p0069" id="e29">讲者说「smart token」指上下文里有用的部分，相对于没用上或帮倒忙的部分，大约在一半到最多四分之三之间——这更多是大家注意到何时开始出问题的直觉。最重要的最佳实践是审你的 spec，尤其要深度参与研究、方案和计划。还有一个开放问题：什么时候用普通提示、什么时候换重流程？可以简单提示、直接进 Claude 的 plan 模式做一个计划、先研究再计划，或者把研究和计划重复几轮。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s13"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">System prompt</a></span> · <span class="source-anchor" data-source-section="s14"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Best practices</a></span> · <span class="source-anchor" data-source-section="s15"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Task delegation taxonomy</a></span> · <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<section class="sec" id="s12" data-toc="按任务难度选流程" data-source-section="s16">
+<header class="doc-head"><span class="kicker">课件 16 页 · 实录第 31 段</span><h2>任务越复杂，越值得分轮研究和规划</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e30" data-points="axes" class="">图的横轴是压缩与上下文工程的投入，纵轴是能处理的最高任务难度。讲者看重上升的方向。模型能力一变，各档的位置也可能变。</p>
+</div><div><div class="stats"><div class="stat" data-source-lines="146" data-unit="分钟" id="minutes" data-points="axes"><b>45分钟</b><span>讲者为仪表盘里的一个功能讲解提示所花的课堂时间。他自己也认为这套演示偏重。</span></div>
+</div></div></div>
+<div class="further"><h3>按改动范围选择做法</h3><p id="sizing" data-points="sizing" class="">改文案或小修可以直接跟 Claude 或 Codex 聊。跨文件的小功能先做简单计划再执行。图中以跨 3–5 个文件为例，也把中等复杂度的新应用放在相近高度。</p>
+<p id="large" data-points="sizing" class="">跨项目或仓库的中型功能，图示先研究一次、做计划、分阶段实现。讲者口头建议从中型起就考虑多轮研究、提案与计划。大重构、迁移或大型新功能更需要独立会话和子代理。</p>
+<p id="issues" data-points="issues" class="">特别大的项目，讲者会拆成多个 issue，写细描述，每项交给独立代理。再按依赖关系排列，让下一个代理在前一个的成果上继续。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-axes" data-points="axes"><strong>难度与投入大致同向</strong>横轴是压缩与上下文工程投入，纵轴是可处理的最高难度。分界可能随模型变化。讲者花 45分钟讲仪表盘功能的提示，自评偏重。</p>
+<p class="tools" id="dense-issues" data-points="issues">特大项目逐个写清 issue 描述，每项配独立代理。按依赖接续上游成果。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-sizing" data-points="sizing"><caption>图示分档与口述建议</caption><tbody><tr><th scope="row">文案、小修</th><td>直接问 Claude 或 Codex</td></tr><tr><th scope="row">跨文件小功能</th><td>先计划再做。图举 3–5 个文件，中等复杂度新应用也在附近</td></tr><tr><th scope="row">跨库中型功能</th><td>图示一次研究、计划、分阶段实现。口述已建议考虑多轮研究、提案与计划</td></tr><tr><th scope="row">大重构、迁移或大型新功能</th><td>多轮研究、提案、计划，配独立会话和子代理</td></tr></tbody></table>
+<div class="diagram"><span class="label">依赖关系决定交接顺序</span><div class="sequence"><div class="node">上游代理完成议题</div><div class="node">下游代理接着做</div></div></div>
+</div></div>
+</div>
+<figure class="figure orig" data-asset="a0032" id="fa0032" data-points="axes"><img src="L03-img/p16.png" alt="幻灯片第 16 页：Task delegation taxonomy"><figcaption><b>原图 16 · 流程投入与可处理的任务难度</b> <span class="source-anchor" data-source-section="s16">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 16 页</a></span></figcaption></figure>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 31 段</a></span></div>
 </section>
-<section class="sec" data-toc="十一、按任务难度选流程" id="s12" data-source-section="s16">
-  <header class="doc-head"><span class="kicker">第 16 页 · 实录第 31 段</span><h2>小修小改直接聊；大重构要多轮研究、方案、计划和多个会话</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0032" data-points="p0032" id="fa0032"><img src="L03-img/p16.png" alt="幻灯片第 16 页：Task delegation taxonomy"><figcaption><b>原图 16 · 任务委派分级图</b> <span class="source-anchor" data-source-section="s16">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 16 页</a></span><span class="how">怎么看：横轴是 compaction 与上下文工程的投入（直接和 Claude 聊 → 做个简单计划再执行 → 一次研究、建计划、分阶段实现 → 多轮研究、多份计划、多次实现会话）；纵轴是能解决的最难问题（复制改动、小修 → 跨 3–5 个文件的小功能 → 跨多个项目和仓库的中等功能 → 大重构、全新功能），四个点沿对角线上升。右下角有 Source 链接。</span></figcaption></figure>
-<p data-points="p0070" id="e30">讲者说坐标轴可能随模型变强而移动，但方向上是对的。他演示的流程偏重：花 45 分钟讲提示，只为给一个 web 应用加一个仪表盘功能。复制改动或小修，直接和 Claude 或 Codex 聊就行；跨多个文件的小功能，开始考虑做个计划；中等功能，尤其是大重构或迁移，要多轮研究、方案和计划，用多个会话和 subagent。他日常的大项目会拆成多个 issue，每个 issue 一个 agent，并把 issue 叠起来让 agent 在彼此的工作上继续，这时他会格外用心写 issue 描述。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s16"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Task delegation taxonomy</a></span> · <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
+<section class="sec" id="s13" data-toc="框架与规格存放" data-source-section="s17">
+<header class="doc-head"><span class="kicker">课件 17–18 页 · 实录第 32 段</span><h2>Superpowers 用一组技能串起规格、实现与审查</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e31" data-points="frameworks" class="">Superpowers 把复杂任务组织成一组技能。可以和代理一起头脑风暴，写规格与计划，再执行计划、测试、做代码审查。课件强调测试驱动和内置并行，整套过程有明确的引导。</p>
+</div><div><div class="stats"><div class="stat" data-source-lines="148" data-unit="GitHub 星标" id="stars" data-points="frameworks"><b>30万</b><span>讲者当堂提到的 Superpowers 在 GitHub 上的星标数。</span></div>
+</div><p id="open" data-points="frameworks" class="">OpenSpec 的流程更轻量，也覆盖规格和实施计划。课件强调以一份规格为准，跟踪变更，形成差异后再把变更合并回去。</p>
+</div></div>
+<div class="further"><h3>规格和局部决策分别放在哪里？</h3><p id="storage" data-points="storage" class="">课件给出几种选择。规格可以放在 Linear，或像 OpenSpec 那样放在本地、用 Git 管理。某一部分代码的设计取舍和决策理由可以写进 .notes/ 目录。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="" id="dense-storage" data-points="storage"><strong>把决策放在项目里</strong>课件给出的选择包括把规格放在 Linear，或按 OpenSpec 做法存本地、交 Git 管理。局部设计取舍和决策可记入 .notes/。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-frameworks" data-points="frameworks"><caption>两种框架各侧重什么</caption><tbody><tr><th scope="row">Superpowers</th><td>测试驱动，内置并行。技能覆盖头脑风暴、规格、计划、实现、测试和代码审查。讲者当堂称 GitHub 有 30万星标</td></tr><tr><th scope="row">OpenSpec</th><td>轻量编写规格和实施计划，跟踪基准规格的变更，形成差异后再合并</td></tr></tbody></table>
+<div class="diagram"><span class="label">OpenSpec 的规格变更</span><div class="sequence"><div class="node">跟踪改动</div><div class="node">得到差异</div><div class="node">合回规格</div></div></div>
+</div></div>
+</div>
+<figure class="figure orig" data-asset="a0034" id="fa0034" data-points="frameworks"><img src="L03-img/p17.png" alt="幻灯片第 17 页：Other popular frameworks"><figcaption><b>原图 17 · 两种框架的工作方式</b> <span class="source-anchor" data-source-section="s17">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 17 页</a></span></figcaption></figure>
+<figure class="figure orig" data-asset="a0036" id="fa0036" data-points="storage"><img src="L03-img/p18.png" alt="幻灯片第 18 页：Spec management"><figcaption><b>原图 18 · 规格与设计决策的存放位置</b> <span class="source-anchor" data-source-section="s18">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">CS146S 课件第 18 页</a></span></figcaption></figure>
+<div class="src source-anchor" data-source-section="s19"><span><a href="https://themodernsoftware.dev/materials/9-29-26-transcript.txt">Mihail Eric · 讲课实录第 32 段</a></span></div>
 </section>
-<section class="sec" data-toc="十二、其他框架与 spec 放在哪" id="s13" data-source-section="s17">
-  <header class="doc-head"><span class="kicker">第 17–18 页 · 实录第 32 段</span><h2>Superpowers 这个高星仓库本质上就是一组 skill</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0034" data-points="p0034" id="fa0034"><img src="L03-img/p17.png" alt="幻灯片第 17 页：Other popular frameworks"><figcaption><b>原图 17 · 其他流行框架</b> <span class="source-anchor" data-source-section="s17">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 17 页</a></span><span class="how">怎么看：Superpowers——有主见的端到端引导式流程、基于 TDD、一组可用于 spec/计划、实现和测试的 agent skill、内置并行；OpenSpec——轻量的 spec 与实现计划流程，有一套追踪「事实来源」spec 变更、在 diff 之后合并的方法。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0036" data-points="p0036" id="fa0036"><img src="L03-img/p18.png" alt="幻灯片第 18 页：Spec management"><figcaption><b>原图 18 · spec 管理</b> <span class="source-anchor" data-source-section="s18">出处：CS146S 9/29 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">幻灯片第 18 页</a></span><span class="how">怎么看：spec 放哪？Linear，或者本地 / Git（OpenSpec 的做法）；代码库各部分的设计取舍与决策点可以放在 <code>.notes/</code>。实录里讲者没讲到这一页，未确认他的口头说明。</span></figcaption></figure>
-<p data-points="p0071" id="e31">最后，讲者介绍几个框架。Superpowers 被他形容为加强版的同类框架，实录里说它有 300,000 颗星，是一套更完整的周密规划、写 spec、与 agent 头脑风暴的方法；OpenSpec 可以从课件里的链接去看。<b>Superpowers 这个仓库的核心只是一组 skill</b>：头脑风暴、写计划、执行计划、代码审查等，正是本讲讲过的东西。之后实录变成课后零碎闲谈，实录自己注明无法可靠辨认，本页不收录。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s17"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Other popular frameworks</a></span> · <span class="source-anchor" data-source-section="s18"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">Spec management</a></span> · <span class="source-anchor" data-source-section="s19"><a href="https://docs.google.com/presentation/d/17brqoQQZHF3K82WgYaV6urAV3Q7iIwyGUBYRvSuY8QY/edit">讲课实录</a></span></div>
-</section>
-<section class="sec" data-toc="小测：3 道题" id="s14" data-source-section="extra">
-  <div class="head-full"><span class="kicker">小测</span><h2>用三道题检查理解</h2></div>
-  <div class="stage"><div class="quiz"><script type="application/json">[{"q": "讲者的 propose 步骤为什么通常只让 agent 出两个方案？", "opts": ["因为模型一次只能生成两个", "超过两个收益递减；两个彼此正交的方案通常足以覆盖解空间，又给人的判断留空间", "因为课程作业规定两个"], "a": 1, "why": "他借 PCA 的比喻：要两个正交的主成分；更大的代码库可能需要重新考虑。", "back": 6}, {"q": "演示里讲者承认有一处不推荐的做法，是什么？", "opts": ["选定方案后没有清上下文，两个方案都还留在上下文里", "没有写研究文档", "用了太弱的模型做计划"], "a": 0, "why": "没选的方案仍占着 token，可能让 agent 搞不清在实现哪个；他一般在几十万 token 时把要点写进文件、换一段新上下文。", "back": 9}, {"q": "按讲者的分级图，「改一处文案或小修」应该怎么做？", "opts": ["多轮研究、方案和计划", "先做一个计划再执行", "直接和 Claude 或 Codex 聊就行"], "a": 2, "why": "任务越难，compaction 与上下文工程投入越重；小修直接聊，跨多个文件的小功能开始做计划，大重构才需要多轮流程和多个会话。", "back": 11}]</script></div></div>
-</section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+<section class="sec" data-view="shared" id="s14" style="min-height:calc(100dvh - var(--view-offset))" data-source-section="extra" data-toc="小测 · 三道题"><header class="doc-head"><span class="kicker">回顾</span><h2>小测 · 提案、上下文与任务难度</h2></header><div class="stage"><div class="quiz"><script type="application/json">[{"q": "讲者的 propose 步骤为什么通常只让 agent 出两个方案？", "opts": ["因为模型一次只能生成两个", "超过两个收益递减；两个彼此正交的方案通常足以覆盖解空间，又给人的判断留空间", "因为课程作业规定两个"], "a": 1, "why": "他借 PCA 的比喻：要两个正交的主成分；更大的代码库可能需要重新考虑。", "back": 6}, {"q": "演示里讲者承认有一处不推荐的做法，是什么？", "opts": ["选定方案后没有清上下文，两个方案都还留在上下文里", "没有写研究文档", "用了太弱的模型做计划"], "a": 0, "why": "没选的方案仍占着 token，可能让 agent 搞不清在实现哪个；他一般在几十万 token 时把要点写进文件、换一段新上下文。", "back": 9}, {"q": "按讲者的分级图，「改一处文案或小修」应该怎么做？", "opts": ["多轮研究、方案和计划", "先做一个计划再执行", "直接和 Claude 或 Codex 聊就行"], "a": 2, "why": "任务越难，compaction 与上下文工程投入越重；小修直接聊，跨多个文件的小功能开始做计划，大重构才需要多轮流程和多个会话。", "back": 11}]</script></div></div></section>
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */

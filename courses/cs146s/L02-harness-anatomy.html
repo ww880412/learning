@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>CS146S · L02</title><style>
+<title>第 2 讲：拆开一个现代编码智能体的 Harness</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,205 +84,603 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">CS146S · L02</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><header class="hero" id="intro">
-  <p class="kicker">Stanford CS146S · The Modern Software Developer · 第 2 讲 · 讲者 Mihail Eric</p>
-  <h1>第 2 讲：拆开一个现代编码智能体的 Harness</h1>
-  <p class="lede" id="e1" data-points="p0001 p0002 p0003 p0014 p0015 p0077">上一讲用约 200 行代码搭出了编码智能体的核心循环。这一讲是 CS146S 在 Stanford Fall 2026 学期第 1 周周四（2026 年 9 月 24 日）的课，讲者把一个当时最新的 Claude Code 请求截下来，逐块拆看：循环之外，Harness 还往模型面前放了什么。</p>
-  <p>材料：讲义 17 页（文字取自讲义导出文本，3 张原图是 PDF 同页渲染）和讲课实录全文。实录的公开地址未确认。</p>
-  <p class="links"><a href="https://themodernsoftware.dev">课程网站 themodernsoftware.dev</a> <a href="https://docs.google.com/document/d/1W11sWBigWIsi9wVIhhFx3wajIEnP0Qfb-ei8Ecf5VKU/edit">FA26 课程日历</a></p>
-</header>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">第 2 讲：拆开一个现代编码智能体的 Harness</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="hero" id="intro" data-view="shared" data-toc="本讲导览">
+<header><span class="kicker">Stanford CS146S　/　The Modern Software Developer</span>
+<h1 style="text-wrap:balance">第 2 讲：拆开一个现代编码智能体的 Harness</h1></header>
+<p id="e1" data-points="course" class="lede">Stanford CS146S，2026 年秋。上次，Mihail Eric 用约 200 行代码搭出智能体。这次只问待办应用有哪些组件，为什么请求里已有项目说明和工具？沿着这次请求看 Harness 如何组织模型与工具的循环。</p>
 
-<section class="sec" id="s1" data-source-section="s3" data-toc="课程事务">
-  <span class="kicker">开场 · 课程事务</span>
-  <h2>期末项目、额度和候补名单</h2>
-  <ul>
-    <li id="e2" data-points="p0004 p0005 p0006 p0007 p0008 p0009 p0010 p0011 p0012 p0013 p0081 p0082 p0083 p0084 p0086">期末项目说明已发布，学季里约有四个里程碑（含提案）。课件：团队可以额外加 1 名成员，再加一群编码智能体；讲者说独自做也可以，现在甚至很合适。</li>
-    <li id="e3" data-points="p0005 p0006 p0007 p0008 p0009 p0010 p0011 p0012 p0013 p0087 p0088 p0089 p0090">除了开源合作项目和嘉宾讲座这些课程福利，课程还拿到了几家编码智能体厂商的额度（Credits）（讲者顺口说：有的严格说还是私有公司，但百亿美元的公司很难再叫初创）：Claude（Claude Code）、Factory、X.AI、Devin（讲者说 Windsurf 和 Devin 同属 Cognition）。预计下周发放，可能收集邮箱或用二维码。</li>
-    <li id="e4" data-points="p0005 p0006 p0007 p0008 p0009 p0010 p0011 p0012 p0013 p0091 p0093">开源合作伙伴（OSS）的具体形式下周讲，每个 OSS 合作方下周都会介绍。讲者相信至少有一两位合作方会来课前讲五到十分钟，也可能开线上或线下答疑。</li>
-    <li id="e5" data-points="p0005 p0006 p0007 p0008 p0009 p0010 p0011 p0012 p0013 p0094 p0095">候补名单申请的截止日：课件写 9/27，讲者说是 27 号、大概是周日；申请在 Google 表单里排队，未来几天处理。先修要求不算高，在别校修过同等课程可以申请例外。</li>
-    <li id="e6" data-points="p0081 p0097 p0101">学生问课件：周二的已在课程网站上，今天的还没有，讲者说会尽量在课前上传；还没进 Ed 讨论区的人可以给课程方发消息。开场时讲者说已经晚了 35 秒。</li>
-  </ul>
-  <p class="callout extra">补充（据 <a href="https://docs.google.com/document/d/1W11sWBigWIsi9wVIhhFx3wajIEnP0Qfb-ei8Ecf5VKU/edit">FA26 课程日历</a>，2026-10-26 读取）：本讲日历标题是「How state-of-the-art coding agents are designed (system prompts deep dive)」；第 1 个作业「Claude Code dissection」在 9 月 27 日周日截止。</p>
-  <p class="src official">讲义： <span class="source-anchor" data-source-section="s2"><a href="https://themodernsoftware.dev">出处：The Modern Software Developer</a></span> <span class="source-anchor" data-source-section="s3"><a href="https://themodernsoftware.dev">出处：Logistics</a></span></p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s19"><a href="https://themodernsoftware.dev">出处：讲课实录</a></span> <span class="source-anchor" data-source-section="s20"><a href="https://themodernsoftware.dev">出处：Mihail Eric (00:59.926)</a></span> <span class="source-anchor" data-source-section="s21"><a href="https://themodernsoftware.dev">出处：Mihail Eric (01:57.876)</a></span> <span class="source-anchor" data-source-section="s22"><a href="https://themodernsoftware.dev">出处：Mihail Eric (03:41.624)</a></span> <span class="source-anchor" data-source-section="s23"><a href="https://themodernsoftware.dev">出处：Mihail Eric (05:40.28)</a></span> <span class="source-anchor" data-source-section="s24"><a href="https://themodernsoftware.dev">出处：Mihail Eric (07:28.536)</a></span> <span class="source-anchor" data-source-section="s25"><a href="https://themodernsoftware.dev">出处：Mihail Eric (07:41.038)</a></span> <span class="source-anchor" data-source-section="s26"><a href="https://themodernsoftware.dev">出处：Mihail Eric (07:58.626)</a></span></p>
+<div class="links"><a href="https://themodernsoftware.dev">课程主页</a>　<a href="https://docs.google.com/document/d/1W11sWBigWIsi9wVIhhFx3wajIEnP0Qfb-ei8Ecf5VKU/edit">课程日历 · 2026 年 9 月 24 日</a></div>
+<nav class="lenses"><a href="#s2"><b>看循环</b>谁选择动作，谁执行？</a><a href="#s3"><b>读请求</b>哪些内容占用窗口？</a><a href="#s12"><b>试一轮</b>沿分支观察上下文变化</a></nav>
+<aside class="collection-notes">讲义标注学期，授课日据课程日历。各节时间指讲课实录的起始时间点，实录公开地址未确认。产品行为与数量均按本讲演示理解。</aside>
+</section>
+<section class="sec" id="s1" data-toc="课程事务">
+<header class="doc-head"><span class="kicker">01　课程事务</span><h2>期末项目可单人完成，也可再找一名同学</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e2" data-points="project" class="">期末项目（Final project）说明已公布。可以单人做，也能再找 1 名同学组队（team）。编码智能体数量不限。约四个里程碑从提案开始，把工作分散到学季各阶段。</p>
+</div><div><p id="e3" data-points="credit" class="">Claude Code、Factory、X.AI 和 Devin 都同意提供额度（Credits）。讲者说 Devin 和 Windsurf 同属 Cognition。预计下周发放，可能收集邮箱，也有厂商提供二维码。</p>
+<p id="e4" data-points="oss" class="">开源合作（OSS）的具体贡献方式下周介绍，届时会逐一介绍伙伴。预计至少一两位会在课前讲五到十分钟，还可能线上或线下答疑。</p>
+</div></div>
+<div class="further"><h3>候补名单看先修条件</h3><p id="e5" data-points="apply" class="">申请截止日为 9/27，讲者记得可能是周日。课程组将在接下来几天审核 Google 表单积压的申请。先修课是最低要求。例外通常给能证明在外校修过同等课程的人。</p>
+<p id="e6" data-points="access" class="">当时网站上已有周二课件，当天的还没上传。讲者会尽量课前放出。已选课的学生应能使用 Ed，无法进入可联系课程组。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s1-group" data-points="project apply" class=""><strong>组队自由，候补有门槛。</strong>Final project 已公布。约四个里程碑含提案。可单人做，组队（team）最多另加 1 人，智能体不限。候补 9/27 截止，讲者估计是周日。几天内按先修审核表单，例外通常需举证修过外校同等课程。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s1-dates" data-points="credit oss"><caption>下周有哪些安排？</caption><tbody><tr><th scope="row">额度 Credits</th><td>Claude Code、Factory、X.AI、Devin 预计发额度，可能用邮箱或二维码。Devin 与 Windsurf 同属 Cognition。</td></tr><tr><th scope="row">开源 OSS</th><td>介绍各伙伴及贡献方式。预计至少一两人课前讲五到十分钟，可能另有线上或线下答疑。</td></tr></tbody></table>
+<p id="dense-s1-access" data-points="access" class="tools"><b>当堂可用</b>　周二课件已上线，当天的还没有，今后争取课前传。已选课但无法进入 Ed 可联系课程组。</p>
+</div></div>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s1">讲义</span> · <span data-source-section="s2">课程</span> · <span data-source-section="s3">开场</span> · <span data-source-section="s19">实录</span> · <span data-source-section="s20">00:59</span> · <span data-source-section="s21">01:57</span> · <span data-source-section="s22">03:41</span> · <span data-source-section="s23">05:40</span> · <span data-source-section="s24">07:28</span> · <span data-source-section="s25">07:41</span></footer>
 </section>
 
-<section class="sec" id="s2" data-source-section="s7" data-toc="循环外面是 Harness">
-  <span class="kicker">从 200 行到现代 Harness</span>
-  <h2>循环没变，变的是包在外面的 Harness</h2>
-  <p id="e7" data-points="p0104 p0105">讲者回顾：周二演示了用 150 到 200 行代码搭出编码智能体的骨架，能理解请求、改代码和文件，从 Hello world 做到有点复杂的东西。那是概念验证；这一讲要拆一个最先进的编码智能体。</p>
-  <p id="e8" data-points="p0106">讲者说：除了智能层（模型）都能看见。模型是私有的，是放在世界各地服务器上、两万亿以上参数级别的一组模型；我们看不到它，但能看到它外面的 Harness。</p>
-  <figure class="figure orig" data-asset="b0018" id="e9" data-points="p0016 p0017 p0018 p0107 p0109"><img src="L02-img/p04.png" alt="讲义第 4 页：Recap（循环示意图）"><figcaption><b>原图 1 · 回顾：核心循环</b> <span class="source-anchor">出处：Mihail Eric · CS146S L02 讲义 · <a href="https://themodernsoftware.dev">第 4 页</a></span><span class="how">怎么看：用户和编码智能体客户端（Windsurf、Cursor、Claude Code）交互，客户端和模型来回跑循环；模型有时发起工具调用，由客户端在模型之外执行。</span></figcaption></figure>
-  <p id="e10" data-points="p0107 p0109 p0110">讲者解释图：模型是训练出来的一组参数，训练本身不在本课范围；工具让模型落地，能搜网页、读写文件系统。循环还在，这一讲关注循环周围的那些附加功能，合起来叫 Harness。</p>
-  <p id="e11" data-points="p0111 p0112 p0019 p0020">拆的对象是 Claude Code 搭配 Opus 5.5。讲者说这个模型大约两天前才发布，按 Anthropic 公布的基准是最先进的；同一天 OpenAI 也发了新模型，两家习惯同日发布。</p>
-  <figure class="figure orig" data-asset="b0021" id="e12" data-points="p0021"><img src="L02-img/p05.png" alt="讲义第 5 页：Opus 5.5 与其他模型的基准表"><figcaption><b>原图 2 · Opus 5.5 与其他模型的基准对比</b> <span class="source-anchor">出处：Mihail Eric · CS146S L02 讲义 · <a href="https://themodernsoftware.dev">第 5 页</a></span><span class="how">怎么看：表头是 Opus 5.5、Fable 5.1、Opus 5、GPT-6 Astra、GPT-5.6 Sol；Opus 5.5 一列标色，例如 Terminal-Bench 4.0 上是 66.4%。图里数字只在图中，正文没有展开。</span></figcaption></figure>
-  <p id="e13" data-points="p0113 p0115 p0022 p0023 p0024 p0025 p0026 p0027 p0028 p0029 p0030 p0031 p0032">讲者：除了简单的「工具加模型」循环，今天的编码 Harness 复杂得多。课件说 Harness 设计是编码智能体最重要的问题之一；讲者说它可能是最难的问题之一，而且这些原则也适用于销售、法律、客服等领域的智能体。</p>
-  <ol class="steps">
-    <li id="e14" data-points="p0023 p0024 p0025 p0026 p0027 p0028 p0029 p0030 p0031 p0032 p0116">系统提示词（System prompt）：Harness 写给模型的行为蓝图（第 5 节）</li>
-    <li id="e15" data-points="p0023 p0024 p0025 p0026 p0027 p0028 p0029 p0030 p0031 p0032 p0116">自定义配置文件：AGENTS.md、CLAUDE.md 等，由你来写（第 7 节）</li>
-    <li id="e16" data-points="p0023 p0024 p0025 p0026 p0027 p0028 p0029 p0030 p0031 p0032 p0116">工具列表（Tool list）：模型能调用的全部工具定义（第 3、4 节）</li>
-    <li id="e17" data-points="p0023 p0024 p0025 p0026 p0027 p0028 p0029 p0030 p0031 p0032 p0117">Plan 模式：先写规格再动手的一段提示词（第 8 节）</li>
-    <li id="e18" data-points="p0023 p0024 p0025 p0026 p0027 p0028 p0029 p0030 p0031 p0032 p0117">子智能体（Subagents）：用全新上下文分担任务（第 10 节）</li>
-    <li id="e19" data-points="p0023 p0024 p0025 p0026 p0027 p0028 p0029 p0030 p0031 p0032 p0117">Skill：写好的多步流程，用到才加载（第 9 节）</li>
-    <li id="e20" data-points="p0023 p0024 p0025 p0026 p0027 p0028 p0029 p0030 p0031 p0032 p0117">Hook：在生命周期各点插入的提示词或代码（第 10 节）</li>
-    <li id="e21" data-points="p0023 p0024 p0025 p0026 p0027 p0028 p0029 p0030 p0031 p0032 p0117">压缩（Compaction）：上下文快满时用摘要替换历史（第 11 节）</li>
-  </ol>
-  <p id="e22" data-points="p0023 p0024 p0025 p0026 p0027 p0028 p0029 p0030 p0031 p0032">课件列的这 8 个组件（Components），下面按讲课顺序逐个拆。</p>
-  <figure class="figure orig" data-asset="b0034" id="e23" data-points="p0033 p0034 p0118 p0119"><img src="L02-img/p07.png" alt="讲义第 7 页：Agent loop 与各组件"><figcaption><b>原图 3 · Claude 这类智能体的组件</b> <span class="source-anchor">出处：Mihail Eric · CS146S L02 讲义 · <a href="https://themodernsoftware.dev">第 7 页</a></span><span class="how">怎么看：中间虚线框是上一讲的循环（上下文窗口 → 模型 → 工具执行）；左边紫色是送进上下文的输入（系统提示词、AGENTS.md、工具列表、Skill），右边绿色是 Harness 机制（压缩、Plan 模式、子智能体）。</span></figcaption></figure>
-  <p id="e24" data-points="p0123">讲者说本讲边讲原则边看真实请求，在幻灯片和演示之间切换。</p>
-  <p class="src official">讲义： <span class="source-anchor" data-source-section="s1"><a href="https://themodernsoftware.dev">出处：讲义 · The Anatomy of a Modern Coding Agent</a></span> <span class="source-anchor" data-source-section="s4"><a href="https://themodernsoftware.dev">出处：The Anatomy of a Modern Coding Agent</a></span> <span class="source-anchor" data-source-section="s5"><a href="https://themodernsoftware.dev">出处：Recap</a></span> <span class="source-anchor" data-source-section="s6"><a href="https://themodernsoftware.dev">出处：Enter a state-of-the-art coding agent</a></span> <span class="source-anchor" data-source-section="s7"><a href="https://themodernsoftware.dev">出处：Modern coding harnesses are more complex</a></span> <span class="source-anchor" data-source-section="s8"><a href="https://themodernsoftware.dev">出处：Some of the components in an agent like claude</a></span></p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s26"><a href="https://themodernsoftware.dev">出处：Mihail Eric (07:58.626)</a></span> <span class="source-anchor" data-source-section="s27"><a href="https://themodernsoftware.dev">出处：Mihail Eric (10:20.666)</a></span> <span class="source-anchor" data-source-section="s28"><a href="https://themodernsoftware.dev">出处：Mihail Eric (12:16.582)</a></span> <span class="source-anchor" data-source-section="s30"><a href="https://themodernsoftware.dev">出处：Mihail Eric (14:20.888)</a></span></p>
+<section class="sec" id="s2" data-toc="核心循环与八个组件">
+<header class="doc-head"><span class="kicker">02　核心循环与八个组件</span><h2>模型提出工具调用，Harness 在模型外执行</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e8" data-points="scope" class="">这里把围绕核心循环安排信息和动作的部分称为 Harness。模型是私有的智能层，看不到它的内部参数。讲者用超过两万亿参数形容其规模，课堂未核验。本课只研究外围行为，训练方法留在课外。</p>
+</div><div><div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" id="e7" data-points="prototype" data-unit="行" data-source-lines="176"><b style="font-size:clamp(21px,5vw,30px)">约 150–200 行</b><span style="word-break:normal">上次的代码原型已经能理解请求、编辑代码和文件。它演示的是最小循环。</span></div></div><p id="e10" data-points="loop" class="">用户通过客户端提问，模型可以直接回应，也可能提出工具调用。客户端在模型外执行搜索或文件操作，把结果交回模型，循环继续。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s2-scope" data-points="scope" class=""><strong>观察执行边界。</strong>模型参数来自训练，属私有信息，课堂看不到内部。超过两万亿是讲者的描述，未经核验。能拆开的是 Harness 如何组织一次次往返。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" id="dense-s2-proto" data-points="prototype" data-unit="行" data-source-lines="176"><b style="font-size:clamp(21px,5vw,30px)">约 150–200 行</b><span style="word-break:normal">上次的原型已能读懂请求、改代码和文件。</span></div></div><div class="diagram"><span class="label">模型选择调用工具时</span><div class="sequence"><div class="node"><span>提问</span></div><div class="node"><span>请求调用</span></div><div class="node"><span>执行</span></div><div class="node"><span>回传</span></div></div></div><p id="dense-s2-flow" data-points="loop" class="tools">模型也可直接回答。若要用工具，客户端在模型外执行，结果回到下一轮。</p>
+</div></div>
+</div>
+<figure id="e9" class="orig" data-asset="b0018"><img src="L02-img/p04.png" width="1280" height="720" alt="讲义第 4 页：Recap（循环示意图）"><figcaption>原图 1 · 用户、模型和工具都通过客户端交互<div class="source-anchor"><a href="https://themodernsoftware.dev">出处：Mihail Eric · 讲义第 4 页</a></div></figcaption></figure>
+<div data-view="precision">
+<p id="e11" data-points="benchmark" class="">课堂用 Claude Code 配上约两天前发布的 Opus 5.5。讲者据 Anthropic 基准评价其表现。他说 OpenAI 同日也发布了模型。按行看，AutomationBench 上领先的是 GPT-6 Astra。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s2-bench" data-points="benchmark" class=""><strong>按任务读榜。</strong>讲者用 Claude Code 配 Opus 5.5，称发布约两天，OpenAI 同日也有新品。前沿表现据 Anthropic 基准，AutomationBench 上领先的是 GPT-6 Astra。</p>
+</div><div class="matrix-wrap"><div class="diagram"><span class="label">图中按行比较同一任务</span><div class="relations"><div class="node"><span>编码基准</span></div><div class="node"><span>知识工作</span></div><div class="node"><span>业务流程</span></div><div class="node"><span>跨学科推理</span></div></div></div></div></div>
+</div>
+<figure id="e12" class="orig" data-asset="b0021"><img src="L02-img/p05.png" width="1280" height="720" alt="讲义第 5 页：Opus 5.5 与其他模型的基准表"><figcaption>原图 2 · 比较同一行的各模型，横线表示该格未列数值<div class="source-anchor"><a href="https://themodernsoftware.dev">出处：Mihail Eric · 讲义第 5 页</a></div></figcaption></figure>
+<div data-view="precision">
+<div class="compare close"><div><p id="e13" data-points="importance" class="">讲者认为 Harness 设计可能是智能体最难也最重要的问题之一。它既要组织模型能看到什么，也要安排怎样行动。这些原则还能用于销售、法律和客服。</p>
+</div><div><p id="e22" data-points="inventory diagram" class="">讲义列举八项组件（Components），实际不止这些。图中左侧四项送入上下文，模型据此选动作，工具执行结果再回来。右侧标出压缩、Plan 的只读工具与子智能体。Hooks 在清单中，图里没有单列。</p>
+</div></div>
+<ol><li id="e14" data-points="inventory">系统提示词（System prompt）规定身份、行为和环境。</li><li id="e15" data-points="inventory">配置文件如 AGENTS.md 和 CLAUDE.md，提供项目说明。</li><li id="e16" data-points="inventory">工具列表（Tool list）定义哪些能力可以调用。</li><li id="e17" data-points="inventory">计划模式（Plan mode）引导模型先写改动规格。</li><li id="e18" data-points="inventory">子智能体（Subagents）另开上下文调查问题。</li><li id="e19" data-points="inventory">技能（Skills）在用到时引入书面流程。</li><li id="e20" data-points="inventory">钩子（Hooks）在特定时点插入代码或提示词。</li><li id="e21" data-points="inventory">压缩（Compaction）用摘要腾出上下文空间。</li></ol></div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s2-importance" data-points="importance" class=""><strong>八项组件服务同一个循环。</strong>讲者认为 Harness 设计可能是最难、最重要的问题之一，原则可延伸到销售、法律、客服。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s2-parts" data-points="inventory"><caption>组件（Components）不止这八项</caption><tbody><tr><th scope="row">给模型信息</th><td>System prompt 定身份，AGENTS.md 给项目规则，Tool list 列能力，Skills 按需带入流程。</td></tr><tr><th scope="row">改变工作方式</th><td>Plan mode 先规划，Subagents 分头探索，Compaction 压缩历史，Hooks 按时点插入处理。</td></tr></tbody></table>
+<p id="dense-s2-map" data-points="diagram" class="tools">模型据上下文选动作，执行结果返回。图把 Plan 标为只读工具，未单画 Hooks。</p>
+</div></div>
+</div>
+<figure id="e23" class="orig" data-asset="b0034"><img src="L02-img/p07.png" width="1280" height="720" alt="讲义第 7 页：Agent loop 与各组件"><figcaption>原图 3 · 左侧是上下文输入，中间是循环，右侧是影响循环的机制<div class="source-anchor"><a href="https://themodernsoftware.dev">出处：Mihail Eric · 讲义第 7 页</a></div></figcaption></figure>
+<div data-view="precision">
+<p id="e24" data-points="demo" class="">讲者接下来在讲义和现场演示之间切换。为了看清客户端加了什么，他用代理记录 Claude Code 的请求和响应。</p>
+</div>
+<div data-view="dense">
+<p id="dense-s2-demo" data-points="demo" class=""><b>观察方法</b>　对照讲义和代理演示，逐块拆开 Claude Code 的请求与响应。</p>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s4">主题</span> · <span data-source-section="s5">回顾</span> · <span data-source-section="s6">基准</span> · <span data-source-section="s7">组件</span> · <span data-source-section="s8">循环图</span> · <span data-source-section="s26">07:58</span> · <span data-source-section="s27">10:20</span> · <span data-source-section="s28">12:16</span> · <span data-source-section="s29">14:11</span> · <span data-source-section="s30">14:20</span></footer>
 </section>
 
-<section class="sec" id="s3" data-source-section="s9" data-toc="工具列表">
-  <span class="kicker">组件 1 · 工具列表</span>
-  <h2>工具的名字、描述和签名都进提示词</h2>
-  <p id="e25" data-points="p0035 p0036 p0037 p0038 p0039 p0124 p0125">工具是模型在静态权重之外接触真实世界的方式：本地文件系统、你的电脑、网页。课件：能力要精简但强大，覆盖搜索、shell 命令、智能体任务。讲者补充，编码以外的智能体也越来越多地围绕编码能力来设计。</p>
-  <p id="e26" data-points="p0036 p0037 p0038 p0039 p0126 p0127">Claude Code 约有 40 个内置工具，是 Anthropic 团队决定它该有的能力。讲者进一步认为，模型经过后训练，专门优化过使用这些工具。</p>
-  <p id="e27" data-points="p0036 p0037 p0038 p0039 p0129 p0130 p0131">另外还有 MCP 工具（把外部工具和资源接进 Harness 的方式）。工具可以看作函数：描述、注释、名字和完整签名（full signature）都会注入上下文。所以写工具时，docstring 和参数类型要清楚一致，模型靠它们判断做什么、何时用。</p>
-  <h3>真实请求里的 tools 块</h3>
-  <p id="e28" data-points="p0132 p0133 p0135 p0136">第 1 个作业今天发布、周日截止，内容和下面的演示类似：截下 Claude Code 的请求和响应，拆开看。讲者用一个代理工具截请求（所有学生都能用到这个工具），比作 Wireshark 抓包（问在座有没有上过 144），也比作浏览器的调试控制台。</p>
-  <p id="e29" data-points="p0137 p0138 p0139 p0141">演示项目是讲者用 Claude Code 写出来的命令行待办工具，能加任务、列任务、标完成、加子任务。他凌晨 4 点和 Claude Code 聊了一轮，把请求记到文件里；完整记录是一个 JSON 文件。</p>
-  <p id="e30" data-points="p0142 p0143 p0144 p0145 p0146">请求里有模型名和 messages。messages 就是第 1 讲那个不断追加的对话列表，同样有角色：user（通常是你说的话，也可能是工具调用的结果）、system（Harness 在幕后注入的内容）、assistant（Claude 的动作，比如发起工具调用）。有些消息被 Harness 加了你平时看不到的内容，这就是要截请求的原因。</p>
-  <blockquote class="quote"><p id="e31" data-points="p0232">What are the core components of this to-do app?</p><cite>讲者在演示里输入的第一句话（讲课实录 20:40 段）</cite><span class="source-anchor">实录 20:40 · <a href="https://themodernsoftware.dev">课程网站</a></span></blockquote>
-  <p id="e32" data-points="p0149 p0150 p0151 p0152">tools 块在 user 和 assistant 消息下面，是一个列表，每项是一个字典。例如 Agent 工具：描述说它启动一个新智能体处理复杂的多步任务；还有一个 schema，相当于函数签名，properties 是调用时可以填的参数。这些全部注入模型的上下文窗口。</p>
-  <p class="callout extra">补充：Anthropic API 里这个签名字段叫 input_schema；讲课只说「有一个 schema，相当于函数签名」。</p>
-  <p id="e33" data-points="p0154 p0155 p0156 p0157 p0158">讲者把内置工具和 MCP 工具分开列出，约 40 个内置工具包括：读写文件、通过 Bash 操作 shell、类似 cron 的监控和定时、网页搜索、LSP 搜索（LSP 是 Language Server Protocol）、智能体相关、计划与隔离、创建 artifact、列 MCP 资源（和 MCP 工具不同）、向用户提问、调用 Skill、推送通知、发送反馈。学生问这些是不是同一个请求的正文，讲者说是。</p>
-  <p id="e34" data-points="p0160 p0161 p0162 p0163 p0164">讲者：MCP 先出现，Skill 后来才有，引入 Skill 的一个原因是渐进披露（相关时才把信息放进上下文）。MCP 工具则全部放进来：每个加载的 MCP 服务器（包括第三方）都在 tools 块里，每次请求都带。所以要谨慎添加 MCP 服务器，无关内容越多，智能体越可能做不好；已有研究在测 token 多到什么程度时表现开始下降。</p>
-  <p id="e35" data-points="p0166 p0167">学生问：为什么 Claude 启动子智能体时用自然语言而不是向量？讲者说细节不清楚，但训练大多基于自然语言文本，人也很难用向量交流。</p>
-  <p id="e36" data-points="p0169 p0170 p0172">讲者说：这是能解析到的最可读的原始形式，送进模型前几乎肯定还有压缩、改写之类的处理，具体是什么看不到，可能是他们的独门做法。</p>
-  <p id="e37" data-points="p0173 p0174 p0175">内置工具之外还有外部 MCP 工具。名字以 <code>mcp__</code> 开头的就是外部工具，例如 <code>mcp__claude_ai</code> 开头的 Claude Docs 工具（确切名字实录里没听清），讲者还有 Mintlify（文档托管）的；Notion、Slack 等也会进工具列表。</p>
-  <p id="e38" data-points="p0177">学生问到元数据：对象上有校验和、哈希、UID，讲者没有逐个展开，说缺了这些可能造成安全漏洞。</p>
-  <p id="e39" data-points="p0179 p0180">MCP 和 Skill 的区别：MCP 工具是最小的原语，像一次 API 调用，一个输入一个输出；Skill 把多步操作写成流程，多个工具调用、脚本，中间用提示词串起来。</p>
-  <p class="src official">讲义： <span class="source-anchor" data-source-section="s9"><a href="https://themodernsoftware.dev">出处：Tool List</a></span></p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s29"><a href="https://themodernsoftware.dev">出处：Mihail Eric (14:11.202)</a></span> <span class="source-anchor" data-source-section="s30"><a href="https://themodernsoftware.dev">出处：Mihail Eric (14:20.888)</a></span> <span class="source-anchor" data-source-section="s31"><a href="https://themodernsoftware.dev">出处：Mihail Eric (16:38.412)</a></span> <span class="source-anchor" data-source-section="s32"><a href="https://themodernsoftware.dev">出处：Mihail Eric (18:33.782)</a></span> <span class="source-anchor" data-source-section="s33"><a href="https://themodernsoftware.dev">出处：Mihail Eric (20:40.62)</a></span> <span class="source-anchor" data-source-section="s34"><a href="https://themodernsoftware.dev">出处：Mihail Eric (22:42.862)</a></span> <span class="source-anchor" data-source-section="s35"><a href="https://themodernsoftware.dev">出处：Mihail Eric (24:11.47)</a></span> <span class="source-anchor" data-source-section="s36"><a href="https://themodernsoftware.dev">出处：Mihail Eric (25:58.866)</a></span> <span class="source-anchor" data-source-section="s37"><a href="https://themodernsoftware.dev">出处：Mihail Eric (27:41.454)</a></span> <span class="source-anchor" data-source-section="s38"><a href="https://themodernsoftware.dev">出处：Mihail Eric (28:36.396)</a></span> <span class="source-anchor" data-source-section="s39"><a href="https://themodernsoftware.dev">出处：Mihail Eric (29:18.286)</a></span> <span class="source-anchor" data-source-section="s40"><a href="https://themodernsoftware.dev">出处：Mihail Eric (30:54.658)</a></span> <span class="source-anchor" data-source-section="s41"><a href="https://themodernsoftware.dev">出处：Mihail Eric (31:25.272)</a></span></p>
+<section class="sec" id="s3" data-toc="工具列表与请求记录">
+<header class="doc-head"><span class="kicker">03　工具列表与请求记录</span><h2>工具定义随请求进入上下文，影响模型的选择</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e25" data-points="tool" class="">训练后的权重不会自己读到本地文件。工具把模型接到外部世界，包括搜索（search）、shell 命令和分派任务。讲者观察到，一些非编码智能体也开始采用这些能力。</p>
+</div><div><div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" id="e26" data-points="builtin" data-unit="个" data-source-lines="220"><b style="font-size:clamp(21px,5vw,30px)">约 40 个</b><span style="word-break:normal">本次 Claude Code 的内置工具，由 Anthropic 选定。讲者认为后训练也让模型更擅长使用它们。</span></div></div><p id="e27" data-points="schema" class="">MCP 把第三方工具和资源接入 Harness。可把工具看作函数，名称、说明、注释和完整签名都会进入提示词（prompt）。模型靠这些信息判断何时用、怎样传参，因此 Python 的 docstring 和参数类型要清楚一致。</p>
+</div></div>
+<div class="further"><h3>从一句话找到整份请求</h3><p id="e28" data-points="proxy" class="">讲者记得首份作业当天布置、周日截止。学生也要用代理记录请求与响应再拆开看。它像 Wireshark 抓包或浏览器调试台，能看到界面省去的内容。</p>
+<p id="e29" data-points="todo" class="">演示用的是命令行待办应用，支持新增、列出、完成任务以及添加子任务。讲者想继续扩展它，就把与 Claude Code 往来的整段请求和响应记成 JSON。</p>
+<p id="e31" data-points="question" class="">他先想重新熟悉仓库。最初的提问只涉及这个应用有哪些核心组件。沿着这句话往上看，就能发现客户端添加的材料。</p>
+</div>
+<div class="compare close"><div><p id="e30" data-points="roles" class="">模型名旁的 messages 是逐条追加的对话列表。assistant 可发起调用，system 携带后台说明。user 通常含用户输入，不一定全是人打的字，还可能包含工具返回值。</p>
+</div><div><p id="e32" data-points="agenttool" class="">在对话下方找到 tools。列表里每项是一个对象，例如 agent 可启动智能体做多步任务。描述告诉模型它能做什么，schema 列出可选属性，调用时给有关属性填值。复杂工具的定义也更长。</p>
+<p id="e33" data-points="native" class="">单次请求就列了约 40 个内置工具。除了文件、Bash、网页、cron 调度与 LSP 检索。LSP 指语言服务器协议。还能规划、隔离、生成产物、提问、通知和反馈。列举 MCP 资源的工具与外接 MCP 工具要分开看。</p>
+<p id="e37" data-points="prefix" class="">外接项可从 mcp__ 前缀辨认。实录提到 Claude Docs，确切名称不清。讲者还举了 Mintlify、Notion 和 Slack 的例子。</p>
+</div></div>
+<div class="further"><h3>为什么只问一句也会占用大量空间？</h3><p id="e34" data-points="load" class="">演示中，每次请求都带已加载服务器的全部 MCP 工具定义。无关信息越多，表现越可能变差，课堂没有给出通用 token 阈值。MCP 先出现，后来引入 Skill 的原因之一就是按需加载，起初只给元数据，相关时再取全文。</p>
+<p id="e39" data-points="primitive" class="">两者的粒度也不同。一个 MCP 工具像一次 API 调用，以输入换输出。Skill 把工具、函数和脚本串成多步流程，步骤之间还可以有提示词。</p>
+</div>
+<div class="compare close"><div><p id="e36" data-points="wire" class="">代理看到的请求不一定等于模型接收的序列。讲者几乎确信服务端还会处理，可能压缩、删减或转换文本。若要确认分词后到底送入了什么，需要看到服务端内部处理，课堂无法验证。</p>
+</div><div><p id="e35" data-points="vectors" class="">关于启动智能体为何用自然语言而非向量，提问措辞不清，讲者也不知道确切实现。他推想网页训练材料、人工标注和代码指令都常用文本，人很难直接用向量沟通。</p>
+<p id="e38" data-points="meta" class="">记录里还能见到校验和、哈希和 UID。讲者认为缺少这类元数据可能带来安全风险，没有进一步验证具体作用。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s3-tool" data-points="tool" class=""><strong>工具把静态权重接到外部。</strong>从文件、搜索（search）到 shell 和任务分派，编码能力也可用于其他领域。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" id="dense-s3-built" data-points="builtin" data-unit="个" data-source-lines="220"><b style="font-size:clamp(21px,5vw,30px)">约 40 个</b><span style="word-break:normal">Claude Code 内置，由 Anthropic 选择。讲者认为还做了相应后训练。</span></div></div><p id="dense-s3-schema" data-points="schema" class="tools"><b>定义也进 prompt</b>　MCP 接入外部工具与资源。函数名、描述、注释、完整签名引导选用，docstring 和参数类型要清楚一致。</p>
+<div class="diagram"><span class="label">一次 agent 调用</span><div class="sequence"><div class="node"><span>读描述</span></div><div class="node"><span>填参数</span></div><div class="node"><span>派任务</span></div></div></div><p id="dense-s3-agent" data-points="agenttool" class="tools">tools 是对象列表。agent 的描述说明可委派多步任务，schema 给出可填属性。</p>
+</div></div>
+<div class="compare manual"><div><p id="dense-s3-trace" data-points="proxy todo" class=""><strong>截一轮，看三处。</strong>代理像 Wireshark，截取请求与响应。命令行待办应用支持新增、列出、完成任务及添加子任务，会话存为 JSON。讲者记得首份作业当天发布、周日截止，要做类似观察。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s3-roles" data-points="roles question"><caption>模型名旁的 messages 逐条追加</caption><tbody><tr><th scope="row">user</th><td>为熟悉项目，提问有哪些核心组件。通常为本人输入，也能放工具结果，不一定是手输。</td></tr><tr><th scope="row">system</th><td>后台加入的说明。</td></tr><tr><th scope="row">assistant</th><td>模型的回答或调用请求。</td></tr></tbody></table>
+<table role="table" id="dense-s3-set" data-points="native prefix"><caption>同一请求中的工具来源</caption><tbody><tr><th scope="row">内置约 40 个</th><td>文件、Bash、cron、网页、LSP（语言服务器协议）、规划、隔离、产物、提问、通知及反馈。列 MCP 资源也属内置能力。</td></tr><tr><th scope="row">外接</th><td>前缀 mcp__。Claude Docs 的准确名称不清，另举 Mintlify、Notion、Slack。</td></tr></tbody></table>
+<p id="dense-s3-meta" data-points="meta" class="tools"><b>对象元数据</b>　有校验和、哈希、UID。讲者认为缺失可能带来风险。</p>
+</div></div>
+<div class="compare manual"><div><p id="dense-s3-wire" data-points="wire" class=""><strong>代理只能证明发了什么。</strong>请求不一定以原样送入模型，讲者几乎确信服务端有后处理，如删减或转换。最终分词输入无法从这里确认。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s3-load" data-points="load primitive"><caption>加载范围和操作粒度</caption><tbody><tr><th scope="row">先有 MCP</th><td>像一次 API 输入输出。已加载服务器的工具定义每次全带，无关材料可能拖累表现，未给统一阈值。</td></tr><tr><th scope="row">后有 Skill</th><td>起初只给元数据，相关时按需加载。用提示词串联工具、函数、脚本，完成多步操作。</td></tr></tbody></table>
+<p id="dense-s3-vectors" data-points="vectors" class="tools"><b>为何不用向量？</b>　问题措辞不清。讲者猜测，训练语料、人工标注、指令多用文本，人难直接交流向量，具体实现未知。</p>
+</div></div>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s9">工具</span> · <span data-source-section="s30">14:20</span> · <span data-source-section="s31">16:38</span> · <span data-source-section="s32">18:33</span> · <span data-source-section="s33">20:40</span> · <span data-source-section="s34">22:42</span> · <span data-source-section="s35">24:11</span> · <span data-source-section="s36">25:58</span> · <span data-source-section="s37">27:41</span> · <span data-source-section="s38">28:36</span> · <span data-source-section="s39">29:18</span> · <span data-source-section="s40">30:54</span> · <span data-source-section="s41">31:25</span></footer>
 </section>
 
-<section class="sec" id="s4" data-source-section="s42" data-toc="工具为什么越来越少">
-  <span class="kicker">工具列表 · 一点历史</span>
-  <h2>少而强的工具胜过一长串工具</h2>
-  <p id="e40" data-points="p0183 p0184">内置约 40 个，加了 MCP 服务器会多得多。讲者说 Claude Code 大约在去年 12 月走红，一个原因是 Harness 极简：很长时间里工具很少，却几乎什么都能做。40 个在这个意义上仍然不多。</p>
-  <p id="e41" data-points="p0185">强大的工具如 Bash 和 SQL：给模型文件系统和命令行，就能做复杂操作；讲者说 Bash 本身就是一门完整的语言。</p>
-  <p id="e42" data-points="p0186 p0187">早期（约 2024 年底 MCP 刚出来时），GitHub 的 MCP 服务器自带约 110 个工具：列 issue、建 issue、评论 issue 等。有用，但占上下文；上下文越膨胀，模型越可能做不好。Claude 的做法是从三到五个能做很多事的工具起步再扩展；业界趋势是降低复杂度，找瑞士军刀式的工具。</p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s42"><a href="https://themodernsoftware.dev">出处：Mihail Eric (32:19.66)</a></span></p>
+<section class="sec" id="s4" data-toc="工具的取舍">
+<header class="doc-head"><span class="kicker">04　工具的取舍</span><h2>工具越细，光是说明就可能挤占上下文</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e40" data-points="minimal" class="">讲者把 Claude Code 在上一年十二月前后走红的部分原因归于极简设计。原生工具约 40 项，在他看来几乎能覆盖所需任务。接入 MCP 后总数可以大得多。</p>
+</div><div><p id="e41" data-points="power" class="">例如 Bash 能组合文件系统和命令行操作，SQL 也能把复杂操作写成一条查询。有了这种表达能力，就不用把每种操作都做成单独入口。</p>
+<div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" id="e42" data-points="early" data-unit="个" data-source-lines="340"><b style="font-size:clamp(21px,5vw,30px)">约 110 个</b><span style="word-break:normal">讲者回忆，约 2024 年底 GitHub 的 MCP 服务器把列出、创建、评论议题等分开提供。各有用处，定义却挤占上下文。他建议先用 3 到 5 个强工具，再按需扩展。</span></div></div></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s4-now" data-points="minimal" class=""><strong>先看一个工具能表达多少操作。</strong>讲者认为极简设计有助于 Claude Code 在上一年十二月前后走红。内置约 40 个，已能覆盖几乎所有需求，接入 MCP 还能增加。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" id="dense-s4-old" data-points="early" data-unit="个" data-source-lines="340"><b style="font-size:clamp(21px,5vw,30px)">约 110 个</b><span style="word-break:normal">讲者回忆约 2024 年底的 GitHub MCP。查询、创建、评论议题分列，说明挤占上下文。建议先选 3 到 5 个强工具，再扩展。</span></div></div><table role="table" id="dense-s4-power" data-points="power"><caption>少量入口如何覆盖复杂操作</caption><tbody><tr><th scope="row">Bash</th><td>组合命令，操作文件系统。</td></tr><tr><th scope="row">SQL</th><td>用查询语言表达多种数据操作。</td></tr></tbody></table>
+</div></div>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s42">32:19</span></footer>
 </section>
 
-<section class="sec" id="s5" data-source-section="s45" data-toc="系统提示词">
-  <span class="kicker">组件 2 · 系统提示词</span>
-  <h2>系统提示词由 Harness 写死，你控制不了</h2>
-  <p id="e43" data-points="p0040 p0041 p0042 p0043 p0044 p0045 p0188 p0190 p0191">课件：系统提示词是系统级蓝图（System level blueprint），定义 Harness 的行为、护栏（Guardrails）和环境（Environment：这是什么系统、在哪里）。讲者说它由 Harness 在你不说话时注入，你控制不了，而且每次请求都带上。</p>
-  <p id="e44" data-points="p0192 p0194 p0195">请求里工具占了大量篇幅，对话正文大约到第 600 行就结束。往上有一块就叫 system，其中两块和我们有关。第一块告诉模型它是什么：</p>
-  <blockquote class="quote"><p id="e45" data-points="p0195">You are Claude Code, Anthropic's official CLI for Claude.</p><cite>Claude Code 请求里 system 的第一块（讲课实录 35:32 段）</cite><span class="source-anchor">实录 35:32 · <a href="https://themodernsoftware.dev">课程网站</a></span></blockquote>
-  <p id="e46" data-points="p0196 p0197 p0198">第二块是正式说明，这是 Opus 5.5 版的系统提示词，讲者先说约 80 行，又改口说接近 50 行，比以前短得多。内容包括：你是帮用户做软件工程任务的交互式智能体；要小心的事（含安全相关说明）；Harness 是什么、怎样和它交互；会话信息；还有一大块关于记忆。</p>
-  <p id="e47" data-points="p0200 p0201 p0202">记忆是 Anthropic 较新的加入：一个从你的行为中学习的隐式记忆机制。讲者说这类东西本该有，但各家公司早先做得不太好，现在重新做了。提示词规定记忆存放在文件系统的哪个位置，模型决定写记忆时用什么格式；打开那个位置能看到 Claude 提取出的记忆元数据块，提示词里还有大量关于怎样写记忆、怎样和记忆交互的说明。另外还有环境信息（例如有哪些 Claude 模型可用）和少量上下文管理说明。</p>
-  <p id="e48" data-points="p0203 p0204 p0205">讲者说：直到最近一两个月，系统提示词还有 200 到 250 行，很多是教模型怎样用 Git、怎样发任务。他推测这些知识已经通过训练进入模型参数；大约一个月前他们把系统提示词缩减了约 8%，和减少 MCP 工具一样，都是为了减少上下文膨胀。</p>
-  <p class="callout key" id="e49" data-points="p0207 p0208">讲者说：这些内容不是他写的，他也看不到，但每次请求都在他的上下文窗口里；第一个请求发出时，可能已经有上万 token 被他控制不了的内容占用（实录里那句数字比较没听清）。然后效果不好时用户会困惑，他认为厂商想减少这种意外。</p>
-  <p id="e50" data-points="p0211 p0213 p0214 p0215">学生问到能否篡改或防护。讲者说肯定改不了，提示词注入早有人试，最简单的攻击应该已被处理；他认为系统提示词不是对方的秘方（secret sauce），对方也肯定有专门团队防这类情况。他认为整个 Harness 被看到不算大的攻击面：截请求不难，有开源工具；而且他们约六个月前整个系统泄露过。讲者没用泄露的代码，在泄露前就用 Wireshark 式的检查做到了；Codex 的 Harness 本身就在 GitHub 上。</p>
-  <p class="src official">讲义： <span class="source-anchor" data-source-section="s10"><a href="https://themodernsoftware.dev">出处：System Prompt</a></span></p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s43"><a href="https://themodernsoftware.dev">出处：Mihail Eric (34:30.87)</a></span> <span class="source-anchor" data-source-section="s44"><a href="https://themodernsoftware.dev">出处：Mihail Eric (35:32.942)</a></span> <span class="source-anchor" data-source-section="s45"><a href="https://themodernsoftware.dev">出处：Mihail Eric (37:08.974)</a></span> <span class="source-anchor" data-source-section="s46"><a href="https://themodernsoftware.dev">出处：Mihail Eric (39:11.008)</a></span> <span class="source-anchor" data-source-section="s47"><a href="https://themodernsoftware.dev">出处：Mihail Eric (39:55.074)</a></span> <span class="source-anchor" data-source-section="s48"><a href="https://themodernsoftware.dev">出处：Mihail Eric (40:19.137)</a></span></p>
+<section class="sec" id="s5" data-toc="系统提示词">
+<header class="doc-head"><span class="kicker">05　系统提示词</span><h2>系统提示词由 Harness 设定，每次请求都会带上</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e43" data-points="blueprint" class="">系统提示词（System prompt）是行为蓝图。讲义的 Defines 一栏列出三项。它规定 Harness 行为，给出护栏（Guardrails），还交代环境（Environment）。这段静态文本每次自动注入，用户不能直接编辑。</p>
+</div><div><p id="e44" data-points="system" class="">在长长的工具定义上方，找到名为 system 的字段。讲者展开了其中两块。</p>
+<p id="e45" data-points="system" class="">第一块只做身份定位，让模型知道 Claude Code 是 Anthropic 提供的 Claude 官方 CLI。</p>
+<p id="e46" data-points="current" class="">第二块指导交互式软件工程任务，包括安全注意事项、与客户端的交互、会话、可用模型和上下文管理。讲者估算 Opus 5.5 这份提示词时先说约 80 行，随即改口说更接近 50 行。</p>
+</div></div>
+<div class="further"><h3>模型怎样写下记忆？</h3><p id="e47" data-points="write" class="">隐式记忆从用户行为中提取信息。模型判断值得记下时，按提示词给出的格式写到文件系统的指定位置。讲者提到记忆有元数据，但没有现场打开该位置。</p>
+</div>
+<div class="compare close"><div><p id="e49" data-points="cost" class="">看不见的文字也占窗口。讲者估计首次请求就可能用掉数万 token，具体比较不清。这可能解释为什么用户只发了一句话，效果却已经不如预期。</p>
+</div><div><div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" id="e48" data-points="prior" data-unit="行" data-source-lines="374"><b style="font-size:clamp(21px,5vw,30px)">约 200–250 行</b><span style="word-break:normal">这是讲者对一两个月前系统提示词的估计，含 Git 和派发任务的说明。他推测训练已吸收部分规则。另忆及约一个月前缩短约 8%，未给出这次调整的基数，不能用两组行数推算。</span></div></div></div></div>
+<div class="further"><h3>可见性和控制权是两个问题</h3><p id="e50" data-points="visibility" class="">关于提示词注入的前置问题不清，讲者猜测简单尝试已有防范。他未用泄露代码，早在泄露前就能靠公开工具查看请求。Codex 的 Harness 也在 GitHub 上。他认为可见性本身带来的风险有限。注入能否一概防住，课堂没有结论。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s5-sys" data-points="blueprint" class=""><strong>用户不能直接改系统蓝图。</strong>System prompt 每次静态注入。讲义在 Defines 下列出 Harness 行为、护栏（Guardrails）和环境（Environment）。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s5-loc" data-points="system current"><caption>system 的两块文本</caption><tbody><tr><th scope="row">身份</th><td>Claude Code 是 Anthropic 的官方 CLI。</td></tr><tr><th scope="row">任务</th><td>软件工程、安全、会话、可用模型和窗口管理。Opus 5.5 的行数先估约 80，随后改口说更接近 50 行。</td></tr></tbody></table>
+<div class="diagram"><span class="label">隐式记忆</span><div class="sequence"><div class="node"><span>看行为</span></div><div class="node"><span>决定写入</span></div><div class="node"><span>存文件</span></div></div></div><p id="dense-s5-write" data-points="write" class="tools">模型从行为中提取隐式记忆，决定写入时按指定格式存到文件，讲者未现场打开。</p>
+</div></div>
+<div class="compare manual"><div><p id="dense-s5-cost" data-points="cost" class=""><strong>第一问也有隐形成本。</strong>讲者估计首次请求可能先耗数万 token，数值比较不清。这可能影响实际表现。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" id="dense-s5-prior" data-points="prior" data-unit="行" data-source-lines="374"><b style="font-size:clamp(21px,5vw,30px)">约 200–250 行</b><span style="word-break:normal">一两个月前的估计。Git 和派发任务说明减少，讲者推测训练已吸收一部分。另提约一个月前缩短约 8%，基数未知。</span></div></div><p id="dense-s5-security" data-points="visibility" class="tools"><b>可读性与风险</b>　注入问题原话不清，简单尝试或已有防范。讲者未用泄露代码，泄露前就能检查请求，Codex 的实现也在 GitHub。可见性风险有限是他的判断，无法据此保证安全。</p>
+</div></div>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s10">系统提示词</span> · <span data-source-section="s43">34:30</span> · <span data-source-section="s44">35:32</span> · <span data-source-section="s45">37:08</span> · <span data-source-section="s46">39:11</span> · <span data-source-section="s47">39:55</span> · <span data-source-section="s48">40:19</span></footer>
 </section>
 
-<section class="sec" id="s6" data-source-section="s50" data-toc="记忆">
-  <span class="kicker">深入一层 · 记忆</span>
-  <h2>记忆用平面文件，复杂检索不一定更好</h2>
-  <p id="e51" data-points="p0218 p0219 p0220 p0221">学生问：记忆是每次运行各自独立的吗？讲者看路径的定义，认为是按项目区分的。记忆是否追加到系统提示词？讲者说「追加」太重，应理解为拼进请求的另一块，属于提示词，但和系统提示词是不同的对象。</p>
-  <p id="e52" data-points="p0223 p0224 p0225">另一个问题：检索在哪里发生，该不该用 RAG 或 GraphRAG 取记忆？讲者说这类设计由基准测试决定；研究发现复杂检索不总比让系统直接读平面文本好，要看任务，不能一概而论。他所在的公司做销售（不是编码）智能体，自建 Harness，也用平面文件存记忆。</p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s49"><a href="https://themodernsoftware.dev">出处：Mihail Eric (41:30.849)</a></span> <span class="source-anchor" data-source-section="s50"><a href="https://themodernsoftware.dev">出处：Mihail Eric (42:44.417)</a></span></p>
+<section class="sec" id="s6" data-toc="记忆与检索">
+<header class="doc-head"><span class="kicker">06　记忆与检索</span><h2>检索记忆时，复杂方案不一定胜过平面文件</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e51" data-points="memory" class="">记忆跟着一次运行走，还是跟着项目走？讲者从文件路径包含仓库位置推测它属于项目。进入请求时，记忆和系统提示词各是独立对象，拼接后才共同成为模型的输入。</p>
+</div><div><p id="e52" data-points="retrieval" class="">要不要通过 RAG 或 GraphRAG 检索记忆，取决于具体任务的基准结果。让系统直接读平面文件，效果有时已经很好，增加检索复杂性不一定有收益。讲者所在的销售智能体团队也用了平面文件，这只是一个领域的选择。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s6-scope" data-points="memory" class=""><strong>存在哪里和怎样入模是两个问题。</strong>路径含仓库位置，讲者据此推测按项目保存，未证实每次运行各有一份。记忆与系统提示词是独立对象，发送前拼接。</p>
+</div><div class="matrix-wrap"><div class="diagram"><span class="label">请求中的并列来源</span><div class="relations"><div class="node"><span>系统提示词</span></div><div class="node"><span>记忆内容</span></div></div></div><table role="table" id="dense-s6-lookup" data-points="retrieval"><caption>用任务基准判断是否值得检索</caption><tbody><tr><th scope="row">直接解析</th><td>平面文件也能工作，讲者的销售智能体采用此法。</td></tr><tr><th scope="row">额外检索</th><td>RAG、GraphRAG 增加复杂度，效果不一定更好，不能跨任务下结论。</td></tr></tbody></table>
+</div></div>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s49">41:30</span> · <span data-source-section="s50">42:44</span></footer>
 </section>
 
-<section class="sec" id="s7" data-source-section="s52" data-toc="CLAUDE.md">
-  <span class="kicker">组件 3 · 配置文件</span>
-  <h2>CLAUDE.md 是你能控制的那份提示词</h2>
-  <p id="e53" data-points="p0046 p0047 p0048 p0226 p0228">课件：CLAUDE.md、AGENTS.md 是用户级的智能体定制，优先于其他命令（Take precedence）。讲者说 CLAUDE.md 是 Claude 专用名，AGENTS.md 是更通用的标准；几周前 Anthropic 也开始支持 AGENTS.md，可以用符号链接把 CLAUDE.md 指向 AGENTS.md。两者作用相同，只是名字不同，在 Codex 和 Anthropic 之间切换时有点烦，讲者说这是很弱的围墙花园。</p>
-  <p id="e54" data-points="p0229">它是系统提示词的用户版：系统提示词静态、由 Harness 设定、在幕后注入；CLAUDE.md 同样被注入，但由你控制。</p>
-  <p id="e55" data-points="p0230 p0231">演示项目里有一个 CLAUDE.md，内容是项目结构的高层描述，由讲者和 Claude 一起写。怎样写好它，课程后面有一整讲。</p>
-  <p class="callout extra">补充（据课程日历）：那一讲是第 4 周周二（10 月 13 日）的「Customizing your agentic setup (CLAUDE.md, AGENTS.md, hooks)」。</p>
-  <p id="e56" data-points="p0232 p0233 p0235">回到请求顶部：讲者只输入了那一句问题，它上面的内容技术上属于同一个 user 块，但「system reminder」之类都是 Harness 在幕后加的。其中一项就是 CLAUDE.md 的全文，最上面写明这些指令覆盖默认行为、必须严格照做，然后给出 CLAUDE.md 的路径。</p>
-  <p id="e57" data-points="p0236 p0237 p0245 p0246">讲者把这一块从 JSON 里复制到一个空文件，内容和他的 CLAUDE.md 一致；学生问为什么是 .md 文件，讲者说只是为了显示好看，用 .txt 也行，追踪记录里并没有单独的 Markdown 文件。这里就是你能控制模型行为的地方。</p>
-  <p class="callout limit" id="e58" data-points="p0240 p0241 p0242">讲者说业界共识：放一些运行代码的说明，例如跑测试、启动服务器，但不要太多。写太多会过度约束系统，几乎是让它对你的指令过拟合；这也是系统提示词越来越精简的原因之一。通常不放整段代码，只放一两条命令，例如跑单元测试或启动服务器的确切命令。</p>
-  <p class="src official">讲义： <span class="source-anchor" data-source-section="s11"><a href="https://themodernsoftware.dev">出处：Agent Configuration Files</a></span></p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s51"><a href="https://themodernsoftware.dev">出处：Mihail Eric (44:22.863)</a></span> <span class="source-anchor" data-source-section="s52"><a href="https://themodernsoftware.dev">出处：Mihail Eric (46:09.871)</a></span> <span class="source-anchor" data-source-section="s53"><a href="https://themodernsoftware.dev">出处：Mihail Eric (47:05.085)</a></span> <span class="source-anchor" data-source-section="s54"><a href="https://themodernsoftware.dev">出处：Mihail Eric (48:03.021)</a></span></p>
+<section class="sec" id="s7" data-toc="项目配置">
+<header class="doc-head"><span class="kicker">07　项目配置</span><h2>项目配置由用户控制，写得太满会限制模型</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e54" data-points="owner" class="">同样是后台注入，系统提示词由 Harness 设定，项目配置却由用户撰写。想让模型知道测试怎样运行，就有了能自己动手改的位置。</p>
+</div><div><p id="e53" data-points="names" class="">CLAUDE.md 是 Claude 的命名，AGENTS.md 更通用。讲者说 Anthropic 几周前也开始靠拢通用做法。讲者认为它们用途相同，切换 Codex 和 Claude 时可把前者软链接到后者，共用一份内容。</p>
+<p id="e55" data-points="layout" class="">待办仓库的文件由讲者和 Claude 合写。它概述项目结构，告诉模型去哪里找各部分。</p>
+</div></div>
+<div class="further"><h3>找到自己没有输入的那段话</h3><p id="e56" data-points="override" class="">提问之前的 user 块已经有提醒、文件路径和配置正文。演示中的优先级（precedence）说明写明必须遵照配置，覆盖默认行为。这里能看到的只是该请求怎样表达优先关系。</p>
+<p id="e57" data-points="extract" class="">讲者将 JSON 中那一段另存后，与仓库文件比对，内容吻合。记录里没有另附一份 Markdown 文件，换成文本扩展名也能展示。</p>
+</div>
+<p id="e58" data-points="restraint" class="callout limit">讲者建议通常给一两条准确命令，例如跑单元测试、启动服务。塞进整段代码或太多指示，容易过度约束模型，使它过于依赖既有写法。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s7-control" data-points="owner" class=""><strong>谁能改这段话？</strong>系统提示词由 Harness 定，用户写的配置也会被注入。两者控制权不同。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s7-names" data-points="names"><caption>切换 Codex 与 Claude 时</caption><tbody><tr><th scope="row">CLAUDE.md</th><td>Claude 专用名，可软链接到通用文件。</td></tr><tr><th scope="row">AGENTS.md</th><td>通用名，用途相同。讲者说 Anthropic 几周前也开始靠拢通用做法。</td></tr></tbody></table>
+<p id="dense-s7-config" data-points="layout override" class="tools"><b>从仓库到 user 块</b>　讲者与 Claude 合写待办项目结构说明。提问前已有路径与正文。优先级（precedence）提示写明必须按文件覆盖默认行为。</p>
+<div class="diagram"><span class="label">验证配置来源</span><div class="sequence"><div class="node"><span>取片段</span></div><div class="node"><span>另存</span></div><div class="node"><span>核对原件</span></div></div></div><p id="dense-s7-extract" data-points="extract" class="tools">另存只为阅读。JSON 记录没有另附 Markdown 文件。</p>
+<p id="dense-s7-avoid" data-points="restraint" class="tools"><b>写到什么程度</b>　通常给一两条测试、启动命令即可。整段代码和过多指示可能过度约束模型。</p>
+</div></div>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s11">配置文件</span> · <span data-source-section="s50">42:44</span> · <span data-source-section="s51">44:22</span> · <span data-source-section="s52">46:09</span> · <span data-source-section="s53">47:05</span> · <span data-source-section="s54">48:03</span></footer>
 </section>
 
-<section class="sec" id="s8" data-source-section="s55" data-toc="Plan 模式">
-  <span class="kicker">组件 4 · Plan 模式</span>
-  <h2>Plan 模式就是一段注入的提示词</h2>
-  <p id="e59" data-points="p0049 p0050 p0051 p0247 p0248">课件：一个明确的工具让智能体为改动写规格（spec），还可以继续向用户提问澄清需求（clarify requirements）。讲者说大约九个月或更早以前，大多数编码 Harness 都加了 Plan 模式，用来写规格、和用户来回澄清需求和架构。</p>
-  <p id="e60" data-points="p0249 p0250">讲者没在现场展示追踪，说会分享给学生，作业里也会自己截到。Plan 模式的提示词就是一段文字；Codex 等现代 Harness 也有同样的东西。Claude 有一个进入该模式的工具（确切名字讲者没记清），Harness 随即注入这段文字；结束时用另一个工具退出。</p>
-  <ol class="steps">
-    <li id="e61" data-points="p0251 p0253">第一阶段：理解用户需求，提示词里甚至让你派智能体去探索代码库。</li>
-    <li id="e62" data-points="p0253">第二阶段：根据理解的需求做设计。</li>
-    <li id="e63" data-points="p0253">然后是审查、最终计划，做完退出 Plan 模式。</li>
-  </ol>
-  <p id="e64" data-points="p0254 p0255">关键产物是最后的 plan 文件。演示里讲者想给待办工具加周期提醒，例如每周给植物浇水：进入 Plan 模式，来回讨论，产出计划。</p>
-  <p class="src official">讲义： <span class="source-anchor" data-source-section="s12"><a href="https://themodernsoftware.dev">出处：Plan Mode</a></span></p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s54"><a href="https://themodernsoftware.dev">出处：Mihail Eric (48:03.021)</a></span> <span class="source-anchor" data-source-section="s55"><a href="https://themodernsoftware.dev">出处：Mihail Eric (50:12.483)</a></span></p>
+<section class="sec" id="s8" data-toc="Plan 模式">
+<header class="doc-head"><span class="kicker">08　Plan 模式</span><h2>Plan 模式用提示词引导协作，产出计划文件</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e59" data-points="planning" class="">较大的改动适合先写规格（spec）。讲者估计，约九个月前或更早，多数产品就有此模式。讲义提到工具（tool）和用户（user）两方。工具提示模型制订方案，模型可以反复追问，把需求和架构弄清楚。</p>
+</div><div><p id="e60" data-points="switch" class="">讲者说 Codex 也有类似模式。在 Claude Code 中，一个工具负责进入，注入工作流程文本，另一个负责退出。讲义图把规划工具标为只读。讲者没记清入口工具名，当堂展示的是提示词，未展开这段请求记录。</p>
+</div></div>
+<div class="further"><h3>要在待办应用里增加周期提醒，先做什么？</h3><ol><li id="e61" data-points="workflow">先理解需求。这时就可以派智能体探索仓库，弄清现有实现。</li><li id="e62" data-points="workflow">根据刚才确认的需求和项目现状设计改动方案。</li><li id="e63" data-points="workflow">再审查方案，形成定稿，完成后退出计划模式。</li></ol><p id="e64" data-points="planfile" class="">以每周提醒浇水为例，讲者和模型来回讨论，最后得到一份计划文件。这个阶段交付的是双方商定的改动方案。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s8-spec" data-points="planning" class=""><strong>先谈清楚，再定方案。</strong>讲者估计约九个月前或更早，多数产品就有此模式。规划工具（tool）引导起草规格（spec），可以向用户（user）追问需求和架构。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s8-mode" data-points="switch"><caption>Claude Code 如何切换</caption><tbody><tr><th scope="row">进入</th><td>工具注入流程提示词。图示规划工具只读。</td></tr><tr><th scope="row">退出</th><td>另有工具。Codex 也有类似模式，讲者没记清入口名，未现场展开这段记录。</td></tr></tbody></table>
+<div class="diagram"><span class="label">计划的先后顺序</span><div class="sequence"><div class="node"><span>理解需求</span></div><div class="node"><span>设计</span></div><div class="node"><span>审查</span></div><div class="node"><span>定稿</span></div></div></div><p id="dense-s8-steps" data-points="workflow" class="tools">理解时就可派智能体探索仓库，然后设计、审查、定稿，最后退出。</p>
+<p id="dense-s8-plan" data-points="planfile" class="tools"><b>交付物</b>　每周浇水提醒经过几轮澄清，写入计划文件。</p>
+</div></div>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s12">计划</span> · <span data-source-section="s54">48:03</span> · <span data-source-section="s55">50:12</span></footer>
 </section>
 
-<section class="sec" id="s9" data-source-section="s57" data-toc="Skill">
-  <span class="kicker">组件 5 · Skill</span>
-  <h2>Skill 用到时才进上下文</h2>
-  <p id="e65" data-points="p0052 p0053 p0054 p0055 p0257 p0258 p0259">课件：Skill 描述一段由智能体执行的书面流程（written procedure），是带工具调用和本地脚本（local script）的提示词，可以主动调用，也可以明确调用（proactively or explicitly）。讲者举例：你可以让它审查代码，它也可能判断任务完成后自己调用代码审查 Skill。课程后面有一整讲讲 Skill 设计。</p>
-  <p class="callout extra">补充（据课程日历）：第 3 周周二（10 月 6 日）讲「All about agent skills」，第 3 个作业是写一个 Skill。</p>
-  <p id="e66" data-points="p0260 p0261 p0263 p0264">讲者为课程写了一个 check code quality Skill：定义一个 SKILL.md，写明做什么、好代码和差代码的区别。为了让它出现在追踪里，他明确调用了它：</p>
-  <blockquote class="quote"><p id="e67" data-points="p0263">Check my code quality. Use the skill.</p><cite>讲者在演示里的输入（讲课实录 52:41 段）</cite><span class="source-anchor">实录 52:41 · <a href="https://themodernsoftware.dev">课程网站</a></span></blockquote>
-  <p id="e68" data-points="p0264">幕后，Harness 注入一段带 check code quality 命令消息的文字，告诉模型该检查代码质量了；接着找到 Skill 文件，把内容放进上下文。</p>
-  <div class="table"><table class="data" id="e69" data-points="p0161 p0162 p0179 p0180"><caption>MCP 工具与 Skill（据实录 25:58、31:25 两段整理）</caption>
-    <thead><tr><th></th><th>MCP 工具</th><th>Skill</th></tr></thead>
-    <tbody>
-      <tr><td data-label="项目">是什么</td><td data-label="MCP 工具">最小原语，像一次 API 调用</td><td data-label="Skill">写好的多步流程，用提示词串起工具和脚本</td></tr>
-      <tr><td data-label="项目">怎么进上下文</td><td data-label="MCP 工具">全部定义，每次请求都带</td><td data-label="Skill">先只放元数据，相关时再拉入全文</td></tr>
-    </tbody></table></div>
-  <p class="src official">讲义： <span class="source-anchor" data-source-section="s13"><a href="https://themodernsoftware.dev">出处：Skills</a></span></p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s56"><a href="https://themodernsoftware.dev">出处：Mihail Eric (51:14.773)</a></span> <span class="source-anchor" data-source-section="s57"><a href="https://themodernsoftware.dev">出处：Mihail Eric (52:41.773)</a></span></p>
+<section class="sec" id="s9" data-toc="Skill">
+<header class="doc-head"><span class="kicker">09　Skill</span><h2>Skill 先展示用途，调用时才加载流程</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e65" data-points="skill" class="">Skill 把做事步骤写成流程（procedure）。提示词可串起多个工具调用、本地脚本（script），或两者兼用。用户能显式指定（explicitly），系统也能看上下文主动触发，例如任务完成时审查代码。</p>
+</div><div><p id="e66" data-points="quality" class="">讲者写了一个检查代码质量的 SKILL.md，除了检查步骤，还说明怎样区分好坏。</p>
+<p id="e67" data-points="quality" class="">为了让调用出现在记录中，他特意要求使用这个技能检查代码质量。</p>
+<p id="e68" data-points="quality" class="">请求里先出现命令消息，表明现在要做质量检查。随后 Harness 定位 SKILL.md，才把文件正文注入上下文。</p>
+</div></div>
+<div class="compare manual"><div><h3>同样要调用工具，窗口开销差在哪？</h3></div><div class="matrix-wrap"><table role="table" id="e69" data-points="grain"><caption>据课堂演示整理</caption><tbody><tr><th scope="row">MCP 工具</th><td>一次调用连接外部资源，已加载的工具定义每次随请求发送。</td></tr><tr><th scope="row">Skill</th><td>多步流程可以组合几次调用。开始只带说明用途的元数据，匹配任务才取出其余内容。</td></tr></tbody></table>
+</div></div></div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s9-skill" data-points="skill" class=""><strong>先读用途，匹配再读流程。</strong>书面流程（procedure）可用提示词串起工具或本地脚本（script）。既可显式点名（explicitly），也能按任务主动触发，如完工后审查。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s9-grain" data-points="grain"><caption>何时付出上下文成本？</caption><tbody><tr><th scope="row">MCP</th><td>外部资源的一次输入输出，已加载的定义每次都发。</td></tr><tr><th scope="row">Skill</th><td>多步操作，起初只给元数据，匹配再读全文。</td></tr></tbody></table>
+<div class="diagram"><span class="label">课堂上的质量检查</span><div class="sequence"><div class="node"><span>点名</span></div><div class="node"><span>发命令</span></div><div class="node"><span>找文件</span></div><div class="node"><span>加载</span></div></div></div><p id="dense-s9-quality" data-points="quality" class="tools">讲者要求检查代码质量。命令消息出现后才注入 SKILL.md，里面有步骤和好坏判据。</p>
+</div></div>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s13">技能</span> · <span data-source-section="s56">51:14</span> · <span data-source-section="s57">52:41</span> · <span data-source-section="s58">53:30</span></footer>
 </section>
 
-<section class="sec" id="s10" data-source-section="s59" data-toc="子智能体与 Hook">
-  <span class="kicker">组件 6、7 · 子智能体与 Hook</span>
-  <h2>子智能体的探索不留在主对话列表里</h2>
-  <p id="e70" data-points="p0056 p0057 p0058 p0059 p0060 p0268 p0269">课件：子智能体通过明确的工具调用启动，在会话内用全新上下文（Fresh context）和自定义系统提示词工作，可以并行（但 token 花费会上升），最后把结果交回父智能体（parent）。讲者说主编排智能体就是 Claude Code 的主控制循环；子智能体不继承父智能体的全部上下文，探索在主流程之外进行，是更好地管理上下文的方式。</p>
-  <p id="e71" data-points="p0270">讲者在追踪里调用过一次子智能体，大概是让它检查性能，他记不清了。要点是：一次工具调用生成智能体，它做完把结果交回。</p>
-  <p id="e72" data-points="p0061 p0062 p0063 p0064 p0271">Hook：在 Harness 生命周期不同点插入的提示词或代码片段，需要做前处理、后处理时特别有用。课件说最佳实践（best practices）后面再讲，讲者本讲只提了一句。</p>
-  <p class="src official">讲义： <span class="source-anchor" data-source-section="s14"><a href="https://themodernsoftware.dev">出处：Subagents</a></span> <span class="source-anchor" data-source-section="s15"><a href="https://themodernsoftware.dev">出处：Hooks</a></span></p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s58"><a href="https://themodernsoftware.dev">出处：Mihail Eric (53:30.029)</a></span> <span class="source-anchor" data-source-section="s59"><a href="https://themodernsoftware.dev">出处：Mihail Eric (53:40.343)</a></span></p>
+<section class="sec" id="s10" data-toc="子智能体与 Hook">
+<header class="doc-head"><span class="kicker">10　子智能体与 Hook</span><h2>子智能体分担探索，Hook 在指定时点介入</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e70" data-points="delegate" class="">主智能体（parent）显式调用工具（tool），在同一会话启动子智能体。它可用定制系统提示词和全新上下文（context），不继承父级的全部记录。多项探索能并行并交回结果，代价是总 token 成本增加。</p>
+</div><div><p id="e71" data-points="worker" class="">探索发生在主流程外，结束时子智能体把结果交回。记录能证明发起过调用并得到结果。讲者不确定当时的任务，只记得可能与性能有关。</p>
+</div></div>
+<div class="further"><h3>另一种扩展方式是选时点</h3><p id="e72" data-points="hooks" class="">Hook 是插在运行生命周期（harness lifecycle）中的提示词或代码片段。它适合做前后处理（pre/post-processing）。讲者把最佳实践（best practices）留到以后讨论。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s10-delegate" data-points="delegate" class=""><strong>把探索放到主循环外。</strong>主智能体（parent）显式调用工具（tool）。子智能体在同一会话开全新上下文（context），不继承全部历史，可定制系统提示词。能并行，最后交回结果，总 token 成本上升。</p>
+</div><div class="matrix-wrap"><div class="diagram"><span class="label">委派的边界</span><div class="sequence"><div class="node"><span>显式调用</span></div><div class="node"><span>独立探索</span></div><div class="node"><span>回传结果</span></div></div></div><p id="dense-s10-worker" data-points="worker" class="tools"><b>记录能证明什么</b>　确有调用和返回，具体任务不确定，讲者猜是检查性能。</p>
+<table role="table" id="dense-s10-hooks" data-points="hooks"><caption>Hook 在哪里起作用？</caption><tbody><tr><th scope="row">插入时点</th><td>在运行生命周期（harness lifecycle）中插入提示词或代码。</td></tr><tr><th scope="row">用途</th><td>适合前后处理（processing），最佳实践（best practices）留待后讲。</td></tr></tbody></table>
+</div></div>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s14">子智能体</span> · <span data-source-section="s15">钩子</span> · <span data-source-section="s59">53:40</span></footer>
 </section>
 
-<section class="sec" id="s11" data-source-section="s60" data-toc="压缩">
-  <span class="kicker">组件 8 · 压缩</span>
-  <h2>压缩用一份摘要替换整段对话列表</h2>
-  <p id="e73" data-points="p0065 p0066 p0067 p0068 p0069 p0273">课件：上下文快超出时，为这次运行的要点生成合并摘要（consolidated summary），用摘要替换已有历史（Replace existing history）；手动或自动触发（manually or automatically）；会丢信息（lossy），所以你可能要改写自己的版本。讲者说自动触发是快超出上下文窗口时，比如接近一百万 token 或别的上限；手动是你自己调用。</p>
-  <p id="e74" data-points="p0274">有一整段提示词规定怎样写摘要，摘要随后替换被概括的上下文。讲者的例子：把 500,000 个 token 压成 150,000 个，之后模型只看到这些。何时主动压缩的最佳实践后面讲。</p>
-  <p class="src official">讲义： <span class="source-anchor" data-source-section="s16"><a href="https://themodernsoftware.dev">出处：Compaction</a></span></p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s60"><a href="https://themodernsoftware.dev">出处：Mihail Eric (55:25.327)</a></span></p>
+<section class="sec" id="s11" data-toc="压缩">
+<header class="doc-head"><span class="kicker">11　压缩</span><h2>压缩用摘要替换历史，可能丢失细节</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e73" data-points="trigger" class="">当历史越来越长，可以手动触发（manually），也可以在接近窗口上限时自动触发。讲者举了接近百万 token 的例子，实际要看模型的上限。两种入口都会生成要点摘要（summary）。</p>
+</div><div><div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" id="e74" data-points="replace" data-unit="token" data-source-lines="516"><b style="font-size:clamp(21px,5vw,30px)">500,000 → 150,000</b><span style="word-break:normal">单位为 tokens。讲者用这组假设值解释替换（Replace）。专门的提示词指导摘要生成，后续模型看到摘要，原来被概括的那段历史退出窗口。压缩有损（lossy）时可能丢细节，可自定方法。讲者留待后课再谈何时主动压缩。</span></div></div></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s11-trigger" data-points="trigger" class=""><strong>压缩有两个入口。</strong>可手动发起（manually），也可近上限自动触发。百万 token 仅为举例，按实际窗口判断。目标都是生成摘要（summary）。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" id="dense-s11-replace" data-points="replace" data-unit="token" data-source-lines="516"><b style="font-size:clamp(21px,5vw,30px)">500,000 → 150,000</b><span style="word-break:normal">单位为 tokens，仅为示例。按提示词写摘要并替换（Replace）所概括的历史。可能丢细节（lossy），可自定方法。主动压缩的最佳时机留待后讲。</span></div></div><div class="diagram"><span class="label">下一轮看见什么？</span><div class="sequence"><div class="node"><span>历史</span></div><div class="node"><span>写摘要</span></div><div class="node"><span>继续对话</span></div></div></div></div></div>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s16">压缩</span> · <span data-source-section="s59">53:40</span> · <span data-source-section="s60">55:25</span></footer>
 </section>
 
-<section class="sec" id="s12" data-toc="动手：拼一次请求">
-  <span class="kicker">动手</span>
-  <h2>一句提示词发出前，Harness 先拼好五层内容</h2>
-  <div class="sim"><script type="application/json">{"label": "正常路径（讲师的待办工具演示）", "note": "串起来的示例：拼装顺序按讲课实录里请求的结构；分支里的具体数字和情境是教学示例，不是讲师的真实运行。", "layout": "wide", "flow": {"nodes": [{"id": "you", "x": 90, "y": 120, "t": "你", "s": "一句提示词", "c": "blue"}, {"id": "harness", "x": 300, "y": 120, "t": "Harness", "s": "拼请求", "c": "blue"}, {"id": "llm", "x": 510, "y": 120, "t": "模型", "c": "amber"}, {"id": "tools", "x": 720, "y": 120, "t": "工具", "c": "green"}], "edges": [{"f": "you", "t": "harness"}, {"f": "harness", "t": "llm", "l": "请求"}, {"f": "llm", "t": "tools", "l": "工具调用"}, {"f": "tools", "t": "harness", "route": "bottom", "l": "结果"}]}, "steps": [{"act": "you", "edge": "you>harness", "msg": {"r": "user", "t": "What are the core components of this to-do app?"}, "say": "你只打了这一句。"}, {"act": "harness", "msg": {"r": "sys", "t": "system：You are Claude Code, Anthropic’s official CLI for Claude.（另一块约 50–80 行说明）"}, "say": "第 1 层：系统提示词。Harness 写死，你改不了。"}, {"act": "harness", "msg": {"r": "user", "t": "user 块前部：system-reminder + CLAUDE.md 全文"}, "say": "第 2 层：你的 CLAUDE.md，写明覆盖默认行为。"}, {"act": "harness", "msg": {"r": "user", "t": "What are the core components of this to-do app?"}, "say": "第 3 层：你真正输入的话。"}, {"act": "harness", "say": "第 4 层：完整工具列表，每次都带（tools：约 40 个内置工具 + mcp__ 开头的 MCP 工具）"}, {"act": "harness", "say": "第 5 层：Skill 只放元数据，用到才拉全文（Skill：只有名字和元数据）"}, {"act": "llm", "edge": "harness>llm", "msg": {"r": "asst", "t": "（工具调用：读文件）"}, "say": "整包发给模型。模型回一个工具调用。"}, {"act": "tools", "edge": "tools>harness", "msg": {"r": "tool", "t": "（文件内容）"}, "say": "结果放回对话列表，再整包发一次：第 1 讲的循环。"}], "alts": [{"label": "分支 A：调用 Skill（讲师演示）", "steps": [{"act": "you", "edge": "you>harness", "msg": {"r": "user", "t": "Check my code quality. Use the skill."}, "say": "你明确要求用 Skill。"}, {"act": "harness", "say": "Harness 注入一条命令消息（命令消息：check code quality）"}, {"act": "harness", "say": "Harness 找到 SKILL.md，把内容放进上下文（SKILL.md 全文进入上下文）"}, {"act": "llm", "edge": "harness>llm", "say": "模型按 SKILL.md 写的流程做。"}]}, {"label": "分支 B：工具列表膨胀（教学示例）", "steps": [{"act": "harness", "say": "讲师说早期 GitHub MCP 服务器自带约 110 个工具（tools：40 个内置 + 一个约 110 个工具的 MCP 服务器）"}, {"act": "llm", "edge": "harness>llm", "msg": {"r": "err", "t": "无关定义占满上下文，任务表现变差"}, "say": "讲师：无关内容越多，智能体越可能做不好。"}, {"act": "you", "say": "做法：少而强的工具，例如 Bash（只加载真正用到的 MCP 服务器）"}]}, {"label": "分支 C：快超出上下文窗口（教学示例）", "steps": [{"act": "harness", "msg": {"r": "err", "t": "对话列表接近上下文上限"}, "say": "长会话后，对话列表快满了。"}, {"act": "harness", "say": "Harness 自动触发压缩（自动压缩：按压缩提示词写摘要）"}, {"act": "harness", "say": "之后模型只看到摘要；细节可能丢了（摘要替换原对话列表）"}, {"act": "llm", "edge": "harness>llm", "say": "下一次请求带的是摘要，不是原文。"}]}]}</script></div>
-  <p class="src extra">模拟器是教学示例：拼装顺序按讲课实录里请求的结构；分支里的具体数字和情境不是讲者的真实运行。</p>
+<section class="sec" id="s12" data-toc="动手拼一次请求">
+<header class="doc-head"><span class="kicker">12　动手拼一次请求</span><h2>一句提问背后，请求还带了哪些内容？</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="request-input" data-points="packet" class="">回到那句询问应用组件的话。请求里，system 说明身份和行为，user 块同时含项目提醒和人的问题。另有 tools 中的工具定义，以及 Skill 的用途元数据。这五项按来源拆开，便于辨认。</p>
+</div><div><p id="request-output" data-points="round" class="">若模型提出调用，客户端执行并把结果交回。换一个条件再看请求。调用技能会带入流程，无关工具会占窗口，长对话触发压缩后，摘要会取代被概括的历史。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s12-round" data-points="round" class=""><strong>换个条件，下一轮看见什么？</strong>客户端执行模型请求的工具，把结果交回。调用技能会加载流程，无关定义可能拖累表现，压缩则用摘要替代被概括的历史。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-s12-packet" data-points="packet"><caption>同一份请求，内容从哪里来？</caption><tbody><tr><th scope="row">system</th><td>Harness 设置身份和规则。</td></tr><tr><th scope="row">user</th><td>项目提醒和本人提问同处一块。</td></tr><tr><th scope="row">tools</th><td>已加载的工具定义。</td></tr><tr><th scope="row">Skill</th><td>先放用途元数据。</td></tr></tbody></table>
+<div class="diagram"><span class="label">发生调用时</span><div class="sequence"><div class="node"><span>请求</span></div><div class="node"><span>执行</span></div><div class="node"><span>返回结果</span></div></div></div></div></div>
+</div>
+<div class="callout extra">补充 · 模拟器把课堂材料串成一轮请求。五项的展示次序不代表服务端的执行顺序，分支中的情境用于练习。</div><div class="sim"><script type="application/json">{"label": "主线 · 了解待办应用", "note": "先预测一下，切换到检查代码质量的分支后，哪一步会把流程全文放进上下文？", "layout": "wide", "flow": {"nodes": [{"id": "you", "x": 90, "y": 120, "t": "你", "s": "一句提示词", "c": "blue"}, {"id": "harness", "x": 300, "y": 120, "t": "Harness", "s": "拼请求", "c": "blue"}, {"id": "llm", "x": 510, "y": 120, "t": "模型", "c": "amber"}, {"id": "tools", "x": 720, "y": 120, "t": "客户端工具", "c": "green"}], "edges": [{"f": "you", "t": "harness"}, {"f": "harness", "t": "llm", "l": "请求"}, {"f": "llm", "t": "tools", "l": "请求调用"}, {"f": "tools", "t": "harness", "route": "bottom", "l": "结果"}]}, "steps": [{"act": "you", "edge": "you>harness", "msg": {"r": "user", "t": "这个待办应用有哪些核心组件？"}, "say": "你只打了这一句。"}, {"act": "harness", "msg": {"r": "sys", "t": "system · Claude Code 的身份与行为说明"}, "say": "系统提示词由 Harness 预先设定。"}, {"act": "harness", "msg": {"r": "user", "t": "user 块前部：system-reminder + CLAUDE.md 全文"}, "say": "项目配置随提醒加入 user 块，要求覆盖默认行为。"}, {"act": "harness", "msg": {"r": "user", "t": "这个待办应用有哪些核心组件？"}, "say": "这才是用户自己输入的提问。"}, {"act": "harness", "say": "tools 带上约 40 个内置工具和已加载的 MCP 工具定义。"}, {"act": "harness", "say": "Skill 只需先介绍用途，元数据足够让模型判断是否相关。"}, {"act": "llm", "edge": "harness>llm", "msg": {"r": "asst", "t": "（工具调用：读文件）"}, "say": "这轮模型提出读取文件的请求。"}, {"act": "tools", "edge": "tools>harness", "msg": {"r": "tool", "t": "（文件内容）"}, "say": "客户端执行读取，把结果放回对话列表，发起下一轮。"}], "alts": [{"label": "分支 A：调用 Skill（讲师演示）", "steps": [{"act": "you", "edge": "you>harness", "msg": {"r": "user", "t": "请用代码质量检查技能审查这段代码。"}, "say": "你明确要求用 Skill。"}, {"act": "harness", "say": "Harness 注入质量检查命令。"}, {"act": "harness", "say": "Harness 找到 SKILL.md，把内容放进上下文（SKILL.md 全文进入上下文）"}, {"act": "llm", "edge": "harness>llm", "say": "模型按 SKILL.md 写的流程做。"}]}, {"label": "分支 B：工具列表膨胀（教学示例）", "steps": [{"act": "harness", "say": "假设在约 40 个内置工具外，又接入类似早期 GitHub MCP 的约 110 个工具。"}, {"act": "llm", "edge": "harness>llm", "msg": {"r": "err", "t": "无关定义挤占窗口，表现可能下降"}, "say": "讲师：无关内容越多，智能体越可能做不好。"}, {"act": "you", "say": "做法：少而强的工具，例如 Bash（只加载真正用到的 MCP 服务器）"}]}, {"label": "分支 C：快超出上下文窗口（教学示例）", "steps": [{"act": "harness", "msg": {"r": "err", "t": "对话列表接近上下文上限"}, "say": "长会话后，对话列表快满了。"}, {"act": "harness", "say": "Harness 自动触发压缩（自动压缩：按压缩提示词写摘要）"}, {"act": "harness", "say": "摘要替代被概括的对话，细节可能丢失。"}, {"act": "llm", "edge": "harness>llm", "say": "下一轮用摘要承接这段历史。"}]}]}</script></div><footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s33">20:40</span> · <span data-source-section="s34">22:42</span> · <span data-source-section="s36">25:58</span> · <span data-source-section="s43">34:30</span> · <span data-source-section="s51">44:22</span></footer>
 </section>
 
-<section class="sec" id="s13" data-source-section="s17" data-toc="有效 Harness 的原则">
-  <span class="kicker">收尾 · 原则</span>
-  <h2>Harness 越来越依赖模型本身的能力</h2>
-  <ul>
-    <li id="e75" data-points="p0070 p0071 p0072 p0073 p0074 p0075 p0276 p0277">简单（Simplicity）：更少、更强的工具更好（SQL、Bash 等）。讲者说约 40 个原生工具比过去版本的 Harness 少，设计者越来越依赖底层模型的能力。</li>
-    <li id="e76" data-points="p0071 p0072 p0073 p0074 p0075 p0282">留意上下文窗口：避开 dumb zone，小心工具膨胀。讲者说 dumb zone 只是非正式叫法，指模型开始变得不那么有效的区域；怎样避开，后面的上下文工程（context engineering）会讲。</li>
-    <li id="e77" data-points="p0071 p0072 p0073 p0074 p0075 p0283">提示词的内容和长度会变（evolve），要让它们容易调整。讲者说现在倾向更短的提示词，既避免膨胀，也更容易按任务调整。</li>
-  </ul>
-  <p class="callout extra">补充（学习搭子归纳）：本讲提到的三种失败，各自的对策：工具列表膨胀（只加真正用到的 MCP 服务器）；CLAUDE.md 写太多，讲者说会过度约束模型、几乎让它对你的指令过拟合（只写一两条关键命令）；自动压缩丢细节（需要时改写自己的压缩方式）。</p>
-  <p id="e78" data-points="p0279 p0280 p0281">讲者说：投入模型还是投入 Harness，是智能体设计的大问题，业界一直来回摇摆：有时说价值和护城河在 Harness，有时又指着训练模型花掉的数十亿美元说该投模型。眼下大家希望 Harness 尽量简单，可以在里面做有趣的事，但要小心别撑爆上下文。</p>
-  <p id="e79" data-points="p0076 p0275 p0284">讲者说超时了一点，课后留下答疑，下周继续。</p>
-  <p class="src official">讲义： <span class="source-anchor" data-source-section="s17"><a href="https://themodernsoftware.dev">出处：Principles of Effective Harnesses</a></span> <span class="source-anchor" data-source-section="s18"><a href="https://themodernsoftware.dev">出处：Questions?</a></span></p>
-  <p class="src official">实录： <span class="source-anchor" data-source-section="s60"><a href="https://themodernsoftware.dev">出处：Mihail Eric (55:25.327)</a></span> <span class="source-anchor" data-source-section="s61"><a href="https://themodernsoftware.dev">出处：Mihail Eric (57:04.491)</a></span></p>
+<section class="sec" id="s13" data-toc="设计原则">
+<header class="doc-head"><span class="kicker">13　设计原则</span><h2>让模型多承担任务，给工具和提示词留出调整空间</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e75" data-points="simple" class="">讲者把简单（Simplicity）放在首位。优先选 Bash（命令 bash）、SQL 这样覆盖面大的工具。他说 Claude 约 40 个内置工具比旧版更少，困难任务也更多交给模型，但没有展示前后对照。</p>
+</div><div><p id="e76" data-points="zone" class="">上下文里塞满无关工具，模型表现可能下滑。dumb zone 是对这段退化区间的非正式叫法，课上没有给出固定门槛。怎样用上下文工程（context engineering）避开它，留待后讲。</p>
+<p id="e77" data-points="adapt" class="">提示词的内容和长度会演变（evolve）。当前偏向短一些，既能减少对窗口的占用，也容易按任务调整。</p>
+</div></div>
+<div class="further"><h3>应该把开发投入放在哪里？</h3><p id="e78" data-points="invest" class="">一种看法认为 Harness 是公司形成差异的地方，另一种看法看重巨额训练投入带来的模型能力。讲者说两种判断反复交替，当下倾向精简 Harness，没有给出永久适用的答案。</p>
+<p id="e79" data-points="end" class="">本讲结束后讲者留下答疑，下周还会继续讨论这些设计。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s13-invest" data-points="invest" class=""><strong>投入重心会摆动。</strong>有人看重 Harness 带来的差异，有人更看重模型训练。讲者观察到当下倾向让模型多做难事，精简外围。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" id="dense-s13-simple" data-points="simple" data-unit="个" data-source-lines="522"><b style="font-size:clamp(21px,5vw,30px)">约 40 个</b><span style="word-break:normal">Claude 内置，讲者称比旧版少，未作前后对照。简单原则（Simplicity）偏好 Bash（命令 bash）、SQL 等通用工具。</span></div></div><table role="table" id="dense-s13-zone" data-points="zone"><caption>上下文工程（context engineering）</caption><tbody><tr><th scope="row">风险</th><td>工具膨胀可能拖累表现。dumb zone 是非正式名称，本讲未给固定阈值。</td></tr><tr><th scope="row">后续</th><td>如何避开退化区间留待后讲。</td></tr></tbody></table>
+<p id="dense-s13-adapt" data-points="adapt" class="tools"><b>提示词的内容和长度都会演变（evolve）</b>　长短随任务调整，当下偏短，省窗口也更易改。</p>
+<p id="dense-s13-end" data-points="end" class="tools">讲者课后留下答疑，下周继续讨论。</p>
+</div></div>
+</div>
+<footer class="src official"><a href="https://themodernsoftware.dev">Mihail Eric · 课程主页</a>　<span data-source-section="s17">原则</span> · <span data-source-section="s18">答疑</span> · <span data-source-section="s60">55:25</span> · <span data-source-section="s61">57:04</span></footer>
 </section>
 
-<section class="sec" id="s14" data-toc="小测">
-  <span class="kicker">小测（补充：题目由学习搭子出）</span>
-  <h2>用 6 个场景检查你能不能拆一个 Harness</h2>
-  <div class="quiz"><script type="application/json">[
+<section class="sec" id="s14" data-toc="小测" data-view="shared">
+<header class="doc-head"><span class="kicker">14　小测</span><h2>用 6 个场景检查你能不能拆一个 Harness</h2></header>
+<div class="src extra">题目由学习搭子编写。答错后可回到相应章节，也可重试。</div><div class="quiz"><script type="application/json">[
  {
   "q": "你装了 5 个 MCP 服务器，只问了一个简单问题，智能体却表现变差。最可能的原因是？",
   "opts": [
@@ -350,36 +748,164 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
   "back": 11
  }
 ]</script></div>
-  <p class="src extra">小测题目由学习搭子出，依据第 3、7、9、10、11 节（来源见各节）。</p>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
