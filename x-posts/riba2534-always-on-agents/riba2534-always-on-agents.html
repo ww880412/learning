@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
@@ -84,439 +84,617 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
-</style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">常驻 Agent 系统架构分析：深度解读 Anthropic《Building always-on agents》</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" id="intro" data-toc="导读" data-source-section="s1">
-<header class="doc-head">
-<span class="kicker">riba2534（@riba2534）· 2026-12-02 18:18 America/New_York · 导读约 24 分钟</span>
-<h1>常驻 Agent 系统架构分析：深度解读 Anthropic《Building always-on agents》</h1>
-<p class="lede">riba2534 用中文深读 Anthropic / Claude 官方博客《<cite>Building always-on agents</cite>》。官方作者是 William Hu，页面与 JSON-LD 的 datePublished 为 2026-11-13。本页讲这篇中文深读与架构分析，不是官方页的替代，也不是另一篇独立英文原作。</p>
-<p class="links"><a href="https://x.com/riba2534/status/2128267712434765973">查看 X 原帖</a> · <a href="https://claude.com/resources/articles/building-always-on-agents">Anthropic 官方文</a></p>
-</header>
-<figure class="figure extra" data-asset="img-cover" id="img-cover"><img src="images/00_cover_3_2128267562651938817.jpg" alt="本页封面图，用于页头，不计入文内图号"><figcaption>封面图用于页头，正文没有「图 N」口令，不计入文内图号。</figcaption></figure>
-<aside class="collection-notes extra">
-<p>这是 riba2534 对 Anthropic / Claude 官方博客的中文深读，不是 LangChain 的文章，也不替代站内已有的官方原文学习页。</p>
-<p>正文来自 X API 的 article.plain_text，15 段表已按上下文插回 source.md。plain_text 没有 IMGPLACE，图与节的对应只记在采集清单里。</p>
-<p>15 张有图题的文内图按正文「图 1」至「图 15」归节，不按文件名 01–16 对齐。对应关系是：图 1=02，图 2=03，图 3=10，图 4=13，图 5=08，图 6=16，图 7=01，图 8=09，图 9=14，图 10=07，图 11=11，图 12=12，图 13=05，图 14=15，图 15=04。封面只用于页头，不冒充文内图号。</p>
-<p>images/06_3_2128266742740987905.png 是思想泡装饰图，没有「图 N」标题，正文也没有对应口令，用途未确认。本页不把它编进讲解主线，只在文末标「未确认」列出。</p>
-<p>API 没有给出 X Article 内部链接。采集检查对 source.md 报过两类警告：小节标题不是 ATX 标题，因而标题数量偏少；source.md 未插入图片占位，图注被判为孤立图注。这些警告已在采集记录里说明，不据此补写正文。</p>
-</aside>
-<ul class="tldr extra">
-<li><a href="#s3">「常驻」说的是体验：Agent 多数时候都在休眠，并不在持续占用计算。</a></li>
-<li><a href="#s1">五个原语是主线：event inbox、timers、memory，再到 permissions，以及 outbox。</a></li>
-<li><a href="#s4">inbox 是唯一事实来源；一个 inbox，同一时间只允许一个活跃的 worker。</a></li>
-<li><a href="#s5">scheduled 定时部署绕过 inbox，会形成两个入口。</a></li>
-<li><a href="#s2">78% 与 40% 口径不同，不能直接比较。</a></li>
-</ul>
-<p class="callout extra">补充 · 站内近邻。官方原文的学习页是 <a href="../../research/always-on-agents/always-on-agents.html">常驻 agent：多数时间在休眠</a>（William Hu）。LofiSu 的阅读路线里，r01 就是这篇官方文，见 <a href="../lofisu-anthropic-agent-infra-route/lofisu-anthropic-agent-infra-route.html">Anthropic Agent Infra 阅读路线</a>。相邻主题还可看 <a href="../addy-ambition-agent-bottleneck/addy-ambition-agent-bottleneck.html">你的雄心才是 Agent 的瓶颈</a>，以及 <a href="../sylanv-agent-runtime/sylanv-agent-runtime.html">生产级 Agent 背后的 Agent Runtime</a>。</p>
-</section>
-<section class="sec" id="s1" data-toc="五个外围原语" data-source-section="s1">
-<header class="doc-head"><h2>常驻 Agent 所用的 Agent loop，跟普通 Agent 相同，真正的差别全在外围架构</h2></header>
-<p id="e0002-1" data-points="p0002">作者写的是一类正在重新回潮的 Agent：不必等用户先开口，webhook、定时任务或后台作业就能把它唤醒，并且跨越很多次会话继续做事。</p>
-<p id="e0002-2" data-points="p0002">核心判断很明确。常驻 Agent 的 Agent loop，也就是模型调用工具、读结果、再做决定的那一圈（也就是再决策的循环），和普通 Agent 并没有两样。区别全在外围架构。</p>
-<p id="e0002-3" data-points="p0002">外围收成五个原语，分别是 event inbox（也就是事件收件箱），然后是 timers（定时器），再是 memory（记忆），另外还有 permissions，也就是权限，以及 outbox，也就是发件箱。下图同时画出一次唤醒时怎么串起来，以及这些原语在托管方案里各归谁。触发源仍是 webhook、定时任务，以及后台作业这几类。</p>
-<figure class="figure orig" data-asset="img-01" id="img-01" data-points="p0003"><img src="images/02_3_2128266769299324928.jpg" alt="原图 1 示意图"><figcaption><b>原图 1 · 五个外围原语怎样接在不变的 loop 上</b><span class="how">怎么看：先看主链路（inbox → 唯一 worker → 一次 run，其中会 run 读记忆、在权限内行动，并写回记忆），再看回环如何重新变成事件，最后看托管与自建的分界。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 1 节开篇</a></p></figcaption></figure>
-<p id="e0003-1" data-points="p0003">读这张图可以抓住上面三条线。一次次短 run 由此连成没有尽头的循环。主链路里还有一步：写回记忆。请记住：取走事件的是唯一的 worker；Claude 的 Managed Agents 产品托管了一部分，inbox、follow-up 与 outbox 仍要自己建。</p>
-<p id="e0007c-1" data-points="p0007c">核心结论其实是：体验，不是运行方式；Agent 大部分时间在休眠，这段时间不消耗 token。它被事件叫醒，跑完一个短 run，把现场写回外部存储，再睡回去。作者把它看成状态外置的一套系统，靠事件驱动来跑。第 3 节再展开。</p>
-<p id="e0008c-1" data-points="p0008c">对常驻 Agent 来说，五个原语各守一条不变量：inbox 要让事件不丢，并且不并发执行；timers 负责让它自己醒来；memory 让一次次断开的 run 还能连贯；至于 permissions，则给无人值守的动作设把关；outbox 则让输出克制、并可重投。</p>
-<p id="e0009c-1" data-points="p0009c">作者认为最棘手的两件事，分别是权限和发送量。权限被明确写成风险最高的环节。发送量只给到原则：打扰和漏报之间用 evals 来找平衡，先安静，再一点点争取用户注意力。</p>
-<p id="e0010c-1" data-points="p0010c">托管方案接走了最重的那一层基础设施，但留下了接缝。至于 Managed Agents，靠把 brain 与 hands 拆开来给出可恢复的 session；组件上有 memory 存储、permission 策略、vault，再加上 scheduled 定时部署，覆盖了四个原语的大部分。仍需自建的是 inbox，还有 follow-up 与 outbox。scheduled 定时部署还会绕过 inbox 直接开 session，于是出现两个入口。</p>
-<p id="e0011c-1" data-points="p0011c">文章里出现的成本数字要看口径。78% 说的是在接近饱和的 SWE-bench Pro 子集上，Opus 5.5 相对 Opus 5 每解决一题便宜多少；40% 出自 Opus 5.5 发布文的常规负载，属于另一种口径，两套数字不宜直接比较。下一节回到出处。</p>
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
 
-<p class="callout extra" id="e-ways"><b>补充 · 出自 Anthropic 官方文。</b>官方文还写了两条搭建路径：可以用 Messages API 或 Agent SDK 自建这些原语，也可以用 Claude Managed Agents（beta）来跑循环，并使用托管的调度、记忆和权限组件。自建更灵活，也要承担更多基础设施；托管能加快搭建，但仍可能有部分要自己做。官方文主体按自建来写，托管方案放在文末。</p>
-<table class="data orig" data-asset="tbl-01" id="tbl-01" data-points="p0004">
-<caption>原表 1 · 关键数字<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">1.2 关键数字</a></p></caption>
-<thead><tr><th scope="col">数字</th><th scope="col">含义</th><th scope="col">出处</th><th scope="col">状态</th></tr></thead>
-<tbody>
-<tr><td data-label="数字">78% / 40%</td><td data-label="含义">Opus 5 → Opus 5.5：SWE-bench Pro 子集上每解决一题成本降 78%；常规负载运行成本降 40%</td><td data-label="出处">原文；Optimizing for cost and intelligence；Opus 5.5 发布文</td><td data-label="状态">已核对</td></tr>
-<tr><td data-label="数字">0.4% / 17%</td><td data-label="含义">Claude Code auto mode 分类器：真实流量误报率 0.4%，真实越权动作漏报率 17%</td><td data-label="出处">Claude Code auto mode 研究文（2026-03）</td><td data-label="状态">已核对</td></tr>
-<tr><td data-label="数字">3 次</td><td data-label="含义">Managed Agents webhook 每个事件最多投递 3 次，不保序，失败即丢弃</td><td data-label="出处">Managed Agents · Webhooks</td><td data-label="状态">已核对</td></tr>
-<tr><td data-label="数字">15%（5 秒–9 分钟）</td><td data-label="含义">scheduled deployment 实际触发时间的抖动幅度</td><td data-label="出处">Managed Agents · Scheduled deployments</td><td data-label="状态">已核对</td></tr>
-<tr><td data-label="数字">100 KB / 1 万 / 8</td><td data-label="含义">memory store 单条上限、每个 store 条数上限、每个 session 可挂载的 store 数</td><td data-label="出处">Managed Agents · Memory</td><td data-label="状态">已核对</td></tr>
-<tr><td data-label="数字">p50 −60% / p95 −90%+</td><td data-label="含义">brain/hands 解耦、容器按需创建后的首 token 延迟降幅</td><td data-label="出处">Scaling Managed Agents 研究文</td><td data-label="状态">已核对</td></tr>
-<tr><td data-label="数字">5 分钟 / 1 小时</td><td data-label="含义">prompt cache 的两档 TTL；两次 run 间隔超过 TTL 时，固定开销要重新写缓存</td><td data-label="出处">Prompt caching 文档</td><td data-label="状态">已核对</td></tr>
-</tbody></table>
-<p id="e0004-1" data-points="p0004">关键数字先按原表查阅。后文会回到 78% 与 40% 的口径，以及 0.4% 与 17%、webhook 最多 3 次等数字各自的出处。</p>
-<table class="data orig" data-asset="tbl-02" id="tbl-02" data-points="p0006">
-<caption>原表 2 · 术语速查<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">1.3 术语速查</a></p></caption>
-<thead><tr><th scope="col">术语</th><th scope="col">本文中的含义</th></tr></thead>
-<tbody>
-<tr><td data-label="术语">Always-on agent（常驻 Agent）</td><td data-label="本文中的含义">有状态、会主动行动的 Agent：跨会话管理上下文，在没有直接监督时也会行动</td></tr>
-<tr><td data-label="术语">Agent loop（Agent 循环）</td><td data-label="本文中的含义">模型根据环境反馈在循环里调用工具的内核，常驻 Agent 与普通 Agent 共用</td></tr>
-<tr><td data-label="术语">Run（一次运行）</td><td data-label="本文中的含义">一段工作：接收事件、完成任务、保存经过，然后结束</td></tr>
-<tr><td data-label="术语">Session（会话）</td><td data-label="本文中的含义">run 所在的消息与工具调用记录；后续 run 可以恢复它，也可以新开</td></tr>
-<tr><td data-label="术语">Event inbox（事件收件箱）</td><td data-label="本文中的含义">持久化的事件表，所有触发源先写入这里，再由 worker 取走</td></tr>
-<tr><td data-label="术语">Handler / Worker</td><td data-label="本文中的含义">handler 是写入事件的 HTTP 端点；worker 是读取事件、启动 run 的后台服务</td></tr>
-<tr><td data-label="术语">Follow-up / Schedule</td><td data-label="本文中的含义">两类定时器：follow-up 是 Agent 给自己设的截止时间；schedule 是固定节奏的周期任务</td></tr>
-<tr><td data-label="术语">Scheduler（调度器）</td><td data-label="本文中的含义">定期轮询定时器表，把到期的定时器变成 inbox 事件</td></tr>
-<tr><td data-label="术语">Dreaming（做梦）</td><td data-label="本文中的含义">回看过往 session 来整理记忆：合并重复、替换过时条目、发现跨 run 的模式</td></tr>
-<tr><td data-label="术语">Compaction（压缩）</td><td data-label="本文中的含义">把较早的对话压成摘要，给上下文腾出空间；会丢细节</td></tr>
-<tr><td data-label="术语">Auto mode（自动模式）</td><td data-label="本文中的含义">用分类器审查高风险操作、拦截危险操作的权限模式，源自 Claude Code</td></tr>
-<tr><td data-label="术语">Deferred tool call（延迟工具调用）</td><td data-label="本文中的含义">把一次工具调用挂起等用户答复；run 结束、session 停在调用中途，答复回来后恢复</td></tr>
-<tr><td data-label="术语">Outbox / Dispatcher</td><td data-label="本文中的含义">outbox 是出站消息表；dispatcher 读取待发消息、决定投递什么并发送</td></tr>
-<tr><td data-label="术语">Claude Managed Agents</td><td data-label="本文中的含义">Anthropic 的托管 Agent 运行时（beta），提供 session、记忆、权限、凭证与定时等组件</td></tr>
-<tr><td data-label="术语">Harness / Sandbox</td><td data-label="本文中的含义">harness 是驱动模型循环的程序（brain 的一部分）；sandbox 是执行工具的容器（hands）</td></tr>
-</tbody></table>
-<p id="e0006-1" data-points="p0006">术语以原表为准。后文首次出现时沿用表里的写法，不再另造一套名字。</p>
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
+</style></head><body>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">常驻 Agent 系统架构分析：深度解读 Anthropic《Building always-on agents》</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="hero" data-view="shared" id="intro" data-toc="导览">
+<div class="kicker">系统架构 · 事件驱动的 Agent</div>
+<h1><span style="white-space:nowrap">常驻</span> Agent <span style="white-space:nowrap">系统架构</span><span style="white-space:nowrap">分析</span>：<span style="white-space:nowrap">深度解读</span> <span style="white-space:nowrap">Anthropic</span>《<span style="white-space:nowrap">Building</span> <span style="white-space:nowrap">always-on</span> <span style="white-space:nowrap">agents</span>》</h1>
+<div class="byline">riba2534 · 2026 年 12 月 2 日 · <a href="https://x.com/riba2534/status/2128267712434765973">阅读原帖</a></div>
+<p class="extra" id="definition">一条<span style="white-space:nowrap">代码评论</span>到了，Agent 要<span style="white-space:nowrap">等你</span><span style="white-space:nowrap">批准</span>才能<span style="white-space:nowrap">合并</span>。<span style="white-space:nowrap">等你</span><span style="white-space:nowrap">回复</span>的<span style="white-space:nowrap">几小时</span>里，<span style="white-space:nowrap">谁记住</span>它在等<span style="white-space:nowrap">什么</span>？</p>
+<nav class="lenses"><p><a href="#s3"><b>工作怎么接上</b>运行与会话</a><a href="#s7"><b>谁有权批准</b>工具与凭证</a><a href="#s9"><b>批准之后</b>从合并到次日检查</a></p></nav>
+<figure class="figure orig" id="img-cover" data-asset="img-cover"><img src="images/00_cover_3_2128267562651938817.jpg" alt="封面 · 信件、时钟与休眠中的 Agent"><figcaption><b>原图 1 · 封面 · 信件、时钟与休眠中的 Agent</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖封面</a></span></figcaption></figure></section>
+<section class="sec" id="s1" data-source-section="s1" data-toc="五个外围原语"><header class="doc-head"><h2><span style="white-space:nowrap">常驻</span> Agent <span style="white-space:nowrap">沿用</span><span style="white-space:nowrap">原来的</span><span style="white-space:nowrap">循环</span>，<span style="white-space:nowrap">五个</span><span style="white-space:nowrap">外围组件</span><span style="white-space:nowrap">接续工作</span></h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0002-1" data-points="p0002">用户没有开口，Agent 也能接着办上回的事。触发它的可以是 webhook、定时任务或后台作业。</p></div><div><p id="e0002-2" data-points="p0002">进入 Agent loop 后，模型调用工具，读结果，再决策。普通 Agent 也这样工作。区别在于这轮由谁启动，结束后谁保留现场。</p><p id="e0002-3" data-points="p0002">沿主链路看五个原语。event inbox 收事件，timers 安排下次唤醒。memory 留下经验，permissions 限制动作，outbox 管交付。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-start" data-points="p0002"><strong>常驻靠事件唤醒。</strong>模型调用工具、读结果、再决策，这个 Agent loop 和普通 Agent 相同。<span class="diagram" style="display:block"><span class="label">一次唤醒的主链路</span><span class="sequence"><span class="node">入箱</span><span class="node">取件</span><span class="node">运行</span><span class="node">交付</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-start-detail" data-points="p0002"><caption>五个原语各管什么</caption><tbody><tr><th scope="row">event inbox</th><td>收 webhook、定时任务及后台作业</td></tr><tr><th scope="row">timers</th><td>安排主动唤醒</td></tr><tr><th scope="row">memory</th><td>保存跨轮状态</td></tr><tr><th scope="row">permissions</th><td>把关每次操作</td></tr><tr><th scope="row">outbox</th><td>决定送达时机</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-01" data-asset="img-01"><img src="images/02_3_2128266769299324928.jpg" alt="一次运行的主路径、反馈路径与托管范围"><figcaption><b>原图 2 · 一次运行的主路径、反馈路径与托管范围</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 1</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0003-1" data-points="p0003">一个 inbox 由唯一活跃的 worker 取件。run 读记忆，在权限内行动，写回记忆。有结果要通知时，才交给 outbox。</p><p id="e0007c-1" data-points="p0003">用户的回复、审批结果和定时到期都能成为下一件工作。两轮之间可以休眠，不耗 token。状态留在进程外，这是一个事件驱动的分布式系统。</p></div><div><p id="e0008c-1" data-points="p0003">收件箱要防丢失、防并发。定时器补上主动触发，记忆连接各轮。权限负责把关，发件箱控制打扰，失败时可重投。</p><p id="e0009c-1" data-points="p0003">文中把权限列为风险最高的环节。另一个难题是发多少。少发会漏报，多发会打扰人，作者建议先安静，用 evals 逐步调整。</p><p id="e0010c-1" data-points="p0003">Claude Managed Agents 把 brain 和 hands 分开。它托管可恢复的会话、记忆、权限和周期任务。inbox、follow-up 与 outbox 仍由业务方建。</p><p id="e0011c-1" data-points="p0003">从 Opus 5 换到 Opus 5.5，省的是哪笔钱？在接近饱和的 SWE-bench Pro 子集上，每解一题省 78%。常规负载省 40%，两种口径不能直接比较。</p><p id="e-ways" data-points="p0003">关注双入口。托管部署能直接启动会话，这条路径没有经过自建收件箱。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-core" data-points="p0003"><strong>休眠不耗 token。</strong>唯一的 worker 取件，run 读记忆、在权限内行动，再写回记忆。回复、审批和到期信号重新入箱。</p></div><div class="matrix-wrap"><table role="table" id="dense-core-detail" data-points="p0003"><caption>事件驱动的分布式系统</caption><tbody><tr><th scope="row">可靠性</th><td>inbox 防丢失和并发，outbox 控量并可重投</td></tr><tr><th scope="row">判断</th><td>权限风险最高。发送量靠 evals 平衡打扰与漏报，先少发</td></tr><tr><th scope="row">Claude Managed Agents</th><td>分离 brain 和 hands，托管会话、记忆、权限及固定周期</td></tr><tr><th scope="row">双入口</th><td>自建 inbox、follow-up 和 outbox。托管定时可绕开收件箱</td></tr><tr><th scope="row">成本</th><td>Opus 5 到 5.5，SWE-bench Pro 近饱和子集每题降 78%，常规负载降 40%，口径不同</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0004-1" data-points="p0004 p0006">看数字时先找分母。误报与漏报取自不同样本。首 token 延迟描述开始响应的速度，不能用它推算整个任务耗时。</p></div><div><p id="e0006-1" data-points="p0004 p0006">把三个名词分开。run 有起止，session 可以留下多轮记录。harness 负责驱动模型，工具在另一个环境里执行。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-read" data-points="p0004 p0006"><strong>run 是工作，session 是记录。</strong>驱动循环的 harness 可以换，记录要留下。</p></div><div class="matrix-wrap"><table role="table" id="dense-read-detail" data-points="p0004 p0006"><caption>看指标先认对象</caption><tbody><tr><th scope="row">自动审查</th><td>误报看真实流量，漏报看真实越权动作</td></tr><tr><th scope="row">运行速度</th><td>首 token 延迟衡量开始响应的等待</td></tr><tr><th scope="row">容量</th><td>区分单条、单库和单会话的上限</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="tbl-01" data-asset="tbl-01" data-points="p0004"><caption>原表 1 · 关键数字与来源<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 1 节</a></span></caption><thead><tr><th scope="col">数字</th><th scope="col">含义</th><th scope="col">出处</th><th scope="col">状态</th></tr></thead><tbody><tr><td data-label="数字">78% / 40%</td><td data-label="含义">Opus 5 → Opus 5.5：SWE-bench Pro 子集上每解决一题成本降 78%；常规负载运行成本降 40%</td><td data-label="出处">原文；Optimizing for cost and intelligence；Opus 5.5 发布文</td><td data-label="状态">已核对</td></tr><tr><td data-label="数字">0.4% / 17%</td><td data-label="含义">Claude Code auto mode 分类器：真实流量误报率 0.4%，真实越权动作漏报率 17%</td><td data-label="出处">Claude Code auto mode 研究文（2026-03）</td><td data-label="状态">已核对</td></tr><tr><td data-label="数字">3 次</td><td data-label="含义">Managed Agents webhook 每个事件最多投递 3 次，不保序，失败即丢弃</td><td data-label="出处">Managed Agents · Webhooks</td><td data-label="状态">已核对</td></tr><tr><td data-label="数字">15%（5 秒–9 分钟）</td><td data-label="含义">scheduled deployment 实际触发时间的抖动幅度</td><td data-label="出处">Managed Agents · Scheduled deployments</td><td data-label="状态">已核对</td></tr><tr><td data-label="数字">100 KB / 1 万 / 8</td><td data-label="含义">memory store 单条上限、每个 store 条数上限、每个 session 可挂载的 store 数</td><td data-label="出处">Managed Agents · Memory</td><td data-label="状态">已核对</td></tr><tr><td data-label="数字">p50 −60% / p95 −90%+</td><td data-label="含义">brain/<wbr>hands 解耦、容器按需创建后的首 token 延迟降幅</td><td data-label="出处">Scaling Managed Agents 研究文</td><td data-label="状态">已核对</td></tr><tr><td data-label="数字">5 分钟 / 1 小时</td><td data-label="含义">prompt cache 的两档 TTL；两次 run 间隔超过 TTL 时，固定开销要重新写缓存</td><td data-label="出处">Prompt caching 文档</td><td data-label="状态">已核对</td></tr></tbody></table>
+<table class="data orig" id="tbl-02" data-asset="tbl-02" data-points="p0006"><caption>原表 2 · 运行时术语<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 1 节</a></span></caption><thead><tr><th scope="col">术语</th><th scope="col">本文中的含义</th></tr></thead><tbody><tr><td data-label="术语">Always-on agent（常驻 Agent）</td><td data-label="本文中的含义">有状态、会主动行动的 Agent：跨会话管理上下文，在没有直接监督时也会行动</td></tr><tr><td data-label="术语">Agent loop（Agent 循环）</td><td data-label="本文中的含义">模型根据环境反馈在循环里调用工具的内核，常驻 Agent 与普通 Agent 共用</td></tr><tr><td data-label="术语">Run（一次运行）</td><td data-label="本文中的含义">一段工作：接收事件、完成任务、保存经过，然后结束</td></tr><tr><td data-label="术语">Session（会话）</td><td data-label="本文中的含义">run 所在的消息与工具调用记录；后续 run 可以恢复它，也可以新开</td></tr><tr><td data-label="术语">Event inbox（事件收件箱）</td><td data-label="本文中的含义">持久化的事件表，所有触发源先写入这里，再由 worker 取走</td></tr><tr><td data-label="术语">Handler / Worker</td><td data-label="本文中的含义">handler 是写入事件的 HTTP 端点；worker 是读取事件、启动 run 的后台服务</td></tr><tr><td data-label="术语">Follow-up / Schedule</td><td data-label="本文中的含义">两类定时器：follow-up 是 Agent 给自己设的截止时间；schedule 是固定节奏的周期任务</td></tr><tr><td data-label="术语">Scheduler（调度器）</td><td data-label="本文中的含义">定期轮询定时器表，把到期的定时器变成 inbox 事件</td></tr><tr><td data-label="术语">Dreaming（做梦）</td><td data-label="本文中的含义">回看过往 session 来整理记忆：合并重复、替换过时条目、发现跨 run 的模式</td></tr><tr><td data-label="术语">Compaction（压缩）</td><td data-label="本文中的含义">把较早的对话压成摘要，给上下文腾出空间；会丢细节</td></tr><tr><td data-label="术语">Auto mode（自动模式）</td><td data-label="本文中的含义">用分类器审查高风险操作、拦截危险操作的权限模式，源自 Claude Code</td></tr><tr><td data-label="术语">Deferred tool call（延迟工具调用）</td><td data-label="本文中的含义">把一次工具调用挂起等用户答复；run 结束、session 停在调用中途，答复回来后恢复</td></tr><tr><td data-label="术语">Outbox / Dispatcher</td><td data-label="本文中的含义">outbox 是出站消息表；dispatcher 读取待发消息、决定投递什么并发送</td></tr><tr><td data-label="术语">Claude Managed Agents</td><td data-label="本文中的含义">Anthropic 的托管 Agent 运行时（beta），提供 session、记忆、权限、凭证与定时等组件</td></tr><tr><td data-label="术语">Harness / Sandbox</td><td data-label="本文中的含义">harness 是驱动模型循环的程序（brain 的一部分）；sandbox 是执行工具的容器（hands）</td></tr></tbody></table>
 </section>
-<section class="sec" id="s2" data-toc="判断力与成本" data-source-section="s1">
-<header class="doc-head"><h2>78% 和 40% 并不是同一把尺子</h2></header>
-<p id="e0007-1" data-points="p0007">开篇给出回潮的两个原因，发生在过去几个月。</p>
-<p id="e0007-2" data-points="p0007">其一是模型判断力变强了：更会理解用户意图，也更清楚该在什么时候停下来确认。落到常驻 Agent 上，这是前提。它大部分时间无人监督，而「何时行动」，以及「何时询问」，还有「何时保持沉默」这三项，本身就被当成产品质量。</p>
-<p id="e0007-3" data-points="p0007">其二是智能在变便宜，作者的判断是：长周期任务受益最多。例子是一个长周期编码基准：Opus 5.5 每做完一个任务，花费比 Opus 5 低 78%，而常规负载只低 40%。下一节会说明这两把尺子并不相同。</p>
-<p id="e0008-1" data-points="p0008">把两个数字放回各自出处后，口径并不一致，不宜直接比较。</p>
-<table class="data orig" data-asset="tbl-03" id="tbl-03" data-points="p0008">
-<caption>原表 3 · 78% 与 40% 的口径对照<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">2.1 节：78% 与 40% 不是同一把尺子</a></p></caption>
-<thead><tr><th scope="col">维度</th><th scope="col">78%</th><th scope="col">40%</th></tr></thead>
-<tbody>
-<tr><td data-label="维度">出处</td><td data-label="78%">文档 Optimizing for cost and intelligence 的升级对比表</td><td data-label="40%">Introducing Claude Opus 5.5 发布文（2026-09-22）</td></tr>
-<tr><td data-label="维度">口径</td><td data-label="78%">每解决一题的成本（失败的尝试也计费）</td><td data-label="40%">默认设置下「typical workloads」的运行成本，文中没有定义典型负载</td></tr>
-<tr><td data-label="维度">基准</td><td data-label="78%">SWE-bench Pro 的内部子集；解出率 91.9% → 92.8%，几乎持平</td><td data-label="40%">未给出具体基准</td></tr>
-<tr><td data-label="维度">来源构成</td><td data-label="78%">默认 effort 从 high 降到 medium，加上降价；按 Opus 5 的价格算约降 69%</td><td data-label="40%">未拆分</td></tr>
-</tbody></table>
-<p id="e0009-1" data-points="p0009">文档自己的解释是：当旧模型已经能够解出大多数题目的时候，省下多少钱，主要看每次尝试要花多少。78% 的含义是在饱和的任务上更便宜；它并不直接证明长周期任务会受益最多。</p>
-<p id="e0009-2" data-points="p0009">同一子集上的解出率从 91.9% 升到 92.8%，几乎持平。若仍按 Opus 5 的价格来算，大约降 69%。</p>
-<div class="callout" id="e0010-1" data-points="p0010"><p><b>riba2534 的分析。</b>对常驻 Agent 更要紧的成本因素，可能就出在缓存读取上。每次 run 都要重新装入系统提示、工具的定义、以及记忆文件，这些适合走缓存。而 Opus 5.5 的缓存读取价，大约相当于基础输入价的 0.05 倍——不少模型仍是 0.1 倍。发布文也提到，缓存读取占了智能体和编码工作这类成本当中很大一块。因此与其说「常驻 Agent 更省钱」，更直接的理由往往是：固定开销那一截缓存读取，变得更便宜了。</p></div>
-<p class="callout extra" id="e-consistent-cost"><b>补充 · 方向一致不等于口径相同。</b>两个数字都在说更便宜，但不能因此把它们当成同一把尺子上的对照。本页后文的数字，也都先看出处和口径。</p>
-<figure class="figure orig" data-asset="img-02" id="img-02" data-points="p0011"><img src="images/03_3_2128266797829050368.jpg" alt="原图 2 示意图"><figcaption><b>原图 2 · 常驻要改的是 loop 以外的那些部分</b><span class="how">怎么看：左边是共用的 loop，右边才是唤醒、状态、把关和送达。常驻要改的是 loop 以外的这些部分。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">2.2 同一个内核，不同的外围</a></p></figcaption></figure>
-<p id="e0011-1" data-points="p0011">常驻 Agent 底层仍跑 Anthropic 那一篇《Building effective agents》一文里给出的 core loop。具体装配是：在模型上加检索，并配上工具和记忆（也就是 augmented 过的 LLM），再让它按环境反馈，自己决定下一步要调用哪一个工具。作者强调，没有改动这个内核。改动发生在内核以外：谁来唤醒它、状态放在何处、谁替用户把关，以及结果怎么送达。</p>
-<div class="callout" id="e0012-1" data-points="p0012"><p><b>riba2534 的分析。</b>他换了个说法：常驻 Agent 相当于外层 workflow，到了内层才是 agent。至于 inbox、还有 worker、再加 scheduler，再加上 dispatcher，都属于预先写好的代码路径，也就是《Building effective agents》这篇文章里讨论过的那种 workflow。只有进入某一次 run，控制权才交给模型。可靠性靠外层那层写死的代码，灵活的那一面，靠内层的模型来判断。</p></div>
-<p id="e0012-2" data-points="p0012">Anthropic 自家已有产品按这个形态在跑。例子包括 Claude Code 里的 routines，触发方式有定时、通过 API，以及 GitHub 的 webhook 三种；Claude Duet 会在每天早上发简报，并每隔几小时检查已连接账户；还有 Managed Agents 的客户，会用定时部署来做周报分析和会议跟进。作者注明：这些产品细节来自调研子任务，未逐条复核。</p>
+<section class="sec" id="s2" data-source-section="s1" data-toc="成本与判断力"><header class="doc-head"><h2><span style="white-space:nowrap">每题</span>省 78%，<span style="white-space:nowrap">不足以</span><span style="white-space:nowrap">证明</span><span style="white-space:nowrap">长任务</span><span style="white-space:nowrap">受益最多</span></h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0007-1" data-points="p0007 p0008">文章把近几个月常驻 Agent 的回潮归于两个变化。模型更懂用户意图，做同样的工作也更便宜了。</p></div><div><p id="e0007-2" data-points="p0007 p0008">判断力是无人监督的前提。人离开后，何时行动、何时询问、何时沉默，都得由模型来判断。</p><p id="e0007-3" data-points="p0007 p0008">文章以 Opus 5 升到 Opus 5.5 为例，推测长周期任务受益最多。但比较前得先弄清钱花在什么地方。</p><p id="e0008-1" data-points="p0007 p0008">78% 把失败尝试的花费也摊进解出的题。40% 则来自发布文对常规负载的估算，连典型负载的定义都没给出。</p></div></div><div class="stats"><div class="stat" id="stat-cost0" data-points="p0007 p0008" data-source-lines="58-67" data-unit="%"><b>78%</b><span>内部子集每解一题的成本降幅</span></div><div class="stat" id="stat-cost1" data-points="p0007 p0008" data-source-lines="58-67" data-unit="%"><b>40%</b><span>常规负载运行成本降幅</span></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-cost" data-points="p0007 p0008"><strong>判断力提升、成本下降，文中据此解释常驻 Agent 的回潮。</strong>理解意图是无人监督的前提。模型得分清何时行动、何时询问、何时沉默。文章还认为长任务受益最多，两个降幅需要分开读。</p></div><div class="matrix-wrap"><table role="table" id="dense-cost-detail" data-points="p0007 p0008"><caption>Opus 5 → Opus 5.5</caption><tbody><tr><th scope="row">每解一题 −78%</th><td>失败也计费。内部子集解出率由 91.9% 升至 92.8%，几乎持平</td></tr><tr><th scope="row">按旧价约 −69%</th><td>默认 effort 由 high 调至 medium，实际还叠加降价</td></tr><tr><th scope="row">常规负载 −40%</th><td>发布文说的是默认设置，未定义负载、基准和成本构成</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="tbl-03" data-asset="tbl-03" data-points="p0008"><caption>原表 3 · 成本口径<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 2 节</a></span></caption><thead><tr><th scope="col">维度</th><th scope="col">78%</th><th scope="col">40%</th></tr></thead><tbody><tr><td data-label="维度">出处</td><td data-label="78%">文档 Optimizing for cost and intelligence 的升级对比表</td><td data-label="40%">Introducing Claude Opus 5.5 发布文（2026-09-22）</td></tr><tr><td data-label="维度">口径</td><td data-label="78%">每解决一题的成本（失败的尝试也计费）</td><td data-label="40%">默认设置下「typical workloads」的运行成本，文中没有定义典型负载</td></tr><tr><td data-label="维度">基准</td><td data-label="78%">SWE-bench Pro 的内部子集；解出率 91.9% → 92.8%，几乎持平</td><td data-label="40%">未给出具体基准</td></tr><tr><td data-label="维度">来源构成</td><td data-label="78%">默认 effort 从 high 降到 medium，加上降价；按 Opus 5 的价格算约降 69%</td><td data-label="40%">未拆分</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e0009-1" data-points="p0008 p0009">旧模型已解出大多数题。升级前后解出率只从 91.9% 到 92.8%。在这样的子集上，每次尝试的价格几乎决定了节省幅度。</p></div><div><p id="e0009-2" data-points="p0008 p0009">默认 effort 由 high 调到 medium，模型也降了价。即使沿用旧价，每解一题仍约省 69%，失败尝试照算。</p><p id="e0010-1" data-points="p0008 p0009">riba2534 认为缓存可能更关键。系统提示、工具定义与记忆文件反复加载。发布文称，缓存读取在编码和智能体工作中占了很大一笔。</p><p id="e-consistent-cost" data-points="p0008 p0009">读缓存按基础输入价折算，多数模型为 0.1 倍，Opus 5.5 为 0.05 倍。前提是能命中。78% 本身不能证明长任务省得最多。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-why" data-points="p0008 p0009"><strong>旧模型已能解出大多数题。</strong>此时每次尝试更便宜就能拉低每题成本。78% 不能证明长任务省得最多。<span class="diagram" style="display:block"><span class="label">每题成本的计算</span><span class="sequence"><span class="node">计入失败</span><span class="node">合计花费</span><span class="node">除以解题数</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-why-detail" data-points="p0008 p0009"><caption>riba2534 的另一种解释</caption><tbody><tr><th scope="row">发布文的线索</th><td>智能体和编码任务的开销中，缓存读取占了大头</td></tr><tr><th scope="row">作者推断</th><td>系统提示、工具定义和记忆文件反复加载，缓存可能更关键</td></tr><tr><th scope="row">相对基础输入价</th><td>多数模型读缓存为 0.1 倍，Opus 5.5 为 0.05 倍</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-02" data-asset="img-02"><img src="images/03_3_2128266797829050368.jpg" alt="同一个模型循环，两种触发与交付方式"><figcaption><b>原图 3 · 同一个模型循环，两种触发与交付方式</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 2</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0011-1" data-points="p0009 p0010">《Building effective agents》解释了循环。Anthropic 配置了哪些能力？模型是配有检索、工具和记忆的 LLM。每次动作改变环境，反馈又影响下一次选择。常驻仍用这个循环。</p></div><div><p id="e0012-1" data-points="p0009 p0010">riba2534 把外层看作 workflow。inbox 保存事件状态，worker 按代码取件。scheduler 安排唤醒，dispatcher 负责送达。权限也在外围替用户把关。只有内层把选择交给模型，轮间回到休眠，睡眠期不耗 token。</p><p id="e0012-2" data-points="p0009 p0010">作者未逐项复核产品例。Claude Code routines 支持三种触发。可以定时，也可用 API 或 GitHub webhook。Duet 每天早上发简报，每隔几小时查账户。Managed Agents 客户用它做周报、跟进会议。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-loop" data-points="p0009 p0010"><strong>作者把外层称作 workflow。</strong>只有内层 run 让模型选工具，大部分时间处于休眠，睡眠期不耗 token。</p></div><div class="matrix-wrap"><table role="table" id="dense-loop-detail" data-points="p0009 p0010"><caption>谁控制下一步</caption><tbody><tr><th scope="row">外层代码</th><td>inbox、worker、scheduler、dispatcher 管唤醒、状态和送达，权限层替用户把关</td></tr><tr><th scope="row">内层 Agent</th><td>Anthropic 提出的增强 LLM（《Building effective agents》） 用检索、工具和记忆，根据反馈再选动作</td></tr><tr><th scope="row">产品例，未逐项复核</th><td>Claude Code routines 支持定时、API 和 GitHub webhook。Duet 每天早上发简报，每隔几小时查账户。Managed Agents 有周报和会后跟进</td></tr></tbody></table></div></div></div>
 </section>
-<section class="sec" id="s3" data-toc="睡眠与短 run" data-source-section="s1">
-<header class="doc-head"><h2>「常驻」说的是体验，并不是一种运行方式</h2></header>
-<blockquote class="quote" id="q0013"><p id="q0013-p" data-points="p0013">「常驻」是体验，不是运行方式。</p><cite>riba2534《常驻 Agent 系统架构分析》 · <a href="https://x.com/riba2534/status/2128267712434765973">1.1 核心结论</a></cite></blockquote>
-<p id="e0013-1" data-points="p0013">第一节就把标题点破了：所谓常驻 Agent，其实并不「常驻」，这只是在描述用户体验。真实情况是，它大部分时间在休眠，只是周期性地醒来工作。它在休眠期间并不消耗 token。</p>
-<figure class="figure orig" data-asset="img-03" id="img-03" data-points="p0013"><img src="images/10_3_2128266824404115456.jpg" alt="原图 3 示意图"><figcaption><b>原图 3 · 休眠占去大部分时间，token 只出现在短 run 里</b><span class="how">怎么看：时间轴上休眠占了大半，token 只出现在短暂的 run 里。配图把一次 run 拆成到达、开 session、跑 loop、把结果写回可跨 run 再用的存储这四步。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 3 节开篇</a></p></figcaption></figure>
-<p id="e0013-2" data-points="p0013">每一段这样的工作叫做一次 run：先收到事件，把任务做完，再把这次发生了什么保存下来。run 发生在 session 里，而 session 本身，就是消息和工具调用的那份记录。跑完以后，Agent 重新进入休眠，这个循环会无限重复。</p>
-<p id="e0013-3" data-points="p0013">落到工程上，它更像由事件推着走、状态放在进程外面的分布式系统：事件到达之后，它被叫醒，只跑一小段，把现场写回外部存储，然后再睡。</p>
-<p id="e0014-1" data-points="p0014">规则其实很简单。若事件是在延续之前的工作，例如用户回复了上一条消息，就恢复原来的 session；其余事件则新建 session。这两种选择，代价并不一样，见下面原表。</p>
-<table class="data orig" data-asset="tbl-04" id="tbl-04" data-points="p0014">
-<caption>原表 4 · 恢复已有 session 与新建 session<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">3.1 恢复旧 session 还是新开一个</a></p></caption>
-<thead><tr><th scope="col">维度</th><th scope="col">恢复已有 session</th><th scope="col">新建 session</th></tr></thead>
-<tbody>
-<tr><td data-label="维度">上下文</td><td data-label="恢复已有 session">带回之前所有消息与工具调用，Agent 记得刚才在做什么</td><td data-label="新建 session">只有固定开销（系统提示、工具、记忆文件）加触发事件</td></tr>
-<tr><td data-label="维度">成本</td><td data-label="恢复已有 session">上下文随 run 增长，越来越贵</td><td data-label="新建 session">每次都从精简的起点开始</td></tr>
-<tr><td data-label="维度">连贯性来源</td><td data-label="恢复已有 session">session 记录本身</td><td data-label="新建 session">完全依赖记忆</td></tr>
-<tr><td data-label="维度">适用</td><td data-label="恢复已有 session">用户回复、审批答复、同一任务的后续事件</td><td data-label="新建 session">新任务、定时任务、无关的 webhook</td></tr>
-</tbody></table>
-<p id="e0015-1" data-points="p0015">把 Agent 拆成许多较短的 run 之后，有几条约束会跟着出现，后面各章还会反复碰到它们。</p>
-<ul>
-<li id="e0015-2" data-points="p0015">状态必须外置。相邻两次 run 之间，能留下的只有外部存储：事件表（inbox）、定时器表、记忆存储，以及 session 记录。而 worker 进程本身应当可以随时换掉。休眠不花钱。</li>
-<li id="e0015-3" data-points="p0015">每一轮 run 都可能重来。而 worker 可能在中途崩溃，新的 worker 会再次取走同一个事件，因此 run 里的副作用必须能承受被重放。一次便宜 run 的量级，文中举过约 0.08 美元的例子。</li>
-<li id="e0015-4" data-points="p0015">休眠不花钱。原文配图上明确标注，休眠期并不消耗 token。至于 Managed Agents 这边，运行时这一侧的计费，也只统计至少有一个线程正在跑的时间，标准是大约每小时 0.08 美元，并且是按 active_seconds 来计。</li>
-</ul>
+<section class="sec" id="s3" data-source-section="s1" data-toc="运行与会话"><header class="doc-head"><h2><span style="white-space:nowrap">一次工作</span><span style="white-space:nowrap">结束后</span>，<span style="white-space:nowrap">会话记录</span><span style="white-space:nowrap">还能</span><span style="white-space:nowrap">接着用</span></h2></header>
+<div data-view="precision"><div class="compare close"><div><blockquote class="quote" id="q0013"><p id="q0013-p" data-points="p0011">「常驻」是体验，不是运行方式。</p><cite>riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 1.1 节</a></cite></blockquote></div><div><p id="e0013-1" data-points="p0011">下一条消息可能很晚才来。系统只在有工作时运行 Agent loop，空档里可以休眠。哪怕上一轮早已结束，下一轮仍能找回工作记录。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-run" data-points="p0011"><strong>大部分时间在休眠，只有短 run 消耗 token。</strong>消息与工具调用保存在 session 中。</p></div><div class="matrix-wrap"><table role="table" id="dense-run-detail" data-points="p0011"><caption>一次工作的四步</caption><tbody><tr><th scope="row">事件到达</th><td>区分延续和新任务</td></tr><tr><th scope="row">启动 session</th><td>恢复或新开</td></tr><tr><th scope="row">运行 Agent loop</th><td>按反馈调用工具</td></tr><tr><th scope="row">写回</th><td>结果跨轮保存，结束本轮</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-03" data-asset="img-03"><img src="images/10_3_2128266824404115456.jpg" alt="一天内的唤醒时点与单轮工作放大图"><figcaption><b>原图 4 · 一天内的唤醒时点与单轮工作放大图</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 3</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0013-2" data-points="p0011 p0012">事件到达后，先启动 session，再运行 Agent loop。完成工作就把经过写回持久存储。一次这样的工作叫 run。</p></div><div><p id="e0013-3" data-points="p0011 p0012">session 保留了消息与工具调用。恢复它就知道上一轮为什么停在这里，代价是历史越来越长，后续推理也会更贵。</p><p id="e0014-1" data-points="p0011 p0012">用户回复、审批或同一任务后续事件适合恢复。独立定时任务或无关 webhook 则新建。新会话只有触发事件和固定输入，跨轮线索靠记忆。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-resume" data-points="p0011 p0012"><strong>收到上轮回复或审批就恢复 session。</strong>无关事件新建，靠记忆衔接。<span class="diagram" style="display:block"><span class="label">一次 run</span><span class="sequence"><span class="node">事件到达</span><span class="node">启动会话</span><span class="node">运行循环</span><span class="node">写回</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-resume-detail" data-points="p0011 p0012"><caption>选择的代价</caption><tbody><tr><th scope="row">恢复</th><td>带回消息和工具调用。任务越长，上下文越贵</td></tr><tr><th scope="row">新建</th><td>只有固定输入和触发事件，适合独立定时任务和无关 webhook</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="tbl-04" data-asset="tbl-04" data-points="p0012"><caption>原表 4 · 会话选择<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 3 节</a></span></caption><thead><tr><th scope="col">维度</th><th scope="col">恢复已有 session</th><th scope="col">新建 session</th></tr></thead><tbody><tr><td data-label="维度">上下文</td><td data-label="恢复已有 session">带回之前所有消息与工具调用，Agent 记得刚才在做什么</td><td data-label="新建 session">只有固定开销（系统提示、工具、记忆文件）加触发事件</td></tr><tr><td data-label="维度">成本</td><td data-label="恢复已有 session">上下文随 run 增长，越来越贵</td><td data-label="新建 session">每次都从精简的起点开始</td></tr><tr><td data-label="维度">连贯性来源</td><td data-label="恢复已有 session">session 记录本身</td><td data-label="新建 session">完全依赖记忆</td></tr><tr><td data-label="维度">适用</td><td data-label="恢复已有 session">用户回复、审批答复、同一任务的后续事件</td><td data-label="新建 session">新任务、定时任务、无关的 webhook</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e0015-1" data-points="p0013">短 run 允许随时替换 worker。这要求接班者既能找到未完成的任务，也能看出外部动作有没有执行过。</p></div><div><p id="e0015-2" data-points="p0013">状态必须外置。inbox 表、定时器表、记忆和 session 记录都要独立于 worker。</p><p id="e0015-3" data-points="p0013">worker 可能中途退出，新进程可能重取原事件。重放时还得防重复发送。大多数对话等人发问。webhook、定时任务、后台作业直接调用时可能争抢，也可能丢件。</p><p id="e0015-4" data-points="p0013">Managed Agents 按 active_<wbr>seconds 算钱，每小时 0.08 美元。至少一个线程在工作才计时。休眠也不消耗模型 token。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-replay" data-points="p0013"><strong>状态必须外置。</strong>worker 可能崩溃，接替者可能重取同一事件，外部动作要经得起重放。</p></div><div class="matrix-wrap"><table role="table" id="dense-replay-detail" data-points="p0013"><caption>跨轮保留什么</caption><tbody><tr><th scope="row">持久化</th><td>inbox 表、定时器表、记忆和 session 记录</td></tr><tr><th scope="row">触发风险</th><td>大多数 Agent 等用户。webhook、定时任务和后台作业直调可能抢跑，崩溃也可能丢件</td></tr><tr><th scope="row">Managed Agents</th><td>至少一个线程工作才累计 active_<wbr>seconds，每小时 0.08 美元。休眠无 token 消耗</td></tr></tbody></table></div></div></div>
 </section>
-<section class="sec" id="s4" data-toc="Event inbox" data-source-section="s1">
-<header class="doc-head"><h2>Inbox 是那份唯一的事实来源，同一时刻只允许一个活跃 worker</h2></header>
-<p id="e0016-1" data-points="p0016">先看一件事：大多数 Agent 只在用户发来消息时才会运行。常驻 Agent 则不同，webhook、定时任务和后台作业都可能把它触发。</p>
-<p id="e0016-2" data-points="p0016">若让每个事件源径直去呼叫 Agent，文章指出会冒出两类问题：两件事情同时到达时，会启动互相竞争的 run；进程一旦崩溃，事件还可能整个丢失。</p>
-<p id="e0016-3" data-points="p0016">解决办法是先加一层收件箱作缓冲。事件源不再直接调用 Agent，而是先把事件写进 inbox，再由 worker 取走处理。最小形态通常只要三个组件。</p>
-<figure class="figure orig" data-asset="img-04" id="img-04" data-points="p0016"><img src="images/13_3_2128266851587366912.jpg" alt="原图 4 示意图"><figcaption><b>原图 4 · 各路触发先入同一张表，再由一个 worker 取走</b><span class="how">怎么看：左边各路来源都先写入同一张表，右边只有一个活跃 worker 来取走并拉起 run。不要把箭头看成每个来源直接开一个 run。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 4 节开篇 Event inbox</a></p></figcaption></figure>
-<p id="e0016-4" data-points="p0016">文章给出的最简版本，只含三个组件。</p>
-<ol class="steps">
-<li id="e0016-5" data-points="p0016">先要有一份持久化的事件列表，通常就是一张数据库表。作者推荐关系型数据库：每个事件追加一行，记下状态，并用事件源给出的那个唯一 ID 去重。</li>
-<li id="e0016-6" data-points="p0016">然后是 Handler，通常做成 HTTP 端点，职责只是把事件写进表。</li>
-<li id="e0016-7" data-points="p0016">最后是 Worker，通常是后台服务，负责从表里把事件读出来。</li>
-</ol>
-<p id="e0016-8" data-points="p0016">作者建议先按用户各建一个 inbox，真要更多并行时再拆。新事件到来时，handler 写入并唤醒 worker；随后由 worker 取出全部待处理事件，启动 run，交到 Agent loop 里，等到这一轮 run 结束，再把对应事件标成已完成。</p>
-<table class="data orig" data-asset="tbl-05" id="tbl-05" data-points="p0017">
-<caption>原表 5 · 四条实践与背后的理由<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">4.2 四条实践与背后的理由</a></p></caption>
-<thead><tr><th scope="col">实践</th><th scope="col">原文要求</th><th scope="col">不这样做会怎样</th><th scope="col">实现提示（分析）</th></tr></thead>
-<tbody>
-<tr><td data-label="实践">Handler 快速确认</td><td data-label="原文要求">只做轻量检查就返回；提示注入检查等深度验证放进 run 里</td><td data-label="不这样做会怎样">webhook 提供方把慢响应当作失败，触发重发或停用端点</td><td data-label="实现提示（分析）">写入成功即返回 200；去重靠唯一约束而不是先查后写</td></tr>
-<tr><td data-label="实践">Inbox 是唯一事实来源</td><td data-label="原文要求">worker 被唤醒后先从 inbox 拉最新事件</td><td data-label="不这样做会怎样">以内存里的通知为准时，worker 崩溃就丢事件</td><td data-label="实现提示（分析）">唤醒信号只是提示，可以丢；表才是依据</td></tr>
-<tr><td data-label="实践">一个 inbox 只有一个活跃 worker</td><td data-label="原文要求">防止两个 run 重复工作或相互覆盖；run 中到达的新事件可以推到下一轮、并入当前 run，或中断后重启</td><td data-label="不这样做会怎样">同一用户的两个 run 同时改记忆、同时回消息</td><td data-label="实现提示（分析）">用数据库行锁、advisory lock 或带过期时间的租约保证</td></tr>
-<tr><td data-label="实践">批量处理</td><td data-label="原文要求">把待处理事件合并成一次 run，例如用户连发几条消息只回复一次</td><td data-label="不这样做会怎样">每条消息各回一次，既吵又贵</td><td data-label="实现提示（分析）">worker 取出全部 pending 事件作为一个批次</td></tr>
-</tbody></table>
-<p id="e0017-1" data-points="p0017">四条实践要一起看：Handler 快速确认；inbox 是那份唯一的事实来源；一个 inbox 同一时间只允许一个活跃的 worker；以及把还在等待的事件合并进同一次 run。表中「实现提示」一列是作者的分析，不是官方原文逐步给出的代码。</p>
-<p id="e0018-1" data-points="p0018">把上面四条实践叠进同一张图，就能看到事件在 inbox 里怎么走完一生。原文写到的是去重、待处理与完成（也就是 pending 和 done），以及崩溃之后由新的 worker 来重试，再加上 run 还在进行中又来新事件时的三种处理。</p>
-<p id="e0018-2" data-points="p0018">「认领」「失败」这两个状态，以及它们之间的转移，是实现上常见的补充；原文没有直接写，图里用虚线标了出来。</p>
-<figure class="figure orig" data-asset="img-05" id="img-05" data-points="p0018"><img src="images/08_3_2128266878397370368.jpg" alt="原图 5 示意图"><figcaption><b>原图 5 · 一条事件从入表到完成的路径（虚线是实现补充）</b><span class="how">怎么看：实线是原文写到的去重、pending、done 和崩溃重试。虚线的「认领」「失败」只是实现补充。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">4.3 一个事件的一生</a></p></figcaption></figure>
-<div class="callout" id="e0019-1" data-points="p0019"><p><b>riba2534 的分析。</b>他把这套设计看成消息系统里已经很成熟的「收件箱表加上单消费者」做法。语义属于至少一次，也就是 at-least-once：事件不会丢，可是 worker 一旦崩溃，同一事件有可能被处理两次。因此 run 内部那些外部副作用，例如发消息、合并 PR、写工单，仍然要做幂等保护，常见做法是发出去之前，按稳定 ID 先查一遍有没有发过。原官方文没有展开这一点，后面讲 outbox 时引用的官方教程给出了做法。</p></div>
-<p id="e0020-1" data-points="p0020">Managed Agents 这边没有内置 inbox，不过给出了可以直接对接的接口。</p>
-<ul>
-<li id="e0020-2" data-points="p0020">若要把事件补进已经存在的 session，做法是对 /v1/sessions/{id}/events 发出 POST，正文里放一条 user.message。session 若空闲会被唤醒；若正在运行，新来的事件会先排队，只要 processed_at 还是空的，就表示尚未处理。这对应原文说的「推到下一轮」。</li>
-<li id="e0020-3" data-points="p0020">也可以在运行当中把上下文补进去。其中部分模型会支持名为 system.message 的这种消息，用来在 run 进行时把信息补上，这一点接近原文说的「并入当前 run」。</li>
-<li id="e0020-4" data-points="p0020">至于 Webhook，它只能当成唤醒信号来用。托管 Webhook 针对每个事件，最多投递 3 次，间隔是 5–120 秒、带抖动的指数退避；既不保证顺序，最后一次仍失败后还会直接丢弃，而且没有任何提示。</li>
-</ul>
-<blockquote class="quote" id="q0020"><p id="q0020-p" data-points="p0020">aren't a durable log</p><cite>Managed Agents 文档，转引自 riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">4.4 在 Managed Agents 上接 inbox</a></cite></blockquote>
-<p id="e0020-5" data-points="p0020">文档把 webhook 写成不是一条耐久日志。若需要可对账的完整状态，应改走事件流（SSE），或改用列表接口。</p>
-<table class="data orig" data-asset="tbl-06" id="tbl-06" data-points="p0021">
-<caption>原表 6 · SSE 事件流与 Webhook<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">4.4 在 Managed Agents 上接 inbox</a></p></caption>
-<thead><tr><th scope="col">维度</th><th scope="col">SSE 事件流</th><th scope="col">Webhook</th></tr></thead>
-<tbody>
-<tr><td data-label="维度">内容</td><td data-label="SSE 事件流">完整事件，含 agent.*、session.status_* 等</td><td data-label="Webhook">只有 type 和资源 id，详情要再 GET</td></tr>
-<tr><td data-label="维度">可靠性</td><td data-label="SSE 事件流">只推打开之后的事件；断线后开新流并列出历史事件，按 ID 去重补齐</td><td data-label="Webhook">最多 3 次，可能重复，不保序，失败即丢</td></tr>
-<tr><td data-label="维度">适合</td><td data-label="SSE 事件流">需要跟踪每一步的消费者</td><td data-label="Webhook">唤醒你的 worker 或 dispatcher</td></tr>
-</tbody></table>
+<section class="sec" id="s4" data-source-section="s1" data-toc="事件收件箱"><header class="doc-head"><h2><span style="white-space:nowrap">唤醒信号</span><span style="white-space:nowrap">可以丢</span>，worker 要从<span style="white-space:nowrap">收件箱</span><span style="white-space:nowrap">取任务</span></h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0016-1" data-points="p0014">普通对话多由用户发起。常驻 Agent 还会同时收到 webhook、定时任务和后台作业的信号。</p></div><div><p id="e0016-2" data-points="p0014">各自启动会有两种损失。两个 run 可能覆盖彼此写下的记忆。进程一旦崩溃，还没保存的事件就找不回来了。</p><p id="e0016-3" data-points="p0014">把触发和执行拆开。先把每件事交给 inbox 保存，唯一活跃的 worker 再从中取件。通知丢了，表里的任务还在。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-input" data-points="p0014"><strong>让来源各自启动 Agent，两个 run 会抢同一份状态，崩溃还可能丢事件。</strong>用唯一活跃的 worker 串行取件。</p></div><div class="matrix-wrap"><table role="table" id="dense-input-detail" data-points="p0014"><caption>最小实现只有三件</caption><tbody><tr><th scope="row">一张表</th><td>通常用关系库，按事件源的唯一 ID 去重，逐行存状态</td></tr><tr><th scope="row">一个端点</th><td>Handler 通常经 HTTP 写入后唤醒</td></tr><tr><th scope="row">一个后台服务</th><td>Worker 通常批量取待处理事件，启动 run，结束才标完成</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-04" data-asset="img-04"><img src="images/13_3_2128266851587366912.jpg" alt="接收端写表，后台服务成批取件"><figcaption><b>原图 5 · 接收端写表，后台服务成批取件</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 4</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0016-4" data-points="p0014 p0015">最小实现只有一张表、一个端点和一个后台服务。通知负责叫醒，任务内容以表中最新状态为准。</p><p id="e0016-5" data-points="p0014 p0015">表通常用关系数据库。每个事件独占一行，保存状态。把事件源给出的唯一 ID 设为唯一约束，避免先查后写的竞争。</p></div><div><p id="e0016-6" data-points="p0014 p0015">Handler 通常是 HTTP 端点。只做轻检，写入后唤醒 worker 并返回 200。深度检查留给 run，慢响应会招来重发甚至停用。</p><p id="e0016-7" data-points="p0014 p0015">Worker 通常是后台服务。它把所有待处理事件合成一批，启动 run，等结束才标完成。这样连发几条也只需回一次。</p><p id="e0016-8" data-points="p0014 p0015">先按用户划分，需要更多并行时再拆。作者建议用行锁、咨询锁或有时限的租约保证独占。</p><p id="e0017-1" data-points="p0014 p0015">处理中再来事件，可以下轮再办，也可以并入本轮，或中断后重启。三种选择都要守住批量处理时的单一写入者。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-lease" data-points="p0014 p0015"><strong>从每用户一个 inbox 起步，需要并行再拆。</strong>先落表再快答，醒来重读，批量执行。</p></div><div class="matrix-wrap"><table role="table" id="dense-lease-detail" data-points="p0014 p0015"><caption>怎样守住独占</caption><tbody><tr><th scope="row">入口</th><td>轻检后入库即回 200，唯一约束防重。深检放进 run，避免慢响应引发重发或停用</td></tr><tr><th scope="row">取件</th><td>唤醒可丢，表为准。行锁、咨询锁或限时租约限一个 worker</td></tr><tr><th scope="row">途中来事件</th><td>下轮处理、并入本轮或中断重启。合批少打扰也省钱</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="tbl-05" data-asset="tbl-05" data-points="p0015"><caption>原表 5 · 收件箱实践<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 4 节</a></span></caption><thead><tr><th scope="col">实践</th><th scope="col">原文要求</th><th scope="col">不这样做会怎样</th><th scope="col">实现提示（分析）</th></tr></thead><tbody><tr><td data-label="实践">Handler 快速确认</td><td data-label="原文要求">只做轻量检查就返回；提示注入检查等深度验证放进 run 里</td><td data-label="不这样做会怎样">webhook 提供方把慢响应当作失败，触发重发或停用端点</td><td data-label="实现提示（分析）">写入成功即返回 200；去重靠唯一约束而不是先查后写</td></tr><tr><td data-label="实践">Inbox 是唯一事实来源</td><td data-label="原文要求">worker 被唤醒后先从 inbox 拉最新事件</td><td data-label="不这样做会怎样">以内存里的通知为准时，worker 崩溃就丢事件</td><td data-label="实现提示（分析）">唤醒信号只是提示，可以丢；表才是依据</td></tr><tr><td data-label="实践">一个 inbox 只有一个活跃 worker</td><td data-label="原文要求">防止两个 run 重复工作或相互覆盖；run 中到达的新事件可以推到下一轮、并入当前 run，或中断后重启</td><td data-label="不这样做会怎样">同一用户的两个 run 同时改记忆、同时回消息</td><td data-label="实现提示（分析）">用数据库行锁、advisory lock 或带过期时间的租约保证</td></tr><tr><td data-label="实践">批量处理</td><td data-label="原文要求">把待处理事件合并成一次 run，例如用户连发几条消息只回复一次</td><td data-label="不这样做会怎样">每条消息各回一次，既吵又贵</td><td data-label="实现提示（分析）">worker 取出全部 pending 事件作为一个批次</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e0018-1" data-points="p0016">来源 ID 去重后进入待处理状态 pending。一次成功处理把它变为 done。中途崩溃就由接替的 worker 重试。</p></div><div><p id="e0018-2" data-points="p0016">怎样表示谁在办、哪次没办完？图里的认领和失败以及相应转移是作者补充的实现细节。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-state" data-points="p0016"><strong>原提案写明去重、待处理、完成和崩溃重试。</strong>图中虚线是作者补充的实现状态。</p></div><div class="matrix-wrap"><table role="table" id="dense-state-detail" data-points="p0016"><caption>读状态图</caption><tbody><tr><th scope="row">pending → done</th><td>完成工作后更新，崩溃由新 worker 重取</td></tr><tr><th scope="row">认领 / 失败</th><td>可用来表示谁在办、哪次没办完，属于补充</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-05" data-asset="img-05"><img src="images/08_3_2128266878397370368.jpg" alt="实线表示原提案，虚线表示实现中补入的事件状态"><figcaption><b>原图 6 · 实线表示原提案，虚线表示实现中补入的事件状态</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 5</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0019-1" data-points="p0017">作者把这称为至少一次处理（at-least-once）。落表、认领、处理到完成之间可能中断。发消息、合并 PR、写工单前按稳定 ID 查是否做过，外部动作才有幂等保护。</p></div><div><p id="e0020-1" data-points="p0017">Managed Agents 没有内置 inbox。业务方先保存事件。向已有会话追加用 POST /v1/sessions/{id}/events。</p><p id="e0020-2" data-points="p0017">追加 user.<wbr>message 时，空闲会话被唤醒，运行中的会话把消息排队。processed_<wbr>at 还是空值，表示它尚未处理。</p><p id="e0020-3" data-points="p0017">新信息也可以赶上本轮。部分模型支持用 system.<wbr>message 补入上下文。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-retry" data-points="p0017"><strong>作者判断这是至少一次处理（at-least-once）。</strong>合并 PR、发消息、写工单都可能重放，需按稳定 ID 判重，保证幂等。<span class="diagram" style="display:block"><span class="label">事件状态示意</span><span class="sequence"><span class="node">落表</span><span class="node">认领</span><span class="node">处理</span><span class="node">完成</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-retry-detail" data-points="p0017"><caption>Managed Agents 不提供 inbox</caption><tbody><tr><th scope="row">排到下轮</th><td>用 POST 向会话事件接口追加 user.<wbr>message。空闲即唤醒，忙则排队，processed_<wbr>at 为空表示尚未处理</td></tr><tr><th scope="row">并入本轮</th><td>部分模型接受 system.<wbr>message 补上下文</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0020-4" data-points="p0017 p0018">托管 Webhook 只能当信号。投递最多 3 次，间隔按指数退避并加抖动，范围是 5–120 秒。可能重复或乱序，重试耗尽会静默丢弃。</p></div><div><blockquote class="quote" id="q0020"><p id="q0020-p" data-points="p0017 p0018">aren't a durable log</p><cite>riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 4.4（转引 Webhooks 文档） 节</a></cite></blockquote><p id="e0020-5" data-points="p0017 p0018">通知只有类型和资源 ID。SSE 给出建流之后的完整事件。断线需重新开流，再用列表取历史、按 ID 去重，才能查清中间漏了什么。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-stream" data-points="p0017 p0018"><strong>Webhook 只能唤醒。</strong>最多 3 次，按 5–120 秒抖动指数退避。可能重复、乱序，最后失败会静默丢弃。</p></div><div class="matrix-wrap"><table role="table" id="dense-stream-detail" data-points="p0017 p0018"><caption>完整状态怎样对账</caption><tbody><tr><th scope="row">通知</th><td>只有 type 与资源 id，详情另 GET</td></tr><tr><th scope="row">SSE</th><td>只推建流后的完整事件。断线后重开，列历史按 ID 去重补齐</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="tbl-06" data-asset="tbl-06" data-points="p0018"><caption>原表 6 · 事件流与通知<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 4 节</a></span></caption><thead><tr><th scope="col">维度</th><th scope="col">SSE 事件流</th><th scope="col">Webhook</th></tr></thead><tbody><tr><td data-label="维度">内容</td><td data-label="SSE 事件流">完整事件，含 agent.*、session.<wbr>status_* 等</td><td data-label="Webhook">只有 type 和资源 id，详情要再 GET</td></tr><tr><td data-label="维度">可靠性</td><td data-label="SSE 事件流">只推打开之后的事件；断线后开新流并列出历史事件，按 ID 去重补齐</td><td data-label="Webhook">最多 3 次，可能重复，不保序，失败即丢</td></tr><tr><td data-label="维度">适合</td><td data-label="SSE 事件流">需要跟踪每一步的消费者</td><td data-label="Webhook">唤醒你的 worker 或 dispatcher</td></tr></tbody></table>
 </section>
-<section class="sec" id="s5" data-toc="Timers" data-source-section="s1">
-<header class="doc-head"><h2>到期的 timer，要先变成 inbox 里的事件，才能把这一次 run 拉起来</h2></header>
-<p id="e0022-1" data-points="p0022">收件箱 inbox 回答的是：外部有事时怎么把 Agent 叫醒。timers 回答的是：外部没事时，它怎么自己醒来。两者合在一起之后，常驻 Agent 才谈得上「主动」。</p>
-<p id="e0022-2" data-points="p0022">定时器被分成两类。其中 Follow-up 是 Agent 给自己设下的截止时点，比如过一会儿去看对方有没有回复，触发后就结束。至于 Schedule，则是已知节奏的周期任务，每日简报是一个典型例子。表结构可以相近，但周期项还要记下重复规则。</p>
-<figure class="figure orig" data-asset="img-06" id="img-06" data-points="p0023"><img src="images/16_3_2128266904842461184.jpg" alt="原图 6 示意图"><figcaption><b>原图 6 · 到期的 timer 先写成 inbox 事件，再拉起 run</b><span class="how">怎么看：timer 表和 inbox 是分开的。调度器先找出到期项，再写成 inbox 事件并叫醒 worker。不要把 timer 画成直接拉起 run 的箭头。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 5 节开篇 Timers</a></p></figcaption></figure>
-<p id="e0023-1" data-points="p0023">定时器要放进单独的持久存储，通常要另开一张数据库表，用来和 inbox 分开。理由是：inbox 里只应当放那些可以立即处理的事件。若把还没到期的事件也塞进去，worker 每次都得绕过它们，于是「pending」这个词也会变模糊。</p>
-<p id="e0023-2" data-points="p0023">定时器自己并不会启动 run。通常由一个叫 scheduler 的后台服务，按固定间隔去轮询定时器表。每一轮做下面三件事。</p>
-<ol class="steps">
-<li id="e0023-3" data-points="p0023">先扫描定时器表，把已经到期的项找出来。</li>
-<li id="e0023-4" data-points="p0023">先按类别做更新：把 follow-up 标成完成；至于 schedule，则把到期时间改到下一次。</li>
-<li id="e0023-5" data-points="p0023">最后往 inbox 写入一个事件，并把 worker 唤醒。</li>
-</ol>
-<p id="e0023-6" data-points="p0023">这样一来，定时触发同样走 inbox，也就享有同样的去重，以及单 worker 和崩溃后重试这些保证。调度器可以自己写，也可以借助能在进程重启后接着做完定时和工作流的持久化执行引擎。</p>
-<p id="e0024-1" data-points="p0024">Managed Agents 这边，是用 scheduled 这类定时部署来实现 schedule 定时器。需要特别注意的是触发入口：到点会直接创建 session，并把部署里预先配好的开场事件送出去，类型分别是 user.message，或者是 user.define_outcome，而且不走 inbox。其他行为见原表。</p>
-<table class="data orig" data-asset="tbl-07" id="tbl-07" data-points="p0024">
-<caption>原表 7 · scheduled deployments 的行为<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">5.2 托管的 schedule：scheduled deployments 的语义</a></p></caption>
-<thead><tr><th scope="col">方面</th><th scope="col">行为</th><th scope="col">对设计的影响</th></tr></thead>
-<tbody>
-<tr><td data-label="方面">触发入口</td><td data-label="行为">到点直接创建 session，并发送部署里配置的初始事件（user.message 或 user.define_outcome），不经过 inbox</td><td data-label="对设计的影响">与自建 inbox 形成两个入口</td></tr>
-<tr><td data-label="方面">规则</td><td data-label="行为">POSIX cron + IANA 时区，最细到分钟</td><td data-label="对设计的影响">—</td></tr>
-<tr><td data-label="方面">时间精度</td><td data-label="行为">实际执行带抖动：两次运行间隔的 15%，最少 5 秒、最多 9 分钟</td><td data-label="对设计的影响">不要依赖精确到分钟的时刻</td></tr>
-<tr><td data-label="方面">夏令时</td><td data-label="行为">按墙钟字面匹配：春季跳过的时刻不触发，秋季重复的时刻触发两次</td><td data-label="对设计的影响">避开本地 1–3 点或改用 UTC</td></tr>
-<tr><td data-label="方面">暂停与恢复</td><td data-label="行为">暂停后已在运行的 session 继续；恢复从下一次开始，错过的不补跑</td><td data-label="对设计的影响">需要补跑时自己判断</td></tr>
-<tr><td data-label="方面">失败</td><td data-label="行为">每次触发记一条 deployment run；创建 session 被限流时直接记失败、等下一次；环境或 vault 被归档等不可恢复错误会自动暂停部署</td><td data-label="对设计的影响">订阅 deployment run 的 webhook 做告警</td></tr>
-<tr><td data-label="方面">预算</td><td data-label="行为">budget 复制到每次 run 的 session 上，是单次上限而不是累计上限</td><td data-label="对设计的影响">按单次正常成本的倍数设置</td></tr>
-<tr><td data-label="方面">版本</td><td data-label="行为">部署固定运行 agent 的某个版本，agent 更新后要重新更新部署</td><td data-label="对设计的影响">发布流程里加这一步</td></tr>
-<tr><td data-label="方面">规模</td><td data-label="行为">每个组织最多 1,000 个 scheduled deployment</td><td data-label="对设计的影响">不适合「每用户一个部署」的大规模产品</td></tr>
-</tbody></table>
-<div class="callout limit" id="e0025-1" data-points="p0025"><p>原文写过，托管方案里的 schedule 会「直接启动 session，并且不经过 inbox」。作者据此推断：若你同时还自建了 inbox，用来处理用户消息以及 follow-up，于是同一个用户就会出现两个启动 run 的入口。到了这一步，inbox 里「同时只有一个 worker」这项保证，对定时 session 不再成立，两个 run 有可能同时去读写同一块仍可写入的 memory store 目录。可以考虑的做法是：让定时部署只往你这边的 inbox 写入一个事件（例如让 Agent 调用自定义工具），或在自建层按用户加锁。他写明，这一条是本报告的推断，原文并没有拿出来讨论。</p></div>
-<p id="e0025-2" data-points="p0025">文章写明，follow-up 这一类定时器仍需自建。对照文档之后，一种自然接法是给 Agent 自定义的 set_timer 工具：它一调用，就由你的系统写入定时器表，并且立刻回传确认，这一次 run 就此正常结束。到期后，再由你这边的调度器，向同一个 session 发出 user.message，把它重新叫醒。session 在空闲期间不计运行时长。</p>
-<p id="e0025-3" data-points="p0025">还有一处时限。沙箱里的状态，从创建起只保留 30 天。若 follow-up 要等得更久，必要状态得写进记忆，不能指望沙箱里的文件还在。文中标明这是推断，依据见附录里关于 Managed Agents 的运行时资料。</p>
+<section class="sec" id="s5" data-source-section="s1" data-toc="定时与双入口"><header class="doc-head"><h2><span style="white-space:nowrap">自建</span><span style="white-space:nowrap">定时器</span><span style="white-space:nowrap">到期</span><span style="white-space:nowrap">先入箱</span>，<span style="white-space:nowrap">托管部署</span><span style="white-space:nowrap">直接</span><span style="white-space:nowrap">开会话</span></h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0022-1" data-points="p0019">收件箱接得住外部触发。如果要在没有新消息时主动检查回复，还需要 Timers。</p></div><div><p id="e0022-2" data-points="p0019">Follow-up 让 Agent 自定一个截止时间，follow-up 只响一次。Schedule 按周期运行，schedule 必须多存一条重复规则。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-timer" data-points="p0019"><strong>没有外部消息也能醒来。</strong>定时器负责记住未来，inbox 只收现在就能办的事。</p></div><div class="matrix-wrap"><table role="table" id="dense-timer-detail" data-points="p0019"><caption>Timers 的两种承诺</caption><tbody><tr><th scope="row">Follow-up</th><td>Agent 自订截止时间，follow-up 到点一次就结束</td></tr><tr><th scope="row">Schedule</th><td>按固定节奏执行，schedule 还要保存重复规则</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-06" data-asset="img-06"><img src="images/16_3_2128266904842461184.jpg" alt="自建调度器写入收件箱，托管部署另开会话"><figcaption><b>原图 7 · 自建调度器写入收件箱，托管部署另开会话</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 6</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0023-1" data-points="p0020">定时器通常单独落一张表。混进 inbox 后，每次都要跳过未来事件。pending 也说不清是待处理还是没到时间。</p><p id="e0023-2" data-points="p0020">有别于 Managed Agents 的周期部署，自建 scheduler 通常是后台服务。它按固定间隔检查，定时器本身不启动 run。</p></div><div><p id="e0023-3" data-points="p0020">先按到期时间扫描，只取这一轮该触发的记录。</p><p id="e0023-4" data-points="p0020">再更新定时器。follow-up 做一次就标完成，schedule 则把时间推到下一次。</p><p id="e0023-5" data-points="p0020">然后才把触发事件写入 inbox，唤醒 worker。</p><p id="e0023-6" data-points="p0020">这样能复用去重、单 worker 和崩溃重试。调度器也可交给持久化执行引擎，让进程重启后接着执行。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-poll" data-points="p0020"><strong>与 Managed Agents 的周期部署不同，自建 timer 不直接开 run。</strong>未来项混进 inbox 会使 pending 失去立即可办的含义。通常分表，由 scheduler 定期检查。<span class="diagram" style="display:block"><span class="label">调度顺序</span><span class="sequence"><span class="node">查到期</span><span class="node">更新</span><span class="node">入箱</span><span class="node">唤醒</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-poll-detail" data-points="p0020"><caption>到期处理</caption><tbody><tr><th scope="row">一次性</th><td>follow-up 标完成</td></tr><tr><th scope="row">周期性</th><td>schedule 推进到下一次</td></tr><tr><th scope="row">可靠性</th><td>通常由后台服务唤醒单 worker，复用去重与崩溃重试。持久化执行引擎可在重启后续办</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0024-1" data-points="p0021">在 Managed Agents 中，周期部署绕过 inbox。scheduled deployment 新开 session，送入预设事件。cron 最细到分钟，仍会按间隔加入 15% 抖动，最少 5 秒，最多 9 分钟。夏令时按墙钟匹配，跳过或重复都照算。</p></div><div><p id="cron-fault" data-points="p0021">暂停不打断在途工作，恢复不补跑。限流等下次，环境或 vault 归档会自动暂停。可订阅运行通知。每次有独立预算，部署固定版本，组织最多 1,000 个。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-cron" data-points="p0021"><strong>在 Managed Agents 中，scheduled deployment 直接建 session 并送初始事件，绕过 inbox。</strong>分钟级规则不保证准点。</p></div><div class="matrix-wrap"><table role="table" id="dense-cron-detail" data-points="p0021"><caption>托管周期任务的限制</caption><tbody><tr><th scope="row">时钟</th><td>POSIX cron 配 IANA 时区。间隔的 15% 作抖动，最少 5 秒、最多 9 分钟。夏令时跳点不跑、重复时跑两次，可用 UTC</td></tr><tr><th scope="row">中断</th><td>暂停时已有会话继续，恢复不补。限流记失败等下次，环境或 vault 归档会自动暂停，按运行记录告警</td></tr><tr><th scope="row">发布</th><td>单次预算独立计算。版本固定，升级要更新部署。组织最多 1,000 个部署</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="tbl-07" data-asset="tbl-07" data-points="p0021"><caption>原表 7 · 周期部署的行为<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 5 节</a></span></caption><thead><tr><th scope="col">方面</th><th scope="col">行为</th><th scope="col">对设计的影响</th></tr></thead><tbody><tr><td data-label="方面">触发入口</td><td data-label="行为">到点直接创建 session，并发送部署里配置的初始事件（user.<wbr>message 或 user.<wbr>define_<wbr>outcome），不经过 inbox</td><td data-label="对设计的影响">与自建 inbox 形成两个入口</td></tr><tr><td data-label="方面">规则</td><td data-label="行为">POSIX cron + IANA 时区，最细到分钟</td><td data-label="对设计的影响">—</td></tr><tr><td data-label="方面">时间精度</td><td data-label="行为">实际执行带抖动：两次运行间隔的 15%，最少 5 秒、最多 9 分钟</td><td data-label="对设计的影响">不要依赖精确到分钟的时刻</td></tr><tr><td data-label="方面">夏令时</td><td data-label="行为">按墙钟字面匹配：春季跳过的时刻不触发，秋季重复的时刻触发两次</td><td data-label="对设计的影响">避开本地 1–3 点或改用 UTC</td></tr><tr><td data-label="方面">暂停与恢复</td><td data-label="行为">暂停后已在运行的 session 继续；恢复从下一次开始，错过的不补跑</td><td data-label="对设计的影响">需要补跑时自己判断</td></tr><tr><td data-label="方面">失败</td><td data-label="行为">每次触发记一条 deployment run；创建 session 被限流时直接记失败、等下一次；环境或 vault 被归档等不可恢复错误会自动暂停部署</td><td data-label="对设计的影响">订阅 deployment run 的 webhook 做告警</td></tr><tr><td data-label="方面">预算</td><td data-label="行为">budget 复制到每次 run 的 session 上，是单次上限而不是累计上限</td><td data-label="对设计的影响">按单次正常成本的倍数设置</td></tr><tr><td data-label="方面">版本</td><td data-label="行为">部署固定运行 agent 的某个版本，agent 更新后要重新更新部署</td><td data-label="对设计的影响">发布流程里加这一步</td></tr><tr><td data-label="方面">规模</td><td data-label="行为">每个组织最多 1,000 个 scheduled deployment</td><td data-label="对设计的影响">不适合「每用户一个部署」的大规模产品</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e0025-1" data-points="p0022">双入口意味着只有经过 inbox 的任务才受独占保护。作者推断，两轮可能同时写同一份记忆。可以让托管任务只调用入箱工具，或在业务层按用户加锁。</p></div><div><p id="e0025-2" data-points="p0022">Managed Agents 的 follow-up 需要自建。作者设想用 set_<wbr>timer 写定时器表，马上回执并结束 run。到期再由调度器给原会话发 user.<wbr>message，空闲不计运行时。</p><p id="e0025-3" data-points="p0022">沙箱只从创建起保留 30 天。长等待所需状态应提前写到持久记忆。通常把文件目录接到数据库或对象存储，外部仍可查的信息只留指针。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-drift" data-points="p0022"><strong>riba2534 推断，只有自建入口受单 worker 保护。</strong>托管定时可能同时写同一份记忆。可让部署仅向 inbox 投事件，或按用户加锁。</p></div><div class="matrix-wrap"><table role="table" id="dense-drift-detail" data-points="p0022"><caption>Managed Agents 的 follow-up 接法</caption><tbody><tr><th scope="row">登记</th><td>set_<wbr>timer 写定时器表，立即确认，本轮结束</td></tr><tr><th scope="row">回访</th><td>到期发 user.<wbr>message 恢复原会话，等候不计运行时</td></tr><tr><th scope="row">长期状态</th><td>沙箱从创建起留 30 天。通常用持久目录存记忆，能回查就存指针</td></tr></tbody></table></div></div></div>
 </section>
-<section class="sec" id="s6" data-toc="Memory" data-source-section="s1">
-<header class="doc-head"><h2>记忆只该留下 Agent 以后查不到的内容</h2></header>
-<p id="e0026-1" data-points="p0026">常驻 Agent 是由许多互不相连的 run 拼起来的，要靠记忆才能维持连贯。记忆同样得有自己的存储，这一点和 inbox、定时器一样。</p>
-<p id="e0026-2" data-points="p0026">Claude Code 里的 auto memory 是一套目录做法，Messages API 里的 memory tool 也是如此，二者都把记忆做成文件目录。用在常驻 Agent 上，这个目录应映射到持久存储，通常是数据库或对象存储，好让记忆比 worker 活得更长。</p>
-<p id="e0026-3" data-points="p0026">经验法则其实就一句：只存 Agent 以后查不到的东西：信息若已经在别的系统里，例如放在 issue 跟踪系统里的信息，就只留一个指针。</p>
-<figure class="figure orig" data-asset="img-07" id="img-07" data-points="p0026"><img src="images/01_3_2128266931417530368.jpg" alt="原图 7 示意图"><figcaption><b>原图 7 · 记忆像一组文件：索引常在，细节按需，别处只留指针</b><span class="how">怎么看：索引每次都加载，细节按需再读。别的系统里已有的信息，只留指针，不必整份再抄进记忆。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 6 节开篇 / 6 Memory</a></p></figcaption></figure>
-<table class="data orig" data-asset="tbl-08" id="tbl-08" data-points="p0027">
-<caption>原表 8 · 四类记忆与加载策略<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">6.1 四类记忆与加载策略</a></p></caption>
-<thead><tr><th scope="col">类型</th><th scope="col">存什么</th><th scope="col">何时加载</th><th scope="col">官方实现中的对应</th></tr></thead>
-<tbody>
-<tr><td data-label="类型">用户指令</td><td data-label="存什么">用户对 Agent 行为的要求。用户不会一直在场，所以指令必须跨 run 生效</td><td data-label="何时加载">单独一个文件，每次 run 开始时加载</td><td data-label="官方实现中的对应">Claude Code 的 CLAUDE.md；托管教程里只读的 preferences store</td></tr>
-<tr><td data-label="类型">用户笔记</td><td data-label="存什么">学到的用户信息：角色、偏好、纠正</td><td data-label="何时加载">先用一个文件，变多后拆成小文件，只加载索引，细节按需读取</td><td data-label="官方实现中的对应">Claude Code auto memory 的 user、feedback 类型与 MEMORY.md 索引</td></tr>
-<tr><td data-label="类型">已发消息</td><td data-label="存什么">已经告诉过用户的内容，避免重复</td><td data-label="何时加载">单独文件每次加载，或由 worker 载入最近几条消息</td><td data-label="官方实现中的对应">未找到直接对应的官方实现（托管教程的 ledger 最接近）</td></tr>
-<tr><td data-label="类型">任务进度</td><td data-label="存什么">每个进行中的任务一个进度文件：做完了什么、还剩什么</td><td data-label="何时加载">只加载索引，细节按需读取</td><td data-label="官方实现中的对应">memory tool 文档的多 session 进度日志模式；auto memory 的 project 类型</td></tr>
-</tbody></table>
-<p id="e0027-1" data-points="p0027">四类记忆是：用户指令、用户笔记、已发消息、任务进度。加载方式和官方实现中的对应，以原表为准。其中「已发消息」在官方材料里找不到现成的对应实现，托管教程里的 ledger 最接近。</p>
-<p id="e0028-1" data-points="p0028">「只存查不到的」这条经验法则，作者引用了实验。至于 Anthropic 那篇讲 agent memory 的研究文，它让模型玩宝可梦：Sonnet 3.7 当时把战斗、道具、NPC 都分开来记，最后写出 225 个文件夹下面的 413 个记忆文件，却只拿到 1 枚徽章。Fable 5 仅仅写了两个文件夹中的 9 个文件，外加一个 global.md，反而拿到 4 枚徽章。关键差别是后者只记下屏幕上读不到的东西，也就是策略、计划和教训。</p>
-<p id="e0028-2" data-points="p0028">「每个任务单独做成一个文件」这条，同样有实验佐证。同一篇研究里，多个 Agent 一起改同一页时，57 条合同事实最后只剩 41 条，也就是 72%。改成每份合同单独一页、每页只有一个写者之后，57 条全部保留。</p>
-<div class="callout" id="e0029-1" data-points="p0029"><p><b>riba2534 的分析。</b>这篇文章把「用户指令」也算进记忆；而研究文一侧，连同 Claude Code，都会把由人写下的指令（CLAUDE.md）跟 Agent 自己写下的记忆分开。分开的意义，在于写权限。指令应当只由用户改，而 Agent 则不该在单次 run 里去改写自己的指令。他建议实现时把指令放进只读存储；托管教程恰好就是这样做的。</p></div>
-<p id="e0030-1" data-points="p0030">每次开工前，Agent 都要把系统提示、工具定义和记忆文件重新加载一遍。这笔开销每跑一次都会出现，所以文章建议尽量保持精简，并借助提示缓存（prompt 这一侧的 caching）把成本压下去。</p>
-<p id="e0030-2" data-points="p0030">新开的 session 只有这笔固定开销，再加上触发事件。已经存在的 session，还会带回此前 run 留下的消息和工具调用。一旦 session 过长，可以压缩旧消息，也可以另开一个。两种做法都会丢细节，因此需要长期保留的东西，需要在 run 还在进行时随时写进记忆。</p>
-<figure class="figure orig" data-asset="img-08" id="img-08" data-points="p0030"><img src="images/09_3_2128266959225790464.jpg" alt="原图 8 示意图"><figcaption><b>原图 8 · 每轮都要付固定开销，缓存能不能摊薄要看间隔</b><span class="how">怎么看：每次 run 都要付一笔固定开销。缓存能不能把它摊薄，取决于两次 run 的间隔还在不在 TTL 里。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">6.2 上下文窗口里的固定开销</a></p></figcaption></figure>
-<p id="e0031-1" data-points="p0031">缓存这笔账，要按 run 的间隔来算。价格倍数应当对照 Prompt caching 文档里给出的数字。</p>
-<table class="data orig" data-asset="tbl-09" id="tbl-09" data-points="p0031">
-<caption>原表 9 · 按两次 run 的间隔看缓存<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">6.2 上下文窗口里的固定开销</a></p></caption>
-<thead><tr><th scope="col">两次 run 的间隔</th><th scope="col">缓存情况</th><th scope="col">建议</th></tr></thead>
-<tbody>
-<tr><td data-label="两次 run 的间隔">5 分钟以内</td><td data-label="缓存情况">默认 5 分钟 TTL 命中，每次命中免费续期；读取按基础输入价 0.1 倍（Opus 5.5 / Sonnet 5.5 为 0.05 倍）</td><td data-label="建议">默认设置即可</td></tr>
-<tr><td data-label="两次 run 的间隔">5 分钟到 1 小时</td><td data-label="缓存情况">5 分钟缓存已失效；1 小时 TTL 写入一次 2 倍，之后按读取价</td><td data-label="建议">固定前缀改用 1 小时 TTL</td></tr>
-<tr><td data-label="两次 run 的间隔">超过 1 小时</td><td data-label="缓存情况">两档都已过期，每次 run 第一次调用按 1.25 倍重写缓存</td><td data-label="建议">只要一次 run 内有两次以上模型调用，缓存仍然划算</td></tr>
-</tbody></table>
-<p id="e0032-1" data-points="p0032">还有两点容易被忽略。缓存要按 tools → system → messages 这一前缀顺序排列，才能真正生效；改动工具定义，会让所有层都失效，所以若在两次 run 之间增减工具，代价会很大。若前缀短于最小可缓存长度，不会缓存，也不报错；Opus 5.5 和 Sonnet 5.5 的门槛是 512 token；更早的模型则是 1,024–4,096 token。至于 Managed Agents，同样遵循这套前缀规则。</p>
-<p id="e0032-2" data-points="p0032">至于压缩，Messages API 提供按需压缩，以及按阈值自动压缩，两种都叫 compaction。它们都会丢掉图片、文档，还有压缩点之前那段 thinking；系统提示上的缓存断点，压缩之后仍然有效。至于 Managed Agents，默认始终开着压缩，每次触发都会发出一条名为 agent.thread_context_compacted 的事件。</p>
-<p id="e0033-1" data-points="p0033">在 Managed Agents 里，memory 存储是工作区级的一组文本文档，挂到 session 沙箱路径 /mnt/memory/ 之下。而 Agent 这边用普通的文件工具来读写，系统提示里会自动附上每个挂载的说明。</p>
-<ul>
-<li id="e0033-2" data-points="p0033">容量上限如下：单条记忆的上限是 100 KB（大约折合 2.5 万 token），单个 store 最多容纳 1 万条，一个 session 最多只能挂上 8 个 store。文档建议把文件做小、做聚焦。</li>
-<li id="e0033-3" data-points="p0033">每一次修改都会留下不可变的版本，既可审计，也可按时间点恢复。</li>
-<li id="e0033-4" data-points="p0033">挂载只能发生在创建 session 时，运行过程中不能再增减。</li>
-<li id="e0033-5" data-points="p0033">默认是可读写，也可以改成只读，并由文件系统层强制执行。文档提醒：一旦 Agent 处理的是不可信输入，提示注入就可能把恶意内容写进那个可写的 store，后续 session 会把它当成可信记忆。所以参考资料和共享知识，应当挂成只读。</li>
-</ul>
-<p id="e0034-1" data-points="p0034">至于 Dreams，它还处在研究预览，对应文中说的 dreaming。它吃进去一个 memory 存储，外加 1 到 100 个历史 session，再产出一份新存储：合并重复项，用最新值换掉过时或互相矛盾的条目，并提炼新的规律。原来的存储不会被改写，审阅满意之后，再挂到后续 session。dream 属于异步任务，可能要几分钟，也可能要几小时，费用按所选模型平时的 token 价来算。</p>
-<div class="callout" id="e0035-1" data-points="p0035"><p><b>riba2534 的分析。</b>四类记忆里，唯独「已发消息」在官方材料里找不到现成的参考实现，可它对体验影响最大：同一件事若反复提醒，用户很快就不理 Agent 了。若每次定时任务都新开 session，防重复就只能靠这类记忆。托管教程的做法是先维护一份 ledger：记录日期，并写下来源、稳定 ID 和状态，发出去之前先对照。</p></div>
+<section class="sec" id="s6" data-source-section="s1" data-toc="记忆与缓存"><header class="doc-head"><h2>能从<span style="white-space:nowrap">别处</span><span style="white-space:nowrap">找回</span>的<span style="white-space:nowrap">信息</span>，<span style="white-space:nowrap">记忆里</span><span style="white-space:nowrap">只留</span><span style="white-space:nowrap">指针</span></h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0026-1" data-points="p0023">如果 worker 换掉，下一轮到哪里找上一轮学会的事？记忆要独立存放，不能随进程一起消失。</p></div><div><p id="e0026-2" data-points="p0023">Claude Code 的 auto memory 用文件目录。Messages API 的 memory tool 也是如此。常驻场景下，目录背后要有数据库或对象存储。</p><p id="e0026-3" data-points="p0023">工单状态能回源查询，就只记指针。用户纠正和未完成的计划可能再也查不到，才值得存正文。常用索引每轮加载，详情按需取。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-files" data-points="p0023"><strong>记忆要比 worker 活得久。</strong>Claude Code auto memory 和 Messages API 的 memory tool 都采用文件目录。<span class="diagram" style="display:block"><span class="label">读取细节时</span><span class="sequence"><span class="node">查索引</span><span class="node">按需取详情</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-files-detail" data-points="p0023"><caption>决定存什么</caption><tbody><tr><th scope="row">别处能查</th><td>如工单，存指针</td></tr><tr><th scope="row">无法重查</th><td>保留偏好、经验或进度，目录接数据库或对象存储</td></tr><tr><th scope="row">读取</th><td>每轮先读索引，细节按需打开</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-07" data-asset="img-07"><img src="images/01_3_2128266931417530368.jpg" alt="指令、索引和按需读取的记忆文件"><figcaption><b>原图 8 · 指令、索引和按需读取的记忆文件</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 7</a></span></figcaption></figure>
+<table class="data orig" id="tbl-08" data-asset="tbl-08" data-points="p0024"><caption>原表 8 · 记忆类型<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 6 节</a></span></caption><thead><tr><th scope="col">类型</th><th scope="col">存什么</th><th scope="col">何时加载</th><th scope="col">官方实现中的对应</th></tr></thead><tbody><tr><td data-label="类型">用户指令</td><td data-label="存什么">用户对 Agent 行为的要求。用户不会一直在场，所以指令必须跨 run 生效</td><td data-label="何时加载">单独一个文件，每次 run 开始时加载</td><td data-label="官方实现中的对应">Claude Code 的 CLAUDE.<wbr>md；托管教程里只读的 preferences store</td></tr><tr><td data-label="类型">用户笔记</td><td data-label="存什么">学到的用户信息：角色、偏好、纠正</td><td data-label="何时加载">先用一个文件，变多后拆成小文件，只加载索引，细节按需读取</td><td data-label="官方实现中的对应">Claude Code auto memory 的 user、feedback 类型与 MEMORY.<wbr>md 索引</td></tr><tr><td data-label="类型">已发消息</td><td data-label="存什么">已经告诉过用户的内容，避免重复</td><td data-label="何时加载">单独文件每次加载，或由 worker 载入最近几条消息</td><td data-label="官方实现中的对应">未找到直接对应的官方实现（托管教程的 ledger 最接近）</td></tr><tr><td data-label="类型">任务进度</td><td data-label="存什么">每个进行中的任务一个进度文件：做完了什么、还剩什么</td><td data-label="何时加载">只加载索引，细节按需读取</td><td data-label="官方实现中的对应">memory tool 文档的多 session 进度日志模式；auto memory 的 project 类型</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e0027-1" data-points="p0024 p0025">四类信息有不同的读取频率。用户指令必须每轮加载。用户笔记从单文件起步，变多再拆。已发消息读专用文件或最近几条。任务进度各有文件，按索引打开。</p></div><div><p id="e0029-1" data-points="p0024 p0025">Claude Code 把 CLAUDE.<wbr>md 与 Agent 自写的记忆分开。作者赞成这种做法。只有用户可以改指令，给 Agent 的挂载应只读，免得它自己改掉约束。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-types" data-points="p0024 p0025"><strong>文章把指令也归入记忆。</strong>riba2534 建议按写权限分开，只有用户能改指令，Agent 只读。</p></div><div class="matrix-wrap"><table role="table" id="dense-types-detail" data-points="p0024 p0025"><caption>加载安排</caption><tbody><tr><th scope="row">用户指令</th><td>单独文件，每轮必读。Claude Code 用 CLAUDE.<wbr>md</td></tr><tr><th scope="row">用户笔记</th><td>量少同存，量大拆分后读索引</td></tr><tr><th scope="row">已发消息</th><td>读单文件或最近几条防重。作者没找到直接官方实现</td></tr><tr><th scope="row">任务进度</th><td>一事一文件，索引指向已办、待办</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0028-1" data-points="p0025">Anthropic 的游戏实验中，Sonnet 3.7 把战斗、道具、NPC 逐项记录。225 个目录装了 413 个文件，得到 1 枚徽章。Fable 5 用两个目录、9 个文件外加 global.<wbr>md。它只记屏幕上看不到的策略、计划和教训，得到 4 枚。</p></div><div><p id="e0028-2" data-points="p0025">再看合同。多个 Agent 同写一页，57 条事实剩 41 条（72%）。按合同分页，且每页只有一个写者，57 条都留下了。这里改变的是写入分工。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-study" data-points="p0025"><strong>Anthropic 的两组实验分别考察记什么、谁来写。</strong>前者观察游戏表现，后者核对合同事实。</p></div><div class="matrix-wrap"><table role="table" id="dense-study-detail" data-points="p0025"><caption>样本与结果</caption><tbody><tr><th scope="row">Sonnet 3.7</th><td>战斗、道具、NPC 分存。225 个文件夹共 413 个文件，获 1 枚徽章</td></tr><tr><th scope="row">Fable 5</th><td>两个目录下 9 个文件另加 global.<wbr>md。只记屏幕外的策略、计划和教训，获 4 枚</td></tr><tr><th scope="row">57 条事实</th><td>多人同页剩 41 条（72%）。每份合同一页且每页只有一个写者，保住 57 条</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0030-1" data-points="p0025 p0026">每轮都要带系统提示、工具和记忆。保持这段前缀精简，重复部分再用 Prompt caching 降低开销。</p></div><div><p id="e0030-2" data-points="p0025 p0026">新会话加上触发事件就能开始。旧会话还带历史消息和工具调用。压缩历史与另开会话都会丢细节，要趁工作还在进行时把重要信息写进记忆。</p><p id="e0031-1" data-points="p0025 p0026">算缓存账先量两次唤醒的间隔。前缀没变，也可能已经过了 TTL，需要再付一次写入费。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-prefix" data-points="p0025 p0026"><strong>固定前缀每轮都有。</strong>压缩历史和重开会话都丢细节，重要信息要边做边写进长期记忆。</p></div><div class="matrix-wrap"><table role="table" id="dense-prefix-detail" data-points="p0025 p0026"><caption>Prompt caching 的成本变量</caption><tbody><tr><th scope="row">新会话</th><td>系统提示、工具定义、记忆加触发事件</td></tr><tr><th scope="row">旧会话</th><td>还带历史消息和工具调用</td></tr><tr><th scope="row">间隔</th><td>能否在 TTL 内再次使用前缀，决定读缓存还是重写</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-08" data-asset="img-08"><img src="images/09_3_2128266959225790464.jpg" alt="上下文的增长、压缩与缓存有效期"><figcaption><b>原图 9 · 上下文的增长、压缩与缓存有效期</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 8</a></span></figcaption></figure>
+<table class="data orig" id="tbl-09" data-asset="tbl-09" data-points="p0027"><caption>原表 9 · 缓存计费<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 6 节</a></span></caption><thead><tr><th scope="col">两次 run 的间隔</th><th scope="col">缓存情况</th><th scope="col">建议</th></tr></thead><tbody><tr><td data-label="两次 run 的间隔">5 分钟以内</td><td data-label="缓存情况">默认 5 分钟 TTL 命中，每次命中免费续期；读取按基础输入价 0.1 倍（Opus 5.5 / Sonnet 5.5 为 0.05 倍）</td><td data-label="建议">默认设置即可</td></tr><tr><td data-label="两次 run 的间隔">5 分钟到 1 小时</td><td data-label="缓存情况">5 分钟缓存已失效；1 小时 TTL 写入一次 2 倍，之后按读取价</td><td data-label="建议">固定前缀改用 1 小时 TTL</td></tr><tr><td data-label="两次 run 的间隔">超过 1 小时</td><td data-label="缓存情况">两档都已过期，每次 run 第一次调用按 1.25 倍重写缓存</td><td data-label="建议">只要一次 run 内有两次以上模型调用，缓存仍然划算</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="cache-read" data-points="p0027 p0028">以基础输入价为基准。5 分钟内命中免费续期。读取一般收 0.1 倍。Opus 5.5 和 Sonnet 5.5 收 0.05 倍。间隔更长但仍在 1 小时内，可按 2 倍写长档前缀。</p></div><div><p id="cache-write" data-points="p0027 p0028">超过 1 小时，两档都过期。默认短档重写花 1.25 倍。如果这一轮还会再次调用模型，仍有机会从随后的便宜读取中获益。</p><p id="e0032-1" data-points="p0027 p0028">容易忽略的是前缀顺序。先工具，再系统提示，最后消息。改工具会让整段失效。两款 5.5 要满 512 token，旧模型需 1,024–4,096 token。不足时不缓存也不报错。</p><p id="e0032-2" data-points="p0027 p0028">Messages API 可以按需压缩，也能设阈值。两种方式都会丢图片、文档和此前的 thinking。系统提示的缓存断点保留。Managed Agents 默认开启。每次会发 agent.<wbr>thread_<wbr>context_<wbr>compacted。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-ttl" data-points="p0027 p0028"><strong>匹配顺序为 tools、system、messages。</strong>改工具会让各层失效。前缀过短也容易忽略，既不缓存也不报错。</p></div><div class="matrix-wrap"><table role="table" id="dense-ttl-detail" data-points="p0027 p0028"><caption>以基础输入价为 1 倍</caption><tbody><tr><th scope="row">5 分钟内</th><td>命中免费续期。常规读取 0.1 倍，Opus 5.5 与 Sonnet 5.5 读价为 0.05 倍</td></tr><tr><th scope="row">至 1 小时</th><td>短档过期，长档写入 2 倍，之后按读价</td></tr><tr><th scope="row">超过 1 小时</th><td>两档过期。默认重写 1.25 倍，一轮至少两次调用仍可受益</td></tr><tr><th scope="row">门槛</th><td>两款 5.5 为 512 token，早期模型 1,024–4,096 token</td></tr><tr><th scope="row">压缩</th><td>Messages API 按需或阈值触发。图片、文档、此前 thinking 丢失，系统提示的缓存断点保留。Managed Agents 默认开启，发 agent.<wbr>thread_<wbr>context_<wbr>compacted</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0033-1" data-points="p0028">memory store 是工作区里的文本集合。系统把它挂到 /mnt/<wbr>memory/，自动在提示里说明用途。Agent 可用文件工具访问。</p></div><div><p id="e0033-2" data-points="p0028">单条上限 100 KB，约 2.5 万 token。每库最多 1 万条，每个会话最多 8 个库。文档建议按主题存小文件。</p><p id="e0033-3" data-points="p0028">每次修改都会生成不可改写的版本，既可审计，也能恢复到指定时点。</p><p id="e0033-4" data-points="p0028">只能在创建 session 时选挂载，运行中无法临时增减。</p><p id="e0033-5" data-points="p0028">默认读写。注入内容可能被保存并在下一轮获得信任。参考资料和共享知识应由文件系统强制只读。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-store" data-points="p0028"><strong>工作区的文本库只能在创建 session 时挂载。</strong>文件系统强制只读时，外部内容就不能借写入共享资料影响以后各轮。</p></div><div class="matrix-wrap"><table role="table" id="dense-store-detail" data-points="p0028"><caption>memory store 边界</caption><tbody><tr><th scope="row">位置</th><td>/mnt/<wbr>memory/ 下按文件读写，系统提示自动说明挂载</td></tr><tr><th scope="row">容量</th><td>每条 100 KB（约 2.5 万 token），一库最多 1 万条，一会话最多 8 个库</td></tr><tr><th scope="row">修改</th><td>新版本不可变，能审计和按时点恢复</td></tr><tr><th scope="row">默认读写</th><td>注入可能被后续会话信任。参考资料和共享知识挂只读</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0034-1" data-points="p0028">Dreams 处于研究预览。给它一个库和 1–100 个旧会话。它会合并重复项，用最新值替换过时或冲突记录，再找规律。异步任务耗时数分钟到数小时，按模型标准 token 价计费。审过新库再挂，旧库不变。</p></div><div><p id="e0035-1" data-points="p0028">作者没找到已发消息的直接官方实现。每次新开会话尤其依赖这份记忆。可仿教程在发送前查 ledger 的日期、来源、稳定 ID 和状态。至于执行、拦截还是等人，要由权限（Permissions）把关。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-dream" data-points="p0028"><strong>Dreams 仍是研究预览。</strong>异步生成新库，原库不变。审阅后才给后续会话挂载。<span class="diagram" style="display:block"><span class="label">整理与使用</span><span class="sequence"><span class="node">生成新库</span><span class="node">审阅</span><span class="node">再挂载</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-dream-detail" data-points="p0028"><caption>跨轮维护</caption><tbody><tr><th scope="row">整理</th><td>一库加 1–100 个历史会话。合并重复，用最新值替换过时或冲突项，提取规律</td></tr><tr><th scope="row">耗时与计价</th><td>数分钟至数小时，按所选模型标准 token 价</td></tr><tr><th scope="row">防重复</th><td>已发消息缺直接官方实现。新会话发送前查 ledger 的日期、来源、稳定 ID 和状态</td></tr><tr><th scope="row">权限（Permissions）</th><td>无人值守的 Agent 可执行、拦截或等人批准</td></tr></tbody></table></div></div></div>
 </section>
-<section class="sec" id="s7" data-toc="Permissions" data-source-section="s1">
-<header class="doc-head"><h2>无人值守时，权限是风险最高的一环</h2></header>
-<p id="e0037-1" data-points="p0037">文章把权限明确写成常驻 Agent 里风险最高的环节。一次 run 会拿着用户的访问权限，而且本来就是按无人值守来设计的。</p>
-<p id="e0037-2" data-points="p0037">面对每一次工具调用，它都要在三条路里选：自己执行、拦截，或先等待批准。要用到的组件和其他 Agent 并无不同，只不过更依赖自动化判断。</p>
-<figure class="figure orig" data-asset="img-09" id="img-09" data-points="p0037"><img src="images/14_3_2128267008395685888.jpg" alt="原图 9 示意图"><figcaption><b>原图 9 · 工具调用三条路：执行、拦住，或停下来等人</b><span class="how">怎么看：三条出路是执行、拦截、等人批准。常驻场景里用户往往不在屏幕前，所以「等人」不能把 worker 卡住。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 7 节开篇 Permissions</a></p></figcaption></figure>
-<p id="e0038-1" data-points="p0038">作者建议沿用 Claude Code 里那套 auto mode，也就是用分类器去检查高风险操作，并把判定为危险的操作拦住，好让 Claude 另外再找更安全的做法。最重要的决定，仍然要交给用户审核。这套机制的细节，写在 Claude Code 里那套 auto mode 研究文里（2026-03）。</p>
-<p id="e0038-2" data-points="p0038">研究文把分类器的输入收得很窄：只看用户消息和工具调用。至于 Claude 自己写下的文字，以及工具返回的内容，都会被剥掉，免得模型被工具结果说服。</p>
-<p id="e0038-3" data-points="p0038">判定分成两阶段。第一阶段做快速过滤，并且倾向于拦截；只有被标出来的动作，才进入第二阶段去做推理判断。</p>
-<p id="e0038-4" data-points="p0038">被拦住之后，运行并不立刻结束。拒绝会作为工具结果回到 Claude，并附上指令：去找一条更安全的路，且不要绕过拦截。若连续 3 次，或累计 20 次被拒绝，才停下来交给人。</p>
-<p id="e0038-5" data-points="p0038">公开数据要分开看。整条流水线对着 1 万条真实流量来看，误报率是 0.4%；但在 52 个真实发生的越权动作上，漏报率是 17%。研究文称后者是「诚实的数字」。对照项是：手动模式下，用户会放行 93% 的那些确认提示。至于 Managed Agents 这边的 permission 策略提供同类能力，策略分成 always_allow，以及 always_ask，另外还有 auto 这三种。默认情况下，Agent 内置工具集走 always_allow；MCP 工具集则走 always_ask；auto 必须显式打开。在 auto 里，一次调用会落到三种结果之一：判定安全就执行；一旦判定为高风险就拒绝，而且客户端不能推翻；无法判定就暂停，等人批准。至于 auto，则只把 user.message 里边的内容当成「用户想做什么」，不会从工具结果、网页，或从 MCP 返回里去读取意图。</p>
-<div class="callout limit" id="e0039-1" data-points="p0039"><p>Managed Agents 文档里有一句原话，auto is not a human checkpoint。判定为安全的调用，会在任何人看到之前就执行，后果可能不可逆。还有一个陷阱：若把 webhook 内容或把第三方邮件原文，先写成 user.message 再送进 session，这些外来文字会被视作「用户想做什么」，本该拒绝的调用也可能被放行。外部事件应当当成数据传进来，敏感工具则设为 always_ask。</p></div>
-<p class="callout extra" id="e-consistent-auto"><b>补充 · 误报率低不等于可以代替人审。</b>真实流量上误报率只有 0.4%，和「几乎不拦错」的印象一致，并不等于分类器在真实越权动作上已经足够正确。那一组数字是漏报率 17%。不可逆且高代价的动作，不应交给这个概率。</p>
-<p id="e0040-1" data-points="p0040">那么，哪些动作必须由人审？按 Anthropic 企业安全指南第 3 章给了两条标准，而且两条同时满足就必须人审：动作不可逆，并且一次出错的代价，要高于一条条让人审的成本。典型例子包括生产数据库迁移，以及 IAM 策略修改，以及凭证轮换，再加上改基础设施定义这类动作。它们应当用固定规则锁住，例如 always_ask 或 hook，不宜交给概率性的分类器。</p>
-<p id="e0041-1" data-points="p0041">普通 Agent 需要人确认时，用户多半就在屏幕跟前；常驻 Agent 这边，用户可能要过几小时才看到请求。文章给出的做法，叫做延迟工具调用：调用被推迟时，run 先结束，session 会停在这次调用的中途并保存下来；请求展示给用户，例如用 MCP Apps 做成交互卡片；用户的答复会当成新事件回到 inbox，然后再启动新 run，去恢复那个保存下来的 session。等待这段时间里，worker 可以去处理其他事件，这样 Agent 就不会被卡住。</p>
-<table class="data orig" data-asset="tbl-10" id="tbl-10" data-points="p0041">
-<caption>原表 10 · 延迟工具调用：Claude Code 与 Managed Agents<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">7.2 Deferred tool call：等人而不阻塞</a></p></caption>
-<thead><tr><th scope="col">方面</th><th scope="col">Claude Code：hook 返回 defer</th><th scope="col">Managed Agents：always_ask / auto 的 ask</th></tr></thead>
-<tbody>
-<tr><td data-label="方面">触发</td><td data-label="Claude Code：hook 返回 defer">PreToolUse hook 返回 permissionDecision: "defer"</td><td data-label="Managed Agents：always_ask / auto 的 ask">策略为 always_ask，或 auto 无法判定</td></tr>
-<tr><td data-label="方面">挂起状态</td><td data-label="Claude Code：hook 返回 defer">本轮结束，结果带 stop_reason: "tool_deferred" 和 deferred_tool_use；挂起的调用留在 transcript</td><td data-label="Managed Agents：always_ask / auto 的 ask">session 进入 idle，stop_reason.type 为 requires_action，无限期等待</td></tr>
-<tr><td data-label="方面">恢复</td><td data-label="Claude Code：hook 返回 defer">claude -p --resume &lt;session-id&gt;，同一调用再次触发 hook，hook 返回 allow 或 deny</td><td data-label="Managed Agents：always_ask / auto 的 ask">发送 user.tool_confirmation（allow / deny，可带 deny_message）</td></tr>
-<tr><td data-label="方面">限制</td><td data-label="Claude Code：hook 返回 defer">只在 -p 非交互模式、且本轮只有一个工具调用时生效；session 默认保留 30 天</td><td data-label="Managed Agents：always_ask / auto 的 ask">沙箱状态从创建起保留 30 天</td></tr>
-</tbody></table>
-<p id="e0042-1" data-points="p0042">MCP Apps 是 MCP 的一项扩展。工具描述可以指向 ui:// 资源，由宿主把这段 HTML 放进沙箱里面的 iframe 去渲染；界面和宿主之间，走的是 postMessage 之上的 JSON-RPC 来通信。它适合用来做审批卡片的界面，可协议本身并没有定义审批语义。把用户答复写回 inbox 这一步，仍须由自己来接。</p>
-<p id="e0043-1" data-points="p0043">常驻 Agent 往往要有用户的密码或访问令牌才派得上用场。文章推荐的模式是：在运行环境之外放一个代理。随后 Agent 发出的请求不带凭证，由代理注入真实凭证，然后再转发。</p>
-<figure class="figure orig" data-asset="img-10" id="img-10" data-points="p0043"><img src="images/07_3_2128267368833150976.jpg" alt="原图 10 示意图"><figcaption><b>原图 10 · 凭证留在边界外，出站时再由代理注入</b><span class="how">怎么看：凭证不要进运行环境。随后 Agent 只发出不带凭证的请求，由边界外的代理在出站时注入。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">7.3 凭证</a></p></figcaption></figure>
-<p id="e0043-2" data-points="p0043">同一思路在官方资料里，至少能看到三种落地形态。</p>
-<ul>
-<li id="e0043-3" data-points="p0043">Agent SDK 那份安全部署指南，是把这层代理放在 Agent 那条安全边界的外侧，由它注入凭证、维护白名单，并记下审计日志。文中推荐的组件里，包括 Envoy 自己附带的 credential_injector，另外还可选用 mitmproxy，以及 Squid 和 LiteLLM。网络隔离可以是：容器本身无网络，只经由代理上的 Unix socket 出去；或者虚拟机只经过 vsock 连到代理。</li>
-<li id="e0043-4" data-points="p0043">Managed Agents 则为每个终端用户准备一个 vault，并在创建 session 的时候引用它。凭证类型有三种：可自动刷新的 mcp_oauth、static_bearer，另外还有 environment_variable 这一类。环境变量这一类在沙箱里只是占位，出站时才换成真值。还可以用 allowed_hosts 限制目标主机，用 injection_location 来规定：只改请求头，或只改请求体。</li>
-<li id="e0043-5" data-points="p0043">至于 Claude Code 沙箱，则给命令看每会话一个占位值。沙箱代理只在请求发往指定主机时，才换成真值。</li>
-</ul>
-<div class="callout limit" id="e0044-1" data-points="p0044"><p>出站替换有两处已知局限。其一，需要在本地用密钥算签名的客户端，例如 AWS SigV4，会失败，因为本地拿到的只是占位符。其二，用密钥换来的新令牌，例如 OAuth 里那种 client-credentials 授权方式，会以明文回到沙箱。这类交换应在边界外做完，再把换来的令牌放进 vault。另外，即便域名已在白名单里，仍可能被用来外泄数据。</p></div>
-<div class="callout" id="e0045-1" data-points="p0045"><p><b>riba2534 的分析。</b>官方文写的是「run 拿着用户的访问权限」。另一篇讨论 Agent 身份和访问模型的 Anthropic 文章则主张——自治 Agent 不该去借用户的凭证，而应有自己的身份，例如 Slack app、GitHub App，或者是服务账号；权限按频道分隔，并能一键吊销，因为请求者已经离线，Agent 却还在响应事件。作者认为这两种说法，对常驻 Agent 都能成立，不过后一种更贴合好几个人长期共用的场合。动手前值得先拍板：它到底是「用户这边的分身」，还是「一个拥有独立账号的同事」。</p></div>
+<section class="sec" id="s7" data-source-section="s1" data-toc="权限与凭证"><header class="doc-head"><h2><span style="white-space:nowrap">不可逆</span>且<span style="white-space:nowrap">出错代价</span>高于<span style="white-space:nowrap">人审成本</span>的动作，<span style="white-space:nowrap">必须</span><span style="white-space:nowrap">交给人</span></h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0037-1" data-points="p0029">用户不在场，run 仍能动用用户权限。文章把这列为风险最高的部分。组件与普通 Agent 相通，但更倚重自动判断。</p></div><div><p id="e0037-2" data-points="p0029">一项工具调用会被执行、被拦截，或停下来等批准。自动模式能省掉一部分确认，也可能在人看到之前做出不可逆的改动。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-risk" data-points="p0029"><strong>无人值守的 run 带着用户权限。</strong>文中把它列为风险最高的一环。每次工具调用都要选一条路。</p></div><div class="matrix-wrap"><table role="table" id="dense-risk-detail" data-points="p0029"><caption>Managed Agents 的 auto</caption><tbody><tr><th scope="row">安全</th><td>直接执行，人可能还没看见</td></tr><tr><th scope="row">高风险</th><td>拦截，客户端不能推翻</td></tr><tr><th scope="row">不确定</th><td>挂起等批准</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-09" data-asset="img-09"><img src="images/14_3_2128267008395685888.jpg" alt="工具调用的执行、拒绝与人工批准"><figcaption><b>原图 10 · 工具调用的执行、拒绝与人工批准</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 9</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0038-1" data-points="p0029">Claude Code 的 Auto mode 先替人审查高风险调用。按 2026-03 研究文，拒绝一个动作后模型还有机会换更安全的办法。</p></div><div><p id="e0038-2" data-points="p0029">分类器只收用户消息和工具调用。过滤掉模型自述和工具结果，避免把外部返回的说法当成授权。</p><p id="e0038-3" data-points="p0029">第一轮快速过滤，宁可先拦。只有被标记的动作才进入第二轮推理。</p><p id="e0038-4" data-points="p0029">拒绝以工具结果返回，要求走安全路径，不得绕过限制。连续 3 次或总计 20 次被拒，就必须停下交给人。</p><p id="e0038-5" data-points="p0029">全流程测了 1 万条真实流量，误报率为 0.4%。另看 52 个真实越权动作，漏报率为 17%。手动模式下人批准了 93% 的提示。</p></div></div><div class="stats"><div class="stat" id="stat-gate0" data-points="p0029" data-source-lines="220" data-unit="%"><b>0.4%</b><span>1 万条真实流量中的误报率</span></div><div class="stat" id="stat-gate1" data-points="p0029" data-source-lines="220" data-unit="%"><b>17%</b><span>52 个真实越权动作中的漏报率</span></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-gate" data-points="p0029"><strong>Claude Code 的 Auto mode 分类器只读用户消息和工具调用，剔除模型自述和工具结果。</strong>先从严快筛，只有命中者再推理。</p></div><div class="matrix-wrap"><table role="table" id="dense-gate-detail" data-points="p0029"><caption>2026-03 研究报告</caption><tbody><tr><th scope="row">拒绝后</th><td>把拒绝作为工具结果返回，要求换安全方案、不得绕过。连续 3 次或累计 20 次交人</td></tr><tr><th scope="row">误报 0.4%</th><td>全流程，1 万条真实流量</td></tr><tr><th scope="row">漏报 17%</th><td>52 个真实越权动作</td></tr><tr><th scope="row">批准 93%</th><td>手动确认的用户行为，分母是提示次数</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0039-1" data-points="p0029">Managed Agents 的 auto 直接执行安全调用。危险调用被拒，客户端无权推翻。判断不清才等人。自动放行可能来不及撤销。</p></div><div><p id="e-consistent-auto" data-points="p0029">0.4% 衡量误拦，17% 衡量漏过越权动作。前一个数很低，也无法保证后一个数为零。</p><p id="e0040-1" data-points="p0029">Anthropic 企业安全指南第 3 章给出两个条件。动作不可逆且出错比审核贵时，必须固定人审。生产数据库迁移、IAM 调整、凭证轮换和基础设施变更都应这样判断。用 always_<wbr>ask 或 hook 执行规则。</p><p id="policy-auto" data-points="p0029">敏感工具固定询问。内置工具默认 always_<wbr>allow，MCP 默认 always_<wbr>ask。auto 须显式开启。只有 user.<wbr>message 表达意图，网页或 MCP 返回不算。邮件、webhook 若冒充用户消息，可能被误放，应作为数据输入。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-policy" data-points="p0029"><strong>Anthropic 企业指南第 3 章要求，两项同时成立就必须人审。</strong>动作不可逆，且一次出错比逐条审核更贵。必须用 always_<wbr>ask 或 hook 等固定规则锁定。</p></div><div class="matrix-wrap"><table role="table" id="dense-policy-detail" data-points="p0029"><caption>策略与信任来源</caption><tbody><tr><th scope="row">默认</th><td>内置工具 always_<wbr>allow，MCP 为 always_<wbr>ask。auto 须主动开启，敏感工具设为 always_<wbr>ask</td></tr><tr><th scope="row">意图</th><td>只认 user.<wbr>message，不采纳工具结果、网页或 MCP 返回。邮件和 webhook 冒充用户消息可能被放行，应作数据传入</td></tr><tr><th scope="row">重点动作</th><td>生产数据库迁移、IAM 调整、凭证轮换及基础设施修改须按双条件判断</td></tr><tr><th scope="row">风险</th><td>自动放行可能立即生效，低误报无法消除漏报</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0041-1" data-points="p0029 p0030">Deferred tool call 让 run 在调用中途结束，session 保存现场。人可能几小时后才看到 MCP Apps 审批卡。将答复写入 inbox，另起 run 恢复现场。期间 worker 能接别的事。</p></div><div><p id="wait-cli" data-points="p0029 p0030">Claude Code 的 PreToolUse 可返回 defer。前提是非交互 -p 且本轮只有一次调用。恢复会重跑 hook，届时允许或拒绝。会话默认保留 30 天。</p><p id="wait-api" data-points="p0029 p0030">托管 always_<wbr>ask 或 auto 可请求确认。idle 原因为 requires_<wbr>action。可无限等 user.<wbr>tool_<wbr>confirmation。沙箱自创建算起只保留 30 天。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-wait" data-points="p0029 p0030"><strong>Deferred tool call 结束当前 run，把 session 存在调用中途。</strong>人可能数小时后才看 MCP Apps 卡片。等待时 worker 可接别的任务。答复入箱后，新 run 恢复会话。<span class="diagram" style="display:block"><span class="label">审批往返</span><span class="sequence"><span class="node">挂起</span><span class="node">展示</span><span class="node">答复入 inbox</span><span class="node">恢复</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-wait-detail" data-points="p0029 p0030"><caption>恢复同一调用</caption><tbody><tr><th scope="row">Claude Code</th><td>PreToolUse 返回 defer。仅限 -p 非交互且只有一次调用，恢复重走 hook 判 allow 或 deny。会话默认 30 天</td></tr><tr><th scope="row">托管</th><td>always_<wbr>ask 或 auto 请求确认，idle 原因 requires_<wbr>action，可无限等。发 user.<wbr>tool_<wbr>confirmation。沙箱从创建算 30 天</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="tbl-10" data-asset="tbl-10" data-points="p0030"><caption>原表 10 · 挂起和恢复<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 7 节</a></span></caption><thead><tr><th scope="col">方面</th><th scope="col">Claude Code：hook 返回 defer</th><th scope="col">Managed Agents：always_<wbr>ask / auto 的 ask</th></tr></thead><tbody><tr><td data-label="方面">触发</td><td data-label="Claude Code：hook 返回 defer">PreToolUse hook 返回 permissionDecision: "defer"</td><td data-label="Managed Agents：always_ask / auto 的 ask">策略为 always_<wbr>ask，或 auto 无法判定</td></tr><tr><td data-label="方面">挂起状态</td><td data-label="Claude Code：hook 返回 defer">本轮结束，结果带 stop_<wbr>reason: "tool_<wbr>deferred" 和 deferred_<wbr>tool_<wbr>use；挂起的调用留在 transcript</td><td data-label="Managed Agents：always_ask / auto 的 ask">session 进入 idle，stop_<wbr>reason.<wbr>type 为 requires_<wbr>action，无限期等待</td></tr><tr><td data-label="方面">恢复</td><td data-label="Claude Code：hook 返回 defer">claude -p --resume &lt;session-id&gt;，同一调用再次触发 hook，hook 返回 allow 或 deny</td><td data-label="Managed Agents：always_ask / auto 的 ask">发送 user.<wbr>tool_<wbr>confirmation（allow / deny，可带 deny_<wbr>message）</td></tr><tr><td data-label="方面">限制</td><td data-label="Claude Code：hook 返回 defer">只在 -p 非交互模式、且本轮只有一个工具调用时生效；session 默认保留 30 天</td><td data-label="Managed Agents：always_ask / auto 的 ask">沙箱状态从创建起保留 30 天</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e0042-1" data-points="p0031">MCP Apps 让工具用 ui:// 指向 HTML，宿主在沙箱 iframe 内显示。双方借 postMessage 传 JSON-RPC。协议没规定审批语义，仍须自行把答复写回 inbox。</p></div><div><p id="e0043-1" data-points="p0031">Agent 往往需要访问受保护的服务。让它发出不带密钥的请求，再由边界外的代理注入凭证、转交目标服务。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-card" data-points="p0031"><strong>MCP Apps 管显示，不定义批准的含义。</strong>把答复写回 inbox 仍需业务代码。</p></div><div class="matrix-wrap"><table role="table" id="dense-card-detail" data-points="p0031"><caption>界面和授权分开</caption><tbody><tr><th scope="row">界面</th><td>工具指向 ui:// 的 HTML，宿主用沙箱 iframe 展示，通过 postMessage 传 JSON-RPC</td></tr><tr><th scope="row">凭证</th><td>Agent 往往要代用户请求。它不带密钥出站，运行环境外的代理注入再转发</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-10" data-asset="img-10"><img src="images/07_3_2128267368833150976.jpg" alt="出站代理替换占位值，凭证留在环境外"><figcaption><b>原图 11 · 出站代理替换占位值，凭证留在环境外</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 10</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0043-2" data-points="p0032">判断凭证隔离是否生效，可以跟着请求走。先看本地能读到什么，再看真实值在哪一步出现。</p></div><div><p id="e0043-3" data-points="p0032">Agent SDK 建议在外部代理注入凭证，同时管白名单与审计。禁网容器可只留 Unix socket，虚拟机可只用 vsock 接代理。</p><p id="e0043-4" data-points="p0032">Managed Agents 按人建 vault。会话引用它。mcp_<wbr>oauth 可刷新。也有 static_<wbr>bearer。environment_<wbr>variable 用占位值。allowed_<wbr>hosts 限主机。injection_<wbr>location 限请求头或体。</p><p id="e0043-5" data-points="p0032">Claude Code 给每个会话一个占位值。只有发往指定主机时，沙箱代理才会把它换成真值。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-proxy" data-points="p0032"><strong>同一条原则有三种实现。</strong>请求可以借用权限，运行环境只接触占位值或无凭证请求。</p></div><div class="matrix-wrap"><table role="table" id="dense-proxy-detail" data-points="p0032"><caption>真实值放在哪里</caption><tbody><tr><th scope="row">Agent SDK</th><td>边界外代理注入凭证，管白名单和审计。禁网容器留 Unix socket 或虚机只通 vsock</td></tr><tr><th scope="row">Managed Agents</th><td>每用户一个 vault，建会话引用。mcp_<wbr>oauth 可刷新，也有 static_<wbr>bearer 和 environment_<wbr>variable。后者用 allowed_<wbr>hosts 限主机，injection_<wbr>location 限头或体</td></tr><tr><th scope="row">Claude Code</th><td>每会话独立占位，发往指定主机才替换</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0044-1" data-points="p0032">AWS SigV4 依赖本地签名，占位值会使签名失败。OAuth client-credentials 换出的令牌又可能以明文返回沙箱。交换应移到外部，结果存入 vault。白名单内也可能泄露数据。</p></div><div><p id="e0045-1" data-points="p0032">可以代理用户。多人长期共用时，请求者离线后 Agent 仍在工作。作者据 Anthropic 的分析建议用独立身份。可选 Slack app、GitHub App 或服务账号。按频道授权，可一键吊销。大多数对话展示推理、工具和答案，后台只交结果。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-identity" data-points="p0032"><strong>本地签名和二次换令牌是出站替换的两个缺口。</strong>即使主机在白名单内，数据也可能外泄。</p></div><div class="matrix-wrap"><table role="table" id="dense-identity-detail" data-points="p0032"><caption>身份和边界</caption><tbody><tr><th scope="row">AWS SigV4</th><td>占位值无法在本地签名</td></tr><tr><th scope="row">OAuth client-credentials 换令牌</th><td>新令牌会明文返回。移到边界外交换，结果进 vault</td></tr><tr><th scope="row">多人长期使用</th><td>请求者离线后仍会响应，作者据 Anthropic 的分析倾向独立身份，如 Slack app、GitHub App 或服务账号。按频道授权，可统一吊销</td></tr><tr><th scope="row">交付</th><td>大多数对话展示推理、工具和答案，后台只交结果与少量细节</td></tr></tbody></table></div></div></div>
 </section>
-<section class="sec" id="s8" data-toc="Outbox" data-source-section="s1">
-<header class="doc-head"><h2>多数常驻场景，一个直接投递的 send 就够用</h2></header>
-<p id="e0047-1" data-points="p0047">大多数对话里，Claude 的回复是流式摊在屏幕上的，用户看得见推理、调用工具和写出答案的过程。常驻 Agent 不一样：工作多半是在后台完成，用户手里往往只有结果和很少的细节，很难一步步跟着看过程。</p>
-<p id="e0047-2" data-points="p0047">一次 run 的结束只有三条路：往 outbox 送出一条消息；判断这次什么都不必发；或者用延迟工具调用去请求许可、补充信息。</p>
-<figure class="figure orig" data-asset="img-11" id="img-11" data-points="p0047"><img src="images/11_3_2128267396989509632.jpg" alt="原图 11 示意图"><figcaption><b>原图 11 · 一次 run 怎么收尾；正式发件箱只为节奏和重投</b><span class="how">怎么看：三种结束方式是发一条、什么都不发、或用延迟工具调用等人。正式 outbox 不是默认必建的，只为控制节奏和从投递错误里恢复。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 8 节开篇 Outbox</a></p></figcaption></figure>
-<p id="e0047-3" data-points="p0047">作者的判断是，大多数常驻 Agent，只用一种直接投出去的「send」工具往往就够了。真正值得另建正式 outbox 的，只有两种情况：一是要控制发消息的节奏，二是希望能从投递错误里恢复。对照见下面原表。</p>
-<p id="e0047-4" data-points="p0047">正式的发件箱（outbox）和收件箱（inbox）是成对的：一张出站消息表，加上一个叫做 dispatcher 的组件，也就是跟 worker 对应的后台服务。dispatcher 会读出待发消息，决定这一次投递什么，再发给用户。延迟工具调用产生的请求，既可以交给 outbox，也可以就在你自己的界面里出现。</p>
-<table class="data orig" data-asset="tbl-11" id="tbl-11" data-points="p0048">
-<caption>原表 11 · 直接发送的 send 工具与正式 outbox<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">8.1 什么时候需要正式的 outbox</a></p></caption>
-<thead><tr><th scope="col">维度</th><th scope="col">直接发送的 send 工具</th><th scope="col">正式 outbox + dispatcher</th></tr></thead>
-<tbody>
-<tr><td data-label="维度">适合</td><td data-label="直接发送的 send 工具">消息少、失败可接受、单一渠道</td><td data-label="正式 outbox + dispatcher">需要合并、限频、免打扰时段，或投递失败要重试</td></tr>
-<tr><td data-label="维度">失败处理</td><td data-label="直接发送的 send 工具">在 run 里重试或报告失败</td><td data-label="正式 outbox + dispatcher">dispatcher 独立重试，不占用 Agent 的 run</td></tr>
-<tr><td data-label="维度">节奏控制</td><td data-label="直接发送的 send 工具">只能靠提示词约束 Agent</td><td data-label="正式 outbox + dispatcher">由确定性代码执行：合并几条为一条、延后到合适时间</td></tr>
-<tr><td data-label="维度">实现成本</td><td data-label="直接发送的 send 工具">一个工具</td><td data-label="正式 outbox + dispatcher">一张表 + 一个后台服务</td></tr>
-</tbody></table>
-<p id="e0049-1" data-points="p0049">投递之外，常驻 Agent 还要调发送量。发太多会显得吵，发太少又会漏掉用户本来需要知道的那些事。文章建议用 evals 来找平衡点；动手时最好先保持安静，再一点点争取用户注意力。</p>
-<p id="e0049-2" data-points="p0049">官方 2026-10 那份讲 scheduled 调度 agent 的教程，用每日简报把这条原则落成了几条可核对的做法。</p>
-<ul>
-<li id="e0049-3" data-points="p0049">提示词里先写决策原则，大意是：拿不准就先不写；大多数日子只有几条，有时甚至一条也没有。</li>
-<li id="e0049-4" data-points="p0049">发出之前要回源核实，每一条都再确认一遍来源。</li>
-<li id="e0049-5" data-points="p0049">发送要幂等：先看频道里当天标题的消息在不在；只有 Slack 既返回成功、又带回消息时间戳，才算真正发出去，这之后才去更新 ledger，并更新读取位置。运行记录分成「发送中」「已发送」「可能已发送」这三档。</li>
-<li id="e0049-6" data-points="p0049">读失败并不等于没事。某个来源若读取失败，应把这个来源的读取位置留下来，并在简报末尾注明这一次没读到，而不能把这种情况当成「今天没有新事」。</li>
-</ul>
-<div class="callout" id="e0050-1" data-points="p0050"><p><b>riba2534 的分析。</b>Anthropic 讲 eval 设计的文章，并没有直接讨论主动性或发送量。作者认为那套方法仍可迁移：把「发不发」做成判断，并把「该发哪几条」做成打了标签的样例，写明这一次该提醒还是该沉默；用程序去统计「提醒得准不准、找得全不全」，再用 LLM 评审去逐条看内容。数据里还要特意放进那些「平静的日子」，以及那些「数据源没读成功的日子」，免得模型只学会少发消息。至于 Claude Duet 那篇发布文，也承认何时该发消息这个判断「仍在调」。</p></div>
-<p id="e0051-1" data-points="p0051">落到 Managed Agents 产品上，这个 send 工具多半做成自定义工具（也就是 custom tool）。随后 Agent 会发出一条名为 agent.custom_tool_use 的事件，由你的系统真正去发送，再把结果以 user.custom_tool_result 这种事件回传回去。服务端若收到同一调用的重复回传，会接受但不生效。这只护住 session 这一侧；外部已经做掉的副作用，仍要自己做幂等。</p>
+<section class="sec" id="s8" data-source-section="s1" data-toc="发送与评估"><header class="doc-head"><h2>需要<span style="white-space:nowrap">控制节奏</span>或<span style="white-space:nowrap">恢复投递</span>时，才建<span style="white-space:nowrap">正式</span><span style="white-space:nowrap">发件箱</span></h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0047-1" data-points="p0033">对话时，用户能一路看到模型如何调用工具、组织回答。常驻 Agent 在后台工作，大多只需把结果和少量依据交给用户。</p></div><div><p id="e0047-2" data-points="p0033">有值得报告的结果就发送，没有就安静结束。缺许可或信息时还可以挂起工具调用，向用户发请求。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-ends" data-points="p0033"><strong>前台对话可边做边展示，后台通常只交结果和少量细节。</strong>run 可从三个出口结束。</p></div><div class="matrix-wrap"><table role="table" id="dense-ends-detail" data-points="p0033"><caption>怎样收尾</caption><tbody><tr><th scope="row">有结果</th><td>通过 send 直达或写 outbox</td></tr><tr><th scope="row">无需打扰</th><td>不发任何消息</td></tr><tr><th scope="row">缺授权或信息</th><td>挂起调用，走发件箱或由自有界面展示</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-11" data-asset="img-11"><img src="images/11_3_2128267396989509632.jpg" alt="发送、沉默和请求确认三种出口"><figcaption><b>原图 12 · 发送、沉默和请求确认三种出口</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 11</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0047-3" data-points="p0033 p0034">大多数 Agent 只要一个 send 工具。单渠道、低频且容许失败时，可在本轮重试或报错。直接发送只能靠提示词控制节奏。</p></div><div><p id="e0047-4" data-points="p0033 p0034">只有投递需要恢复或节奏要有保证时，才值得建表。dispatcher 从表里选待发项，合并、限频、推迟到免打扰时段外。它可独立重试，审批请求也能直接在自有界面显示。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-send" data-points="p0033 p0034"><strong>大多数 Agent 用 send。</strong>只有需要控制节奏或从投递失败中恢复，才值得建正式 outbox。</p></div><div class="matrix-wrap"><table role="table" id="dense-send-detail" data-points="p0033 p0034"><caption>谁安排发送</caption><tbody><tr><th scope="row">直接</th><td>单渠道、低频且能容忍失败。只能靠提示词控量，run 内重试或报错</td></tr><tr><th scope="row">出站表</th><td>dispatcher 挑待发项，合并、限频、避开免打扰时段，独立重试，不占 run</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="tbl-11" data-asset="tbl-11" data-points="p0034"><caption>原表 11 · 发送路径<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 8 节</a></span></caption><thead><tr><th scope="col">维度</th><th scope="col">直接发送的 send 工具</th><th scope="col">正式 outbox + dispatcher</th></tr></thead><tbody><tr><td data-label="维度">适合</td><td data-label="直接发送的 send 工具">消息少、失败可接受、单一渠道</td><td data-label="正式 outbox + dispatcher">需要合并、限频、免打扰时段，或投递失败要重试</td></tr><tr><td data-label="维度">失败处理</td><td data-label="直接发送的 send 工具">在 run 里重试或报告失败</td><td data-label="正式 outbox + dispatcher">dispatcher 独立重试，不占用 Agent 的 run</td></tr><tr><td data-label="维度">节奏控制</td><td data-label="直接发送的 send 工具">只能靠提示词约束 Agent</td><td data-label="正式 outbox + dispatcher">由确定性代码执行：合并几条为一条、延后到合适时间</td></tr><tr><td data-label="维度">实现成本</td><td data-label="直接发送的 send 工具">一个工具</td><td data-label="正式 outbox + dispatcher">一张表 + 一个后台服务</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e0049-1" data-points="p0035">多发会让用户忽略提醒，少发又可能漏掉大事。先少发，再让 evals 帮助确定哪些事值得打扰人。</p><p id="e0049-2" data-points="p0035">官方 2026-10 的定时简报教程展示了怎样把原则变成判断条件。</p></div><div><p id="e0049-3" data-points="p0035">把取舍写进提示词。没有把握就舍弃，大多数日子只有几条，有时一条也没有。</p><p id="e0049-4" data-points="p0035">准备发送的每一条都要回到来源再核实，发送前还要查频道里有没有当天标题。</p><p id="e0049-5" data-points="p0035">区分发送中、已发送、可能已发送。只有 Slack 报成功并返回时间戳，才把发送记入 ledger，再推进读取位置。</p><p id="e0049-6" data-points="p0035">某个来源读失败，就保留它的旧位置，并在简报末尾说明缺读。这样用户才能分清今天很平静，还是有一部分情况未知。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-ledger" data-points="p0035"><strong>发多了打扰，少了漏报。</strong>先保守，再用 evals 校准。2026-10 的简报教程里，大多数日子只有几条，有时完全不发，拿不准就略过。<span class="diagram" style="display:block"><span class="label">只在有回执时推进</span><span class="sequence"><span class="node">查重</span><span class="node">发送</span><span class="node">确认</span><span class="node">记账</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-ledger-detail" data-points="p0035"><caption>Slack 简报的提交条件</caption><tbody><tr><th scope="row">筛选</th><td>逐条回源确认，发前查频道当天标题</td></tr><tr><th scope="row">状态</th><td>发送中、已发送、可能已发送</td></tr><tr><th scope="row">提交</th><td>只有成功且拿到时间戳才更新 ledger 和读取位置</td></tr><tr><th scope="row">读失败</th><td>保留该源位置，注明缺读，不能推断没有新事</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0050-1" data-points="p0035">Claude Duet 仍在调时机。Anthropic 的评测文没直接研究主动发送。作者建议给发不发提醒、发哪几条打标签，纳入平静日与读失败日。程序计算准确率、召回率，LLM 逐条查内容，避免只学会少发。</p></div><div><p id="e0051-1" data-points="p0035">Managed Agents 通常发 agent.<wbr>custom_<wbr>tool_<wbr>use。业务系统负责发送。系统再回 user.<wbr>custom_<wbr>tool_<wbr>result。重复回传会被接受但不再生效。外部发送仍需自己保证幂等。</p><p id="send-retry" data-points="p0035">用户消息、webhook 或定时器都可能让 worker 启动 run。以 GitHub PR 为例，审批后恢复工作，合并并汇报。再设 follow-up 次日查 CI。回传去重也保护不了重复合并。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-eval" data-points="p0035"><strong>Claude Duet 仍在调整时机。</strong>Anthropic 的评测文没直接研究发送量。作者建议给发不发提醒、发哪几条打标签。</p></div><div class="matrix-wrap"><table role="table" id="dense-eval-detail" data-points="p0035"><caption>评估与实现的边界</caption><tbody><tr><th scope="row">评估</th><td>特意加入平静日和缺读日，防止只学会少发。程序算准确率、召回率，LLM 逐条核内容</td></tr><tr><th scope="row">Managed Agents</th><td>通常用 agent.<wbr>custom_<wbr>tool_<wbr>use 请求业务系统发送，回 user.<wbr>custom_<wbr>tool_<wbr>result。重复回传只在会话端去重，外部仍须幂等</td></tr><tr><th scope="row">循环示例</th><td>用户消息、webhook 或定时器都可能入箱。worker 启动 run。GitHub PR 批准后恢复、合并、汇报，follow-up 次日查 CI</td></tr></tbody></table></div></div></div>
 </section>
-<section class="sec" id="s9" data-toc="五个原语如何咬合" data-source-section="s1">
-<header class="doc-head"><h2>单次 run 很短，整条循环却会一直转下去</h2></header>
-<p id="e0052-1" data-points="p0052">文章最后把五个原语收成一个循环。每一次 run，都从 inbox 当中的某一个事件起头，来源可能是用户消息，也可能是 webhook 或定时器。随后 worker 取走事件并启动 run，在新建或已有的 session 里边叫醒 Agent。随后 Agent 先读记忆建立基线，再在权限范围内行动，最后把学到的内容写回记忆。run 结束时，它往 outbox 写下一条，由 dispatcher 送到用户手里。循环无限进行，但单次 run 都很短。</p>
-<p id="e0052-2" data-points="p0052">一次 run 也可以给自己设定时器，稍后再醒。用户若回复消息，这条答复会重新作为事件写回 inbox。</p>
-<p id="e0052-2b" data-points="p0052">作者随即用一句话点破，短 run 何以仍让人觉得一直在线：</p>
-<blockquote class="quote" id="q0052"><p id="q0052-p" data-points="p0052">「每次 run 都很短，但循环无限进行，这就是 Agent 让人觉得一直在线的原因。」</p><cite>riba2534《常驻 Agent 系统架构分析》 · <a href="https://x.com/riba2534/status/2128267712434765973">第 9 节</a></cite></blockquote>
-<p id="e0052-3" data-points="p0052">配图用一条具体链路把循环走完：GitHub 上某条 PR 新出现一条评论，Agent 判断应当合并，但合并要等用户批准；批准之后，它恢复 session，做完合并并汇报结果，再设一个次日早晨去检查 CI 的 follow-up。</p>
-<figure class="figure orig" data-asset="img-12" id="img-12" data-points="p0052"><img src="images/12_3_2128267446356451328.jpg" alt="原图 12 示意图"><figcaption><b>原图 12 · 从 webhook 走到审批、送达，再预约下一次</b><span class="how">怎么看：按时间顺序：webhook 进 inbox，worker 拉起 run，权限卡住就用延迟工具调用等人；批准作为新事件回来，恢复 session，经 outbox 送达，再用 follow-up 预约下一次。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 9 节</a></p></figcaption></figure>
-<p id="e0053-1" data-points="p0053">这条链路上，每一个环节都可能出故障，五个原语各自兜住其中一段。</p>
-<table class="data orig" data-asset="tbl-12" id="tbl-12" data-points="p0053">
-<caption>原表 12 · 五个原语分别兜住的故障<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 9 节 五个原语如何咬合</a></p></caption>
-<thead><tr><th scope="col">环节</th><th scope="col">可能的故障</th><th scope="col">由谁保证</th></tr></thead>
-<tbody>
-<tr><td data-label="环节">webhook 到达</td><td data-label="可能的故障">重复投递；响应慢被判失败</td><td data-label="由谁保证">inbox 按来源 ID 去重；handler 写入即返回</td></tr>
-<tr><td data-label="环节">worker 启动 run</td><td data-label="可能的故障">两个 run 并发；worker 中途崩溃</td><td data-label="由谁保证">每个 inbox 单 worker；inbox 为事实来源，新 worker 重取事件</td></tr>
-<tr><td data-label="环节">Agent 建立上下文</td><td data-label="可能的故障">忘记之前做过什么；重复提醒</td><td data-label="由谁保证">memory：指令、索引、任务进度、已发消息</td></tr>
-<tr><td data-label="环节">执行高风险动作</td><td data-label="可能的故障">无人值守下误操作；凭证泄露</td><td data-label="由谁保证">permissions：分类器、always_ask、凭证代理</td></tr>
-<tr><td data-label="环节">等待用户批准</td><td data-label="可能的故障">worker 被阻塞几个小时</td><td data-label="由谁保证">deferred tool call：run 结束、session 保存，答复作为新事件回来</td></tr>
-<tr><td data-label="环节">送达结果</td><td data-label="可能的故障">投递失败；消息太多太吵</td><td data-label="由谁保证">outbox + dispatcher：重试、合并、限频</td></tr>
-<tr><td data-label="环节">下一次唤醒</td><td data-label="可能的故障">忘了跟进</td><td data-label="由谁保证">timers：follow-up 到期由 scheduler 写回 inbox</td></tr>
-</tbody></table>
+<section class="sec" id="s9" data-source-section="s1" data-toc="一次审批的来回"><header class="doc-head"><h2><span style="white-space:nowrap">审批答复</span><span style="white-space:nowrap">唤醒</span><span style="white-space:nowrap">下一轮</span>，<span style="white-space:nowrap">沿用</span><span style="white-space:nowrap">同一段</span><span style="white-space:nowrap">工作记录</span></h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0052-1" data-points="p0036">用户消息、webhook 或定时到期都可以入箱。worker 取件后选择新旧 session。Agent 读记忆，按权限办事，再把学到的内容写回。</p></div><div><p id="e0052-2" data-points="p0036">要汇报的结果写进 outbox，由 dispatcher 投递。回复可以回到 inbox。还可以定个闹钟，让未来的自己接着做。</p><p id="e0052-2b" data-points="p0036">用户感觉对话没断，因为上一轮留下了下一轮需要的上下文和唤醒条件。</p><blockquote class="quote" id="q0052"><p id="q0052-p" data-points="p0036">「每次 run 都很短，但循环无限进行，这就是 Agent 让人觉得一直在线的原因。」</p><cite>riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 9 节</a></cite></blockquote><p id="e0052-3" data-points="p0036">GitHub PR 收到评论。Agent 想合并，但要先等审批，于是挂起调用。批准回到收件箱后，恢复同一会话，合并并汇报，再约好次日早上查 CI。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-trace" data-points="p0036"><strong>一个 PR 可以跨几次短 run。</strong>审批让本轮结束，新答复才让下一轮恢复原会话。等待时不占 worker。</p></div><div class="matrix-wrap"><table role="table" id="dense-trace-detail" data-points="p0036"><caption>一次评论怎样变成下一次检查</caption><tbody><tr><th scope="row">GitHub webhook</th><td>写 inbox，worker 取件，选新旧 session，读记忆后按权限行动</td></tr><tr><th scope="row">待批准</th><td>挂起合并，保存 session。人的答复作为新事件回箱</td></tr><tr><th scope="row">批准后</th><td>恢复并合并，写回记忆，结果交 outbox，dispatcher 送达</td></tr><tr><th scope="row">次日早上</th><td>follow-up 到期，scheduler 写事件查 CI</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-12" data-asset="img-12"><img src="images/12_3_2128267446356451328.jpg" alt="从 PR 评论到批准合并，再到次日检查"><figcaption><b>原图 13 · 从 PR 评论到批准合并，再到次日检查</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 12</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0053-1" data-points="p0036 p0037">源头可能重投，handler 落表就确认，以来源 ID 去重。worker 崩溃则由接班者重取。记忆补回指令、索引、进度和已发历史，审批恢复才不会忘记在等什么。</p></div><div><p id="trace-fault" data-points="p0036 p0037">分类器和强制审批限制误操作，代理隔离凭证。等待时释放 worker。送达失败由 dispatcher 重试，合批与限频控制打扰。follow-up 到期由调度器把下一件工作送回收件箱。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-fail" data-points="p0036 p0037"><strong>每一段都可能失败。</strong>恢复计算靠持久记录，避免重复操作还要靠外部判重。<span class="diagram" style="display:block"><span class="label">后续工作的顺序</span><span class="sequence"><span class="node">批准</span><span class="node">恢复</span><span class="node">送达</span><span class="node">再唤醒</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-fail-detail" data-points="p0036 p0037"><caption>故障与责任</caption><tbody><tr><th scope="row">重投或崩溃</th><td>handler 快答，按来源 ID 去重，单 worker 重取</td></tr><tr><th scope="row">遗忘或越权</th><td>记忆保存进度与已发消息，分类器、always_<wbr>ask 和代理限制动作</td></tr><tr><th scope="row">卡在审批</th><td>释放 worker，存会话等回复恢复</td></tr><tr><th scope="row">送达或跟进失败</th><td>dispatcher 合批、限频、重试。follow-up 到点由调度器入箱</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="tbl-12" data-asset="tbl-12" data-points="p0037"><caption>原表 12 · 各环节故障<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 9 节</a></span></caption><thead><tr><th scope="col">环节</th><th scope="col">可能的故障</th><th scope="col">由谁保证</th></tr></thead><tbody><tr><td data-label="环节">webhook 到达</td><td data-label="可能的故障">重复投递；响应慢被判失败</td><td data-label="由谁保证">inbox 按来源 ID 去重；handler 写入即返回</td></tr><tr><td data-label="环节">worker 启动 run</td><td data-label="可能的故障">两个 run 并发；worker 中途崩溃</td><td data-label="由谁保证">每个 inbox 单 worker；inbox 为事实来源，新 worker 重取事件</td></tr><tr><td data-label="环节">Agent 建立上下文</td><td data-label="可能的故障">忘记之前做过什么；重复提醒</td><td data-label="由谁保证">memory：指令、索引、任务进度、已发消息</td></tr><tr><td data-label="环节">执行高风险动作</td><td data-label="可能的故障">无人值守下误操作；凭证泄露</td><td data-label="由谁保证">permissions：分类器、always_<wbr>ask、凭证代理</td></tr><tr><td data-label="环节">等待用户批准</td><td data-label="可能的故障">worker 被阻塞几个小时</td><td data-label="由谁保证">deferred tool call：run 结束、session 保存，答复作为新事件回来</td></tr><tr><td data-label="环节">送达结果</td><td data-label="可能的故障">投递失败；消息太多太吵</td><td data-label="由谁保证">outbox + dispatcher：重试、合并、限频</td></tr><tr><td data-label="环节">下一次唤醒</td><td data-label="可能的故障">忘了跟进</td><td data-label="由谁保证">timers：follow-up 到期由 scheduler 写回 inbox</td></tr></tbody></table>
 </section>
-<section class="sec" id="s10" data-toc="托管方案" data-source-section="s1">
-<header class="doc-head"><h2>托管接走最重的那层基础设施，接缝却还在</h2></header>
-<p id="e0054-1" data-points="p0054">文末介绍了用 Claude 的 Managed Agents（目前仍是 beta）来搭建常驻 Agent 的路径，说它解决了记忆这一项，还有可靠性以及安全这些最难的部分。</p>
-<figure class="figure orig" data-asset="img-13" id="img-13" data-points="p0054"><img src="images/05_3_2128267475271995392.jpg" alt="原图 13 示意图"><figcaption><b>原图 13 · 托管接走 run、记忆、权限和定时，入口出口仍要自建</b><span class="how">怎么看：先分清哪些被托管、哪些仍要自建。入口一侧的 inbox 与 follow-up，以及出口的 outbox，仍落在自建一侧。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 10 节开篇</a></p></figcaption></figure>
-<table class="data orig" data-asset="tbl-13" id="tbl-13" data-points="p0055">
-<caption>原表 13 · 托管提供与仍需自建<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">第 10 节开篇</a></p></caption>
-<thead><tr><th scope="col">原语</th><th scope="col">托管提供</th><th scope="col">仍需自建</th><th scope="col">对接接口</th></tr></thead>
-<tbody>
-<tr><td data-label="原语">Run / session</td><td data-label="托管提供">harness、沙箱、session 日志、故障恢复、压缩</td><td data-label="仍需自建">—</td><td data-label="对接接口">创建 session、事件流、webhook</td></tr>
-<tr><td data-label="原语">Event inbox</td><td data-label="托管提供">运行中事件排队</td><td data-label="仍需自建">handler、事件表、去重、单 worker</td><td data-label="对接接口">POST /v1/sessions/{id}/events</td></tr>
-<tr><td data-label="原语">Timers</td><td data-label="托管提供">schedule：scheduled deployments</td><td data-label="仍需自建">follow-up 定时器与 scheduler</td><td data-label="对接接口">自定义 set_timer 工具 + user.message</td></tr>
-<tr><td data-label="原语">Memory</td><td data-label="托管提供">memory store（版本、只读）、dreams（研究预览）</td><td data-label="仍需自建">记忆结构设计</td><td data-label="对接接口">session 的 resources</td></tr>
-<tr><td data-label="原语">Permissions</td><td data-label="托管提供">permission policies、vault</td><td data-label="仍需自建">审批界面</td><td data-label="对接接口">requires_action → user.tool_confirmation</td></tr>
-<tr><td data-label="原语">Outbox</td><td data-label="托管提供">—</td><td data-label="仍需自建">send 工具、出站表、dispatcher</td><td data-label="对接接口">agent.custom_tool_use → user.custom_tool_result</td></tr>
-</tbody></table>
-<p id="e0055-1" data-points="p0055">对照原表可以看到：托管用把 brain 与 hands 拆开的办法，提供可恢复的 session；组件上则有 memory 存储、permission 策略、vault，再加上 scheduled 定时部署，覆盖四个原语的大部分。至于 inbox、follow-up 与 outbox，仍需自建。</p>
-<p id="e0056-1" data-points="p0056">Managed Agents 把 brain 和 hands 拆开：harness、沙箱、session 日志，在这里分成三个可以分开替换的部分。沙箱出故障时，harness 可以再另外分配一个；等到 harness 自己出了故障，新的 harness 会从日志里的最后一个事件恢复起来。这个设计的来历，写在 Anthropic 那篇研究文里，题目是《Scaling Managed Agents》。</p>
-<figure class="figure orig" data-asset="img-14" id="img-14" data-points="p0057"><img src="images/15_3_2128267503403151360.jpg" alt="原图 14 示意图"><figcaption><b>原图 14 · 日志放在外面：循环无状态，沙箱可以替换</b><span class="how">怎么看：拆开之后，session 是放在 harness 和沙箱之外、专门做追加写入的那份事件日志；harness 自己是无状态循环；沙箱按需创建、可以替换。凭证不进沙箱。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">10.1 可靠性从哪来：brain 与 hands 分离</a></p></figcaption></figure>
-<p id="e0057-1" data-points="p0057">拆分之前，session、harness 以及沙箱，当时都挤在同一个容器里。容器成了要精心照料的「宠物」：它一挂，session 也就丢了。工程师还进不了装着用户数据的容器去做调试。</p>
-<p id="e0057-2" data-points="p0057">拆分之后，session 变成放在 harness 和沙箱之外、专门做追加写入的那份事件日志。harness 本身是无状态循环，靠 wake(sessionId) 这一接口，再配合 getSession(id) 和 emitEvent(id, event) 这两个接口，用来跟那份日志打交道。沙箱、MCP 服务器和自定义工具被收成同一个接口：执行某个名字的操作并返回字符串。真正要跑的时候，再用 provision 去创建。</p>
-<p id="e0057-3" data-points="p0057">安全边界也一起改了：凭证永远不进沙箱；harness 同样接触不到凭证。MCP 的 OAuth 令牌放在 vault 里，再由代理按 session 去调用外部服务。</p>
-<p id="e0057-4" data-points="p0057">效果写在研究文里：容器改成按需创建后，第一枚 token 的延迟里，p50 约 60%，p95 则下降超过 90%。作者认为，这和五个原语和这套拆法，其实是同一思路落在不同层次——状态放进可重放的日志，执行单元则做成可替换、而且无状态的。</p>
-<p id="e0058-1" data-points="p0058">Managed Agents 里，托管 session 的状态一共只有四种：先是 idle 和 running，再加上 rescheduling 这一态（瞬时错误后自动重试中），以及 terminated（碰上不可恢复的错误，或已经被归档）。任务正常结束后，session 回到的是 idle，并不会变成 terminated。进入 idle 时，由 stop_reason 说明原因。</p>
-<ul>
-<li id="e0058-2" data-points="p0058">end_turn 表示本轮正常结束，被中断时也是这个值；再发一条 user.message 就能继续。</li>
-<li id="e0058-3" data-points="p0058">requires_action 表示有工具调用在等待，被挡住的事件 ID，会记到 stop_reason.event_ids 这一字段里，这时需要把工具结果或确认回传回去。</li>
-<li id="e0058-4" data-points="p0058">至于 budget_reached，它表示已经碰到预算上限；提高或删除预算之后，会自动恢复。</li>
-</ul>
-<table class="data orig" data-asset="tbl-14" id="tbl-14" data-points="p0058">
-<caption>原表 14 · session 的关键约束<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">10.2 session 的状态与关键约束</a></p></caption>
-<thead><tr><th scope="col">约束</th><th scope="col">内容</th><th scope="col">对常驻 Agent 的影响</th></tr></thead>
-<tbody>
-<tr><td data-label="约束">beta 状态</td><td data-label="内容">所有接口需要 managed-agents-2026-04-01 头，行为可能在版本间调整</td><td data-label="对常驻 Agent 的影响">预留适配成本</td></tr>
-<tr><td data-label="约束">数据保留</td><td data-label="内容">不支持 ZDR 与 HIPAA（Legacy ZDR 下的自托管除外）；session 记录保留到你删除</td><td data-label="对常驻 Agent 的影响">敏感数据场景需评估</td></tr>
-<tr><td data-label="约束">沙箱状态</td><td data-label="内容">从创建起保留 30 天，期间有活动也不延长</td><td data-label="对常驻 Agent 的影响">长期状态放记忆，不放沙箱</td></tr>
-<tr><td data-label="约束">速率限制</td><td data-label="内容">每个组织：创建类接口每分钟 300 次，读取类（含事件流）每分钟 1,200 次</td><td data-label="对常驻 Agent 的影响">大量用户同时唤醒时要排队</td></tr>
-<tr><td data-label="约束">预算</td><td data-label="内容">按公开价格计（模型 token、web search、运行时每小时 0.08 美元）；在两次模型请求之间检查，可能超出一次请求的费用；只能在创建时设置</td><td data-label="对常驻 Agent 的影响">给每个 session 设上限</td></tr>
-<tr><td data-label="约束">Webhook</td><td data-label="内容">最多 3 次投递、不保序、失败即丢弃</td><td data-label="对常驻 Agent 的影响">只能当信号，要对账</td></tr>
-</tbody></table>
+<section class="sec" id="s10" data-source-section="s1" data-toc="托管与故障恢复"><header class="doc-head"><h2><span style="white-space:nowrap">日志</span><span style="white-space:nowrap">独立保存</span>，<span style="white-space:nowrap">程序</span>和<span style="white-space:nowrap">沙箱</span><span style="white-space:nowrap">可分别</span><span style="white-space:nowrap">替换</span></h2></header>
+<div data-view="precision"><div class="further"><p id="e0054-1" data-points="p0038 p0039">文章介绍了 Claude Managed Agents（beta）。它承担记忆、可靠性和安全方面的重活，托管 run、权限与周期定时。事件怎样收、哪天再跟进、哪些结果发给谁，仍需自建。</p></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-provider" data-points="p0038 p0039"><strong>文中把记忆、可靠性和安全列为 Claude Managed Agents（beta）的主要价值。</strong>业务仍需自建入口和出口。</p></div><div class="matrix-wrap"><table role="table" id="dense-provider-detail" data-points="p0038 p0039"><caption>托管范围</caption><tbody><tr><th scope="row">运行</th><td>run、沙箱、会话日志及恢复</td></tr><tr><th scope="row">控制</th><td>记忆、权限、凭证和固定周期定时</td></tr><tr><th scope="row">业务</th><td>inbox、follow-up、outbox</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-13" data-asset="img-13"><img src="images/05_3_2128267475271995392.jpg" alt="托管运行时与业务系统之间的接口"><figcaption><b>原图 14 · 托管运行时与业务系统之间的接口</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 13</a></span></figcaption></figure>
+<table class="data orig" id="tbl-13" data-asset="tbl-13" data-points="p0040"><caption>原表 13 · 托管分工<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 10 节</a></span></caption><thead><tr><th scope="col">原语</th><th scope="col">托管提供</th><th scope="col">仍需自建</th><th scope="col">对接接口</th></tr></thead><tbody><tr><td data-label="原语">Run / session</td><td data-label="托管提供">harness、沙箱、session 日志、故障恢复、压缩</td><td data-label="仍需自建">—</td><td data-label="对接接口">创建 session、事件流、webhook</td></tr><tr><td data-label="原语">Event inbox</td><td data-label="托管提供">运行中事件排队</td><td data-label="仍需自建">handler、事件表、去重、单 worker</td><td data-label="对接接口">POST /v1/sessions/{id}/events</td></tr><tr><td data-label="原语">Timers</td><td data-label="托管提供">schedule：scheduled deployments</td><td data-label="仍需自建">follow-up 定时器与 scheduler</td><td data-label="对接接口">自定义 set_<wbr>timer 工具 + user.<wbr>message</td></tr><tr><td data-label="原语">Memory</td><td data-label="托管提供">memory store（版本、只读）、dreams（研究预览）</td><td data-label="仍需自建">记忆结构设计</td><td data-label="对接接口">session 的 resources</td></tr><tr><td data-label="原语">Permissions</td><td data-label="托管提供">permission policies、vault</td><td data-label="仍需自建">审批界面</td><td data-label="对接接口">requires_<wbr>action → user.<wbr>tool_<wbr>confirmation</td></tr><tr><td data-label="原语">Outbox</td><td data-label="托管提供">—</td><td data-label="仍需自建">send 工具、出站表、dispatcher</td><td data-label="对接接口">agent.<wbr>custom_<wbr>tool_<wbr>use → user.<wbr>custom_<wbr>tool_<wbr>result</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e0055-1" data-points="p0040 p0041">托管能对运行中的事件排队，业务仍要接 handler、存事件和控制并发。固定周期可托管，跟进靠自建 scheduler。记忆结构、审批界面、send 和 dispatcher 仍需自己设计。</p></div><div><p id="e0056-1" data-points="p0040 p0041">Anthropic《Scaling Managed Agents》分开了三部分。沙箱失效，harness 另配一个。harness 失效，新程序从独立会话日志的末次事件恢复。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-split" data-points="p0040 p0041"><strong>Anthropic《Scaling Managed Agents》把故障分两类。</strong>沙箱坏了由 harness 换环境，harness 坏了从会话日志最后一个事件恢复。<span class="diagram" style="display:block"><span class="label">循环程序崩溃时</span><span class="sequence"><span class="node">换程序</span><span class="node">读日志</span><span class="node">续办</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-split-detail" data-points="p0040 p0041"><caption>业务还要接什么</caption><tbody><tr><th scope="row">入口与定时</th><td>handler 写表，单 worker 取件。自建 scheduler 办 follow-up</td></tr><tr><th scope="row">记忆与批准</th><td>设计记忆结构，接审批界面和确认事件</td></tr><tr><th scope="row">出口</th><td>send、自建出站表及 dispatcher</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-14" data-asset="img-14"><img src="images/15_3_2128267503403151360.jpg" alt="独立日志支持替换循环程序和执行环境"><figcaption><b>原图 15 · 独立日志支持替换循环程序和执行环境</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 14</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0057-1" data-points="p0042">早先会话、循环程序和沙箱同在一个容器。容器一坏，工作记录一起消失。里面有用户数据，工程师也无法进去调试。</p></div><div><p id="e0057-2" data-points="p0042">日志在外，只追加。循环无状态，沙箱可替换。无状态的 harness 用 wake(sessionId) 唤醒。getSession 读日志，emitEvent 写事件。沙箱、MCP 与自定义工具统一走 execute。执行单元按需 provision。</p><p id="e0057-3" data-points="p0042">MCP 的 OAuth 令牌在 vault 内，由代理按会话代办。沙箱和 harness 都不接触真实凭证。</p><p id="e0057-4" data-points="p0042">研究文报告了改成按需创建容器后的变化。首 token 等待时间的 p50 降约 60%，p95 降超过 90%。这两个分位数都在衡量开始响应的时间。</p></div></div><div class="stats"><div class="stat" id="stat-recover0" data-points="p0042" data-source-lines="312" data-unit="%"><b>约 60%</b><span>首 token 延迟降幅 · p50</span></div><div class="stat" id="stat-recover1" data-points="p0042" data-source-lines="312" data-unit="%"><b>超过 90%</b><span>首 token 延迟降幅 · p95</span></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-recover" data-points="p0042"><strong>过去容器同时装会话、循环和工具。</strong>故障会丢记录，工程师也难进入含用户数据的容器调试。拆开后日志在外，只追加事件。循环无状态，沙箱可替换。执行单元能按需重建。</p></div><div class="matrix-wrap"><table role="table" id="dense-recover-detail" data-points="p0042"><caption>Managed Agents 的恢复边界</caption><tbody><tr><th scope="row">brain</th><td>无状态的 harness 用 wake(sessionId)、getSession、emitEvent 唤醒、读写日志</td></tr><tr><th scope="row">hands</th><td>沙箱、MCP 和自定义工具统一用 execute，按需 provision</td></tr><tr><th scope="row">凭证</th><td>MCP OAuth 在 vault，代理按会话调用，harness 和沙箱都不拿真值</td></tr><tr><th scope="row">首 token 延迟</th><td>按需建容器后，p50 降约 60%，p95 降超过 90%</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0058-1" data-points="p0042 p0043">Managed Agents 会话只有四态。running 在工作，rescheduling 遇瞬时错误正自动重试。terminated 表示不可恢复或已归档。正常做完回 idle，接着查 stop_<wbr>reason。</p><p id="e0058-2" data-points="p0042 p0043">end_<wbr>turn 既可能是正常结束，也可能是中断。送入 user.<wbr>message 就能继续。</p></div><div><p id="e0058-3" data-points="p0042 p0043">requires_<wbr>action 表示在等工具结果或确认。先到 stop_<wbr>reason.<wbr>event_<wbr>ids 找出阻塞的事件 ID，再回传。</p><p id="e0058-4" data-points="p0042 p0043">budget_<wbr>reached 表示用完预算。正文说提高或移除后会自动恢复，但原表又说只能在创建时设定。创建后如何变更，原帖没有解释。</p><p id="service-limits" data-points="p0042 p0043">ZDR 和 HIPAA 不受支持，原表列出 Legacy ZDR 自托管例外。会话存到删除，沙箱从创建起 30 天，活动不续期。组织每分钟创建 300 次、读取含事件流 1,200 次，高峰需排队。</p><p id="budget-limit" data-points="p0042 p0043">按公开价累计模型、搜索和运行时费用。请求之间才查上限，可能多出一次请求的开销。Webhook 最多 3 次，只用来唤醒，详情要对账。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-idle" data-points="p0042 p0043"><strong>会话只有四态。</strong>running 工作，rescheduling 遇瞬时错误自动重试，terminated 表示不可恢复或归档。正常结束回 idle，先读 stop_<wbr>reason。</p></div><div class="matrix-wrap"><table role="table" id="dense-idle-detail" data-points="p0042 p0043"><caption>恢复与运行限制</caption><tbody><tr><th scope="row">end_<wbr>turn</th><td>正常或中断，发 user.<wbr>message 续办</td></tr><tr><th scope="row">requires_<wbr>action</th><td>从 stop_<wbr>reason.<wbr>event_<wbr>ids 找阻塞 ID，回工具结果或确认</td></tr><tr><th scope="row">budget_<wbr>reached</th><td>原帖称提高或移除预算自动恢复，表又称只能创建时设，变更方式待核</td></tr><tr><th scope="row">数据</th><td>不支持 ZDR 和 HIPAA，Legacy ZDR 自托管例外。记录到删除，沙箱从创建起 30 天不续</td></tr><tr><th scope="row">每组织每分钟</th><td>创建 300 次，读取含事件流 1,200 次</td></tr><tr><th scope="row">预算</th><td>请求间检查，可能多付一次。Webhook 最多 3 次，只作信号</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="tbl-14" data-asset="tbl-14" data-points="p0043"><caption>原表 14 · 会话约束<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 10 节</a></span></caption><thead><tr><th scope="col">约束</th><th scope="col">内容</th><th scope="col">对常驻 Agent 的影响</th></tr></thead><tbody><tr><td data-label="约束">beta 状态</td><td data-label="内容">所有接口需要 managed-agents-2026-04-01 头，行为可能在版本间调整</td><td data-label="对常驻 Agent 的影响">预留适配成本</td></tr><tr><td data-label="约束">数据保留</td><td data-label="内容">不支持 ZDR 与 HIPAA（Legacy ZDR 下的自托管除外）；session 记录保留到你删除</td><td data-label="对常驻 Agent 的影响">敏感数据场景需评估</td></tr><tr><td data-label="约束">沙箱状态</td><td data-label="内容">从创建起保留 30 天，期间有活动也不延长</td><td data-label="对常驻 Agent 的影响">长期状态放记忆，不放沙箱</td></tr><tr><td data-label="约束">速率限制</td><td data-label="内容">每个组织：创建类接口每分钟 300 次，读取类（含事件流）每分钟 1,200 次</td><td data-label="对常驻 Agent 的影响">大量用户同时唤醒时要排队</td></tr><tr><td data-label="约束">预算</td><td data-label="内容">按公开价格计（模型 token、web search、运行时每小时 0.08 美元）；在两次模型请求之间检查，可能超出一次请求的费用；只能在创建时设置</td><td data-label="对常驻 Agent 的影响">给每个 session 设上限</td></tr><tr><td data-label="约束">Webhook</td><td data-label="内容">最多 3 次投递、不保序、失败即丢弃</td><td data-label="对常驻 Agent 的影响">只能当信号，要对账</td></tr></tbody></table>
 </section>
-<section class="sec" id="s11" data-toc="评估与选型" data-source-section="s1">
-<header class="doc-head"><h2>这套设计先把问题收成成熟模式，但有些地方文章没有说透</h2></header>
-<p id="e0059-1" data-points="p0059">作者认为这套设计首先好在：问题被归约到成熟模式。像 inbox，还有 scheduler，以及 outbox，都是消息系统里已经验证过许多年的结构。可靠性来自数据库和写死的代码，而不是来自模型，读者也不必另造一套基础设施。</p>
-<p id="e0059-2" data-points="p0059">其次，Agent loop 仍然不变。不必为了常驻场景再做一套「主动型模型框架」；已有的工具可以接着用，提示词和评测也是。</p>
-<p id="e0059-3" data-points="p0059">再者，每个原语都有清晰的不变量，例如坚持单 worker，并以 inbox 为事实来源，同时把定时器与 inbox 分开存放；记忆只留查不到的内容、凭证不进运行环境，以及先安静。这些都可以独立测试。</p>
-<p id="e0059-4" data-points="p0059">最后，自建与托管用的是同一套说法。作者先讲自建，再说明托管接管了哪些部分，责任边界因此看得清楚。</p>
-<p id="e0060-1" data-points="p0060">下面这张表是作者列出的、文章没有说透的地方，连同说明和建议一并保留，供查阅。</p>
-<table class="data orig" data-asset="tbl-15" id="tbl-15" data-points="p0060">
-<caption>原表 15 · 文章没有说透的地方<p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">11.2 文章没有说透的地方</a></p></caption>
-<thead><tr><th scope="col">问题</th><th scope="col">说明</th><th scope="col">建议</th></tr></thead>
-<tbody>
-<tr><td data-label="问题">副作用幂等</td><td data-label="说明">inbox 提供至少一次语义，worker 崩溃后 run 会重放，但文章没提外部副作用的幂等</td><td data-label="建议">发送、合并、写工单前按稳定 ID 检查</td></tr>
-<tr><td data-label="问题">托管 schedule 双入口</td><td data-label="说明">scheduled deployment 绕过 inbox，与自建 inbox 并存时单 worker 保证失效</td><td data-label="建议">定时只往 inbox 写事件，或按用户加锁</td></tr>
-<tr><td data-label="问题">Webhook 语义</td><td data-label="说明">托管 webhook 最多 3 次、不保序、会静默丢弃</td><td data-label="建议">webhook 只唤醒，状态以 API 对账为准</td></tr>
-<tr><td data-label="问题">「已发消息」记忆</td><td data-label="说明">四类记忆里唯一没有官方参考实现的一类</td><td data-label="建议">参考教程的 ledger 设计</td></tr>
-<tr><td data-label="问题">缓存与 run 间隔</td><td data-label="说明">文章建议用缓存降低固定开销，但没提 run 间隔超过 TTL 时缓存失效</td><td data-label="建议">按间隔选 TTL，见第 6 章</td></tr>
-<tr><td data-label="问题">可写记忆的注入风险</td><td data-label="说明">处理外部内容的 run 写记忆，会把注入内容带给后续所有 run</td><td data-label="建议">参考资料挂只读；写入前过滤</td></tr>
-<tr><td data-label="问题">分类器不等于人审</td><td data-label="说明">auto mode 在真实越权动作上漏报 17%</td><td data-label="建议">不可逆且高代价的动作固定走人审</td></tr>
-<tr><td data-label="问题">身份模型</td><td data-label="说明">「run 持有用户权限」与官方身份文章主张的「Agent 独立身份」有张力</td><td data-label="建议">多人共用、长期运行时考虑独立身份</td></tr>
-<tr><td data-label="问题">成本口径</td><td data-label="说明">78% 与 40% 来自不同口径</td><td data-label="建议">按自己的负载测「每完成一件事的成本」</td></tr>
-</tbody></table>
-<p id="e0061-1" data-points="p0061">下图是作者整理出的选型路径，不是原文内容。要回答的核心判断有四个：数据能不能交给托管服务；触发是不是以固定节奏为主；要不要跨 run 的对话或跟进；以及要不要深度定制调度与权限。</p>
-<figure class="figure orig" data-asset="img-15" id="img-15" data-points="p0061"><img src="images/04_3_2128267532574629888.jpg" alt="原图 15 示意图"><figcaption><b>原图 15 · 用四个问题看自建、托管还是混合</b><span class="how">怎么看：这是作者整理的选型路径，不是官方文里的原图。四个问题用来看清取舍和缺口，本页不替你选定产品或技术栈。</span><p class="source-anchor">出处：riba2534 原帖 · <a href="https://x.com/riba2534/status/2128267712434765973">11.3 自建、托管还是混合</a></p></figcaption></figure>
-<div class="callout extra" id="e-choose">
-<p><b>补充 · 练习（只帮你看清取舍和缺口，不替你选型）。</b>用这四个问题对照自己的一条常驻任务：数据能不能交给托管服务；触发是不是以固定节奏为主；要不要跨 run 的对话或跟进；要不要深度定制调度与权限。再对照原表 13，标出哪些已有、哪些仍缺。不要根据本页直接下「该自建」或「该托管」的结论。</p>
-</div>
+<section class="sec" id="s11" data-source-section="s1" data-toc="选型与缺口"><header class="doc-head"><h2><span style="white-space:nowrap">选型</span><span style="white-space:nowrap">要看</span><span style="white-space:nowrap">数据</span>、<span style="white-space:nowrap">触发节奏</span>、<span style="white-space:nowrap">跨轮跟进</span>和<span style="white-space:nowrap">定制需求</span></h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0059-1" data-points="p0044">作者看重的是成熟的消息系统设计。inbox、scheduler 与 outbox 依靠数据库和确定的代码维护可靠性。</p></div><div><p id="e0059-2" data-points="p0044">Agent loop 保持原样，已有工具、提示词与评测就能继续用。</p><p id="e0059-3" data-points="p0044">保证可以分开测。比如 inbox 是否以表为准且只有单 worker，定时器是否另存。再看记忆是否只留查不到的内容，凭证是否留在环境外，发送能否先安静。</p><p id="e0059-4" data-points="p0044">自建和托管都可以按这些问题逐项核对。每次替换一个组件，就查清哪项保证随它迁走，哪项还得业务方管。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-tests" data-points="p0044"><strong>作者看重可以逐项测试的保证。</strong>数据库和确定代码负责可靠性。Agent loop 保留，原有工具、提示词和评测可复用。</p></div><div class="matrix-wrap"><table role="table" id="dense-tests-detail" data-points="p0044"><caption>用同一组问题查自建和托管</caption><tbody><tr><th scope="row">inbox</th><td>以表为准，单 worker</td></tr><tr><th scope="row">scheduler</th><td>定时器与可执行事件分开</td></tr><tr><th scope="row">记忆与权限</th><td>只存找不回的，凭证留在外面</td></tr><tr><th scope="row">outbox</th><td>先安静，再评估发送量</td></tr></tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0060-1" data-points="p0045">收件箱至少一次处理，外部动作靠稳定 ID 保证幂等。双入口可统一入箱或按用户加锁。Webhook 最多 3 次，可能乱序、无声丢失，要用 API 对账。</p></div><div><p id="gaps-send" data-points="p0045">已发记忆缺直接实现，可查 ledger。按间隔选 TTL，跨轮过期要重写。可写记忆会延续注入影响，参考资料只读，写入前过滤。</p><p id="gaps-state" data-points="p0045">真实越权漏报 17%，不可逆且错误代价高于复核成本时固定人审。多人长期运行可用独立身份。78% 与 40% 的口径不同，应在自己的负载上算每完成一件事的花费。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-gaps" data-points="p0045"><strong>riba2534 指出九处缺口。</strong>接入托管服务后，投递、授权和成本仍需单独验证。</p></div><div class="matrix-wrap"><table role="table" id="dense-gaps-detail" data-points="p0045"><caption>需要保留的防线</caption><tbody><tr><th scope="row">入口</th><td>至少一次要求稳定 ID 幂等。双入口要归箱或按用户加锁。Webhook 最多 3 次可乱序丢失，API 对账</td></tr><tr><th scope="row">跨轮</th><td>已发记忆缺现成实现，查 ledger。间隔超过 TTL 要重写，按间隔选档。共享资料只读，写前过滤注入</td></tr><tr><th scope="row">授权</th><td>真实越权漏报 17%。不可逆且出错比逐项审核更贵，固定人审。多人长期运行考虑独立身份</td></tr><tr><th scope="row">成本</th><td>78% 和 40% 分母不同，按自己的负载测每完成一件事花多少</td></tr></tbody></table></div></div></div>
+<table class="data orig" id="tbl-15" data-asset="tbl-15" data-points="p0045"><caption>原表 15 · 架构缺口<br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖第 11 节</a></span></caption><thead><tr><th scope="col">问题</th><th scope="col">说明</th><th scope="col">建议</th></tr></thead><tbody><tr><td data-label="问题">副作用幂等</td><td data-label="说明">inbox 提供至少一次语义，worker 崩溃后 run 会重放，但文章没提外部副作用的幂等</td><td data-label="建议">发送、合并、写工单前按稳定 ID 检查</td></tr><tr><td data-label="问题">托管 schedule 双入口</td><td data-label="说明">scheduled deployment 绕过 inbox，与自建 inbox 并存时单 worker 保证失效</td><td data-label="建议">定时只往 inbox 写事件，或按用户加锁</td></tr><tr><td data-label="问题">Webhook 语义</td><td data-label="说明">托管 webhook 最多 3 次、不保序、会静默丢弃</td><td data-label="建议">webhook 只唤醒，状态以 API 对账为准</td></tr><tr><td data-label="问题">「已发消息」记忆</td><td data-label="说明">四类记忆里唯一没有官方参考实现的一类</td><td data-label="建议">参考教程的 ledger 设计</td></tr><tr><td data-label="问题">缓存与 run 间隔</td><td data-label="说明">文章建议用缓存降低固定开销，但没提 run 间隔超过 TTL 时缓存失效</td><td data-label="建议">按间隔选 TTL，见第 6 章</td></tr><tr><td data-label="问题">可写记忆的注入风险</td><td data-label="说明">处理外部内容的 run 写记忆，会把注入内容带给后续所有 run</td><td data-label="建议">参考资料挂只读；写入前过滤</td></tr><tr><td data-label="问题">分类器不等于人审</td><td data-label="说明">auto mode 在真实越权动作上漏报 17%</td><td data-label="建议">不可逆且高代价的动作固定走人审</td></tr><tr><td data-label="问题">身份模型</td><td data-label="说明">「run 持有用户权限」与官方身份文章主张的「Agent 独立身份」有张力</td><td data-label="建议">多人共用、长期运行时考虑独立身份</td></tr><tr><td data-label="问题">成本口径</td><td data-label="说明">78% 与 40% 来自不同口径</td><td data-label="建议">按自己的负载测「每完成一件事的成本」</td></tr></tbody></table>
+<div data-view="precision"><div class="compare close"><div><p id="e0061-1" data-points="p0046 p0047">这是 riba2534 整理的路径。数据不能交给托管方就自建。能交出去，再看是否以固定节奏触发为主。固定任务若无需跨轮对话或跟进，可走托管。要接着谈或追踪，图中建议混合。</p></div><div><p id="e-choose" data-points="p0046 p0047">对以事件触发为主的产品，再问调度、隔离或权限是否需要深度定制。需要就自建，否则可混合。混合时让定时事件也入箱。纯托管仍要接发送工具。单 worker、记忆只读隔离与发送量评估都要自行落实。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-choose" data-points="p0046 p0047"><strong>选型路径来自 riba2534。</strong>先问数据能否托管，再问触发是否以固定节奏为主。<span class="diagram" style="display:block"><span class="label">固定节奏且数据可托管时</span><span class="sequence"><span class="node">需要跟进</span><span class="node">考虑混合</span></span></span></p></div><div class="matrix-wrap"><table role="table" id="dense-choose-detail" data-points="p0046 p0047"><caption>从约束选路径</caption><tbody><tr><th scope="row">数据不能交出</th><td>自建</td></tr><tr><th scope="row">固定为主</th><td>不需跨轮对话或跟进，可托管。需要则混合</td></tr><tr><th scope="row">事件驱动为主</th><td>深度定制调度、隔离或权限时自建。否则可混合</td></tr><tr><th scope="row">仍要负责</th><td>托管也要接 send。混合让定时入箱。单 worker、记忆只读隔离和发送量评估都要自行落实</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="img-15" data-asset="img-15"><img src="images/04_3_2128267532574629888.jpg" alt="作者按四个问题比较三条建设路径"><figcaption><b>原图 16 · 作者按四个问题比较三条建设路径</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖图 15</a></span></figcaption></figure>
 </section>
-<section class="sec" id="s12" data-toc="小测" data-source-section="s1">
-<header class="doc-head"><h2>小测：先分清体验、入口和口径</h2></header>
-<p class="extra">下面五题对应本页最容易混在一起的判断。答错时只标你选的那一项，不会直接给出正确项。可以回看对应节后再试。</p>
+<section class="sec" id="s12" data-view="shared" data-toc="小测"><header class="doc-head"><h2>小测：先分清体验、入口和口径</h2></header>
+<p class="extra">选错后可以回看对应章节再试。切换讲解时，已选答案会保留。</p>
 <div class="quiz"><script type="application/json">
 [{"q":"文章里说的「常驻」，到底指什么？","opts":["这是对用户体验的描述：Agent 多数时候都在休眠，被叫醒后只跑一小段，再把现场写回外部存储","这是一种运行方式：进程一直占着资源，持续消耗 token，以保证随时在线","这是对 Agent loop 的改写：内核本身被改成了永不结束的循环"],"a":0,"why":"第一节就把标题点破了：常驻描述的是体验。Agent 多数时候都在休眠、不消耗 token；被叫醒后只跑一小段，把现场写回外部存储，然后再睡。内核（Agent loop）并没有被改掉。","back":3},{"q":"新事件来了、worker 被叫醒之后，应当以什么为事实来源？","opts":["以内存里的唤醒通知为准即可，通知丢了再等下一次 webhook","每个事件源直接启动一个 run，这样最不容易丢事件","worker 被叫醒后先从 inbox 拉取最新事件；inbox 才是唯一的事实来源，一个 inbox 同一时间只允许一个活跃 worker"],"a":2,"why":"四条实践写得很清楚：inbox 才是唯一的事实来源，唤醒信号只是提示，丢了也没关系，要以表为准。一个 inbox 同一时间只允许一个活跃 worker，免得两个 run 抢同一件事。让每个事件源直接去调 Agent，正是文中指出的两类问题来源。","back":4},{"q":"托管方案里的定点部署，会怎么把 session 拉起来？","opts":["和自己建的 timer 一样，先由调度器往 inbox 写入一行，再交给唯一的 worker 取走","到点就直接开 session，并送出部署里配好的初始事件，不经过 inbox；和自建 inbox 并存时会形成两个入口","它只负责唤醒 worker，真正启动 run 的仍是 inbox 表里的那一行"],"a":1,"why":"原表写明：这种定点部署到点会直接开 session，不走 inbox；和自建 inbox 并存时就会出现两个入口。作者还推断，到了这一步，「同时只有一个 worker」这项保证，对定时 session 不再成立。自建的 follow-up 才是走 inbox 的那一类。","back":5},{"q":"文章里的 78% 和 40% 可以怎样使用？","opts":["两者口径不同：78% 来自在接近饱和的 SWE-bench Pro 子集上「每解决一题要花多少」，40% 出自发布文的常规负载，不宜直接比较","两者是同一把尺子：都可以用来证明长周期工作最赚","40% 就是把 78% 里失败的尝试去掉之后，在同一基准上得到的结果"],"a":0,"why":"把两个数字放回出处后，口径对不上。78% 侧重说明饱和任务上更省，并不能直接当成「长周期工作最赚」的证据。40% 出自另一篇发布文，文中没有定义典型负载。方向都是「更便宜」，不等于口径相同。","back":2},{"q":"需要完整、可对账的事件状态时，该怎么做？","opts":["依赖 Managed Agents 的 webhook：它是耐久日志，按顺序保证每条事件都到达","webhook 只适合用来叫醒；它最多投递 3 次，也不保序，失败就丢掉。完整状态要用 SSE 事件流或列表接口来对账","SSE 只推 type 和资源 id，详情必须再依靠 webhook 来补齐，所以 webhook 更可靠"],"a":1,"why":"文档把 webhook 写成不是一条耐久日志：最多 3 次、不保序、失败即丢且没有任何提示。完整事件在 SSE 流里；webhook 往往只有 type 和资源 id。需要可对账的完整状态时，要用 SSE 或列表接口。","back":4}]
-</script></div>
-</section>
-<section class="sec" id="s13" data-toc="来源与链接" data-source-section="s1">
-<header class="doc-head"><h2>对照原帖、官方博客和未确认的图</h2></header>
-<p class="callout extra">教学用的来源是 riba2534 的 <a href="https://x.com/riba2534/status/2128267712434765973">X 帖</a>。对照用的官方博客是 William Hu 的 <a href="https://claude.com/resources/articles/building-always-on-agents">Building always-on agents</a>（datePublished 2026-11-13）。本页不是官方页的替代。站内官方原文学习页见 <a href="../../research/always-on-agents/always-on-agents.html">常驻 agent：多数时间在休眠</a>。作者个人简介不是本页教学内容，需要时见原帖署名。</p>
-<figure class="figure extra" data-asset="img-unconfirmed" id="img-unconfirmed"><img src="images/06_3_2128266742740987905.png" alt="未确认：思想泡装饰图，没有图 N 标题，正文没有对应口令"><figcaption><b>未确认</b> · 文内图 images/06_3_2128266742740987905.png。这是一张思想泡装饰图，没有「图 N」标题，正文也没有对应口令，用途未确认。本页不把它编进讲解主线，也不给它补写用意。</figcaption></figure>
-<p class="extra">15 张有图题的文内图已按正文图号归入各节。文件名序号与图号不一致，见页头采集说明。</p>
-</section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+</script></div></section>
+<section class="sec" id="s13" data-view="shared" data-toc="原文与图表"><header class="doc-head"><h2>原文与图表出处</h2></header>
+<div class="refs-grid"><a href="https://x.com/riba2534/status/2128267712434765973">riba2534 的架构分析</a><a href="https://claude.com/resources/articles/building-always-on-agents">Anthropic · Building always-on agents</a></div>
+<aside class="collection-notes"><p class="extra">本页依据 riba2534 的解读编写。产品行为、研究数字与计费均按发帖时的记录讲解。原帖中的表格按上下文归位。图号从封面起算，出处链接旁标明原帖图号。末图没有对应图题，用途未确认。</p></aside>
+<figure class="figure orig" id="img-unconfirmed" data-asset="img-unconfirmed"><img src="images/06_3_2128266742740987905.png" alt="附图 · 无编号的思考气泡，原帖未说明用途"><figcaption><b>原图 17 · 附图 · 无编号的思考气泡，原帖未说明用途</b><br><span class="source-anchor">出处：riba2534 · <a href="https://x.com/riba2534/status/2128267712434765973">原帖附图</a></span></figcaption></figure></section>
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
