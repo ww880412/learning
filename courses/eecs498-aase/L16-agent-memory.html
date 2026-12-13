@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>L16 · Agent Memory</title><style>
+<title>L16 · Agent Memory：让模型把你教过的东西带进下一次会话</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,179 +84,581 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">L16 · Agent Memory</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" data-toc="开篇：模型忘掉的纠正" id="s1" data-source-section="s1">
-  <header class="doc-head"><span class="kicker">公开课 · EECS 498 AASE · Lecture 16 · 2026-10-27（据课程大纲第 9 周周二）</span><h1>L16 · Agent Memory：让模型把你教过的东西带进下一次会话</h1>
-  <p class="lede" id="h-lede">L15 讲的是一次长会话内部；本讲讲从一次会话带到下一次的东西。周一你纠正过模型「只跑快速测试」，周二新会话它又犯同样的错——因为新会话是一段全新的对话。答案是笔记：模型写、harness 存、下一次会话读回来。第 1 部分讲创建和存储：留什么、笔记长什么样、怎么改、谁在什么时候写、放在哪；第 2 部分讲加载和检索：一次性加载、按行索引、三层加载、按需读一条、搜索旧笔记，以及笔记过时之后怎么办。</p>
-  <p class="links"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">课件 slides.md <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf">slides.pdf <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span>本页导读约 30 分钟</span></p></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0002" data-points="p0002" id="fa0002"><img src="L16-img/p01.png" alt="幻灯片第 1 页：Agent Memory"><figcaption><b>原图 1 · 标题页</b> <span class="source-anchor" data-source-section="s1">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 1 页</a></span><span class="how">怎么看：只有本讲标题 Agent Memory。</span></figcaption></figure>
-<p data-points="p0004" id="e1">讲者备注：这是第 16 讲，Agent Memory。第 15 讲讲的是一次长会话内部发生什么，今天讲从一次会话带到下一次的东西。</p>
-<figure class="figure orig" data-asset="a0007" data-points="p0007" id="fa0007"><img src="L16-img/p02.png" alt="幻灯片第 2 页：A correction the model forgets"><figcaption><b>原图 2 · 模型忘掉的纠正</b> <span class="source-anchor" data-source-section="s2">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 2 页</a></span><span class="how">怎么看：三行。周一：系统提示、「run the tests」、模型跑了全套测试、「no, only the quick tests」、模型改跑快速测试；周二的新会话：同样的五块，标注「同样的错误、同样的纠正」；周二的第一个请求：系统提示、一块虚线「nothing from Monday」、你的新消息。底部问题：模型怎么记住你教过它的东西？</span></figcaption></figure>
-<p data-points="p0009 p0010" id="e2">讲者备注：周一，请求从系统提示开始。你说：跑测试。模型跑了全套，要好几分钟。你说：不，只跑快速测试。从那以后它就只跑快速测试。周二的新会话带来同样的错误和同样的纠正——周一教它的东西一点都没到周二。</p>
-<p data-points="p0011 p0012" id="e3">原因在这里：周二的第一个请求装着系统提示和你的新消息，周一的什么都没有。第 15 讲说过模型在请求之间什么都不保留；新会话更进一步，harness 开启一段全新的对话，周一的那段根本不会被发送。所以今天的问题是：模型怎么留住你教它的东西？<b>答案是笔记：模型写，harness 存，下一次会话读回来。</b></p>
-<figure class="figure orig" data-asset="a0014" data-points="p0014" id="fa0014"><img src="L16-img/p03.png" alt="幻灯片第 3 页：Today&#x27;s schedule"><figcaption><b>原图 3 · 今天的安排</b> <span class="source-anchor" data-source-section="s3">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 3 页</a></span><span class="how">怎么看：四项——创建和存储记忆、课间、加载和检索记忆、答疑。</span></figcaption></figure>
-<p data-points="p0016" id="e4">讲者备注：两部分。第一部分是创建和存储记忆：模型该从一次会话里留下什么，harness 把它放在哪；课间之后，第二部分是在之后的会话里加载和检索这些记忆；最后答疑。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s1"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Agent Memory</a></span> · <span class="source-anchor" data-source-section="s2"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">A correction the model forgets</a></span> · <span class="source-anchor" data-source-section="s3"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Today's schedule</a></span></div>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">L16 · Agent Memory：让模型把你教过的东西带进下一次会话</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="s1" data-toc="开篇" data-source-section="s1" data-view="shared">
+<header class="doc-head"><span class="kicker">EECS 498 AASE　/　Marcus Darden</span><h1>L16 · Agent Memory：让模型把你教过的东西带进下一次会话</h1>
+<p class="lede" id="h-lede">周一，你让模型以后只跑快速测试。周二，换个会话再说一声“跑测试”，它凭什么知道该跑哪一套？</p>
+<p class="links"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">课件与讲者备注 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf">原版幻灯片 PDF <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></p></header>
+<p id="e1" data-points="p015">第 15 讲讨论一次长会话里能装下什么。第 16 讲 <b>Agent Memory</b> 追问的是，经验怎样跨会话保留。</p>
+<div class="compare close"><div><p id="e2" data-points="p030">周一，模型花了几分钟跑完全套测试。你纠正它之后，它就只跑快速测试。到了周二的新会话，它又跑了全套，你只好再纠正一次。</p></div><div><p id="e3" data-points="p034 p036">第 15 讲说过，模型本身不会在请求之间保存对话。运行框架（harness）新开会话时也不重发旧对话。周二的首个请求只有系统提示和新消息。<br><b>要让纠正生效，模型得把它写成笔记。框架存好笔记，下次再读回请求里。</b></p></div></div>
+<p id="e4" data-points="p044">跟着这条测试规则，先看笔记的创建和存储，再看加载与检索，最后判断旧规则还管不管用。</p>
+<nav class="lenses" aria-label="课程路线"><a href="#s2">创建与存储</a><a href="#s7">加载与检索</a><a href="#s12">随堂小测</a></nav>
+<figure class="figure orig" id="fa0002" data-asset="a0002"><img src="L16-img/p01.png" alt="幻灯片第 1 页：Agent Memory"><figcaption><b>原图 1 · 课程题页</b>　<span class="how">本讲聚焦跨会话的记忆。</span><span class="source-anchor" data-source-section="s1">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=1">EECS 498 AASE，第 1 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0007" data-asset="a0007"><img src="L16-img/p02.png" alt="幻灯片第 2 页：A correction the model forgets"><figcaption><b>原图 2 · 同一个错误出现两次</b>　<span class="how">第三行虚线框标出了周二首次请求里缺失的周一对话。</span><span class="source-anchor" data-source-section="s2">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=2">EECS 498 AASE，第 2 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0014" data-asset="a0014"><img src="L16-img/p03.png" alt="幻灯片第 3 页：Today&#x27;s schedule"><figcaption><b>原图 3 · 课程安排</b>　<span class="how">讨论前看怎样写入，讨论后看怎样读回。</span><span class="source-anchor" data-source-section="s3">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=3">EECS 498 AASE，第 3 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="第 1 部分：创建和存储记忆——从会话里留下什么" id="s2" data-source-section="s4">
-  <header class="doc-head"><span class="kicker">第 4–5 页</span><h2>记忆只留一句以后用得上的话</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0018" data-points="p0018" id="fa0018"><img src="L16-img/p04.png" alt="幻灯片第 4 页：Part 1: Creating and storing memories"><figcaption><b>原图 4 · 第 1 部分分隔页</b> <span class="source-anchor" data-source-section="s4">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 4 页</a></span><span class="how">怎么看：只有标题「Part 1: Creating and storing memories」。</span></figcaption></figure>
-<p data-points="p0019" id="e5">讲者备注：第一部分，创建和存储记忆。</p>
-<figure class="figure orig" data-asset="a0022" data-points="p0022" id="fa0022"><img src="L16-img/p05.png" alt="幻灯片第 5 页：What to keep from a session"><figcaption><b>原图 5 · 从一次会话里留下什么</b> <span class="source-anchor" data-source-section="s5">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 5 页</a></span><span class="how">怎么看：三行。每次会话都重发：系统提示后一长串 U（你的消息）、R（模型回复）、F（读过的文件），标注「每次会话都增长，大部分是文件和失败的尝试」；每次会话一份总结：系统提示后四块 summary，标注「更小，但仍随会话增长」；一条以后有用的笔记：系统提示后只有一句「only the quick tests」。</span></figcaption></figure>
-<p data-points="p0024" id="e6">讲者备注：什么能把周一带进周二？每一行都从黄色的系统提示开始，然后是红色的你的消息（U）、蓝色的模型回复（R）、绿色的读过的文件（F）。最简单的答案是每次会话都重发：它每次都增长，而且大部分是文件和失败的尝试——文件内容其实还在磁盘上，尝试也没成功。</p>
-<p data-points="p0025" id="e7">其次是系统提示加每次会话的一份总结，就像第 15 讲 compaction 做的总结。它更小，但仍一份一份地随会话增长；而且总结留下的是当天要紧的东西，而不是下周要紧的。</p>
-<p class="callout key" data-points="p0026" id="e8">或者：系统提示加一条以后要紧的笔记。周一学到的东西是一句话，笔记里只装这句：只跑快速测试。<b>这就是记忆要留的东西。</b></p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s4"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Part 1: Creating and storing memories</a></span> · <span class="source-anchor" data-source-section="s5"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">What to keep from a session</a></span></div>
+<section class="sec" id="s2" data-toc="筛选会话内容" data-source-section="s4">
+<header class="doc-head"><span class="kicker">创建与存储　/　筛选</span><h2>下次需要的是那句纠正，整段对话和摘要都会越积越多</h2>
+</header>
+<div data-view="precision"><p id="e5" data-points="p046">第 1 部分讨论记忆的创建与存储。先看周二的请求里，除了系统提示，还能放进哪些来自周一的内容。</p><div class="compare close"><div><p id="e8" data-points="p068"><b>如果下一次只需要知道跑哪套测试，一句“只跑快速测试”就够了。</b> 这条笔记直接保留了会改变下一步做法的纠正。</p></div><div><p id="e6" data-points="p064"><b>重发全部会话。</b> 每多一次会话，请求就长一截。系统提示后面跟着大量磁盘上仍能读到的文件，还有已经失败的尝试。</p><p id="e7" data-points="p066"><b>改发每次的摘要。</b> 第 15 讲的压缩办法能缩短每一份，但摘要的份数仍会增加。摘要按当天的任务取舍，未必留下下周要用的规则。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-create" data-points="p046"><strong>第 1 部分 · 创建与存储</strong>选什么带到下次？比较同一个系统提示后面多出来的内容。</p><p id="dense-rule" data-points="p068" class="tools"><b>本例只留一句笔记</b>　只跑快速测试。下次再问，模型就知道该选哪套。</p></div><div class="matrix-wrap"><table role="table" id="dense-history" data-points="p064 p066"><caption>重放与压缩各留下什么</caption><thead><tr><th scope="col">做法</th><th scope="col">随会话增加的负担</th></tr></thead><tbody><tr><th scope="row">全部重发</th><td data-label="随会话增加的负担">系统提示后，已有的磁盘文件、失败尝试越积越多。</td></tr><tr><th scope="row">逐次压缩</th><td data-label="随会话增加的负担">第 15 讲的摘要更短，仍每次多一份。当天重点未必下周有用。</td></tr></tbody></table><div class="diagram"><span class="label">从纠正到规则</span><div class="sequence"><span class="node"><span>跑全套</span></span><span class="node"><span>纠正</span></span><span class="node"><span>只跑快测</span></span></div></div></div></div></div>
+<figure class="figure orig" id="fa0018" data-asset="a0018"><img src="L16-img/p04.png" alt="幻灯片第 4 页：Part 1: Creating and storing memories"><figcaption><b>原图 4 · 第一部分</b>　<span class="how">从一次会话中挑出值得存下来的信息。</span><span class="source-anchor" data-source-section="s4">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=4">EECS 498 AASE，第 4 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0022" data-asset="a0022"><img src="L16-img/p05.png" alt="幻灯片第 5 页：What to keep from a session"><figcaption><b>原图 5 · 三种携带方式</b>　<span class="how">黄色是系统提示。红色 U 是用户消息，蓝色 R 是回复，绿色 F 是文件。下排只剩一条规则。</span><span class="source-anchor" data-source-section="s5">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=5">EECS 498 AASE，第 5 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="一、模型写的笔记，以及一条笔记装什么" id="s3" data-source-section="s6">
-  <header class="doc-head"><span class="kicker">第 6–7 页</span><h2>模型是写的人，在会话中、在它学到东西的那一刻</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0029" data-points="p0029" id="fa0029"><img src="L16-img/p06.png" alt="幻灯片第 6 页：A note the model writes"><figcaption><b>原图 6 · 模型写的一条笔记</b> <span class="source-anchor" data-source-section="s6">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 6 页</a></span><span class="how">怎么看：顶部是「带记忆规则的系统提示」；「no, only the quick tests」或「or you ask it to remember」进入模型，模型「write a note」，笔记落进绿色的 memory folder：run only the quick tests。</span></figcaption></figure>
-<p data-points="p0031 p0032" id="e9">讲者备注：模型能记住之前，harness 需要两样东西：带记忆规则的系统提示，说明笔记放哪、什么值得存；以及磁盘上一个记忆文件夹。现在你说：不，只跑快速测试。模型注意到自己被纠正了，它的回答里包含一次写笔记的工具调用，笔记落进文件夹：只跑快速测试。这个工具常常就是模型用来改代码的那个文件工具；有些 harness 给它一个专门的记忆工具。</p>
-<p data-points="p0033" id="e10">或者你直接让它记住。无论哪种，模型都是写的人，就在会话里、在它学到东西的那一刻。</p>
-<figure class="figure orig" data-asset="a0036" data-points="p0036" id="fa0036"><img src="L16-img/p07.png" alt="幻灯片第 7 页：What a note holds"><figcaption><b>原图 7 · 一条笔记装什么</b> <span class="source-anchor" data-source-section="s7">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 7 页</a></span><span class="how">怎么看：一张卡片，四部分各有箭头标注。第一行「run only the quick tests」：日后找到它的一行；「Run the quick tests, not the full suite.」：事实；「The full suite takes minutes.」：为什么；「Apply it after every edit.」：怎么用。</span></figcaption></figure>
-<p data-points="p0038 p0039" id="e11">讲者备注：笔记顶部是日后找到它的一行：只跑快速测试。之后的会话在打开笔记之前先看到这一行，所以这一行得说清笔记讲的是什么。然后是事实：跑快速测试，不跑全套。</p>
-<p data-points="p0040 p0041" id="e12">然后是为什么：全套要好几分钟。有了「为什么」，之后的会话能处理规则没覆盖的情况——如果你是故意要跑全套，模型能分辨这不是笔记说的那种错误。最后是怎么用：每次编辑之后。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s6"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">A note the model writes</a></span> · <span class="source-anchor" data-source-section="s7"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">What a note holds</a></span></div>
+<section class="sec" id="s3" data-toc="写一条笔记" data-source-section="s6">
+<header class="doc-head"><span class="kicker">创建与存储　/　写入</span><h2>模型当场写笔记，理由帮它识别例外</h2>
+</header>
+<div data-view="precision"><div class="compare close"><div><p id="e9" data-points="p082"><b>框架先给模型两个条件。</b> 系统提示要讲清什么值得记、写到哪里，磁盘上还得有一个能保存笔记的记忆目录。</p></div><div><p id="e10" data-points="p084">你纠正模型，或直接让它记住只跑快速测试，它都能当场写下这条规则。它把写入调用放进这轮回答。通常用编辑代码的文件工具，有些框架另给专用的记忆工具。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-setup" data-points="p082"><strong>写入需要规则和目录</strong>框架在系统提示里写清哪些事值得记、存到哪里，并在磁盘上准备记忆目录。</p></div><div class="matrix-wrap"><p id="dense-write" data-points="p084" class="tools"><b>写入触发</b>　模型察觉纠正，或用户要求记住。模型当场在回复里调用工具，记下只跑快速测试。通常复用改代码的文件工具，有的框架给专用工具。</p><div class="diagram"><span class="label">一次写入</span><div class="sequence"><span class="node"><span>收到纠正</span></span><span class="node"><span>模型调工具</span></span><span class="node"><span>笔记入目录</span></span></div></div></div></div></div>
+<figure class="figure orig" id="fa0029" data-asset="a0029"><img src="L16-img/p06.png" alt="幻灯片第 6 页：A note the model writes"><figcaption><b>原图 6 · 谁把规则写下来</b>　<span class="how">左侧两种触发方式都通向模型，右侧箭头才是实际写文件。</span><span class="source-anchor" data-source-section="s6">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=6">EECS 498 AASE，第 6 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e11" data-points="p101">后来的会话先看到<b>首行</b>，据此决定要不要打开笔记。首行可以写“只跑快速测试”。正文把事实说完整，日常测试不跑全套。</p></div><div><p id="e12" data-points="p105"><b>理由和用法决定怎样执行。</b> 笔记说明全套要花几分钟，也写明每次编辑后只跑快速测试。若你明确要求跑全套，模型就能看出这是有意选择，不属于上次要纠正的误跑。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-why" data-points="p105"><strong>写出理由，才认得例外</strong>全套要几分钟。每次编辑后默认只跑快速测试，用户明确要全套时就能区分这次请求与误跑。</p></div><div class="matrix-wrap"><table role="table" id="dense-note" data-points="p101"><caption>一条笔记，四个问题</caption><thead><tr><th scope="col">位置</th><th scope="col">要回答什么</th></tr></thead><tbody><tr><th scope="row">首行</th><td data-label="要回答什么">未打开就能看出规则，例如只跑快速测试。</td></tr><tr><th scope="row">事实</th><td data-label="要回答什么">只跑快速测试，不跑全套。</td></tr><tr><th scope="row">理由</th><td data-label="要回答什么">全套耗时几分钟。</td></tr><tr><th scope="row">用法</th><td data-label="要回答什么">每次编辑后执行。</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="fa0036" data-asset="a0036"><img src="L16-img/p07.png" alt="幻灯片第 7 页：What a note holds"><figcaption><b>原图 7 · 一条笔记的组成</b>　<span class="how">横线以上供检索，以下依次交代事实、原因和使用时机。</span><span class="source-anchor" data-source-section="s7">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=7">EECS 498 AASE，第 7 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="二、什么值得记，以及四类笔记" id="s4" data-source-section="s8">
-  <header class="doc-head"><span class="kicker">第 8–9 页</span><h2>留下下周仍然成立、且代码里没有的东西</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0044" data-points="p0044" id="fa0044"><img src="L16-img/p08.png" alt="幻灯片第 8 页：What is worth a note"><figcaption><b>原图 8 · 什么值得一条笔记</b> <span class="source-anchor" data-source-section="s8">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 8 页</a></span><span class="how">怎么看：周一会话里的五样东西。读过的文件 → 丢掉，它还在磁盘上；修掉的 bug → 丢掉，git 里有；只跑快速测试 → 留下；demo 周不合并 → 留下，代码里没有它；今天的计划 → 丢掉，只在今天有用。底部：留下下周仍然成立、且不在代码里的。</span></figcaption></figure>
-<p data-points="p0046 p0047" id="e13">讲者备注：周一的会话远不止一次纠正：读过的文件、修掉的一个 bug、只跑快速测试、demo 周不合并、今天的计划。哪些值得笔记？三样丢掉：读过的文件，因为还在磁盘上；修掉的 bug，因为 git 里有；今天的计划，因为只在今天有用。</p>
-<p class="callout key" data-points="p0048" id="e14">两样留下：只跑快速测试；demo 周不合并，因为代码里没有它。规则是：<b>留下下周仍然成立、并且不在代码里的东西。</b></p>
-<figure class="figure orig" data-asset="a0051" data-points="p0051" id="fa0051"><img src="L16-img/p09.png" alt="幻灯片第 9 页：Four kinds of note"><figcaption><b>原图 9 · 四类笔记</b> <span class="source-anchor" data-source-section="s9">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 9 页</a></span><span class="how">怎么看：四个格子——你是谁（例：喜欢简短回复）；怎么干活（例：只跑快速测试）；项目（例：demo 周不合并）；去哪里找（例：跟踪 bug 的面板）。</span></figcaption></figure>
-<p data-points="p0053 p0054 p0055" id="e15">讲者备注：留下的东西分四类。第一类是你是谁：比如你喜欢简短的回复。第二类是怎么干活，「只跑快速测试」就是这一类。第三类是项目，「demo 周不合并」是关于项目的事实，不是关于你的。</p>
-<p data-points="p0056" id="e16">第四类是去哪里找：跟踪 bug 的面板、发布公告的频道。笔记写的是东西在哪，而不是里面有什么。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s8"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">What is worth a note</a></span> · <span class="source-anchor" data-source-section="s9"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Four kinds of note</a></span></div>
+<section class="sec" id="s4" data-toc="判断去留" data-source-section="s8">
+<header class="doc-head"><span class="kicker">创建与存储　/　去留</span><h2>下周仍成立、代码里又找不到的事才值得记</h2>
+</header>
+<div data-view="precision"><div class="compare close"><div><p id="e14" data-points="p125"><b>同时满足两个条件才留下。</b> 下周仍然成立，而且代码里没有。讲者留下“只跑快速测试”和“演示周不合并”两条约定。</p></div><div><p id="e13" data-points="p121">另外三项不必记。读过的文件仍在磁盘上，修过的缺陷能在 git 历史中查到。今天的计划即使没写进代码，过了今天也就失去用途。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-keep" data-points="p125"><strong>下周还成立，代码里没有</strong>两项都满足的例子是只跑快速测试、演示周不合并。</p></div><div class="matrix-wrap"><table role="table" id="dense-filter" data-points="p121"><caption>不另写笔记的三个理由</caption><thead><tr><th scope="col">候选</th><th scope="col">舍弃依据</th></tr></thead><tbody><tr><th scope="row">读过的文件</th><td data-label="舍弃依据">磁盘仍有原件。</td></tr><tr><th scope="row">修过的缺陷</th><td data-label="舍弃依据">git 已有记录。</td></tr><tr><th scope="row">今天的计划</th><td data-label="舍弃依据">只在今天有用。</td></tr></tbody></table><div class="diagram"><span class="label">两项条件缺一不可</span><div class="relations"><span class="node">以后仍有效</span><span class="node">代码里查不到</span></div></div></div></div></div>
+<figure class="figure orig" id="fa0044" data-asset="a0044"><img src="L16-img/p08.png" alt="幻灯片第 8 页：What is worth a note"><figcaption><b>原图 8 · 五项中保留两项</b>　<span class="how">沿箭头看右列，灰色虚线框给出了各自的舍弃理由。</span><span class="source-anchor" data-source-section="s8">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=8">EECS 498 AASE，第 8 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e15" data-points="p140">把“我喜欢简短回复”记作个人偏好，把“只跑快速测试”记作工作约定。演示周不合并则是<b>项目约定</b>，换一个人参与，这条约定依然适用。</p></div><div><p id="e16" data-points="p146">还有一类笔记负责指路。比如到哪个看板找缺陷、去哪个频道看发布公告。它只记位置，不存内容。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-where" data-points="p146"><strong>指路的笔记只记位置</strong>缺陷看哪个看板、发布看哪个频道，记入口，不存内容。</p></div><div class="matrix-wrap"><table role="table" id="dense-types" data-points="p140"><caption>按信息的用途分四类</caption><thead><tr><th scope="col">类别</th><th scope="col">例子</th></tr></thead><tbody><tr><th scope="row">个人偏好</th><td data-label="例子">回复简短。</td></tr><tr><th scope="row">工作方式</th><td data-label="例子">只跑快速测试。</td></tr><tr><th scope="row">项目事实</th><td data-label="例子">演示周不合并，约束这个项目。</td></tr><tr><th scope="row">查询位置</th><td data-label="例子">缺陷看板、公告频道。</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="fa0051" data-asset="a0051"><img src="L16-img/p09.png" alt="幻灯片第 9 页：Four kinds of note"><figcaption><b>原图 9 · 四类笔记</b>　<span class="how">左上说的是人，左下说的是项目。右下的笔记只告诉模型去哪儿查。</span><span class="source-anchor" data-source-section="s9">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=9">EECS 498 AASE，第 9 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="三、修改笔记，以及笔记在什么时候被写" id="s5" data-source-section="s10">
-  <header class="doc-head"><span class="kicker">第 10–11 页</span><h2>一事一笔记；没人看着时权限更小</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0059" data-points="p0059" id="fa0059"><img src="L16-img/p10.png" alt="幻灯片第 10 页：Modifying notes"><figcaption><b>原图 10 · 修改笔记</b> <span class="source-anchor" data-source-section="s10">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 10 页</a></span><span class="how">怎么看：「and run them before every commit」进入模型，改写了原笔记，变成「run only the quick tests before every commit」（标注原笔记被修改）；「releases moved to Tuesdays」让模型把错误的笔记删掉并换成「releases on Tuesdays」（标注错误笔记被删除替换）；文件夹里还有「no merges during demo week」。底部：一事一笔记，所以两条笔记从不矛盾。</span></figcaption></figure>
-<p data-points="p0061 p0062" id="e17">讲者备注：几周后，记忆文件夹里有三条笔记：只跑快速测试；demo 周不合并；周五发布。然后你说：并且每次提交前都跑。模型有了一条新事实要存。它不会再加第二条测试笔记，而是改它已有的那条，现在写着：每次提交前只跑快速测试——修改原笔记，而不是在旁边新加一条。</p>
-<p data-points="p0063 p0064" id="e18">后来你说：发布改到周二了。周五那条笔记现在是错的，于是被删掉、换成一条新笔记：周二发布。错误的笔记被删除替换，错的那天就消失了。一事一笔记，所以两条笔记从不矛盾：每次写之前，模型先检查有没有已经覆盖它的笔记，这条规则同样写在系统提示里。</p>
-<figure class="figure orig" data-asset="a0067" data-points="p0067" id="fa0067"><img src="L16-img/p11.png" alt="幻灯片第 11 页：When notes get written"><figcaption><b>原图 11 · 笔记在什么时候被写</b> <span class="source-anchor" data-source-section="s11">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 11 页</a></span><span class="how">怎么看：一条会话时间轴，上方是「模型注意到并写下」，可以发生在任何一轮；下方三个 harness 时机：每隔几轮（只能新增笔记）、compaction 之前（只能往今天的笔记里加）、会话之后（只能动记忆文件夹）。底部：没人看着时，权限更小。</span></figcaption></figure>
-<p data-points="p0069 p0070" id="e19">讲者备注：到目前为止是模型注意到并写下，在一次会话的时间轴上可以发生在任何一轮；但这也不可靠，深陷任务的模型常常不会停下来存。所以 harness 加上自己的时机，下面三个各来自一个不同的 harness。每隔几轮，harness 给对话的一份副本一个问题：这里有什么值得存吗？这份副本只能新增笔记，绝不能删除，因为没人读它写了什么。</p>
-<p data-points="p0071 p0072" id="e20">compaction 之前，每当上下文填满，harness 多跑一轮，把总结即将丢掉的东西存下来；这个 harness 在常规笔记旁为每天保留一份日志，这一轮只能往日志里今天的那条加内容，碰不到常规笔记。会话之后，第二个模型读完整段会话，存下值得留的东西；它可以改写笔记，但只限记忆文件夹，没有网络，也没人审批。</p>
-<p class="callout key" data-points="p0073" id="e21">规律是：<b>没人看着时，权限更小</b>。不是对笔记的权限更小——会话之后的写手能改写笔记——而是对记忆以外的触及更少。一条坏笔记会在之后每次会话里回来，所以一个没人看着的写手只能碰记忆，别的什么都碰不到。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s10"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Modifying notes</a></span> · <span class="source-anchor" data-source-section="s11"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">When notes get written</a></span></div>
+<section class="sec" id="s5" data-toc="更新与权限" data-source-section="s10">
+<header class="doc-head"><span class="kicker">创建与存储　/　维护</span><h2>一件事只留一条笔记，无人看管时限制写入范围</h2>
+</header>
+<div data-view="precision"><div class="compare close"><div><p id="e17" data-points="p161">原来有一条“只跑快速测试”。你又要求每次提交前都跑，模型就把时机补进原笔记，不新增第二条测试规则。</p></div><div><p id="e18" data-points="p165 p167">如果发布日期从周五改到周二，旧事实已经错了。模型要删除周五那条，换成周二发布。两种改法都遵循系统提示里的同一条规则。<b>写前先查，一事一条</b>，避免两份笔记互相冲突。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-check" data-points="p167"><strong>写前先查，一事一条</strong>系统提示要求模型每次写入前查找已有记录，防止同一事实出现冲突。</p></div><div class="matrix-wrap"><table role="table" id="dense-edit" data-points="p161 p165"><caption>找到旧记录后怎么做</caption><thead><tr><th scope="col">变化</th><th scope="col">处理</th></tr></thead><tbody><tr><th scope="row">多了条件</th><td data-label="处理">在“只跑快速测试”原条目补上“每次提交前”，不新增。</td></tr><tr><th scope="row">事实改变</th><td data-label="处理">删除周五发布的旧条目，改存周二发布。</td></tr></tbody></table><div class="diagram"><span class="label">更新同一事实</span><div class="sequence"><span class="node"><span>查记录</span></span><span class="node"><span>看变化</span></span><span class="node"><span>改或换</span></span></div></div></div></div></div>
+<figure class="figure orig" id="fa0059" data-asset="a0059"><img src="L16-img/p10.png" alt="幻灯片第 10 页：Modifying notes"><figcaption><b>原图 10 · 补充与替换</b>　<span class="how">测试规则原位修改，发布日期整条替换，中间的合并约定没有变。</span><span class="source-anchor" data-source-section="s10">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=10">EECS 498 AASE，第 10 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e19" data-points="p183 p185">模型在任意一轮都能记，专注任务时也容易漏记。讲者用三个不同框架说明怎样补救。<br><b>每隔几轮</b>，一个框架让对话副本判断有无值得保存的事。无人审阅，所以副本只能新增，不能删除。</p></div><div><p id="e20" data-points="p187 p189"><b>上下文满了</b>，另一框架在压缩前插入额外一轮，抢救摘要会丢掉的信息。它只能追加到当天的日志，不能动常规笔记。<br><b>会话结束后</b>，还有框架让第二个模型读完整对话并筛选内容。它可以改写记忆目录里的笔记，不能碰目录外的文件，不能联网，也无人审批。</p></div></div><p id="e21" data-points="p191">无人看管时，框架收紧的是写入者对<b>记忆以外</b>资源的访问。会后整理者仍能改写笔记。一条错误记录会在后续会话中反复出现。</p></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-miss" data-points="p183"><strong>能随时写，也可能忘了写</strong>任意一轮都能触发保存，模型忙时常会漏记。</p><p id="dense-reach" data-points="p191" class="tools"><b>权限边界</b>　无人看管就限制记忆以外的访问。会后仍可改写笔记，错误会反复进入后续会话。</p></div><div class="matrix-wrap"><table role="table" id="dense-timing" data-points="p185 p187 p189"><caption>三种不同框架各自的做法</caption><thead><tr><th scope="col">触发点</th><th scope="col">允许的操作</th></tr></thead><tbody><tr><th scope="row">每隔几轮</th><td data-label="允许的操作">对话副本筛选可记内容。无人复核，只能新增，不能删除。</td></tr><tr><th scope="row">上下文满，压缩前</th><td data-label="允许的操作">插入额外一轮，保存摘要会漏掉的内容。仅追加当天日志，禁改常规笔记。</td></tr><tr><th scope="row">会后</th><td data-label="允许的操作">第二个模型读完整对话，筛出要留的内容。只可改写记忆目录内的笔记，不能联网，无人审批。</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="fa0067" data-asset="a0067"><img src="L16-img/p11.png" alt="幻灯片第 11 页：When notes get written"><figcaption><b>原图 11 · 写入时机与权限</b>　<span class="how">蓝色标出模型主动保存，黄色列出不同框架安排的写入时机。</span><span class="source-anchor" data-source-section="s11">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=11">EECS 498 AASE，第 11 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="四、关于你和关于项目的笔记" id="s6" data-source-section="s12">
-  <header class="doc-head"><span class="kicker">第 12–13 页</span><h2>都是你能打开、读、改的普通文件</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0076" data-points="p0076" id="fa0076"><img src="L16-img/p12.png" alt="幻灯片第 12 页：Notes about you and the project"><figcaption><b>原图 12 · 关于你和关于项目的笔记</b> <span class="source-anchor" data-source-section="s12">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 12 页</a></span><span class="how">怎么看：左框「about you」：喜欢简短回答、编辑前先解释，标注「每个项目都加载」；右框「about this project」：只跑快速测试、demo 周不合并，标注「只在这里加载」。底部：都是你能打开、读、改的普通文件。</span></figcaption></figure>
-<p data-points="p0078 p0079" id="e22">讲者备注：笔记住在哪？有些关于你：喜欢简短回答、编辑前先解释，这些在每个项目都加载。另一些关于这个项目：只跑快速测试、demo 周不合并，只在这里加载，所以一个仓库的事实永远不会漏进另一个。</p>
-<p class="callout key" data-points="p0080" id="e23">两种都是你能打开、阅读、修改的普通文件。<b>不应该只有模型才能纠正一条记忆。</b></p>
-<figure class="figure orig" data-asset="a0082" data-points="p0082" id="fa0082"><img src="L16-img/p13.png" alt="幻灯片第 13 页：Chat break"><figcaption><b>原图 13 · 课间页</b> <span class="source-anchor" data-source-section="s13">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 13 页</a></span><span class="how">怎么看：Chat break，5 分钟后回来。</span></figcaption></figure>
-<p data-points="p0084" id="e24">讲者备注：课间，5 分钟后回来。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s12"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Notes about you and the project</a></span> · <span class="source-anchor" data-source-section="s13"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Chat break</a></span></div>
+<section class="sec" id="s6" data-toc="区分适用范围" data-source-section="s12">
+<header class="doc-head"><span class="kicker">创建与存储　/　作用范围</span><h2>偏好跟着人走，项目约定只在本仓库生效</h2>
+</header>
+<div data-view="precision"><div class="compare close"><div><p id="e22" data-points="p205">“回复简短些”“编辑前先解释”跟着用户走，所有项目都加载。只跑快速测试、演示周不合并则仅本项目加载，避免把一个仓库的做法带到另一个仓库。</p></div><div><p id="e23" data-points="p209 p189r"><b>两类笔记都是普通文件。</b> 你可以自己打开、阅读、修改，纠错权也在你手里。再看会后整理的例子，第二个模型虽能改写笔记，范围却只限记忆目录，不能联网。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-owner" data-points="p209"><strong>你也能改记忆</strong>两类笔记都是普通文件，用户可打开、阅读和修改。</p><p id="dense-folder" data-points="p189r" class="tools"><b>会后整理</b>　第二个模型只可改写记忆目录内的笔记，不能联网。</p></div><div class="matrix-wrap"><table role="table" id="dense-scope" data-points="p205"><caption>谁需要看到这条规则</caption><thead><tr><th scope="col">加载范围</th><th scope="col">适用内容</th></tr></thead><tbody><tr><th scope="row">所有项目</th><td data-label="适用内容">个人偏好，如回复简短、编辑前先说明。</td></tr><tr><th scope="row">仅本项目</th><td data-label="适用内容">只跑快速测试、演示周不合并。别的仓库不加载。</td></tr></tbody></table><div class="diagram"><span class="label">用户纠错</span><div class="sequence"><span class="node"><span>打开文件</span></span><span class="node"><span>读出规则</span></span><span class="node"><span>修改错误</span></span></div></div></div></div></div>
+<figure class="figure orig" id="fa0076" data-asset="a0076"><img src="L16-img/p12.png" alt="幻灯片第 12 页：Notes about you and the project"><figcaption><b>原图 12 · 两类文件的加载范围</b>　<span class="how">同是普通文件，左边随用户加载，右边随仓库加载。</span><span class="source-anchor" data-source-section="s12">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=12">EECS 498 AASE，第 12 页</a></span></figcaption></figure>
+<div data-view="precision"><p id="e24" data-points="p215">课间讨论五分钟，由讲者现场选题。接下来回到周二的第一个请求。</p></div>
+<div data-view="dense"><p id="dense-pause" data-points="p215" class="tools">课间讨论五分钟，由讲者选题。之后看新会话怎样读回笔记。</p></div>
+<figure class="figure orig" id="fa0082" data-asset="a0082"><img src="L16-img/p13.png" alt="幻灯片第 13 页：Chat break"><figcaption><b>原图 13 · 课间讨论</b>　<span class="how">创建与存储讲到这里，讨论后转入读取。</span><span class="source-anchor" data-source-section="s13">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=13">EECS 498 AASE，第 13 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="第 2 部分：加载和检索记忆" id="s7" data-source-section="s14">
-  <header class="doc-head"><span class="kicker">第 14–16 页</span><h2>记忆只在会话开始加载一次，所以一直留在缓存里</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0086" data-points="p0086" id="fa0086"><img src="L16-img/p14.png" alt="幻灯片第 14 页：Part 2: Loading and retrieving memories"><figcaption><b>原图 14 · 第 2 部分分隔页</b> <span class="source-anchor" data-source-section="s14">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 14 页</a></span><span class="how">怎么看：只有标题「Part 2: Loading and retrieving memories」。</span></figcaption></figure>
-<p data-points="p0087" id="e25">讲者备注：第二部分，加载和检索记忆。</p>
-<figure class="figure orig" data-asset="a0090" data-points="p0090" id="fa0090"><img src="L16-img/p15.png" alt="幻灯片第 15 页：Loading notes back"><figcaption><b>原图 15 · 把笔记加载回来</b> <span class="source-anchor" data-source-section="s15">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 15 页</a></span><span class="how">怎么看：周二的第一个请求：系统提示、指令文件、memory（虚线框住，标注「从不改变，所以一直在缓存里」），然后是「run the tests」，模型回「the quick tests」；memory 来自下方的记忆文件夹，「在会话开始时读取」；底部：今天存的笔记明天才加载。</span></figcaption></figure>
-<p data-points="p0092 p0093 p0094" id="e26">讲者备注：有记忆的周二第一个请求：系统提示、你的指令文件、记忆，然后是「跑测试」。记忆和你写的指令放在一起，在你的消息之前。它来自记忆文件夹，harness 在会话开始时读取笔记，这里就是「只跑快速测试」。于是模型第一次就跑快速测试，没人需要再纠正一遍。</p>
-<p class="callout limit" data-points="p0095" id="e27">记忆只加载一次，所以会话中从不改变，所以一直留在缓存里——第 15 讲说过，这正是重发变便宜的原因。代价是：<b>今天存的笔记，明天或下一次 compaction 之后才会加载。</b></p>
-<figure class="figure orig" data-asset="a0098" data-points="p0098" id="fa0098"><img src="L16-img/p16.png" alt="幻灯片第 16 页：Too many notes to load"><figcaption><b>原图 16 · 笔记太多装不下</b> <span class="source-anchor" data-source-section="s16">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 16 页</a></span><span class="how">怎么看：几个月后的一个请求：系统提示、「an index with one line per note」、你的消息；中间绿框：笔记在记忆文件夹里等着被需要；下方虚线框：更旧的笔记和过去的会话，靠搜索找到。</span></figcaption></figure>
-<p data-points="p0100 p0101" id="e28">讲者备注：几个月后的一个请求：系统提示，然后是每一条笔记，在每个请求里，在你的消息之前——每个请求都为关于别的工作的笔记付钱。所以 harness 加载一个索引，每条笔记一行，你的消息跟在后面；笔记在记忆文件夹里等到需要时再读。索引行就是每条笔记的第一行，就是那行为了日后找到它而写的。</p>
-<p data-points="p0102" id="e29">再往后，更旧的笔记和过去的会话多到连索引都装不下，它们靠搜索找到。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s14"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Part 2: Loading and retrieving memories</a></span> · <span class="source-anchor" data-source-section="s15"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Loading notes back</a></span> · <span class="source-anchor" data-source-section="s16"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Too many notes to load</a></span></div>
+<section class="sec" id="s7" data-toc="启动与缓存" data-source-section="s14">
+<header class="doc-head"><span class="kicker">加载与检索　/　首个请求</span><h2>启动时加载一次，重发便宜，新笔记生效慢</h2>
+</header>
+<div data-view="precision"><p id="e25" data-points="p219">第 2 部分讨论加载与检索。笔记已经写入磁盘，周二的新会话要怎样才能用上它？</p></div>
+<div data-view="dense"><p id="dense-load" data-points="p219">第 2 部分讲加载与检索。先看笔记何时进入请求，再看数量增加时怎样少读。</p></div>
+<figure class="figure orig" id="fa0086" data-asset="a0086"><img src="L16-img/p14.png" alt="幻灯片第 14 页：Part 2: Loading and retrieving memories"><figcaption><b>原图 14 · 第二部分</b>　<span class="how">从磁盘上的笔记，转向模型实际能看见的内容。</span><span class="source-anchor" data-source-section="s14">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=14">EECS 498 AASE，第 14 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e26" data-points="p238">周二启动会话时，框架从记忆目录读出笔记。请求依次放入系统提示、指令文件、记忆，最后才是用户消息。再让它跑测试，它第一次就只跑快速测试。</p></div><div><p id="e27" data-points="p244">为什么只加载一次？框架固定这段内容，就能复用第 15 讲说的缓存，重发成本更低。代价是中途写入的笔记不会立即出现在这段内容里。要等新会话开始，或等下一次上下文压缩后再加载。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-cache" data-points="p244"><strong>加载一次，重发复用缓存</strong>会话中这段前缀保持不变，重发更便宜（第 15 讲）。新写的笔记等新会话或下次压缩后才加载。</p></div><div class="matrix-wrap"><p id="dense-start" data-points="p238" class="tools"><b>周二首个请求</b>　会话启动时，框架从目录读回记忆。它紧接系统提示和指令文件，排在用户消息前。模型首次就只跑快速测试。</p><div class="diagram"><span class="label">请求中的相对位置</span><div class="sequence"><span class="node"><span>系统<br>提示</span></span><span class="node"><span>指令<br>文件</span></span><span class="node"><span>记忆</span></span><span class="node"><span>用户<br>消息</span></span></div></div></div></div></div>
+<figure class="figure orig" id="fa0090" data-asset="a0090"><img src="L16-img/p15.png" alt="幻灯片第 15 页：Loading notes back"><figcaption><b>原图 15 · 周二第一次就选对了</b>　<span class="how">蓝色记忆块从下方目录读入，位于指令文件之后、用户消息之前。</span><span class="source-anchor" data-source-section="s15">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=15">EECS 498 AASE，第 15 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e28" data-points="p258">几个月后，若每次请求都发全部笔记，就得反复为无关任务付费。框架可以改在用户消息之前放索引。<b>每条一行</b>，直接取笔记首行，正文留在目录里等需要时再取。</p></div><div><p id="e29" data-points="p262">旧笔记和历史会话再多下去，连首行都放不下。到这一步，框架让模型通过搜索找回需要的记录。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-scale" data-points="p262"><strong>索引也有容量上限</strong>旧笔记和历史会话多到连索引都装不下时，改用搜索。</p></div><div class="matrix-wrap"><table role="table" id="dense-index" data-points="p258"><caption>每次请求为哪些内容付费</caption><thead><tr><th scope="col">发送方式</th><th scope="col">用户消息前放什么</th></tr></thead><tbody><tr><th scope="row">全量</th><td data-label="用户消息前放什么">所有笔记，无关内容也反复计费。</td></tr><tr><th scope="row">索引</th><td data-label="用户消息前放什么">取笔记首行，每条一行。正文留在目录，按需再读。</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="fa0098" data-asset="a0098"><img src="L16-img/p16.png" alt="幻灯片第 16 页：Too many notes to load"><figcaption><b>原图 16 · 从全量变成索引</b>　<span class="how">请求只带最上面的一行行索引，目录中的正文与更早的记录分层取用。</span><span class="source-anchor" data-source-section="s16">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=16">EECS 498 AASE，第 16 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="五、三层加载，以及按需读一条笔记" id="s8" data-source-section="s17">
-  <header class="doc-head"><span class="kicker">第 17–18 页</span><h2>索引行要像 skill 描述那样写：它决定其余部分会不会被读</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0105" data-points="p0105" id="fa0105"><img src="L16-img/p17.png" alt="幻灯片第 17 页：Loading in three levels"><figcaption><b>原图 17 · 三层加载</b> <span class="source-anchor" data-source-section="s17">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 17 页</a></span><span class="how">怎么看：左列是第 10 讲的 skill，右列是记忆。每个请求：名字和描述／每条笔记一行的索引；任务需要时：SKILL.md 正文／那条笔记；只在找的时候：references 和脚本／搜索更旧的笔记。底部：索引行要像 skill 描述那样写。</span></figcaption></figure>
-<p data-points="p0107 p0108" id="e30">讲者备注：这是第 10 讲的 skill：名字和描述进每个请求，SKILL.md 正文在任务需要时才来，references 和脚本只在去找时才来。记忆有同样的第一层：每条笔记一行的索引。</p>
-<p data-points="p0109 p0110" id="e31">然后是那条笔记，当它那一行与任务匹配时被读取；然后是搜索更旧的笔记，第三层。</p>
-<p class="callout key" data-points="p0111" id="e32">所以<b>索引行要像 skill 描述那样写</b>。它决定其余部分会不会被读，一行含糊的索引意味着那条笔记永远不会回来。</p>
-<figure class="figure orig" data-asset="a0114" data-points="p0114" id="fa0114"><img src="L16-img/p18.png" alt="幻灯片第 18 页：Reading one note on demand"><figcaption><b>原图 18 · 按需读一条笔记</b> <span class="source-anchor" data-source-section="s18">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 18 页</a></span><span class="how">怎么看：请求 1：系统提示、指令文件、索引、「why only the quick tests?」，模型回「read the test's note」；请求 2：之前全部（虚线，从缓存读）加上末尾的测试笔记，模型答出「the full suite takes minutes」。</span></figcaption></figure>
-<p data-points="p0116 p0117" id="e33">讲者备注：新会话的请求 1：系统提示、指令文件、索引和你的问题：为什么只跑快速测试？索引行说了做什么，没说为什么。所以模型的回答是一次工具调用：读测试那条笔记。</p>
-<p data-points="p0118 p0119" id="e34">请求 2 重发所有内容，从缓存读，在末尾加上测试笔记。现在模型能回答了：全套要好几分钟。多一次请求，和第 10 讲加载一个 skill 的代价一样。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s17"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Loading in three levels</a></span> · <span class="source-anchor" data-source-section="s18"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Reading one note on demand</a></span></div>
+<section class="sec" id="s8" data-toc="按需读取" data-source-section="s17">
+<header class="doc-head"><span class="kicker">加载与检索　/　按需读取</span><h2>首行决定读哪条，正文解释为什么</h2>
+</header>
+<div data-view="precision"><div class="compare close"><div><p id="e32" data-points="p286"><b>索引行要像技能描述一样具体。</b> 这行话决定了模型会不会继续读。若写得含糊，任务明明相关，模型也可能读不到正文。</p></div><div><p id="e30" data-points="p278">第 10 讲的技能分三层。每次请求先带名称和描述，任务需要时再读 SKILL.md 正文。只有主动查找才取参考资料和脚本。笔记也有常驻层，就是每条一行的索引。</p><p id="e31" data-points="p282">任务与某行匹配，模型才打开对应正文。要找索引以外的旧笔记，就进入第三层，用搜索来找。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-key" data-points="p286"><strong>首行就是读取条件</strong>与技能描述一样，索引行写得含糊，相关笔记也可能读不到。</p></div><div class="matrix-wrap"><table role="table" id="dense-layers" data-points="p278 p282"><caption>第 10 讲的技能与本讲记忆</caption><thead><tr><th scope="col">触发条件</th><th scope="col">技能</th><th scope="col">记忆</th></tr></thead><tbody><tr><th scope="row">每次请求</th><td data-label="技能">名称与描述</td><td data-label="记忆">每条一行索引</td></tr><tr><th scope="row">任务匹配</th><td data-label="技能">SKILL.md 正文</td><td data-label="记忆">笔记正文</td></tr><tr><th scope="row">仅在主动查找时</th><td data-label="技能">参考资料和脚本</td><td data-label="记忆">搜索旧笔记</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="fa0105" data-asset="a0105"><img src="L16-img/p17.png" alt="幻灯片第 17 页：Loading in three levels"><figcaption><b>原图 17 · 同一套三层读法</b>　<span class="how">横向比较同一个触发条件下，技能和记忆分别会读入什么。</span><span class="source-anchor" data-source-section="s17">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=17">EECS 498 AASE，第 17 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e33" data-points="p301">你问为什么只跑快速测试。请求 1 里有系统提示、指令文件、索引和你的问题。索引行只说了怎么做，没解释原因。模型这轮先调用工具，读取测试笔记。</p></div><div><p id="e34" data-points="p305">请求 2 从缓存重发先前内容，把工具取回的笔记追加到末尾。模型这才知道全套要花几分钟。和第 10 讲加载技能一样，按需读取的代价是多一次请求。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><strong>问原因时，索引给不出答案</strong><div class="diagram"><span class="label">本例的读取顺序</span><div class="sequence"><span class="node"><span>看索引</span></span><span class="node"><span>调工具</span></span><span class="node"><span>读到理由</span></span></div></div></div><div class="matrix-wrap"><table role="table" id="dense-request" data-points="p301 p305"><caption>为什么只跑快速测试</caption><thead><tr><th scope="col">读取过程</th><th scope="col">内容与成本</th></tr></thead><tbody><tr><th scope="row">请求 1</th><td data-label="内容与成本">系统提示、指令文件、索引和提问。索引写着“只跑快速测试”。缺原因，调工具读笔记。</td></tr><tr><th scope="row">请求 2</th><td data-label="内容与成本">缓存重发前文，末尾追加正文。全套耗时几分钟。</td></tr><tr><th scope="row">按需成本</th><td data-label="内容与成本">和第 10 讲加载技能一样，多一次请求。</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="fa0114" data-asset="a0114"><img src="L16-img/p18.png" alt="幻灯片第 18 页：Reading one note on demand"><figcaption><b>原图 18 · 多出的一次请求</b>　<span class="how">第二排虚线框是缓存复用的部分，右端新增的是整条测试笔记。</span><span class="source-anchor" data-source-section="s18">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=18">EECS 498 AASE，第 18 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="六、搜索旧笔记，以及一条出了错的笔记" id="s9" data-source-section="s19">
-  <header class="doc-head"><span class="kicker">第 19–20 页</span><h2>按意思搜；先核对再照做</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0122" data-points="p0122" id="fa0122"><img src="L16-img/p19.png" alt="幻灯片第 19 页：Searching older notes"><figcaption><b>原图 19 · 搜索更旧的笔记</b> <span class="source-anchor" data-source-section="s19">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 19 页</a></span><span class="how">怎么看：「how do we ship a release?」进入模型，模型「search for release」，结果按好坏排：release steps（同一个词）、deploy checklist（换了说法的同一个意思）、release notes from last year（更旧的排得更低）。底部：模型读最好的一两条。</span></figcaption></figure>
-<p data-points="p0124 p0125 p0126" id="e35">讲者备注：你问：我们怎么发布一个版本？索引里没有匹配的，于是模型调用搜索工具搜 release，最好的结果排在前面。release steps：同一个词。deploy checklist：同一个意思换了说法，按意思搜索能找到它，虽然它从没说过 release。</p>
-<p data-points="p0127 p0128" id="e36">去年的 release notes：更旧的笔记排得更低，因为更可能已经过时。模型读最好的一两条，方式和读索引里的笔记一样。</p>
-<figure class="figure orig" data-asset="a0131" data-points="p0131" id="fa0131"><img src="L16-img/p20.png" alt="幻灯片第 20 页：A note that goes wrong"><figcaption><b>原图 20 · 一条出了错的笔记</b> <span class="source-anchor" data-source-section="s20">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 20 页</a></span><span class="how">怎么看：时间线：9 月存下笔记 → 10 月命令变了 → 今天笔记是错的。下方三个修法：照做之前先核对；修正或删掉这条笔记；丢掉没人用的笔记（黄色，表示由 harness 做）。</span></figcaption></figure>
-<p data-points="p0133 p0134 p0135" id="e37">讲者备注：9 月存下了这条笔记，里面有跑测试的命令。10 月命令变了，没有任何东西告诉这条笔记。今天这条笔记是错的，而且在每次会话里都加载。</p>
-<p data-points="p0136 p0137 p0138" id="e38">三个修法。照做之前先核对：一条提到文件或命令的笔记，先拿代码对一遍。发现错了就修正或删掉这条笔记。harness 还可以丢掉没人用的笔记：模型几周没用过的笔记会过期淘汰。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s19"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Searching older notes</a></span> · <span class="source-anchor" data-source-section="s20"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">A note that goes wrong</a></span></div>
+<section class="sec" id="s9" data-toc="搜索与核验" data-source-section="s19">
+<header class="doc-head"><span class="kicker">加载与检索　/　旧记录</span><h2>搜索能找到旧笔记，命令是否还有效要查代码</h2>
+</header>
+<div data-view="precision"><div class="compare close"><div><p id="e35" data-points="p323">问“怎么发版”，索引没有匹配，模型就调用搜索工具查 release。发布步骤含这个词，可以直接命中。部署清单即便没写这个词，语义搜索也能认出两者在说同一件事。</p></div><div><p id="e36" data-points="p329">搜索把最佳结果排在前面。去年的发布说明也有同一个词，却更可能过时，排名会降低。模型挑最靠前的一两条，像打开索引命中的笔记那样读取正文。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-rank" data-points="p329"><strong>同词命中也可能排在后面</strong>去年的记录更可能过时，排名靠后。模型取最靠前的一两条，像读索引命中项一样打开正文。</p></div><div class="matrix-wrap"><table role="table" id="dense-search" data-points="p323"><caption>索引无匹配，调搜索工具查 release</caption><thead><tr><th scope="col">候选</th><th scope="col">如何判断</th></tr></thead><tbody><tr><th scope="row">发布步骤</th><td data-label="如何判断">原词 release 直接命中。</td></tr><tr><th scope="row">部署清单</th><td data-label="如何判断">没用原词，语义相近也能找到。</td></tr><tr><th scope="row">去年发布说明</th><td data-label="如何判断">同词也会因年代较早而降权。</td></tr></tbody></table><div class="diagram"><span class="label">查找发版方法</span><div class="sequence"><span class="node"><span>索引未中</span></span><span class="node"><span>搜索排序</span></span><span class="node"><span>读取正文</span></span></div></div></div></div></div>
+<figure class="figure orig" id="fa0122" data-asset="a0122"><img src="L16-img/p19.png" alt="幻灯片第 19 页：Searching older notes"><figcaption><b>原图 19 · 搜索结果的顺序</b>　<span class="how">第二项用词不同，最后一项虽含原词，却因为较旧而排在后面。</span><span class="source-anchor" data-source-section="s19">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=19">EECS 498 AASE，第 19 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e37" data-points="p348">九月，模型记下测试命令。十月，命令变了，笔记却不会自动更新。此后每次会话都加载同一个错误，光靠把笔记找回来解决不了这个问题。</p></div><div><p id="e38" data-points="p354"><b>执行前</b>，先拿笔记提到的文件或命令和当前代码核对。<b>发现有错</b>，就修正或删除那条笔记。<b>长期未用</b>，框架还可以淘汰模型数周没用过的条目。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-stale" data-points="p348"><strong>命令变了，笔记不会跟着变</strong>九月保存测试命令，十月改了命令。此后每次会话仍加载旧写法。</p></div><div class="matrix-wrap"><table role="table" id="dense-repair" data-points="p354"><caption>三种处理各有触发条件</caption><thead><tr><th scope="col">何时</th><th scope="col">怎么做</th></tr></thead><tbody><tr><th scope="row">执行前</th><td data-label="怎么做">文件或命令先对照当前代码。</td></tr><tr><th scope="row">确认有误</th><td data-label="怎么做">修正或删除对应笔记。</td></tr><tr><th scope="row">数周没用</th><td data-label="怎么做">框架可淘汰闲置记录。</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="fa0131" data-asset="a0131"><img src="L16-img/p20.png" alt="幻灯片第 20 页：A note that goes wrong"><figcaption><b>原图 20 · 笔记开始出错的时间</b>　<span class="how">上排时间线显示命令与笔记何时分离，下排给出三种处理办法。</span><span class="source-anchor" data-source-section="s20">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=20">EECS 498 AASE，第 20 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="七、事实与方法，要带走的，以及这周" id="s10" data-source-section="s21">
-  <header class="doc-head"><span class="kicker">第 21–23 页</span><h2>谁写的、是什么——四种都先读索引</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0141" data-points="p0141" id="fa0141"><img src="L16-img/p21.png" alt="幻灯片第 21 页：Facts and methods"><figcaption><b>原图 21 · 事实与方法</b> <span class="source-anchor" data-source-section="s21">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 21 页</a></span><span class="how">怎么看：两行两列。行：每次会话都成立的事实／某类任务的方法；列：你写的／模型写的。你写的事实＝指令文件，你写的方法＝skills；模型写的事实＝memory，模型写的方法＝模型自己写的 skills。底部：四种都先读索引。</span></figcaption></figure>
-<p data-points="p0143 p0144" id="e39">讲者备注：两个问题能给模型知道的东西分类：谁写的，以及它是哪一类东西。你写的、每次会话都成立的事实放进指令文件；你写的某类任务的方法放进 skills。模型写的事实就是记忆。</p>
-<p data-points="p0145 p0146" id="e40">模型学到的方法变成模型自己写的 skills：做完一个难任务后，有些 harness 把步骤存成一个 skill，之后只在那类任务出现时加载。四种都先读索引，所以不管谁写的，一行短短的描述决定其余部分会不会被读。第 17 讲会加上从文档构建的知识。</p>
-<figure class="figure orig" data-asset="a0149" data-points="p0149" id="fa0149"><img src="L16-img/p22.png" alt="幻灯片第 22 页：What to take away"><figcaption><b>原图 22 · 要带走的四点</b> <span class="source-anchor" data-source-section="s22">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 22 页</a></span><span class="how">怎么看：记忆是模型为以后写的笔记；harness 也决定模型什么时候写；每条笔记加载一行，其余按需读；信一条笔记之前先核对。</span></figcaption></figure>
-<p data-points="p0151 p0152" id="e41">讲者备注：记忆是模型为以后写下的笔记。harness 也决定模型什么时候写。</p>
-<p data-points="p0153 p0154" id="e42">每条笔记只加载一行，其余按需读取。信一条笔记之前先核对。</p>
-<figure class="figure orig" data-asset="a0157" data-points="p0157" id="fa0157"><img src="L16-img/p23.png" alt="幻灯片第 23 页：This week"><figcaption><b>原图 23 · 这周</b> <span class="source-anchor" data-source-section="s23">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 23 页</a></span><span class="how">怎么看：两条——Aider 自己不写记忆；长期规则放进一个 --read 文件。</span></figcaption></figure>
-<p data-points="p0159 p0160" id="e43">讲者备注：Aider 自己不写记忆：它的聊天历史文件是一份逐字记录，只有你让 Aider 恢复聊天历史时才会回来。长期规则放进一个 <code>--read</code> 文件，也就是你在命令行传进去的一份约定文件——那是你写的指令，不是记忆。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s21"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Facts and methods</a></span> · <span class="source-anchor" data-source-section="s22"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">What to take away</a></span> · <span class="source-anchor" data-source-section="s23"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">This week</a></span></div>
+<section class="sec" id="s10" data-toc="区分事实与方法" data-source-section="s21">
+<header class="doc-head"><span class="kicker">归纳　/　作者与内容</span><h2>看谁写、写的是什么，才能分清记忆、指令与技能</h2>
+</header>
+<div data-view="precision"><div class="compare close"><div><p id="e39" data-points="p373">用户写的长期事实放进指令文件，模型写下的事实属于记忆。如果保存的是一类任务的解决方法，用户可以把它写成技能。</p></div><div><p id="e40" data-points="p377 p379">有些框架也让模型在攻克难题后把步骤写成技能。以后只在同类任务出现时才加载。讲者把四类材料都概括为先看索引，短短一行决定是否读下去。第 17 讲再引入从文档构建的知识。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-method" data-points="p377 p379"><strong>技能也能由模型写</strong>有些框架让模型把解题步骤写成技能，只在同类任务中加载。讲者说四类都先读索引，由短描述决定是否展开。第 17 讲再谈文档知识。</p></div><div class="matrix-wrap"><table role="table" id="dense-grid" data-points="p373"><caption>作者和内容分别决定什么</caption><thead><tr><th scope="col">内容</th><th scope="col">用户写</th><th scope="col">模型写</th></tr></thead><tbody><tr><th scope="row">跨会话事实</th><td data-label="用户写">指令文件</td><td data-label="模型写">记忆</td></tr><tr><th scope="row">任务方法</th><td data-label="用户写">技能</td><td data-label="模型写">模型写的技能</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="fa0141" data-asset="a0141"><img src="L16-img/p21.png" alt="幻灯片第 21 页：Facts and methods"><figcaption><b>原图 21 · 把作者与内容分开看</b>　<span class="how">两列区分谁写，两行区分事实和方法。先选一行，再看两种作者的产物。</span><span class="source-anchor" data-source-section="s21">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=21">EECS 498 AASE，第 21 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e41" data-points="p394"><b>从写入看</b>，记忆是模型为以后写的笔记。运行框架也能安排保存时机，弥补模型忙起来就忘记保存的问题。</p></div><div><p id="e42" data-points="p398"><b>从读回看</b>，先让每条笔记占一行索引，正文按需再取。读到了也要在使用前核对。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-save" data-points="p394"><strong>写给未来的笔记</strong>模型执笔，框架也参与决定保存时机。</p></div><div class="matrix-wrap"><p id="dense-read" data-points="p398" class="tools"><b>读取规则</b>　每条一行，按需展开，使用前核对。</p><div class="diagram"><span class="label">读到以后</span><div class="sequence"><span class="node"><span>取正文</span></span><span class="node"><span>核对</span></span><span class="node"><span>再使用</span></span></div></div></div></div></div>
+<figure class="figure orig" id="fa0149" data-asset="a0149"><img src="L16-img/p22.png" alt="幻灯片第 22 页：What to take away"><figcaption><b>原图 22 · 讲者的四点总结</b>　<span class="how">前两条交代谁写和何时写，后两条说明如何读取与核验。</span><span class="source-anchor" data-source-section="s22">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=22">EECS 498 AASE，第 22 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="aider-intro" class="extra"><b>补充 · 判断方法</b><br>看到一个保存下来的文件，先问谁写了它，再问下一次请求怎样才能读到它。</p></div><div><p id="e43" data-points="p413 p415">课件里的 Aider 不会自己写记忆。它保存的是聊天记录，只有你主动要求恢复才会读回。长期约定由用户写在文件中。用命令行参数 <code>--read</code> 传入。这属于用户指令。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><strong>聊天记录和长期约定来自哪里？</strong></div><div class="matrix-wrap"><table role="table" id="dense-aider" data-points="p413 p415"><caption>讲者以 Aider 为例</caption><thead><tr><th scope="col">材料</th><th scope="col">跨会话条件</th></tr></thead><tbody><tr><th scope="row">聊天记录</th><td data-label="跨会话条件">Aider 不会自行写记忆。只有用户主动要求才恢复对话。</td></tr><tr><th scope="row">长期约定</th><td data-label="跨会话条件">用户通过命令行 --read 传入自写文件，归入指令，不算模型记忆。</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="fa0157" data-asset="a0157"><img src="L16-img/p23.png" alt="幻灯片第 23 页：This week"><figcaption><b>原图 23 · Aider 的两条说明</b>　<span class="how">第一条说它没有自写记忆，第二条说明怎样提供长期规则。</span><span class="source-anchor" data-source-section="s23">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=23">EECS 498 AASE，第 23 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="八、出处与答疑" id="s11" data-source-section="s24">
-  <header class="doc-head"><span class="kicker">第 24–26 页</span><h2>文档、论文与源码</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0162" data-points="p0162" id="fa0162"><img src="L16-img/p24.png" alt="幻灯片第 24 页：Sources"><figcaption><b>原图 24 · 出处页</b> <span class="source-anchor" data-source-section="s24">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 24 页</a></span><span class="how">怎么看：Claude Code 的记忆文档、Claude API 的 memory tool 文档、Anthropic 关于有效上下文工程的文章、MemGPT 论文（2023）。</span></figcaption></figure>
-<p data-points="p0164" id="e44">讲者备注：Claude Code 关于记忆的文档、Claude API 的记忆工具、Anthropic 关于有效上下文工程的文章，以及 2023 年的 MemGPT 论文。</p>
-<figure class="figure orig" data-asset="a0166" data-points="p0166" id="fa0166"><img src="L16-img/p25.png" alt="幻灯片第 25 页：More sources"><figcaption><b>原图 25 · 更多出处</b> <span class="source-anchor" data-source-section="s25">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 25 页</a></span><span class="how">怎么看：Hermes Agent 源码（NousResearch/hermes-agent）、OpenClaw 源码、Codex 关于 memories 的源码。</span></figcaption></figure>
-<p data-points="p0167" id="e45">讲者备注：Hermes Agent 的源码、OpenClaw 的源码，以及 Codex 里关于记忆的源码。第 11 页三个写入时机各对应哪个 harness，讲者没有逐一点名，未确认。</p>
-<figure class="figure orig" data-asset="a0169" data-points="p0169" id="fa0169"><img src="L16-img/p26.png" alt="幻灯片第 26 页：Questions"><figcaption><b>原图 26 · 答疑页</b> <span class="source-anchor" data-source-section="s26">出处：EECS 498 AASE L16 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">幻灯片第 26 页</a></span><span class="how">怎么看：只有标题 Questions。</span></figcaption></figure>
-<p data-points="p0170" id="e46">最后一页是答疑：讲者只说了一个词「Questions」，剩下的时间留给提问；课上的问答没有收录在材料里，未确认。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s24"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Sources</a></span> · <span class="source-anchor" data-source-section="s25"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">More sources</a></span> · <span class="source-anchor" data-source-section="s26"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.md">Questions</a></span></div>
+<section class="sec" id="s11" data-toc="出处与答疑" data-source-section="s24" data-view="shared">
+<header class="doc-head"><span class="kicker">参考　/　讲者列出的资料</span><h2>讲者列出的文档、论文与源码</h2>
+</header>
+<p id="e44" data-points="p423">讲者列出 Claude Code 记忆文档、Claude API 记忆工具文档。另有 Anthropic 的上下文工程文章和 2023 年的 MemGPT 论文。</p>
+<figure class="figure orig" id="fa0162" data-asset="a0162"><img src="L16-img/p24.png" alt="幻灯片第 24 页：Sources"><figcaption><b>原图 24 · 文档、文章与论文</b>　<span class="how">每项标题下方给出了原始资料地址。</span><span class="source-anchor" data-source-section="s24">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=24">EECS 498 AASE，第 24 页</a></span></figcaption></figure>
+<p id="e45" data-points="p429">讲者还列出 Hermes Agent 与 OpenClaw 的源码。第三个实现是 Codex，重点是其中处理记忆的代码。</p>
+<figure class="figure orig" id="fa0166" data-asset="a0166"><img src="L16-img/p25.png" alt="幻灯片第 25 页：More sources"><figcaption><b>原图 25 · 三个实现的源码</b>　<span class="how">第三项特指 Codex 的记忆实现。</span><span class="source-anchor" data-source-section="s25">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=25">EECS 498 AASE，第 25 页</a></span></figcaption></figure>
+<p id="e46" data-points="p435">最后一页留给课堂答疑，讲者在这里请大家提问。</p>
+<figure class="figure orig" id="fa0169" data-asset="a0169"><img src="L16-img/p26.png" alt="幻灯片第 26 页：Questions"><figcaption><b>原图 26 · 答疑</b>　<span class="how">本页标明了课程、讲次和主题。</span><span class="source-anchor" data-source-section="s26">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L16/slides.pdf#page=26">EECS 498 AASE，第 26 页</a></span></figcaption></figure>
+<aside class="collection-notes extra"><b>资料说明</b><p>课件未标授课日期。按课表推定为 2026 年 10 月 27 日，尚未确认。原图取自配套 PDF。</p><p>讲者未把三种写入时机逐一对应到具体框架。材料中也没有课堂问答实录。</p></aside>
 </section>
-<section class="sec" data-toc="小测：3 道题" id="s12" data-source-section="extra">
-  <div class="head-full"><span class="kicker">小测</span><h2>用三道题检查理解</h2></div>
-  <div class="stage"><div class="quiz"><script type="application/json">[{"q": "按讲者的规则，下面哪样值得写成一条记忆？", "opts": ["这次会话读过的文件", "刚修掉的一个 bug", "「demo 周不合并」这条代码里没有的约定"], "a": 2, "why": "留下下周仍成立、且不在代码里的：读过的文件还在磁盘上，修掉的 bug 在 git 里，今天的计划只在今天有用。", "back": 4}, {"q": "今天会话中途新存的一条笔记，什么时候会出现在请求里？", "opts": ["下一个请求立刻出现", "明天（新会话）或下一次 compaction 之后", "永远不会，除非手动加载"], "a": 1, "why": "记忆只在会话开始时加载一次、会话中不变，所以能一直留在缓存里；代价就是新笔记要等下一次加载。", "back": 7}, {"q": "会话结束后由第二个模型整理记忆时，它被允许做什么？", "opts": ["可以改写笔记，但只限记忆文件夹，没有网络", "可以改代码并推送", "只能新增，不能修改任何笔记"], "a": 0, "why": "没人看着时权限更小：不是对笔记的权限更小，而是对记忆以外的触及更少。每隔几轮的副本只能新增，compaction 前那一轮只能往今天的日志里加。", "back": 6}]</script></div></div>
+<section class="sec" id="s12" data-toc="小测" data-source-section="extra" data-view="shared">
+<header class="doc-head"><span class="kicker">练习　/　随堂小测</span><h2>用三道题检查理解</h2>
+</header>
+<div class="stage"><div class="quiz"><script type="application/json">[{"q": "按讲者的规则，下面哪样值得写成一条记忆？", "opts": ["这次会话读过的文件", "刚修掉的一个 bug", "「demo 周不合并」这条代码里没有的约定"], "a": 2, "why": "留下下周仍成立、且不在代码里的：读过的文件还在磁盘上，修掉的 bug 在 git 里，今天的计划只在今天有用。", "back": 4}, {"q": "今天会话中途新存的一条笔记，什么时候会出现在请求里？", "opts": ["下一个请求立刻出现", "明天（新会话）或下一次 compaction 之后", "永远不会，除非手动加载"], "a": 1, "why": "记忆只在会话开始时加载一次、会话中不变，所以能一直留在缓存里；代价就是新笔记要等下一次加载。", "back": 7}, {"q": "会话结束后由第二个模型整理记忆时，它被允许做什么？", "opts": ["可以改写笔记，但只限记忆文件夹，没有网络", "可以改代码并推送", "只能新增，不能修改任何笔记"], "a": 0, "why": "没人看着时权限更小：不是对笔记的权限更小，而是对记忆以外的触及更少。每隔几轮的副本只能新增，compaction 前那一轮只能往今天的日志里加。", "back": 6}]</script></div></div>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
