@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>加快语言模型生成速度：Flash Attention + KV Cache</title><style>
+<title>今天讲两招加速：少搬资料、不重算</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,262 +84,585 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">加快语言模型生成速度：Flash Attention + KV Cache</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" id="s1" data-toc="开篇：这讲讲什么" data-source-section="s1">
-  <header class="doc-head">
-    <span class="kicker">台大《机器学习 2026》 · 第 3 讲 · 李宏毅 · 2026-03-20<span class="extra">（补充：课程名、讲次和日期取自课程网站的课程表，不在本讲课件和字幕里）</span></span>
-    <h1>今天讲两招加速：少搬资料、不重算</h1>
-    <p class="lede">模型训练好之后，生成时间花在哪里、怎么省：Flash Attention 减少搬运，KV Cache 把算过的 key 和 value 存起来。</p>
-    <p class="links"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf">官方课件 inference.pdf <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span>课件 55 页，多数为图 · 两段影片 · 本页约 25 分钟</span></p>
-    <ul class="points">
-      <li>影片 1（50 分）讲 Flash Attention，影片 2（39 分）讲 KV Cache 和让它变小的一系列方法。</li>
-      <li>这讲预设你已经清楚 Transformer 和 self-attention 的运作；课件第 2 页给了预习影片。</li>
-      <li>课件多数页只有图，本页把关键页按原样截图，标「原图 N」；第 55 页总表另外逐格转成「原表 1」。</li>
-      <li>中间有一个 KV Cache 模拟器，最后 6 道小测。</li>
-    </ul>
-  </header>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">今天讲两招加速：少搬资料、不重算</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="s1" data-toc="两招加速" data-source-section="s1" data-view="shared">
+<header class="doc-head"><span class="kicker">台大《机器学习 2026》 · 第 3 讲 · 李宏毅 · <time style="white-space:nowrap">2026-03-20</time></span>
+<h1>今天讲两招加速：<span style="white-space:nowrap">少搬资料、不重算</span></h1>
+<p class="lede">模型刚写出一个字，要接着写下一个。哪些资料不必来回搬？上一步算过的哪些结果还能用？</p></header>
+<nav class="lenses"><p><a href="#s3"><b>Flash Attention</b>把一整排权重换成几个随算随更新的量。</a><a href="#s7"><b>KV Cache</b>保留旧位置的键和值，下一步直接取用。</a><a href="#s11"><b>九种方法对照</b>查注意力是否改变、是否要训练和各自的代价。</a></p></nav>
+<div class="links"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf">原课件 · 55 页</a><a href="https://youtu.be/vXb2QYOUzl4">影片 · Flash Attention</a><a href="https://youtu.be/fDQaadKysSA">影片 · KV Cache</a><a href="#s12">做小测</a></div>
+<aside class="collection-notes">本页依据课件和其中的图表讲解。部分页面只有图或链接，影片仅作延伸阅读。第 55 页另附可检索的原表。</aside>
 </section>
+<section class="sec" id="s2" data-toc="生成的两段" data-source-section="s2">
+<header class="doc-head"><span class="kicker">生成的两段 · 课件第 1–7 页</span><h2>Prefill 一次读入提示，Decode 逐个接着写</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e1" data-points="scope">模型生成文字的过程叫推论（Inference）。看一次推论，可以先问模型读到了哪里。</p><p id="e2" data-points="scope">课件的预习影片放在本节末尾。这里先看一次注意力计算。</p></div><div><p id="e3" data-points="score">在 Self-Attention 中，第 4 个位置发出 query（查询）。它与位置 1 到 4 的 key（键）分别做点积。位置 5 虽然画在旁边，却不参与。Soft-max 把点积变为总和为一的权重，再对各自的 value（值）加权求和。</p><p id="phase" data-points="phase">Transformer 在 Prefill 一次处理整段提问，末位给出「大」。Decode 把「大」接回输入，再预测「金」。这样逐个接续，直到出现 END。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-intro" data-points="scope"><strong>推论 Inference</strong>先读完提问，再接着生成。预习影片见本节页码旁。</p><p id="dense-phase" data-points="phase">Transformer 在 Prefill 整段读入，给出「大」。Decode 逐个接续，读「大」得「金」，读「金」得 END。</p></div><div class="matrix-wrap"><table id="dense-score" data-points="score" role="table"><caption>Self-Attention · 第 4 个位置</caption><tbody><tr><th scope="row">取哪些键</th><td>query（查询）只与 key（键）1 至 4 做点积，排除位置 5</td></tr><tr><th scope="row">权重</th><td>Soft-max 归一化，合计为一</td></tr><tr><th scope="row">输出</th><td>把对应的 value（值）加权求和</td></tr></tbody></table><div class="diagram"><span class="label">生成顺序</span><div class="sequence"><div class="node">读入提问</div><div class="node">接续新字</div><div class="node">END</div></div></div></div></div></div>
+<figure class="figure orig" id="e4" data-points="score" data-asset="pic4"><img src="img/L03/p04.jpg" width="1280" height="720" loading="lazy" alt="Self-Attention 计算：第 4 个位置的 query 和 key 1 到 key 4 做点积，经过 softmax 得到注意力权重，再对 value 加权求和"><figcaption><b>原图 1 · </b>顺着橙色的查询向上看，参与计算的最后一个键是 k₄。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=4">课件第 4 页</a></span></figcaption></figure>
+<figure class="figure orig" id="e5" data-points="phase" data-asset="pic5"><img src="img/L03/p05.jpg" width="1280" height="720" loading="lazy" alt="语言模型生成分两段：Prefill 一次读进李宏毅几班，Decode 一个一个输出大、金、END"><figcaption><b>原图 2 · </b>虚线左边已能预测首字。右边每一步把刚生成的字用作输入。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=5">课件第 5 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e6" data-points="agenda">本讲选了 Flash Attention 和 KV Cache。两者都能保留原有的注意力计算。</p></div><div><p id="e7" data-points="agenda">课件也列出 Speculative Decoding，另附影片。它让小模型先预测生成结果。</p><p id="e8" data-points="agenda">比较这几种方法时，分开看两件事。它省去了哪一步，又额外用掉了什么？</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-agenda" data-points="agenda"><strong>本讲的两种省法</strong>Flash Attention 减少搬运。KV Cache 免去旧键和值的重复计算。另列的 Speculative Decoding 用小模型预测，课件附有影片。</p></div><div class="matrix-wrap"><div class="diagram"><span class="label">要比较的代价</span><div class="relations"><div class="node">额外运算</div><div class="node">额外存储</div></div></div></div></div></div>
+<div class="src official links">课件页码 <a data-source-section="s2" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=1">1</a> <a data-source-section="s3" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=2">2</a> <a data-source-section="s4" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=3">3</a> <a data-source-section="s5" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=4">4</a> <a data-source-section="s6" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=5">5</a> <a data-source-section="s7" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=6">6</a> <a data-source-section="s8" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=7">7</a> <a href="https://youtu.be/8iFvM7WUUs8?si=gymWr9Vurpb8ri2Z">预习影片</a><a href="https://youtu.be/MAbGgsWKrg8?si=88lZbhk0GVJtN0Yi">Speculative Decoding 影片</a></div>
+</section>
+<section class="sec" id="s3" data-toc="搬运的代价" data-source-section="s9">
+<header class="doc-head"><span class="kicker">搬运的代价 · 课件第 8–17 页</span><h2>工作台放不下整排权重，直接计算要反复读</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e9" data-points="move">Flash Attention 想减少 GPU 内部搬资料的次数。课件把 HBM 比作仓库，把 SRAM 比作工作台。</p></div><div><p id="e11" data-points="move">算一排权重，先得把资料从仓库送到工作台。若下一步又需要已经搬走的数，同一批资料就得再走一趟。</p><p id="e12" data-points="move">这个比喻只用来追踪资料往返。关键是算下一块时，工作台上还留下什么。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-storage" data-points="move"><strong>Flash Attention 省搬运</strong>HBM 是仓库，SRAM 是工作台。重读旧资料就要再搬一次。</p></div><div class="matrix-wrap"><div class="diagram"><span class="label">一次读取</span><div class="sequence"><div class="node">HBM 存放</div><div class="node">搬一块</div><div class="node">SRAM 计算</div></div></div></div></div></div>
+<figure class="figure orig" id="e10" data-points="move" data-asset="pic9"><img src="img/L03/p09.jpg" width="1280" height="720" loading="lazy" alt="GPU 的比喻：左边仓库 HBM，右边工作台 SRAM，小精灵在两者之间搬资料"><figcaption><b>原图 3 · </b>两支箭头分别表示把资料送去计算和把结果送回。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=9">课件第 9 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e13" data-points="space">固定一个查询，把它和各键的点积记作 a。序列长 L，点积就有 L 个。工作台的空间不能跟着 L 增长，因而不能依赖整排常驻。</p></div><div><p id="e14" data-points="space">困难在于每个位置都要用到全排的信息。先从每个 a 减去全排最大值，再取指数。把这些指数加起来作分母，每项除以这个和才是权重。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><strong>一行有 L 个点积</strong><p class="tools" id="dense-row-note" data-points="space">a 是查询和键的点积。每项权重等于分子除以分母。</p></div><div class="matrix-wrap"><table id="dense-row" data-points="space" role="table"><caption>一项权重依赖什么</caption><tbody><tr><th scope="row">空间</th><td>不能让工作台随 L 扩大来存整排</td></tr><tr><th scope="row">分子</th><td>exp(a − 全排最大值)</td></tr><tr><th scope="row">分母</th><td>所有位置的分子之和</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="e15" data-points="space" data-asset="pic13"><img src="img/L03/p13.jpg" width="1280" height="720" loading="lazy" alt="不可以把整排 attention weight 一次放上工作台：工作台上不可以放跟长度 L 有关的东西"><figcaption><b>原图 4 · </b>右上角的分母跨越全行。绿色区域提示工作台的空间限制。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=13">课件第 13 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e16" data-points="reread">直接做法把任务分开。分块读 key、算点积、找全排最大值。再用这个最大值求指数和。</p></div><div><p id="e17" data-points="reread">若不存整排点积，这几步就得反复读取 key。最后再把权重与 value 分块配对，加权累加成 attention 的输出。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-reads" data-points="reread"><strong>直接算会反复读</strong>不留整排点积，就得反复读 key。等分母确定才有权重。最后还要分块读 value，求加权和作为 attention 输出。</p></div><div class="matrix-wrap"><div class="diagram"><span class="label">整行计算的依赖顺序</span><div class="sequence"><div class="node">找最大值</div><div class="node">求指数和</div><div class="node">算权重</div></div></div></div></div></div>
+<figure class="figure orig" id="e18" data-points="reread" data-asset="pic17"><img src="img/L03/p17.jpg" width="1280" height="720" loading="lazy" alt="直接实作 attention 要把 key 读好几次，最后再分块读进 value 做加权求和得到 attention layer 的输出"><figcaption><b>原图 5 · </b>右侧每一块贡献一个向量，累加后才得到这个查询的输出。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=17">课件第 17 页</a></span></figcaption></figure>
+<div class="src official links">课件页码 <a data-source-section="s9" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=8">8</a> <a data-source-section="s10" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=9">9</a> <a data-source-section="s11" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=10">10</a> <a data-source-section="s12" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=11">11</a> <a data-source-section="s13" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=12">12</a> <a data-source-section="s14" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=13">13</a> <a data-source-section="s15" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=14">14</a> <a data-source-section="s16" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=15">15</a> <a data-source-section="s17" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=16">16</a> <a data-source-section="s18" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=17">17</a> <a href="https://arxiv.org/abs/2205.14135">Flash Attention 论文</a></div>
+</section>
+<section class="sec" id="s4" data-toc="分块更新分母" data-source-section="s19">
+<header class="doc-head"><span class="kicker">分块更新分母 · 课件第 18–24 页</span><h2>每块都修正旧分母，算权重只需读两遍</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e19" data-points="sum">可以把找最大值和求分母合在一遍。每读一块（chunk），只要记住已经看过的最大值 D 和以它为基准的指数和 S。</p></div><div><p id="e20" data-points="sum">第一块先用自己的最大值。到第 k 块，比较旧 D 和本块最大值，取较大者作新 D。若新 D 更大，旧 S 里的每一项原先都减得太少。</p><p id="e21" data-points="sum">把旧 S 乘以 exp(旧 D − 新 D)，就相当于把每一项都改用新基准。若 D 没变，乘数恰好是一。再加本块各项 exp(a − 新 D)，最后一块结束时，S 就是全排分母。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-sum" data-points="sum"><strong>保留 D 与 S</strong>首个 chunk 先求最大值 D、指数和 S。之后每读一块就更新这两个量。最后一块结束，S 就是全排分母。</p></div><div class="matrix-wrap"><table id="dense-rescale" data-points="sum" role="table"><caption>第 k 块的更新</caption><tbody><tr><th scope="row">新 D</th><td>取旧 D 与本块最大值中较大者</td></tr><tr><th scope="row">历史项</th><td>旧 S × exp(旧 D − 新 D)</td></tr><tr><th scope="row">新 S</th><td>历史项 + 本块的 Σ exp(a − 新 D)</td></tr></tbody></table><div class="diagram"><span class="label">D 不变时乘数为一</span><div class="sequence"><div class="node">更新 D</div><div class="node">换基准</div><div class="node">并入本块</div></div></div></div></div></div>
+<figure class="figure orig" id="e22" data-points="sum" data-asset="pic22"><img src="img/L03/p22.jpg" width="1280" height="720" loading="lazy" alt="第 k 个 chunk 和最后一个 chunk 的计算：每次用 exp(D 旧减 D 新) 修正之前的 S，加上这块的总和"><figcaption><b>原图 6 · </b>上半部用颜色区分新旧最大值，下半部把递推推到最后一块。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=22">课件第 22 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e23" data-points="passes">若仍要得到每个位置的权重，就要再读一遍点积。这样从多次读取降到 2 次。第二遍才用最终的 D 和 S 算出各项权重。</p></div><div><div class="stats"><div class="stat" id="read-count" data-points="passes" data-source-lines="108" data-unit="次"><b>2 次</b><span>这里数的是为求整排权重而读点积的次数。没有计入后续读取值向量的工作。</span></div></div></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><strong>若要每项权重</strong></div><div class="matrix-wrap"><div class="stats"><div class="stat" id="dense-passes" data-points="passes" data-source-lines="108" data-unit="次"><b>2 次</b><span>原本多次读取点积。先定 D、S，再读点积求权重。</span></div></div></div></div></div>
+<figure class="figure orig" id="e24" data-points="passes" data-asset="pic24"><img src="img/L03/p24.jpg" width="1280" height="720" loading="lazy" alt="读好几次变成 2 次，旁边问：我们真的需要存下每一个 attention 的数值吗"><figcaption><b>原图 7 · </b>红字是这一步的读数。图下的问题引出下一步，能否连权重也不存？<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=24">课件第 24 页</a></span></figcaption></figure>
+<div class="src official links">课件页码 <a data-source-section="s19" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=18">18</a> <a data-source-section="s20" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=19">19</a> <a data-source-section="s21" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=20">20</a> <a data-source-section="s22" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=21">21</a> <a data-source-section="s23" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=22">22</a> <a data-source-section="s24" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=23">23</a> <a data-source-section="s25" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=24">24</a> </div>
+</section>
+<section class="sec" id="s5" data-toc="分块更新输出" data-source-section="s26">
+<header class="doc-head"><span class="kicker">分块更新输出 · 课件第 25–27 页</span><h2>连输出一起更新，就不用存整排权重</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e25" data-points="output">Flash Attention 最终要算的是向量 O。每块（chunk）同时读入键和值，算出截至本块的加权平均。这样就不用把整排权重先存起来。</p></div><div><p id="e26" data-points="output">第一块的 O 只对已读位置归一化。下一块先更新最大值 D 和分母 S，再把旧 O 乘以旧 S × exp(旧 D − 新 D) / 新 S。这一步先还原旧分子的规模，再换基准、换分母。</p><p id="out-new" data-points="output">对本块每个 value，乘上 exp(a − 新 D) / 新 S 后求和。把这部分加到修正过的旧输出上。最后一块得到的 O 正是原来的注意力输出。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-out" data-points="output"><strong>每个 chunk 同步算 O</strong>Flash Attention 一起读键和值。O 是已读部分的加权平均，最后就是全行输出，不用存整排权重。</p></div><div class="matrix-wrap"><table id="dense-update" data-points="output" role="table"><caption>先更新 D、S，再合并两部分</caption><tbody><tr><th scope="row">旧贡献</th><td>旧 O × 旧 S × exp(旧 D − 新 D) / 新 S</td></tr><tr><th scope="row">本块贡献</th><td>Σ [exp(a − 新 D) × value] / 新 S</td></tr><tr><th scope="row">新 O</th><td>两项相加</td></tr></tbody></table><div class="diagram"><span class="label">随块保留的量</span><div class="relations"><div class="node">D 最大值</div><div class="node">S 分母</div><div class="node">O 输出</div></div></div></div></div></div>
+<figure class="figure orig" id="e27" data-points="output" data-asset="pic27"><img src="img/L03/p27.jpg" width="1280" height="720" loading="lazy" alt="第 k 个 chunk 和最后一个 chunk：每一块都修正前面累积的输出 O，最后一块得到 What we want"><figcaption><b>原图 8 · </b>右侧递推多了旧分母与新分母的比值，因为旧输出已经除过一次。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=27">课件第 27 页</a></span></figcaption></figure>
+<div class="src official links">课件页码 <a data-source-section="s26" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=25">25</a> <a data-source-section="s27" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=26">26</a> <a data-source-section="s28" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=27">27</a> </div>
+</section>
+<section class="sec" id="s6" data-toc="Colab 范例" data-source-section="s29">
+<header class="doc-head"><span class="kicker">Colab 范例 · 课件第 28 页</span><h2>第 28 页给出了 Colab 范例入口</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e28" data-points="demo">可以从本节末尾打开 Colab 范例。该页没有列出计时数据，也没有给出数值误差。</p></div><div><div class="callout extra"><b>补充 · 怎样比较两种实现</b><p id="e29" data-points="demo">先固定查询、键、值和可见范围。让两种实现处理同一份输入。</p><p id="e30" data-points="demo">比较最终输出 O，检查差异有多大。只看运行时间，无法判断两边算的是否是同一个量。</p><p id="e31" data-points="demo">再固定设备，分别记录不同输入长度下两种实现的时间。</p><p id="e32" data-points="demo">若短输入的大部分时间用在注意力之外，总用时可能变化很小。若因空间不足中断，就无法算出加速倍数。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-demo" data-points="demo"><strong>Colab 是范例入口</strong>该页没有误差或计时结果。</p></div><div class="matrix-wrap"><div class="extra callout"><b>补充 · 同输入、同设备</b><div class="diagram"><span class="label">分别观察</span><div class="relations"><div class="node">输出 O 的差异</div><div class="node">各长度的用时</div></div></div><div class="tools">若注意力耗时占比小，整体加速就有限。中断的运行无法计算加速比。</div></div></div></div></div>
+<div class="src official links">课件页码 <a data-source-section="s29" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=28">28</a> <a href="https://colab.research.google.com/drive/1KoeKKIXSXI9b-pYg0kun3-uLQkP6p_hC?usp=sharing">打开 Colab 范例</a></div>
+</section>
+<section class="sec" id="s7" data-toc="复用键和值" data-source-section="s30">
+<header class="doc-head"><span class="kicker">复用键和值 · 课件第 29–33 页</span><h2>KV Cache 存下旧位置的键和值，供新查询复用</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e33" data-points="reuse">写到下一个字时，旧位置的 key 和 value 已经算过。KV Cache 把这两类向量按位置留下来。</p></div><div><p id="e34" data-points="reuse">新位置算出自己的 query、key 和 value，把新的键和值追加到缓存。查询仍要与此前各位置及当前位置的键做点积，再按权重合并值。复用旧向量省去的是重新生成它们的运算。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-reuse" data-points="reuse"><strong>KV Cache 复用旧向量</strong>存此前各位置的 key 和 value。新的 query 仍需查看可见的键，按权重合并值。</p></div><div class="matrix-wrap"><table id="dense-decode" role="table"><caption>每接入一个新位置</caption><tbody><tr><th scope="row">新算</th><td>本位置的查询、键和值</td></tr><tr><th scope="row">追加</th><td>本位置的键和值</td></tr><tr><th scope="row">取用</th><td>包括当前位置在内的全部可见键值</td></tr></tbody></table><div class="diagram"><span class="label">缓存怎样增长</span><div class="sequence"><div class="node">已有键值</div><div class="node">添入一列</div><div class="node">下步复用</div></div></div></div></div></div>
+<figure class="figure orig" id="e35" data-points="reuse" data-asset="pic33"><img src="img/L03/p33.jpg" width="1280" height="720" loading="lazy" alt="KV Cache：每个位置的 key 和 value 存成一排，query 1 到 query 4 依序和前面所有 key 做注意力"><figcaption><b>原图 9 · </b>一个查询头对应一对横排。沿水平方向读，可以看到各位置留下的键和值。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=33">课件第 33 页</a></span></figcaption></figure>
+<p id="e36" class="callout extra"><b>补充 · 模拟一次接续</b>　先看「大」怎样接回输入，再比较有缓存、无缓存和空间不足三种情况。每一步都留意哪些向量是新算的。</p>
+<div class="sim"><script type="application/json">{"label": "有 KV Cache", "note": "串起来的示例：句子「李宏毅几班」取自课件 p3、p5；步骤是教学示例。", "flow": {"nodes": [{"id": "new", "x": 100, "y": 130, "t": "新 token", "c": "blue"}, {"id": "tf", "x": 330, "y": 130, "t": "Transformer", "s": "算 Q K V", "c": "amber"}, {"id": "kv", "x": 560, "y": 130, "t": "仓库", "s": "存 K、V", "c": "green"}], "edges": [{"f": "new", "t": "tf"}, {"f": "tf", "t": "kv", "l": "存", "bend": -30}, {"f": "kv", "t": "tf", "l": "读", "bend": -30}]}, "steps": [{"act": "tf", "edge": "new>tf", "msg": {"r": "sys", "t": "Prefill：李 宏 毅 几 班 → 输出「大」"}, "say": "Prefill 一次算出 5 个 token 的 K、V，并接龙输出「大」。"}, {"act": "kv", "edge": "tf>kv", "msg": {"r": "tool", "t": "仓库：K1–K5、V1–V5"}, "say": "全部存进仓库。"}, {"act": "tf", "edge": "kv>tf", "msg": {"r": "asst", "t": "「大」接回来当新输入：只算它的 Q K V"}, "say": "新 token 的 Q 和仓库里的 K 做注意力，输出「金」。"}, {"act": "kv", "edge": "tf>kv", "msg": {"r": "tool", "t": "仓库：多了 K6、V6"}, "say": "每步只多存一组。"}, {"act": "tf", "msg": {"r": "asst", "t": "「金」接回来：只算它的 Q K V，输出结束符号"}, "say": "同样只算一个 token。"}], "alts": [{"label": "没有 KV Cache", "steps": [{"act": "tf", "edge": "new>tf", "msg": {"r": "sys", "t": "李 宏 毅 几 班 → 大"}, "say": "算完 5 个 token，输出「大」。"}, {"act": "tf", "msg": {"r": "err", "t": "重算 李 宏 毅 几 班 大 的 K、V"}, "say": "下一步把整句重新送进去。"}, {"act": "tf", "msg": {"r": "err", "t": "再重算 7 个 token"}, "say": "讲者：这样实在太花时间。"}]}, {"label": "仓库装不下", "steps": [{"act": "kv", "msg": {"r": "tool", "t": "每个 token 存约 0.72 MB（Gemma 2 27B 例，先不考虑 GQA 的估算）"}, "say": "KV Cache 随长度一直长。"}, {"act": "kv", "msg": {"r": "err", "t": "CUDA out of memory"}, "say": "输入或输出太长，仓库放不下。"}]}], "predict": "同一句「李宏毅几班」，有和没有 KV Cache，Decode 第二步各要算几个 token 的 K、V？"}</script></div>
+<div class="src official links">课件页码 <a data-source-section="s30" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=29">29</a> <a data-source-section="s31" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=30">30</a> <a data-source-section="s32" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=31">31</a> <a data-source-section="s33" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=32">32</a> <a data-source-section="s34" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=33">33</a> </div>
+</section>
+<section class="sec" id="s8" data-toc="缓存占多少空间" data-source-section="s35">
+<header class="doc-head"><span class="kicker">缓存占多少空间 · 课件第 34–35 页</span><h2>每多一个 token，就多一份缓存开销</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e37" data-points="placement">前面把 HBM 比作仓库、SRAM 比作工作台。这里关心仓库容量。要估算能存多长，先算每个 token 留下多少字节。</p></div><div><p id="e38" data-points="placement cost">看 Gemma 2 的 27B 一列与右边算式。课件按 46 层、每层 32 个头、每头 128 维计算。FP16 每个数占 2 字节。还要乘 2，因为 key 和 value 各存一份。</p></div></div><div class="stats"><div class="stat" id="unit" data-points="placement cost" data-source-lines="148" data-unit="bytes/token"><b>0.72 MB</b><span>每个 token 的缓存约占 0.72 MB。算式结果为 753664 bytes，即 736 KB。</span></div><div class="stat" id="cap" data-points="placement bound" data-source-lines="148" data-unit="tokens"><b>约 114k</b><span>A100 的 80 GB 若全部用于这个算例的缓存，可容纳的 token 数。</span></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-room" data-points="placement"><strong>仓库容量 ÷ 单个位置开销</strong>算的是 HBM 里能留多少份缓存，和 SRAM 工作台大小分开看。</p><p id="dense-size" data-points="placement cost">Gemma 2 算例按 46 层 × 32 头 × 128 维 × 2 字节（FP16）× 2 份（键和值）计算。</p></div><div class="matrix-wrap"><div class="stats"><div class="stat" id="dense-unit" data-points="placement cost" data-source-lines="148" data-unit="MB/token"><b>0.72 MB</b><span>每个 token 的近似值。753664 bytes = 736 KB。</span></div></div><div class="stats"><div class="stat" id="dense-cap" data-points="placement bound" data-source-lines="148" data-unit="tokens"><b>约 114k</b><span>个 token。假设 A100 的 80 GB 全给缓存。</span></div></div></div></div></div>
+<figure class="figure orig" id="e39" data-points="placement cost" data-asset="pic35"><img src="img/L03/p35.jpg" width="1280" height="720" loading="lazy" alt="Gemma 2 的架构表和计算：每个 token 的 KV Cache 为 46 层乘 32 个 head 乘 128 维乘 2 字节乘 2，约 0.72MB，A100 80GB 约可存 114k tokens"><figcaption><b>原图 10 · </b>对照右侧乘法与左表的 Num heads、Num KV heads 两行。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=35">课件第 35 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="callout extra"><b>补充 · 为什么要核对头数</b><p id="e40" data-points="placement bound">约 114k 个 token 来自整张卡的容量折算。这个估算没有给模型本身和其他运算预留空间。</p><p id="e41" data-points="placement bound">同页表中 27B 一列有 32 个查询头，却只有 16 个 KV 头。右侧按 32 个头算，不能把这组数值直接当作分组共享后的实际用量。</p></div></div>
+<div data-view="dense"><div class="compare manual"><div><strong>补充 · 两列数字的口径</strong></div><div class="matrix-wrap"><p id="dense-heads" data-points="placement bound" class="callout extra">表中 27B 有 32 个查询头、16 个 KV 头。算式用 32，且未扣模型等占用，不能据此承诺实际长度。</p></div></div></div>
+<div class="src official links">课件页码 <a data-source-section="s35" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=34">34</a> <a data-source-section="s36" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=35">35</a> </div>
+</section>
+<section class="sec" id="s9" data-toc="减少缓存的取舍" data-source-section="s37">
+<header class="doc-head"><span class="kicker">减少缓存的取舍 · 课件第 36–48 页</span><h2>共享、压缩、缩小范围和剪枝都能减少缓存</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e42" data-points="share">几个 query 可以共用同一套 key 和 value。Multi-query attention（MQA）把所有查询头接到一组键值上。</p></div><div><p id="group" data-points="share">Group-query attention（GQA）把查询头分组。组内共用，组间分开。图里四个查询头两两配对，只需两组键值。课件把 Llama 和 Gemma 列在这一侧。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-share" data-points="share"><strong>共享减少键值组数</strong>保留多个 query，改变它们共用 key 和 value 的方式。</p></div><div class="matrix-wrap"><table id="dense-sharing" data-points="share" role="table"><caption>四个查询头怎么连</caption><tbody><tr><th scope="row">Multi-query（MQA）</th><td>全部共用一组</td></tr><tr><th scope="row">Group-query（GQA）</th><td>分组共享，图中两组。例有 Llama、Gemma</td></tr></tbody></table><div class="diagram"><span class="label">图中分组关系</span><div class="relations"><div class="node">查询 1、2 共用</div><div class="node">查询 3、4 共用</div></div></div></div></div></div>
+<figure class="figure orig" id="e43" data-points="share" data-asset="pic37"><img src="img/L03/p37.jpg" width="1280" height="720" loading="lazy" alt="Multi-query attention 和 Group-query attention 对比：前者所有 query 共用一组 key 和 value，后者分组共用，Llama、Gemma 等采用"><figcaption><b>原图 11 · </b>比较黑线汇到几处。左边四条线汇到一组，右边每两条线汇到一组。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=37">课件第 37 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e44" data-points="latent">DeepSeek 采用 Multi-head Latent Attention（MLA）。它把键和值压缩存储。看键的计算，缓存里留下压缩向量 c，键可写成 Wₖ c。</p></div><div><p id="e46" data-points="latent">查询 q 要的是点积 q · (Wₖ c)。把矩阵转置后先作用到查询，得到 q′ = Wₖᵀ q。再算 q′ · c 就得到同一个数，不用为这次打分先还原键。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-latent" data-points="latent"><strong>压缩后直接打分</strong>DeepSeek 的 Multi-head Latent Attention（MLA）用 c 压缩表示键和值。用转置矩阵变换查询 q，算点积不用先展开键。</p></div><div class="matrix-wrap"><table id="dense-dot" role="table"><caption>同一个点积的两种写法</caption><tbody><tr><th scope="row">先展开键</th><td>q · (Wₖ c)</td></tr><tr><th scope="row">先变换查询</th><td>(Wₖᵀ q) · c</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="e45" data-points="latent" data-asset="pic41"><img src="img/L03/p41.jpg" width="1280" height="720" loading="lazy" alt="MLA 不用解压缩：q 和 W_k c 的点积等于 W_k 转置乘 q 之后和 c 的点积"><figcaption><b>原图 12 · </b>两条路径相等的是标量 α。右边直接把变换后的查询与 c 配对。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=41">课件第 41 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e47" data-points="window">Sliding Window Attention 只看最近一段。窗口向前滑过后，更早的位置就离开范围。</p></div><div><p id="e48" data-points="window">课件列出 Mistral 7B 和 GPT-OSS 两个例子。这里比较的是一次查询能看哪些位置。</p><p id="e49" data-points="stream">Streaming LLM 还保留序列开头的几个 token。即使这些位置已经落在窗口之外，后面的查询仍看得见它们。</p></div></div><p id="curve" data-points="stream">对照 Llama-2-7B 和 Pythia-12B 两幅图。横轴是输入长度，纵轴是 log PPL（困惑度的对数）。在图示的长输入区间，StreamingLLM 的曲线低于 Window 和 Dense。结论限于图示模型与区间。</p></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-window" data-points="window"><strong>缩小可见范围</strong>Sliding Window Attention 只看最近一段。课件举 Mistral 7B 与 GPT-OSS。</p><p id="dense-stream" data-points="stream">Streaming LLM 在窗口外多留开头几个 token。</p></div><div class="matrix-wrap"><table id="dense-curve" data-points="stream" role="table"><caption>横轴为输入长度，纵轴为 log PPL（困惑度的对数）</caption><tbody><tr><th scope="row">比较对象</th><td>Dense、Window、StreamingLLM</td></tr><tr><th scope="row">图示模型</th><td>Llama-2-7B 和 Pythia-12B</td></tr><tr><th scope="row">长输入段</th><td>仅就这两幅图，StreamingLLM 低于另两条</td></tr></tbody></table><div class="diagram"><span class="label">Streaming LLM 保留的两处</span><div class="relations"><div class="node">序列开头</div><div class="node">最近窗口</div></div></div></div></div></div>
+<figure class="figure orig" id="e50" data-points="stream" data-asset="pic46"><img src="img/L03/p46.jpg" width="1280" height="720" loading="lazy" alt="Streaming LLM：sliding window 加上序列最前面几个 token，下方曲线比较 Dense、Window、StreamingLLM 在 Llama-2-7B 和 Pythia-12B 上随输入长度的 perplexity"><figcaption><b>原图 13 · </b>上方两个黑框互不相接，下方红线对应同时保留两处的做法。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=46">课件第 46 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e51" data-points="prune">另一种选择依据是过去的注意力。图中每次只有一小部分 token 得到显著权重，少数位置还会反复吸引大量注意力。</p></div><div><p id="e53" data-points="prune">Pruning KV Cache 据此选择性丢弃键值。课件列出 Scissorhands 和 H2O。过去很少被关注的位置，以后仍可能用得上。总表提示剪枝可能明显损害模型能力。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-prune" data-points="prune"><strong>按注意力剪枝</strong>Pruning KV Cache 丢弃部分键值。课件举 Scissorhands 与 H2O。</p></div><div class="matrix-wrap"><table id="dense-map" data-points="prune" role="table"><caption>注意力图提供的线索</caption><tbody><tr><th scope="row">单次看</th><td>只有一小部分 token 权重大</td></tr><tr><th scope="row">跨次看</th><td>少数位置反复吸引注意力</td></tr></tbody></table><div class="tools"><b>代价</b>　未来仍可能用到被删位置，模型能力可能明显下降。</div></div></div></div>
+<figure class="figure orig" id="e52" data-points="prune" data-asset="pic47"><img src="img/L03/p47.jpg" width="1280" height="720" loading="lazy" alt="Pruning KV Cache：attention map 显示每次只有小部分 token 被注意，少数 token 反复吸走大量注意力"><figcaption><b>原图 14 · </b>从上到下对齐三幅图，观察哪些深色竖线在不同查询位置反复出现。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=47">课件第 47 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="extra"><b>补充 · 对照末页</b><div class="compare close"><div><p id="train-note">回到第 55 页的训练栏。共享和压缩都需要训练。若不打算训练，哪种方法有明确答案？</p></div><div><p id="train-answer">剪枝一行写明无需训练。滑动窗口和 Streaming LLM 两行都是问号。仅凭图中困惑度曲线，无法断定它们是否需要训练。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><strong>补充 · 第 55 页怎样标训练要求</strong></div><div class="matrix-wrap"><table id="dense-train" role="table"><caption>减少缓存之后是否要训练</caption><tbody><tr><th scope="row">需要</th><td>共享、压缩</td></tr><tr><th scope="row">未定</th><td>滑动窗口、Streaming LLM</td></tr><tr><th scope="row">无需</th><td>剪枝，有能力损失风险</td></tr></tbody></table></div></div></div>
+<div class="src official links">课件页码 <a data-source-section="s37" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=36">36</a> <a data-source-section="s38" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=37">37</a> <a data-source-section="s39" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=38">38</a> <a data-source-section="s40" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=39">39</a> <a data-source-section="s41" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=40">40</a> <a data-source-section="s42" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=41">41</a> <a data-source-section="s43" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=42">42</a> <a data-source-section="s44" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=43">43</a> <a data-source-section="s45" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=44">44</a> <a data-source-section="s46" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=45">45</a> <a data-source-section="s47" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=46">46</a> <a data-source-section="s48" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=47">47</a> <a data-source-section="s49" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=48">48</a> <a href="https://arxiv.org/abs/2405.04434">MLA</a><a href="https://arxiv.org/abs/2309.17453">Streaming LLM</a><a href="https://arxiv.org/abs/2305.17118">Scissorhands</a><a href="https://arxiv.org/abs/2306.14048">H2O</a></div>
+</section>
+<section class="sec" id="s10" data-toc="跨对话复用" data-source-section="s50">
+<header class="doc-head"><span class="kicker">跨对话复用 · 课件第 49–54 页</span><h2>跨对话只能复用连续相同的开头</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="prefix" data-points="prefix">跨对话复用 KV Cache，要从第一个 token 起连续匹配。先前内容会影响后面位置的表示。分歧以后，单个字碰巧相同也不能直接复制它的缓存。</p></div><div><div class="further"><b>试着找出第一个不同的字</b><div>大家好我是<b>大</b>金</div><div>大家好我是<b>小</b>金</div><p id="diff" data-points="prefix">前五个 token 是共同前缀。到「大」与「小」就要停，最后的「金」也受影响。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-prefix" data-points="prefix"><strong>只复用连续的共同前缀</strong>KV Cache 依赖此前的内容。中途一旦分歧，后面再相同也不能接着复制。</p></div><div class="matrix-wrap"><table id="dense-difference" data-points="prefix" role="table"><caption>从左到右对齐</caption><tbody><tr><th scope="row">大家好我是</th><td>前五个 token 可复用</td></tr><tr><th scope="row">大 / 小</th><td>在这里分开</td></tr><tr><th scope="row">金 / 金</th><td>字相同，前文已不同，不能复用</td></tr></tbody></table><div class="diagram"><span class="label">复用的边界</span><div class="sequence"><div class="node">从头匹配</div><div class="node">遇到分歧</div><div class="node">停止复制</div></div></div></div></div></div>
+<figure class="figure orig" id="e54" data-points="prefix" data-asset="pic49"><img src="img/L03/p49.jpg" width="1280" height="720" loading="lazy" alt="跨对话的 Cache：大家好我是大金和大家好我是小金前五个 token 相同，可以把 KV Cache 复制过去，金字因为前面不同而不能复制"><figcaption><b>原图 15 · </b>可以复制的位置有向下箭头。最后一列的红叉提醒你检查它前面的字。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=49">课件第 49 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e55" data-points="docs">课件给出 OpenAI 的提示缓存说明。判断两次请求能共享多少内容，先对齐开头。</p><p id="e56" data-points="docs">旁边还有定价链接。该页没有列出单价或折扣。</p></div><div><p id="e57" data-points="agent">AI Agent 每次都可能带上同一段自我介绍。它可以放在 System prompt 里。即使后面的问题换了，开头仍可能命中缓存（Cache Hit）。</p><p id="e59" data-points="order">把稳定的工具用法、行为约定和记忆位置排在前面。身份资料与技能清单也按变动频率排序。可能更新的内容靠后，才不容易提前截断匹配。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-agent" data-points="agent"><strong>AI Agent 每次都带的开头</strong>System prompt 重复自我介绍时，即使提问变化也可能有 Cache Hit。</p><p id="dense-docs" data-points="docs" class="tools">OpenAI 缓存说明与定价均有链接，课件没有列出报价。</p></div><div class="matrix-wrap"><table id="dense-order" data-points="order" role="table"><caption>按变化频率排，稳定在前，可能改变的靠后</caption><tbody><tr><th scope="row">功能与行为</th><td>工具用法、AGENTS.md、记忆位置</td></tr><tr><th scope="row">身份资料</th><td>SOUL.md、IDENTITY.md、USER.md、MEMORY.md</td></tr><tr><th scope="row">可用技能</th><td>SKILL 清单</td></tr></tbody></table><div class="diagram"><span class="label">提示的排列</span><div class="sequence"><div class="node">稳定说明</div><div class="node">可变内容</div></div></div></div></div></div>
+<figure class="figure orig" id="e58" data-points="order" data-asset="pic52"><img src="img/L03/p52.jpg" width="1280" height="720" loading="lazy" alt="系统提示词的排列：工具说明、AGENTS.md、记忆位置、身份相关的 SOUL.md、IDENTITY.md、USER.md、MEMORY.md、SKILL；稳定不动的放前面，可能变动的放后面"><figcaption><b>原图 16 · </b>工具、AGENTS.md、记忆位置、SOUL.md、IDENTITY.md、USER.md、MEMORY.md 与 SKILL 都要按稳定程度安排。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=52">课件第 52 页</a></span></figcaption></figure>
+<div data-view="precision"><div class="compare close"><div><p id="e60" data-points="flight">同样是订机票，台北到波士顿和旧金山到纽约在出发地就分开了。把共同指令写成从 x 飞到 y，再把两地填在末尾。公共前缀延长，Cache 命中部分也可能更长。</p></div><div><p id="e61" data-points="paper">第 54 页另列论文 2601.06007。该页没有给出这个改写能省多少钱。</p></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-flight" data-points="flight"><strong>把城市留到末尾</strong>台北到波士顿、旧金山到纽约，共用从 x 到 y 的订票指令。前缀越长，Cache 可复用部分越多。</p><p id="dense-paper" data-points="paper" class="tools">课件只链接 2601.06007，没有节费数字。</p></div><div class="matrix-wrap"><table id="dense-booking" role="table"><caption>相同任务，两种分歧位置</caption><tbody><tr><th scope="row">直接填城市</th><td>读到出发地就分开</td></tr><tr><th scope="row">x、y 后填</th><td>读完固定指令才分开</td></tr></tbody></table></div></div></div>
+<div class="src official links">课件页码 <a data-source-section="s50" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=49">49</a> <a data-source-section="s51" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=50">50</a> <a data-source-section="s52" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=51">51</a> <a data-source-section="s53" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=52">52</a> <a data-source-section="s54" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=53">53</a> <a data-source-section="s55" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=54">54</a> <a href="https://developers.openai.com/api/docs/guides/prompt-caching/">提示缓存</a><a href="https://developers.openai.com/api/docs/pricing">定价</a><a href="https://github.com/openclaw/openclaw/issues/27732">OpenClaw 讨论</a><a href="https://arxiv.org/abs/2601.06007">论文 2601.06007</a></div>
+</section>
+<section class="sec" id="s11" data-toc="九种方法的代价" data-source-section="s56">
+<header class="doc-head"><span class="kicker">九种方法的代价 · 课件第 55 页</span><h2>两招都保留原有注意力，代价分别是运算和内存</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e63" data-points="matrix">先看是否改变原有 Attention，再看是否需要训练。两栏中 O 表示是，X 表示否，问号表示未定。代价栏的空白只表示课件没有列出。</p></div><div><p id="e64" data-points="matrix flash">Flash Attention 不改注意力，无需训练。少搬资料换来一点额外运算，实现也更费心。</p><p id="e65" data-points="matrix kv">KV Cache 同样不改注意力，无需训练。它把已算出的 key 和 value 留在内存里，序列越长，占用越多。</p></div></div><div class="further"><h3>减少每个位置存下的资料</h3><p id="e66" data-points="matrix heads">Multi-query 和 Group-query 共享键值。两者都改变注意力，都要训练。课件只在前者的代价栏写出模型能力可能明显受损。</p><p id="e67" data-points="matrix mla">Multi-head Latent Attention 走压缩路线。它也改变注意力，要训练模型。</p></div><div class="further"><h3>少保留一些位置，或换小模型帮忙</h3><p id="e68" data-points="matrix range">改变范围的有两种方法。它们是 Sliding Window Attention 和 Streaming LLM。两行的训练要求都未定。</p><p id="e69" data-points="matrix drop">Pruning KV Cache 丢弃部分键值。它改变注意力却无需训练，可能明显损害模型能力。</p><p id="e70" data-points="matrix spec">Speculative Decoding 请小模型预测接下来的内容。理论上不改注意力，无需训练，但小模型本身也要消耗额外算力。</p></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-guide" data-points="matrix"><strong>先分清两栏</strong>改变 Attention 与需要训练是两个问题。O 是，X 否，问号未定。代价空白表示未列出。</p><p id="dense-flash" data-points="matrix flash" class="tools">Flash Attention 不改注意力，无需训练。省搬运，多一点额外运算和实现难度。</p><p id="dense-kv" data-points="matrix kv" class="tools">KV Cache 不改注意力，无需训练。存 key 和 value 要占内存。</p></div><div class="matrix-wrap"><table id="dense-heads2" data-points="matrix heads" role="table"><caption>改变注意力且要训练</caption><tbody><tr><th scope="row">共享键值</th><td>Multi-query 与 Group-query。仅前者标出能力可能明显受损</td></tr></tbody></table><p id="dense-mla" data-points="matrix mla" class="tools">Multi-head Latent Attention 压缩键值，改变注意力，也要训练。</p><table id="dense-range" data-points="matrix range" role="table"><caption>改变范围，训练要求未定</caption><tbody><tr><th scope="row">Sliding Window Attention</th><td>最近一段</td></tr><tr><th scope="row">Streaming LLM</th><td>窗口加开头</td></tr></tbody></table><p id="dense-drop" data-points="matrix drop" class="tools">Pruning KV Cache 丢弃键值，改变注意力，无需训练。能力可能明显下降。</p><p id="dense-spec" data-points="matrix spec" class="tools">Speculative Decoding 用小模型预测，理论上不改注意力，无需训练。额外消耗算力。</p></div></div></div>
+<figure class="figure orig" id="e62" data-points="matrix" data-asset="pic55"><img src="img/L03/p55.jpg" width="1280" height="720" loading="lazy" alt="课件结论页的总表截图：九种方法各自是否改变原有的 Attention、是否需要训练模型、其他代价"><figcaption><b>原图 17 · </b>对照相邻行的训练栏。调整窗口和剪枝虽然都改变注意力，训练要求却不同。<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=55">课件第 55 页</a></span></figcaption></figure>
+<table class="data orig" id="original-table" data-points="matrix flash kv heads mla range drop spec" data-asset="tbl-p55"><caption>原表 1 · 九种推论方法（合并的做法逐行列出）<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=55">课件第 55 页</a></span></caption><thead><tr><th scope="col"></th><th scope="col">方法</th><th scope="col">是否改變原有的 Attention</th><th scope="col">是否需要訓練模型</th><th scope="col">其他代價</th></tr></thead><tbody>
+<tr><td data-label="名称">Flash Attention</td><td data-label="方法">少搬資料</td><td data-label="是否改變原有的 Attention">X</td><td data-label="是否需要訓練模型">X</td><td data-label="其他代價">一點額外運算+一點點燒腦</td></tr>
+<tr><td data-label="名称">KV Cache</td><td data-label="方法">儲存已經算出來的 key 和 value</td><td data-label="是否改變原有的 Attention">X</td><td data-label="是否需要訓練模型">X</td><td data-label="其他代價">占用記憶體</td></tr>
+<tr><td data-label="名称">Multi-query attention</td><td data-label="方法">多個 query 共享 key 和 value</td><td data-label="是否改變原有的 Attention">O</td><td data-label="是否需要訓練模型">O</td><td data-label="其他代價">可能明顯傷害模型能力</td></tr>
+<tr><td data-label="名称">Group-query attention</td><td data-label="方法">多個 query 共享 key 和 value</td><td data-label="是否改變原有的 Attention">O</td><td data-label="是否需要訓練模型">O</td><td data-label="其他代價"></td></tr>
+<tr><td data-label="名称">Multi-head Latent Attention</td><td data-label="方法">壓縮 key 和 value</td><td data-label="是否改變原有的 Attention">O</td><td data-label="是否需要訓練模型">O</td><td data-label="其他代價"></td></tr>
+<tr><td data-label="名称">Sliding Window Attention</td><td data-label="方法">改變 Attention 範圍</td><td data-label="是否改變原有的 Attention">O</td><td data-label="是否需要訓練模型">?</td><td data-label="其他代價"></td></tr>
+<tr><td data-label="名称">Streaming LLM</td><td data-label="方法">改變 Attention 範圍</td><td data-label="是否改變原有的 Attention">O</td><td data-label="是否需要訓練模型">?</td><td data-label="其他代價"></td></tr>
+<tr><td data-label="名称">Pruning KV Cache</td><td data-label="方法">丟棄 key 和 value</td><td data-label="是否改變原有的 Attention">O</td><td data-label="是否需要訓練模型">X</td><td data-label="其他代價">可能明顯傷害模型能力</td></tr>
+<tr><td data-label="名称">Speculative Decoding</td><td data-label="方法">用小模型來預言生成結果</td><td data-label="是否改變原有的 Attention">X (理論上)</td><td data-label="是否需要訓練模型">X</td><td data-label="其他代價">小模型還是需要耗費額外算力</td></tr>
+</tbody></table>
+<div class="src official links">课件页码 <a data-source-section="s56" href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=55">55</a> </div>
+</section>
+<section class="sec" id="s12" data-toc="小测 · 6 道题" data-source-section="extra" data-view="shared">
+<header class="doc-head"><span class="kicker">补充练习 · 6 题</span><h2>用 6 个场景检查你懂不懂两种加速</h2></header>
+<div class="callout extra"><b>补充 · 读题范围</b><p>第 3 题按课件的 32 头算例估算。第 5 题沿用原练习的选择。表中 Streaming LLM 是否要训练仍是问号。第 6 题是情境判断，课件没有提供该长度的测速结果。</p></div>
+<div class="quiz"><script type="application/json">[{"q": "Flash Attention 为什么能变快，同时结果几乎不变？", "opts": ["减少仓库和工作台之间的搬运，算的是同一个结果", "跳过一部分 token，只算比较重要的那些位置", "换成一个参数更少、算得更快的小模型"], "a": 0, "why": "误区：Flash Attention 是近似算法。它不改注意力。", "back": 4}, {"q": "读第 3 个 chunk 时发现比之前更大的值。它怎么处理已算好的分母 S？", "opts": ["回到第 1 个 chunk，从头再读一遍", "丢掉不管，最后再统一修正一次", "乘上 exp(旧最大值 − 新最大值)"], "a": 2, "why": "不用回头看过去的数值。", "back": 4}, {"q": "你用 Gemma 2 27B 在一张 A100 上跑 30 万 token 的输入，出现 out of memory。最可能的原因？", "opts": ["工作台太小，放不下这么多数值", "KV Cache 吃光仓库：按讲者先不考虑 GQA 的估算，约 114k token 就满", "没有打开少搬资料的那个加速设定"], "a": 1, "why": "讲者先无视 GQA 估算：每 token 约 0.72 MB。", "back": 8}, {"q": "你在系统提示词最前面放了「现在时间：10:37:05」。按本讲，这会怎样？", "opts": ["每次前缀都不同，cache 几乎打不中", "没有影响，cache 只看最后几个 token", "模型会更准时，回答也更可靠"], "a": 0, "why": "变动的内容要放最后。", "back": 10}, {"q": "想省 KV Cache 又不想重新训练模型，按课件总表，下面哪个标的是「不需要训练」？", "opts": ["改用 GQA，让多个 query 分组共用", "改用 MLA，把 key 和 value 压缩", "Pruning KV Cache，丢掉没人 attend 的 key 和 value"], "a": 2, "why": "总表里 GQA、MLA 训练栏是 O；Pruning KV Cache 是 X，但代价是可能明显伤害模型能力。Streaming LLM 标「?」：讲者说各篇文献不一样。", "back": 9}, {"q": "讲者用 Yi-34B 测试，输入 7300 个 token，开 Flash Attention 也没快上多少。为什么？", "opts": ["序列太短，时间多花在注意力以外", "这个加速功能坏掉了，需要重装", "GPU 还没暖机，第一次跑一定慢"], "a": 0, "why": "讲者现场观察：序列太短，模型里还有大量 feed forward 和 embedding 转换；约 7 万 token 时才是 2 秒对 1.3 秒。", "back": 6}]</script></div>
+<div class="src extra">题目和反馈沿用原练习。其中提到的口述与现场观察不作为课件证据。</div>
+</section>
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
 
-<section class="sec" id="s2" data-toc="生成怎么进行" data-source-section="s2">
-  <header class="doc-head">
-    <span class="kicker">背景 · 课件第 1–7 页</span>
-    <h2>生成分两段：Prefill 读进整段输入，Decode 一次接一个 token</h2>
-    <p class="lede" data-points="p1 v1m00" id="e1">这讲不讲训练，只讲模型训练好之后，怎么加快生成（推论，inference）的速度（影片 1 00:00）。</p>
-  </header>
-  <div class="doc-body">
-    <p data-points="p2" id="e2">先备知识：课件第 2 页只写了「先備知識」和一个影片链接（链接见文末延伸资料），本讲假设你已经知道 Transformer 怎么运作。</p>
-    <p data-points="p3 v1m01 v1m02" id="e3">讲者先复习：语言模型做的是文字接龙，给它一个未完成的句子，它预测下一个 token。它背后多半是 Transformer：有很多层，每层都有 self-attention，让模型能考虑整个输入序列。输入一排向量 x1 到 x5，输出 O1 到 O5；x1 到 x5 每个都分别乘上 3 个不同的矩阵，变成 query、key、value 三个向量（影片 1 01:01–02:01）。</p>
-    <figure class="figure orig" data-slide="4" data-points="p4 v1m02 v1m03" data-asset="img-p04" id="e4"><img src="img/L03/p04.jpg" alt="Self-Attention 计算：第 4 个位置的 query 和 key 1 到 key 4 做点积，经过 softmax 得到注意力权重，再对 value 加权求和" loading="lazy"><figcaption><b>原图 1 · 课件第 4 页</b>以第 4 个位置为例：q4 和 k1 到 k4 做点积得到 a1 到 a4，点积可能是负无穷到正无穷，所以过 softmax 归一化，变成 â（数值介于 0 到 1，合起来是 1），再对 v 加权求和得到输出。 <span class="source-anchor" data-source-section="s5">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=4">第 4 页</a></span><span class="how">怎么看：讲者把点积结果叫 attention 的 weight，加 hat 的代表做过 softmax（影片 1 02:01–03:01）。</span></figcaption></figure>
-    <figure class="figure orig" data-slide="5" data-points="p5 v2m00 v2m01" data-asset="img-p05" id="e5"><img src="img/L03/p05.jpg" alt="语言模型生成分两段：Prefill 一次读进李宏毅几班，Decode 一个一个输出大、金、END" loading="lazy"><figcaption><b>原图 2 · 课件第 5 页</b>Prefill：一次读进很长的输入「李宏毅几班」；Decode：一个一个输出「大」「金」，直到 [END]。 <span class="source-anchor" data-source-section="s6">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=5">第 5 页</a></span><span class="how">怎么看：每个输出又接回去当输入（影片 2 00:03–01:01）。</span></figcaption></figure>
-    <p data-points="p6 v1m05" id="e6">加快推论速度的三个经典方法：Flash Attention、KV Cache、Speculative Decoding；今天讲前两个。讲者说你多数时候其实已经用到第一招，只是不知道它怎么算（影片 1 05:01）。</p>
-    <p data-points="p7 v1m05" id="e7">第三招很有效，但过去讲过，这堂课不讲，课件第 7 页只放了一个旧影片的链接；讲者口述说，可以在 2024 年《生成式 AI 导论》第 16 讲找到 Speculative Decoding 的教学。讲者提醒，作业里也有 Speculative Decoding，做作业时还是要知道它是什么（影片 1 05:01）。</p>
-    <p data-points="p4 v1m03 v1m04" id="e8">讲者说，看任何加速方法都要先问「代价是什么」：往往是拿一种你比较不关心的资源，去换 Transformer 的加速（影片 1 03:01–04:02）。常见的两种代价：改变 self-attention 的计算（变成近似），或绑定模型、要训练特定的模型才能用（影片 1 04:02）。两种都没有时，可能还付出了其他代价；课件最后的总表就是照这两项加上其他代价来比较。</p>
-  </div>
-  <p class="src official">本节对应课件：<span class="source-anchor" data-source-section="s2"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=1">p1</a></span> <span class="source-anchor" data-source-section="s3"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=2">p2</a></span> <span class="source-anchor" data-source-section="s4"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=3">p3</a></span> <span class="source-anchor" data-source-section="s5"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=4">p4</a></span> <span class="source-anchor" data-source-section="s6"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=5">p5</a></span> <span class="source-anchor" data-source-section="s7"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=6">p6</a></span> <span class="source-anchor" data-source-section="s8"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=7">p7</a></span> · 影片：<span class="source-anchor" data-source-section="s57">影片 1 <a href="https://youtu.be/vXb2QYOUzl4">vXb2QYOUzl4</a>（Flash Attention）</span> · <span class="source-anchor" data-source-section="s58">影片 2 <a href="https://youtu.be/fDQaadKysSA">fDQaadKysSA</a>（KV Cache）</span></p>
-</section>
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
 
-<section class="sec" id="s3" data-toc="时间花在搬资料" data-source-section="s9">
-  <header class="doc-head">
-    <span class="kicker">Flash Attention 的问题 · 课件第 8–17 页</span>
-    <h2>瓶颈常在仓库和工作台之间搬资料</h2>
-  </header>
-  <div class="doc-body">
-    <p data-points="p8 v1m06" id="e9">Flash Attention 来自 2022 年的论文（arXiv 2205.14135），讲者笑称是「上古时代的技术」。它不改变 attention 的计算结果，不是近似；也随插即用，可以套到任何用 self-attention 的 Transformer（影片 1 06:01）。</p>
-    <figure class="figure orig" data-slide="9" data-points="p9 v1m07 v1m08 v1m09 v1m10" data-asset="img-p09" id="e10"><img src="img/L03/p09.jpg" alt="GPU 的比喻：左边仓库 HBM，右边工作台 SRAM，小精灵在两者之间搬资料" loading="lazy"><figcaption><b>原图 3 · 课件第 9 页</b>讲者的比喻：小精灵是 GPU 的执行单元（Execution Unit）；画成三头六臂，是因为执行单元不止一个，有很多分身同时运算，人多所以算得快。工作台是 on-chip 的 SRAM，仓库是 HBM；仓库比工作台大得多，但也不是无限的，讲到 KV Cache 时会看到它仍然有限。 <span class="source-anchor" data-source-section="s10">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=9">第 9 页</a></span><span class="how">怎么看：工作台很小，只能放刚好放得上的资料；东西上了工作台，运算一瞬间完成；真正花时间的是来回搬资料。Flash Attention 想做的，是改一下 self-attention 的演算法：算出来的内容一样，只改变一些数值计算的顺序，减少搬资料的次数（影片 1 07:03–10:00）。</span></figcaption></figure>
-    <blockquote class="quote"><p data-points="p9" id="e11">搬資料是花時間的 搬資料是拖慢運算的瓶頸</p><cite>李宏毅，影片 1 09:01</cite><span class="source-anchor" data-source-section="s10"><a href="https://youtu.be/vXb2QYOUzl4?t=541">影片 1 09:01</a></span></blockquote>
-    <p data-points="p9 v1m07" id="e12">讲者声明：这是为了好懂的简化说法，不精确，也不只适用于 GPU，很多高速运算都有类似概念（影片 1 07:03）。</p>
-    <p data-points="p10 p11 v1m10 v1m11 v1m12" id="e13">一般的 attention：为了好懂，讲者假设只考虑一个 query（实际 GPU 会同时处理多个 query，助教的例子也用多个，可以类推）。query 要和一整排 key 做点积，但 key 太多放不上工作台，只能把长度 L 的序列切成一个个 chunk（每个 N 个 key）读上来；chunk 多大取决于工作台多大，工作台大就切大一点，小就切小一点。算完再把点积结果放回仓库。Agent 的输入往往上万、10 万到百万 token（影片 1 10:00–12:00）。</p>
-    <p data-points="p12 v1m13 v1m14" id="e14">实作上，softmax 会先把每个 a 减掉所有 a 里最大的 Amax 再取 exponential，避免数值 overflow，让指数项最大就是 0（影片 1 13:01–14:00）。</p>
-    <figure class="figure orig" data-slide="13" data-points="p13 v1m14 v1m15" data-asset="img-p13" id="e15"><img src="img/L03/p13.jpg" alt="不可以把整排 attention weight 一次放上工作台：工作台上不可以放跟长度 L 有关的东西" loading="lazy"><figcaption><b>原图 4 · 课件第 13 页</b>不能把整排 a 一次放上工作台算出 â。 <span class="source-anchor" data-source-section="s14">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=13">第 13 页</a></span><span class="how">怎么看：讲者：例子里只放了 9 个数值，实际长度可能是 10 万、100 万，就算每个位置只有一个数值也放不下；工作台上不能放跟长度 L 有关的东西（影片 1 14:00–15:02）。</span></figcaption></figure>
-    <p data-points="p14 v1m16 v1m17" id="e16">直接实作先找 Amax：每个 chunk 找出最大值 D，和前面存的 D 比，留下大的；总共做 B 次，B 是 L 除以 chunk 大小 N。做完最后一个 chunk，D 就是 Amax（影片 1 16:01–17:02）。</p>
-    <p data-points="p15 p16 v1m18 v1m19 v1m20" id="e17">有了 Amax，再一次一个 chunk 算出分子 exp(a − Amax)，叫 a′，再把 a′ 一块块加进 S 得到分母；然后再读一遍算出 â（影片 1 18:02–20:03）。</p>
-    <figure class="figure orig" data-slide="17" data-points="p17 v1m20 v1m21" data-asset="img-p17" id="e18"><img src="img/L03/p17.jpg" alt="直接实作 attention 要把 key 读好几次，最后再分块读进 value 做加权求和得到 attention layer 的输出" loading="lazy"><figcaption><b>原图 5 · 课件第 17 页</b>最后还要再搬 value，分块和 â 做加权求和，一块块累积出 O。 <span class="source-anchor" data-source-section="s18">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=17">第 17 页</a></span><span class="how">怎么看：左边标着「讀好幾次」：整个过程对仓库读写了很多次，这招要问的就是真的需要这么多次吗（影片 1 20:03–21:00）。</span></figcaption></figure>
-  </div>
-  <p class="src official">本节对应课件：<span class="source-anchor" data-source-section="s9"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=8">p8</a></span> <span class="source-anchor" data-source-section="s10"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=9">p9</a></span> <span class="source-anchor" data-source-section="s11"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=10">p10</a></span> <span class="source-anchor" data-source-section="s12"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=11">p11</a></span> <span class="source-anchor" data-source-section="s13"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=12">p12</a></span> <span class="source-anchor" data-source-section="s14"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=13">p13</a></span> <span class="source-anchor" data-source-section="s15"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=14">p14</a></span> <span class="source-anchor" data-source-section="s16"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=15">p15</a></span> <span class="source-anchor" data-source-section="s17"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=16">p16</a></span> <span class="source-anchor" data-source-section="s18"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=17">p17</a></span> · 影片：<span class="source-anchor" data-source-section="s57">影片 1 <a href="https://youtu.be/vXb2QYOUzl4">vXb2QYOUzl4</a>（Flash Attention）</span> · <span class="source-anchor" data-source-section="s58">影片 2 <a href="https://youtu.be/fDQaadKysSA">fDQaadKysSA</a>（KV Cache）</span></p>
-</section>
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
 
-<section class="sec" id="s4" data-toc="先假设最大值再修正" data-source-section="s19">
-  <header class="doc-head">
-    <span class="kicker">机制 1 · 课件第 18–24 页</span>
-    <h2>不知道最大值怎么办？先假设，看到更大的再修正</h2>
-  </header>
-  <div class="doc-body">
-    <p data-points="p18 v1m21 v1m22 v1m23" id="e19">简化版的目标：A_i 只读一次进来，就同时算出 Amax 和分母那一项 summation。原本必须分两遍读，是因为 summation 要依赖 Amax，没找出 Amax 就没法算（影片 1 21:00–22:04）。做法：读进第一个 chunk，先把这块的最大值 D1 当成 Amax，算出 S1。如果 D1 真的是 Amax 就没事，但实际上通常不是（影片 1 22:04–23:00）。</p>
-    <p data-points="p19 v1m24 v1m25" id="e20">读进第二个 chunk，和 D1 比大小，假设找到更大的 D2（就算没找到、D1 等于 D2，也不影响后面的计算结果）。S1 是假设 D1 为 Amax 算的，已经错了；但不能回头把第一个 chunk 再读进来重算，那就是浪费读写时间（影片 1 24:02–25:00）。</p>
-    <p data-points="p20 p21 v1m26 v1m27" id="e21">修法：S1 乘上 exp(D1 − D2)。代进去后 exp(−D1) 和 exp(D1) 互相消掉，就好像一开始就拿 D2 当 Amax 算出 1 到 2N 的总和。讲者说这是整个方法核心的技巧（影片 1 26:00–27:01）。</p>
-    <figure class="figure orig" data-slide="22" data-points="p22 v1m28 v1m29" data-asset="img-p22" id="e22"><img src="img/L03/p22.jpg" alt="第 k 个 chunk 和最后一个 chunk 的计算：每次用 exp(D 旧减 D 新) 修正之前的 S，加上这块的总和" loading="lazy"><figcaption><b>原图 6 · 课件第 22 页</b>第 k 个 chunk 照做：S(k−1) 乘上 exp(D(k−1) − Dk)，再加上本块 exp(a − Dk) 的总和。 <span class="source-anchor" data-source-section="s23">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=22">第 22 页</a></span><span class="how">怎么看：到最后一个 chunk（第 B 个），D 就是 Amax，S 就是正确的分母（影片 1 28:00–29:01）。</span></figcaption></figure>
-    <pre><code># 补充：一个 chunk 一个 chunk 读（照课件简化版整理的示意：只修正 D 和 S，不含 O 的累积修正）
-D = 目前见过的最大值；S = 目前的分母
-for 第 k 个 chunk:
-    D_new = max(D, 这个 chunk 的最大值)
-    S = S * exp(D - D_new)        # 修正旧的分母
-    S = S + Σ exp(A_i - D_new)
-    D = D_new
-# 读到最后一个 chunk，D 就是 Amax，S 也对了</code></pre>
-    <p data-points="p23 v1m30" id="e23">有了 D 和 S，再读一遍 a 就能算出 â，算 â 的过程从原来的多次读写变成两次（影片 1 30:00）。</p>
-    <figure class="figure orig" data-slide="24" data-points="p24 v1m31" data-asset="img-p24" id="e24"><img src="img/L03/p24.jpg" alt="读好几次变成 2 次，旁边问：我们真的需要存下每一个 attention 的数值吗" loading="lazy"><figcaption><b>原图 7 · 课件第 24 页</b>「讀好幾次」被改成「2次」。 <span class="source-anchor" data-source-section="s25">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=24">第 24 页</a></span><span class="how">怎么看：右下的问句是下一步的伏笔：真的需要把每个 attention 的权重 â 都存下来吗（影片 1 31:01）？</span></figcaption></figure>
-  </div>
-  <p class="src official">本节对应课件：<span class="source-anchor" data-source-section="s19"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=18">p18</a></span> <span class="source-anchor" data-source-section="s20"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=19">p19</a></span> <span class="source-anchor" data-source-section="s21"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=20">p20</a></span> <span class="source-anchor" data-source-section="s22"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=21">p21</a></span> <span class="source-anchor" data-source-section="s23"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=22">p22</a></span> <span class="source-anchor" data-source-section="s24"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=23">p23</a></span> <span class="source-anchor" data-source-section="s25"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=24">p24</a></span> · 影片：<span class="source-anchor" data-source-section="s57">影片 1 <a href="https://youtu.be/vXb2QYOUzl4">vXb2QYOUzl4</a>（Flash Attention）</span> · <span class="source-anchor" data-source-section="s58">影片 2 <a href="https://youtu.be/fDQaadKysSA">fDQaadKysSA</a>（KV Cache）</span></p>
-</section>
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
 
-<section class="sec" id="s5" data-toc="不存注意力权重" data-source-section="s26">
-  <header class="doc-head">
-    <span class="kicker">机制 2 · 课件第 25–27 页</span>
-    <h2>直接累积输出，注意力权重从不存下</h2>
-  </header>
-  <div class="doc-body">
-    <p data-points="p25 v1m31 v1m32" id="e25">Flash Attention 的「灵魂拷问」：一定要先算出 attention weight，才能算最后的加权和 O 吗？它跳过算出 â 这一步，直接得到 O；所以用了它，你读不出 attention 的 weight：很多人分析 Transformer 时想画 attention matrix，如果计算方式选了 Flash Attention、又用 Hugging Face 的模组，它会报错，提示读不到 attention weight（影片 1 31:01–32:00）。</p>
-    <p data-points="p26 v1m33 v1m34 v1m35 v1m36 v1m37" id="e26">第一个 chunk：读 K 的同时把 V 也读进来，用还不对的权重 exp(a − D1)/S1 先算出 O1，将错就错（影片 1 33:00）。这个权重分子分母都错：分子错在 D1 不是真正的 Amax；分母 S1 错在两处：一是只加了第一个 chunk 的范围，还没加整个序列；二是里面用到的 Amax（D1）也不对。它却被当成分母来用（影片 1 33:00–34:00）。读进第二个 chunk，算出到目前为止最大的 D2，像简化版一样先修补 S1，再加上 exp(a − D2) 得到 S2。讲者说，对真正的 Flash Attention 来说，S 最后对不对已经不重要，它在意的是最后能不能把 O 算对；S2 仍不一定是正确的分母，但比 S1 更正确一点（影片 1 34:00–35:02）。第二个 chunk：O1 乘上 S1 再除以 S2、乘上 exp(D1 − D2)，把差异补平，再加上本块的加权和（影片 1 35:02–37:05）。</p>
-    <figure class="figure orig" data-slide="27" data-points="p27 v1m38 v1m39" data-asset="img-p27" id="e27"><img src="img/L03/p27.jpg" alt="第 k 个 chunk 和最后一个 chunk：每一块都修正前面累积的输出 O，最后一块得到 What we want" loading="lazy"><figcaption><b>原图 8 · 课件第 27 页</b>每一块都「修正前面的错，再加新的东西」；最后一块的 O 标着 What we want! <span class="source-anchor" data-source-section="s28">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=27">第 27 页</a></span><span class="how">怎么看：讲者：正确的注意力权重整个过程从来没被真正算出来，但最后得到的加权和是对的（影片 1 38:00–39:01）。讲者也提醒，课上的算法是简化讲法，更细的推导要看助教讲解和作业（影片 1 39:01）。</span></figcaption></figure>
-  </div>
-  <p class="src official">本节对应课件：<span class="source-anchor" data-source-section="s26"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=25">p25</a></span> <span class="source-anchor" data-source-section="s27"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=26">p26</a></span> <span class="source-anchor" data-source-section="s28"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=27">p27</a></span> · 影片：<span class="source-anchor" data-source-section="s57">影片 1 <a href="https://youtu.be/vXb2QYOUzl4">vXb2QYOUzl4</a>（Flash Attention）</span> · <span class="source-anchor" data-source-section="s58">影片 2 <a href="https://youtu.be/fDQaadKysSA">fDQaadKysSA</a>（KV Cache）</span></p>
-</section>
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
 
-<section class="sec" id="s6" data-toc="实测：更快、一样准" data-source-section="s29">
-  <header class="doc-head">
-    <span class="kicker">实例 · 课件第 28 页</span>
-    <h2>随机 QKV 的小测试：结果几乎一样，序列 4096 时快约 9 倍；整个模型上要序列够长才明显</h2>
-  </header>
-  <div class="doc-body">
-    <p data-points="p28 v1m40 v1m41" id="e28">课件第 28 页给了 Colab 范例程式。讲者用 A100（仓库 80GB，工作台通常只有十几 MB），比较两种 attention：没用 Flash Attention 的叫 Naive Attention，就是直觉上的一般算法。两者背后都呼叫 PyTorch 的 scaled_dot_product_attention，只是设定不同（Naive 设成 math）；如果不特别设定，它预设就用 Flash Attention，所以你平常跑 Transformer 往往已经在用它了（影片 1 40:01–41:00）。</p>
-    <p data-points="p28 v1m41 v1m42" id="e29">两个函式都吃 Q、K、V，causal 的意思是语言模型只看前面的东西，不是双向的 attention（影片 1 41:00）。参数：B 是 batch size、H 是 attention head 数、L 是序列长度、D 是 Q、K、V 向量的维度，分别设 4、8、256、64；讲者说 256 其实太短。Q、K、V 是随机初始化的，不绑定任何语言模型，因为这里只在意计算速度（影片 1 42:01）。</p>
-    <p data-points="p28 v1m43 v1m44 v1m45" id="e30">先验证数值：两种输出最大差异约 10 的负 7 次方，不同运算机制总会有一点点差异，但非常小（影片 1 43:00）。再测时间：benchmark 函式先 warm up 跑一次（不知道 Colab 背后 GPU 怎么调度，先让它载入需要的 library），再把同一种 attention 跑三次计时，以毫秒为单位；讲者说可以跑更多次，结果会更准（影片 1 43:00–44:01）。序列长度从 64、128、256、512 一直到 4096，设为 4096 时加速到约 9 倍（8 到 9 倍）；代价只有演算法复杂、修正时多做一些运算，「瑕不掩瑜」（影片 1 44:01–45:00）。讲者强调这只是拿假的 Q、K、V 做的 toy example（影片 1 45:00）。</p>
-    <p data-points="p28 v1m45 v1m46 v1m47 v1m48" id="e31">接着换成真正的语言模型 Yi-34B，从 Hugging Face 下载；讲者说换别的模型结果也差不多（影片 1 45:00–46:01）。prompt 是把一个无聊的句子重复 100 次的长字串，共 7300 个 token，用 Hugging Face 的 pipeline 呼叫模型（影片 1 46:01）。没用 Flash Attention 的设定叫 eager（attention implementation 设成 eager）；不特别设定时预设就用 Flash Attention，要关掉反而得特别设定（影片 1 47:01）。只让模型输出 1 个 token：没用的花 0.15 秒；换成用 Flash Attention 的 SDPA 设定，也没快多少，因为序列太短，模型里除了 attention 还有大量 feed forward network，文字转 embedding、embedding 转回文字也要时间（影片 1 47:01–48:00）。把句子重复次数改成 1000、约 7 万 token：没用的花 2 秒、有用的 1.3 秒，序列长时才快很多（影片 1 48:00）。</p>
-    <p data-points="p28 v1m49" id="e32">再改成重复 1 万次、约 73 万 token，出现 CUDA out of memory；讲者说爆的是仓库，不是工作台，原因留到下一段 KV Cache 讲（影片 1 49:00）。</p>
-  </div>
-  <p class="src official">本节对应课件：<span class="source-anchor" data-source-section="s29"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=28">p28</a></span> · 影片：<span class="source-anchor" data-source-section="s57">影片 1 <a href="https://youtu.be/vXb2QYOUzl4">vXb2QYOUzl4</a>（Flash Attention）</span> · <span class="source-anchor" data-source-section="s58">影片 2 <a href="https://youtu.be/fDQaadKysSA">fDQaadKysSA</a>（KV Cache）</span></p>
-</section>
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
 
-<section class="sec" id="s7" data-toc="KV Cache 怎么运作" data-source-section="s30">
-  <header class="doc-head">
-    <span class="kicker">机制 3 · 课件第 29–33 页</span>
-    <h2>每个 token 的 key 和 value 算一次就存下</h2>
-  </header>
-  <div class="doc-body">
-    <p data-points="p29 p30 v2m00 v2m01 v2m02" id="e33">讲者先说 Cache 的发音和钱的 Cash 一样，它也确实和钱有关（影片 2 00:03）。Prefill 时大批 token 同时进来，每个都要先有自己的 Q、K、V。讲者拿三个 token 举例：第 1 个位置只拿自己的 key 算权重，第 2 个位置看前两个，第 3 个位置看全部三个，各自对能看到的 value 求加权和，得到 O1 到 O3。讲者说，O1、O2、O3 这三份可以同时平行算（影片 2 01:01–02:00）。</p>
-    <p data-points="p31 p32 v2m02 v2m03" id="e34">K 和 V 被存下来，Q 丢掉，这就是 KV Cache。Decode 时第 4 个 token 进来，如果把前面的 token 接上再丢进模型重算 V 和 K，实在太花时间；所以 q4 直接和存下的 k1 到 k3，加上自己的 k4 算注意力（影片 2 02:00–03:00）。省下的是什么：每个 K、V 都得由输入乘一个矩阵得来，这步运算本身就费时，存起来就不必再做一遍（影片 2 03:00）。</p>
-    <figure class="figure orig" data-slide="33" data-points="p33 v2m04" data-asset="img-p33" id="e35"><img src="img/L03/p33.jpg" alt="KV Cache：每个位置的 key 和 value 存成一排，query 1 到 query 4 依序和前面所有 key 做注意力" loading="lazy"><figcaption><b>原图 9 · 课件第 33 页</b>存下的是每个位置的 key 和 value；query 只有当下这个位置用得到，所以不存。 <span class="source-anchor" data-source-section="s34">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=33">第 33 页</a></span><span class="how">怎么看：产生第 5 个输出时，也不需要重算前面已经算出的 V 和 K（影片 2 04:00）。</span></figcaption></figure>
-    <h3>动手：Decode 三步，有无 KV Cache</h3>
-    <div class="sim"><script type="application/json">{"label": "有 KV Cache", "note": "串起来的示例：句子「李宏毅几班」取自课件 p3、p5；步骤是教学示例。", "flow": {"nodes": [{"id": "new", "x": 100, "y": 130, "t": "新 token", "c": "blue"}, {"id": "tf", "x": 330, "y": 130, "t": "Transformer", "s": "算 Q K V", "c": "amber"}, {"id": "kv", "x": 560, "y": 130, "t": "仓库", "s": "存 K、V", "c": "green"}], "edges": [{"f": "new", "t": "tf"}, {"f": "tf", "t": "kv", "l": "存", "bend": -30}, {"f": "kv", "t": "tf", "l": "读", "bend": -30}]}, "steps": [{"act": "tf", "edge": "new>tf", "msg": {"r": "sys", "t": "Prefill：李 宏 毅 几 班 → 输出「大」"}, "say": "Prefill 一次算出 5 个 token 的 K、V，并接龙输出「大」。"}, {"act": "kv", "edge": "tf>kv", "msg": {"r": "tool", "t": "仓库：K1–K5、V1–V5"}, "say": "全部存进仓库。"}, {"act": "tf", "edge": "kv>tf", "msg": {"r": "asst", "t": "「大」接回来当新输入：只算它的 Q K V"}, "say": "新 token 的 Q 和仓库里的 K 做注意力，输出「金」。"}, {"act": "kv", "edge": "tf>kv", "msg": {"r": "tool", "t": "仓库：多了 K6、V6"}, "say": "每步只多存一组。"}, {"act": "tf", "msg": {"r": "asst", "t": "「金」接回来：只算它的 Q K V，输出结束符号"}, "say": "同样只算一个 token。"}], "alts": [{"label": "没有 KV Cache", "steps": [{"act": "tf", "edge": "new>tf", "msg": {"r": "sys", "t": "李 宏 毅 几 班 → 大"}, "say": "算完 5 个 token，输出「大」。"}, {"act": "tf", "msg": {"r": "err", "t": "重算 李 宏 毅 几 班 大 的 K、V"}, "say": "下一步把整句重新送进去。"}, {"act": "tf", "msg": {"r": "err", "t": "再重算 7 个 token"}, "say": "讲者：这样实在太花时间。"}]}, {"label": "仓库装不下", "steps": [{"act": "kv", "msg": {"r": "tool", "t": "每个 token 存约 0.72 MB（Gemma 2 27B 例，先不考虑 GQA 的估算）"}, "say": "KV Cache 随长度一直长。"}, {"act": "kv", "msg": {"r": "err", "t": "CUDA out of memory"}, "say": "输入或输出太长，仓库放不下。"}]}], "predict": "同一句「李宏毅几班」，有和没有 KV Cache，Decode 第二步各要算几个 token 的 K、V？"}</script></div>
-    <p class="callout extra" data-points="p5" id="e36">教学示例：句子「李宏毅几班」取自课件第 3、5 页；步骤是为了练习编的。</p>
-  </div>
-  <p class="src official">本节对应课件：<span class="source-anchor" data-source-section="s30"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=29">p29</a></span> <span class="source-anchor" data-source-section="s31"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=30">p30</a></span> <span class="source-anchor" data-source-section="s32"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=31">p31</a></span> <span class="source-anchor" data-source-section="s33"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=32">p32</a></span> <span class="source-anchor" data-source-section="s34"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=33">p33</a></span> · 影片：<span class="source-anchor" data-source-section="s57">影片 1 <a href="https://youtu.be/vXb2QYOUzl4">vXb2QYOUzl4</a>（Flash Attention）</span> · <span class="source-anchor" data-source-section="s58">影片 2 <a href="https://youtu.be/fDQaadKysSA">fDQaadKysSA</a>（KV Cache）</span></p>
-</section>
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
 
-<section class="sec" id="s8" data-toc="KV Cache 的代价" data-source-section="s35">
-  <header class="doc-head">
-    <span class="kicker">代价 · 课件第 34–35 页</span>
-    <h2>KV Cache 用记忆换时间，仓库会被吃光</h2>
-  </header>
-  <div class="doc-body">
-    <p data-points="p34 v2m04 v2m05" id="e37">课件第 34 页只标了 HBM（仓库）和 SRAM（工作台）。讲者口述：每输入或产生一个 token 就要存一组 K 和 V，序列很长就会撑爆；加上 Multi-Head Attention 每层不只一组 V 和 K（影片 2 04:00–05:04）。</p>
-    <p data-points="p35 v2m05 v2m06" id="e38">估算前提：Gemma 2 的表格写明用了 GQA（Grouped-Query Attention），讲者说后面再讲，这里先无视 GQA、当成一般的 Attention 来算；表上有两个 head 数，也先按一种算（影片 2 05:04–06:00）。所以下面的 0.72MB 和 114k 是「不考虑 GQA」的估算。</p>
-    <figure class="figure orig" data-slide="35" data-points="p35 v2m05 v2m06 v2m07" data-asset="img-p35" id="e39"><img src="img/L03/p35.jpg" alt="Gemma 2 的架构表和计算：每个 token 的 KV Cache 为 46 层乘 32 个 head 乘 128 维乘 2 字节乘 2，约 0.72MB，A100 80GB 约可存 114k tokens" loading="lazy"><figcaption><b>原图 10 · 课件第 35 页</b>讲者用 Gemma 2 的 27B 模型算（head 数这里按课件写 32，讲者口述是 30，见下方说明）：46 层 × 32 个 head × 128 维 × 2（FP16 每个数 2 byte）× 2（value 和 key）。 <span class="source-anchor" data-source-section="s36">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=35">第 35 页</a></span><span class="how">怎么看：结果每个 token 是 753664 bytes（736 KB，0.72MB）；A100（80GB）大约只放得下 114k tokens（影片 2 05:04–07:01）。</span></figcaption></figure>
-    <p data-points="p35 v2m06 v2m07" id="e40">讲者：不到 1 MB 听起来不大，但一张 A100 只够存约 10 万 token，而很多时候需要的上下文远超过 10 万；序列太长就 CUDA out of memory（影片 2 06:00–07:01）。</p>
-    <p class="callout limit" data-points="p35 v2m06" id="e41">未确认：讲者口述（字幕）先说「先假设」是 30 个 head，计算时又说每一层有 30 个 head；课件第 35 页写 32；乘积 46 × 32 × 128 × 2 × 2 正好是 736 KB，与 32 一致，所以本页按课件写 32（影片 2 06:00）。</p>
-  </div>
-  <p class="src official">本节对应课件：<span class="source-anchor" data-source-section="s35"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=34">p34</a></span> <span class="source-anchor" data-source-section="s36"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=35">p35</a></span> · 影片：<span class="source-anchor" data-source-section="s57">影片 1 <a href="https://youtu.be/vXb2QYOUzl4">vXb2QYOUzl4</a>（Flash Attention）</span> · <span class="source-anchor" data-source-section="s58">影片 2 <a href="https://youtu.be/fDQaadKysSA">fDQaadKysSA</a>（KV Cache）</span></p>
-</section>
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
 
-<section class="sec" id="s9" data-toc="让 KV Cache 变小" data-source-section="s37">
-  <header class="doc-head">
-    <span class="kicker">取舍 · 课件第 36–48 页</span>
-    <h2>省 KV Cache 的方法：共享、压缩、缩小范围、丢弃</h2>
-  </header>
-  <div class="doc-body">
-    <p data-points="p36 v2m07 v2m08" id="e42">Multi-Query Attention：query 仍有多组，但所有 query 共用同一组 value 和 key，因为只有 V 和 K 会被存下来。讲者说它实际上表现并不好（影片 2 07:01–08:01）。</p>
-    <figure class="figure orig" data-slide="37" data-points="p37 v2m08 v2m09" data-asset="img-p37" id="e43"><img src="img/L03/p37.jpg" alt="Multi-query attention 和 Group-query attention 对比：前者所有 query 共用一组 key 和 value，后者分组共用，Llama、Gemma 等采用" loading="lazy"><figcaption><b>原图 11 · 课件第 37 页</b>折衷做法 Grouped-Query Attention：仍有多组 V 和 K，每组配给多个 query。讲者说这招用得非常普遍，Llama、Gemma 这类知名模型都在用（课件写 Llama, Gemma, etc.）。 <span class="source-anchor" data-source-section="s38">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=37">第 37 页</a></span><span class="how">怎么看：图里四个 query 只有两组 V、K。讲者提醒：是 query 共享 K、V，而不是反过来，原因就是只有 K、V 会被存下来（影片 2 08:01–09:01）。</span></figcaption></figure>
-    <p data-points="p38 p39 p40 v2m10 v2m11" id="e44">Multi-head Latent Attention（arXiv 2405.04434，DeepSeek 用）：在 x 和多组 V、K 之间放一个 bottleneck，把它们压成一个低维向量 c，仓库里只存 c；这要从训练一开始就教模型（影片 2 10:01–11:01）。未确认：这里按课件总表写「压缩 key 和 value」；讲者口述（字幕）有几处说压缩、还原的是「Query 跟 Key」，同一段又说不要存多组 Value 跟 Key，可能是 ASR 误识别，也可能是口误。</p>
-    <figure class="figure orig" data-slide="41" data-points="p41 v2m12 v2m13 v2m14" data-asset="img-p41" id="e45"><img src="img/L03/p41.jpg" alt="MLA 不用解压缩：q 和 W_k c 的点积等于 W_k 转置乘 q 之后和 c 的点积" loading="lazy"><figcaption><b>原图 12 · 课件第 41 页</b>不用把 c 解压缩：k = Wk c，a = qᵀWk c = (Wkᵀq)ᵀc。 <span class="source-anchor" data-source-section="s42">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=41">第 41 页</a></span><span class="how">怎么看：把 q 换成 q′ = Wkᵀq 再直接和 c 做点积。讲者强调这不是近似：和先解压缩再做点积，运算结果没有不同。压缩 q 只做一次，解压缩 c 却要做序列长度那么多次（影片 2 12:00–14:02）。</span></figcaption></figure>
-    <p data-points="p42 p43 v2m15 v2m16" id="e46">value 那边也一样：O 的加权和可以直接做在压缩过的 c 上，最后再乘 Wv 解压缩一次。讲者说用这个方法，结果甚至还会比原来的 Multi-Head Attention 稍微好一点点（影片 2 15:01–16:02）。</p>
-    <p data-points="p44 v2m17 v2m18" id="e47">Sliding Window Attention：每次只看前面固定范围（例如 4096），KV Cache 有固定上限。代价是 query 能看的范围变小，模型可能没法考虑很长的序列；讲者说这也许没那么严重：模型有很多层，每一层又多看前面几个位置，看到的范围会一层层扩大；能看多远取决于深度，层数越多看得越远；Mistral 7B 的某个版本用过（影片 2 17:00–18:02）。</p>
-    <p data-points="p45 v2m18 v2m19" id="e48">另一种省 KV Cache 的做法：把部分层换成 Sliding Window Attention，其余层仍做完整 attention，要存的 K 和 V 就变少。例如 GPT-OSS（讲者说是少数 OpenAI 近年释出的模型）就是一层滑动窗口、一层完整 attention 交替（影片 2 18:02–19:00）。</p>
-    <p data-points="p46 v2m19 v2m20 v2m21" id="e49">Streaming LLM 的想法很简单：sliding window 往往让表现变差，序列非常长时尤其明显；但只要 attention 的范围包含整个序列最开头的几个 token，就没事了。而且不需要额外训练：训练时没特别教模型看那几个 token，只要在 inference 时给 sliding window 额外加上最前面几个 token，表现就大增。课件第 46 页的图比较 Dense、Window、StreamingLLM 三种做法在 Llama-2-7B 和 Pythia-12B 上随输入长度变化的 perplexity；讲者说论文在很多不同模型上做了实验，投影片只列其中两个，两个模型上情况很类似：超过 window 的长度时 Window 瞬间变差，StreamingLLM 好很多，还能处理训练时没看过的长度（影片 2 19:00–21:00）。</p>
-    <figure class="figure orig" data-slide="46" data-points="p46 v2m20 v2m21" data-asset="img-p46" id="e50"><img src="img/L03/p46.jpg" alt="Streaming LLM：sliding window 加上序列最前面几个 token，下方曲线比较 Dense、Window、StreamingLLM 在 Llama-2-7B 和 Pythia-12B 上随输入长度的 perplexity" loading="lazy"><figcaption><b>原图 13 · 课件第 46 页</b>Streaming LLM（arXiv 2309.17453）：sliding window 再加上序列最前面几个 token。 <span class="source-anchor" data-source-section="s47">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=46">第 46 页</a></span><span class="how">怎么看：纵轴是 perplexity，越小越好。只用 sliding window，长度超过 window 时表现瞬间变差；完整的 dense attention 也会在某个长度之后突然变得很差：当使用时看的范围超过训练时教它看过的 window，表现就变差。多看前几个 token 就好很多，还能处理训练时没看过的长度（影片 2 20:01–21:00）。</span></figcaption></figure>
-    <p data-points="p46 v2m21 v2m22" id="e51">讲者说这一堂课的预修知识是去年秋天《机器学习导论》第三讲，那讲的最后也提到了相关的事：最后三分钟画过多个语言模型的 attention 分布，都偏爱前几个 token（影片 2 21:00）。原因：attention 权重加起来必须是 1，没什么好看的时候，模型预设就看第一个 token；拿掉它，模型的世界瞬间崩坏（影片 2 22:01）。</p>
-    <figure class="figure orig" data-slide="47" data-points="p47 v2m23 v2m24 v2m25" data-asset="img-p47" id="e52"><img src="img/L03/p47.jpg" alt="Pruning KV Cache：attention map 显示每次只有小部分 token 被注意，少数 token 反复吸走大量注意力" loading="lazy"><figcaption><b>原图 14 · 课件第 47 页</b>Pruning KV Cache 的观察：论文图在第 178、228、278 个位置检查 attention；每一行是一种 attention type（共可视化 5 种），颜色越深代表 attention weight 越大。每次只有小部分 token 有 attention，少数 token 反复吸走大量 attention。 <span class="source-anchor" data-source-section="s48">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=47">第 47 页</a></span><span class="how">怎么看：Scissorhands 和 H2O 都是 2023 年的论文：一直没人 attend 的 K、V 就丢掉（影片 2 23:02–25:00）。</span></figcaption></figure>
-    <p data-points="p48 v2m25 v2m26" id="e53">Scissorhands 的结果：论文试了几个不同任务，纵轴是模型表现（accuracy 越大越好，perplexity 越小越好），横轴是压缩量，由少到多；甚至可以压缩 5 倍，也就是只保留 20% 的 token 的 K、V（丢掉 80%），很多任务表现仍差不多（影片 2 25:00）；但后来更多文献指出，让模型做非常难的任务时，随便丢掉 key 和 value，表现还是会变差（影片 2 26:00）。</p>
-  </div>
-  <p class="src official">本节对应课件：<span class="source-anchor" data-source-section="s37"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=36">p36</a></span> <span class="source-anchor" data-source-section="s38"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=37">p37</a></span> <span class="source-anchor" data-source-section="s39"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=38">p38</a></span> <span class="source-anchor" data-source-section="s40"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=39">p39</a></span> <span class="source-anchor" data-source-section="s41"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=40">p40</a></span> <span class="source-anchor" data-source-section="s42"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=41">p41</a></span> <span class="source-anchor" data-source-section="s43"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=42">p42</a></span> <span class="source-anchor" data-source-section="s44"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=43">p43</a></span> <span class="source-anchor" data-source-section="s45"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=44">p44</a></span> <span class="source-anchor" data-source-section="s46"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=45">p45</a></span> <span class="source-anchor" data-source-section="s47"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=46">p46</a></span> <span class="source-anchor" data-source-section="s48"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=47">p47</a></span> <span class="source-anchor" data-source-section="s49"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=48">p48</a></span> · 影片：<span class="source-anchor" data-source-section="s57">影片 1 <a href="https://youtu.be/vXb2QYOUzl4">vXb2QYOUzl4</a>（Flash Attention）</span> · <span class="source-anchor" data-source-section="s58">影片 2 <a href="https://youtu.be/fDQaadKysSA">fDQaadKysSA</a>（KV Cache）</span></p>
-</section>
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
 
-<section class="sec" id="s10" data-toc="跨对话的 Cache" data-source-section="s50">
-  <header class="doc-head">
-    <span class="kicker">深入一层 · 课件第 49–54 页</span>
-    <h2>前缀相同，KV Cache 就能跨对话共用</h2>
-  </header>
-  <div class="doc-body">
-    <figure class="figure orig" data-slide="49" data-points="p49 v2m27 v2m28" data-asset="img-p49" id="e54"><img src="img/L03/p49.jpg" alt="跨对话的 Cache：大家好我是大金和大家好我是小金前五个 token 相同，可以把 KV Cache 复制过去，金字因为前面不同而不能复制" loading="lazy"><figcaption><b>原图 15 · 课件第 49 页</b>「大家好我是大金」和「大家好我是小金」前五个 token 一样，KV Cache 可以直接复制过去。 <span class="source-anchor" data-source-section="s50">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=49">第 49 页</a></span><span class="how">怎么看：最后的「金」不能复制：前面一个字变了，后面的 K、V 就不同。只有相同前缀能共用（影片 2 27:01–28:00）。</span></figcaption></figure>
-    <p data-points="p50 v2m29 v2m30" id="e55">讲者还用 OpenAI 官网的 cache 原理图举了一正一反两个例子：一个 sequence 和 cache 里的只有最后两个 token 不同，前面一大段都能 match，这些 token 的运算打一折；但如果只是在最前面多加一个不同的 token，前缀就变了，整个 cache 被破坏，不算 cache hit，也不能打折。所以只有前缀一样才能打折（影片 2 29:00–30:02）。</p>
-    <p data-points="p50 v2m28 v2m29" id="e56">ChatGPT、Gemini、Claude、DeepSeek 都有 cache input 折扣。以 GPT-4o 为例，一般输入每一百万 token 收 2.5 美金（长序列 5 美金），cache 到的输入只收十分之一，因为几乎不用额外计算（影片 2 28:00–29:00）。</p>
-    <p data-points="p51 v2m30" id="e57">AI Agent 正好前缀大多一样：第 1 讲说过，你对 Agent 说一句话，它都会在前面附上很长的系统提示词。课件第 51 页写明，system prompt 由自我介绍和自身相关资讯的文字档组成，每次呼叫语言模型都会附上。这段很长，但内容通常不变：放的是这个 agent 的名字、灵魂、存在的目标，长时间都是固定的，所以很可能用上 cache hit（影片 2 30:02）。</p>
-    <figure class="figure orig" data-slide="52" data-points="p52 v2m31 v2m32" data-asset="img-p52" id="e58"><img src="img/L03/p52.jpg" alt="系统提示词的排列：工具说明、AGENTS.md、记忆位置、身份相关的 SOUL.md、IDENTITY.md、USER.md、MEMORY.md、SKILL；稳定不动的放前面，可能变动的放后面" loading="lazy"><figcaption><b>原图 16 · 课件第 52 页</b>课件第 52 页<span class="extra">（补充：版式是学习搭子对照原图看的，抽出的文字里没有这层信息）左边是标着「自我介绍」的框（框里写「我是小金…人生目标…」），用大括号展开成右边一列</span>，由上往下：先是有哪些工具（以及怎么用），和讲者口述一致；再往下是模型的行为 AGENTS.md、之前的记忆去哪里找、与身份有关的 SOUL.md、IDENTITY.md、USER.md、MEMORY.md、有哪些 SKILL 可用。列表最后还有省略号；旁边标注「稳定不动的放前面，可能变动的放后面」，课件没有逐项说明哪些稳定。 <span class="source-anchor" data-source-section="s53">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=52">第 52 页</a></span><span class="how">怎么看：讲者举例：系统提示词最前面是有哪些工具可以用，因为工具是写死的；每次都会带的日期一变就破坏 cache，应该放后面。字幕把举例对象记作「Claude」，课件列的是 OpenClaw 的文件和 issue，可能是 ASR 把 Claw 听成了 Claude（未确认）。真的有人在意这种排法吗？讲者说有，并以课件引的 OpenClaw issue #27732 为证：好些人在讨论系统提示词的各段该怎么排，效率才最高（影片 2 31:00–32:02）。</span></figcaption></figure>
-    <blockquote class="quote"><p data-points="p52" id="e59">越穩定不動的內容 應該放在越前面 越可能變動的內容 應該放在越後面</p><cite>李宏毅，影片 2 31:00</cite><span class="source-anchor" data-source-section="s53"><a href="https://youtu.be/fDQaadKysSA?t=1860">影片 2 31:00</a></span></blockquote>
-    <p data-points="p53 v2m32 v2m33" id="e60">同一个原则也适用于你自己写的 prompt：「帮我订从台北到波士顿的班机」和「从旧金山到纽约」只共用很短的前缀；改写成「帮我订从 x 到 y 的班机」并把变数放最后，就「可能可以 hit 到比较长的 cache」。讲者也说，就这个例子而言可能没省到多少，但这一段很长时就能累积出比较好的效果；他也说，确实有人在设计自己的 AI agent 时会把这点考虑进去（影片 2 32:02–33:02）。</p>
-    <p data-points="p54 v2m33 v2m34" id="e61">真的省得到钱吗？课件引了今年 1 月的论文 arXiv 2601.06007 的实测：作者用自己的 AI agent，试了各种 cache input 的方法、多个模型；图里绿色长条代表成本降幅。在某些模型上（例如 Gemini 2.5 Pro 和 GPT-4o），至少能省下 50% 甚至更多（影片 2 33:02–34:00）。</p>
-  </div>
-  <p class="src official">本节对应课件：<span class="source-anchor" data-source-section="s50"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=49">p49</a></span> <span class="source-anchor" data-source-section="s51"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=50">p50</a></span> <span class="source-anchor" data-source-section="s52"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=51">p51</a></span> <span class="source-anchor" data-source-section="s53"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=52">p52</a></span> <span class="source-anchor" data-source-section="s54"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=53">p53</a></span> <span class="source-anchor" data-source-section="s55"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=54">p54</a></span> · 影片：<span class="source-anchor" data-source-section="s57">影片 1 <a href="https://youtu.be/vXb2QYOUzl4">vXb2QYOUzl4</a>（Flash Attention）</span> · <span class="source-anchor" data-source-section="s58">影片 2 <a href="https://youtu.be/fDQaadKysSA">fDQaadKysSA</a>（KV Cache）</span></p>
-</section>
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
 
-<section class="sec" id="s11" data-toc="总表" data-source-section="s56">
-  <header class="doc-head">
-    <span class="kicker">结论 · 课件第 55 页</span>
-    <h2>Flash Attention 和 KV Cache 不改注意力、不需训练，其他方法多半要改</h2>
-  </header>
-  <div class="doc-body">
-    <div class="table">
-      <table class="data orig" data-asset="tbl-p55">
-        <caption>原表 1 · 课件第 55 页「結論」总表（逐格转录，合并格在每行重复）</caption>
-        <thead><tr><th></th><th>方法</th><th>是否改變原有的 Attention</th><th>是否需要訓練模型</th><th>其他代價</th></tr></thead>
-        <tbody>
-          <tr><th>Flash Attention</th><td data-label="方法">少搬資料</td><td data-label="改變 Attention">X</td><td data-label="需要訓練">X</td><td data-label="其他代價">一點額外運算+一點點燒腦</td></tr>
-          <tr><th>KV Cache</th><td data-label="方法">儲存已經算出來的 key 和 value</td><td data-label="改變 Attention">X</td><td data-label="需要訓練">X</td><td data-label="其他代價">占用記憶體</td></tr>
-          <tr><th>Multi-query attention</th><td data-label="方法">多個 query 共享 key 和 value</td><td data-label="改變 Attention">O</td><td data-label="需要訓練">O</td><td data-label="其他代價">可能明顯傷害模型能力</td></tr>
-          <tr><th>Group-query attention</th><td data-label="方法">多個 query 共享 key 和 value</td><td data-label="改變 Attention">O</td><td data-label="需要訓練">O</td><td data-label="其他代價"></td></tr>
-          <tr><th>Multi-head Latent Attention</th><td data-label="方法">壓縮 key 和 value</td><td data-label="改變 Attention">O</td><td data-label="需要訓練">O</td><td data-label="其他代價"></td></tr>
-          <tr><th>Sliding Window Attention</th><td data-label="方法">改變 Attention 範圍</td><td data-label="改變 Attention">O</td><td data-label="需要訓練">?</td><td data-label="其他代價"></td></tr>
-          <tr><th>Streaming LLM</th><td data-label="方法">改變 Attention 範圍</td><td data-label="改變 Attention">O</td><td data-label="需要訓練">?</td><td data-label="其他代價"></td></tr>
-          <tr><th>Pruning KV Cache</th><td data-label="方法">丟棄 key 和 value</td><td data-label="改變 Attention">O</td><td data-label="需要訓練">X</td><td data-label="其他代價">可能明顯傷害模型能力</td></tr>
-          <tr><th>Speculative Decoding</th><td data-label="方法">用小模型來預言生成結果</td><td data-label="改變 Attention">X (理論上)</td><td data-label="需要訓練">X</td><td data-label="其他代價">小模型還是需要耗費額外算力</td></tr>
-        </tbody>
-      </table>
-      <p class="source-anchor" data-source-section="s56">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=55">第 55 页</a></p>
-    </div>
-    <figure class="figure orig" data-slide="55" data-points="p55" data-asset="img-p55" id="e62"><img src="img/L03/p55.jpg" alt="课件结论页的总表截图：九种方法各自是否改变原有的 Attention、是否需要训练模型、其他代价" loading="lazy"><figcaption><b>原图 17 · 课件第 55 页</b>同一张总表的原始截图，供核对合并格。 <span class="source-anchor" data-source-section="s56">出处：李宏毅《加快語言模型的生成速度》课件 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=55">第 55 页</a></span><span class="how">怎么看：看法：原表第一列是方法名（表头空白），「方法」列写的是各自的做法。改变 Attention 和需要训练两栏都打 X 的是 Flash Attention 和 KV Cache；Speculative Decoding 的改变 Attention 栏写「X (理論上)」，讲者明说它随插即用；改变 Attention 打 O 的有 6 种，其中 MQA、GQA、MLA 要训练，Sliding Window 和 Streaming LLM 标「?」，Pruning KV Cache 不用训练。</span></figcaption></figure>
-    <p data-points="p55 v2m34 v2m35 v2m36 v2m37 v2m38" id="e63">讲者逐行讲这张表（影片 2 34:00–38:02）：</p>
-    <ul>
-      <li data-points="p55 v2m34" id="e64">Flash Attention 的精神是少搬资料：算出来就是原有的 attention，不需要重新训练；唯一的代价是一点额外运算（为了少搬资料必须做修正）和「有一点烧腦」，除此之外没什么代价，讲者说是非常强大的方法（影片 2 34:00）。</li>
-      <li data-points="p55 v2m34" id="e65">KV Cache 存下已经算出来的 key 和 value：不改变原来的 attention，也不需要重新训练；虽然能加快速度，坏处是占用仓库（影片 2 34:00）。</li>
-      <li data-points="p55 v2m35" id="e66">Multi-Query、Group-Query Attention 让多个 query 共用同一组 key 和 value，算出来和原来的 attention 不一样，等于简化版的 attention；而且要对模型做客制化训练，没法拿现成模型直接改。尤其 Multi-Query 让所有 query 共用一组，文献上发现会明显伤害模型能力（影片 2 35:02）。</li>
-      <li data-points="p55 v2m35 v2m36" id="e67">Multi-Head Latent Attention 压缩 key 和 value，神奇在于不需要多次解压缩；它改变了 attention，也需要训练，但根据文献，这种改变有时反而有利，甚至可能比原来的 attention 表现更好（影片 2 35:02–36:01）。</li>
-      <li data-points="p55 v2m36 v2m37" id="e68">Sliding Window Attention 和 Streaming LLM 都改变了 attention 的范围，所以都改变原有的 attention。「需不需要训练」打问号，是因为每篇文献不一样，可以训练也可以不训练：例如训练一个 full attention 的模型，inference 时只做 sliding window；Streaming LLM 原始论文两种都试过，可以拿现成模型只要求它多看最前面的 token，也可以训练时就教它（影片 2 36:01–37:01）。</li>
-      <li data-points="p55 v2m37" id="e69">Pruning KV Cache 丢掉没用到的 key 和 value，会改变原有的 attention，但通常期待不用重新训练、拿现成模型就能用；做得不好会伤害模型能力，所以最近很多研究在找更好的 pruning（影片 2 37:01）。</li>
-      <li data-points="p55 v2m37 v2m38" id="e70">Speculative Decoding 用小模型帮大模型生成，理论上不改变原有的 attention（为什么，作业要大家去读原始论文）；不需要训练，随插即用，可以用任何小模型搭配任何大模型；代价是额外的小模型要耗额外算力（影片 2 37:01–38:02）。</li>
-    </ul>
-    <h3>课件里的链接</h3>
-    <ul class="refs">
-      <li><a href="https://youtu.be/8iFvM7WUUs8?si=gymWr9Vurpb8ri2Z">先备知识影片</a> · <a href="https://youtu.be/MAbGgsWKrg8?si=88lZbhk0GVJtN0Yi">Speculative Decoding 影片</a></li>
-      <li><a href="https://arxiv.org/abs/2205.14135">Flash Attention 2205.14135</a> · <a href="https://colab.research.google.com/drive/1KoeKKIXSXI9b-pYg0kun3-uLQkP6p_hC?usp=sharing">Colab 范例程式</a></li>
-      <li><a href="https://arxiv.org/abs/2405.04434">MLA 2405.04434</a> · <a href="https://arxiv.org/abs/2309.17453">Streaming LLM 2309.17453</a> · <a href="https://arxiv.org/abs/2305.17118">Scissorhands 2305.17118</a> · <a href="https://arxiv.org/abs/2306.14048">H2O 2306.14048</a></li>
-      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching/">OpenAI prompt caching</a> · <a href="https://developers.openai.com/api/docs/pricing">OpenAI pricing</a> · <a href="https://github.com/openclaw/openclaw/issues/27732">OpenClaw issue #27732</a> · <a href="https://arxiv.org/abs/2601.06007">2601.06007</a></li>
-    </ul>
-  </div>
-  <p class="src official">本节对应课件：<span class="source-anchor" data-source-section="s56"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/inference.pdf#page=55">p55</a></span> · 影片：<span class="source-anchor" data-source-section="s57">影片 1 <a href="https://youtu.be/vXb2QYOUzl4">vXb2QYOUzl4</a>（Flash Attention）</span> · <span class="source-anchor" data-source-section="s58">影片 2 <a href="https://youtu.be/fDQaadKysSA">fDQaadKysSA</a>（KV Cache）</span></p>
-</section>
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
 
-<section class="sec" id="s12" data-toc="小测：6 道题" data-source-section="extra">
-  <header class="doc-head"><span class="kicker">小测（补充：题目由学习搭子出）</span><h2>用 6 个场景检查你懂不懂两种加速</h2></header>
-  <div class="doc-body"><div class="quiz"><script type="application/json">[{"q": "Flash Attention 为什么能变快，同时结果几乎不变？", "opts": ["减少仓库和工作台之间的搬运，算的是同一个结果", "跳过一部分 token，只算比较重要的那些位置", "换成一个参数更少、算得更快的小模型"], "a": 0, "why": "误区：Flash Attention 是近似算法。它不改注意力。", "back": 4}, {"q": "读第 3 个 chunk 时发现比之前更大的值。它怎么处理已算好的分母 S？", "opts": ["回到第 1 个 chunk，从头再读一遍", "丢掉不管，最后再统一修正一次", "乘上 exp(旧最大值 − 新最大值)"], "a": 2, "why": "不用回头看过去的数值。", "back": 4}, {"q": "你用 Gemma 2 27B 在一张 A100 上跑 30 万 token 的输入，出现 out of memory。最可能的原因？", "opts": ["工作台太小，放不下这么多数值", "KV Cache 吃光仓库：按讲者先不考虑 GQA 的估算，约 114k token 就满", "没有打开少搬资料的那个加速设定"], "a": 1, "why": "讲者先无视 GQA 估算：每 token 约 0.72 MB。", "back": 8}, {"q": "你在系统提示词最前面放了「现在时间：10:37:05」。按本讲，这会怎样？", "opts": ["每次前缀都不同，cache 几乎打不中", "没有影响，cache 只看最后几个 token", "模型会更准时，回答也更可靠"], "a": 0, "why": "变动的内容要放最后。", "back": 10}, {"q": "想省 KV Cache 又不想重新训练模型，按课件总表，下面哪个标的是「不需要训练」？", "opts": ["改用 GQA，让多个 query 分组共用", "改用 MLA，把 key 和 value 压缩", "Pruning KV Cache，丢掉没人 attend 的 key 和 value"], "a": 2, "why": "总表里 GQA、MLA 训练栏是 O；Pruning KV Cache 是 X，但代价是可能明显伤害模型能力。Streaming LLM 标「?」：讲者说各篇文献不一样。", "back": 9}, {"q": "讲者用 Yi-34B 测试，输入 7300 个 token，开 Flash Attention 也没快上多少。为什么？", "opts": ["序列太短，时间多花在注意力以外", "这个加速功能坏掉了，需要重装", "GPU 还没暖机，第一次跑一定慢"], "a": 0, "why": "讲者现场观察：序列太短，模型里还有大量 feed forward 和 embedding 转换；约 7 万 token 时才是 2 秒对 1.3 秒。", "back": 6}]</script></div></div>
-  <div class="src extra">题目依据第 4、6、8、9、10 节（来源见各节）。</div>
-</section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
@@ -560,4 +883,4 @@ const b=document.createElement('button');b.className='fin-btn';document.body.app
 const show=()=>{const d=getDone();b.classList.toggle('done',!!d);b.textContent=d?'✓ 已学完 '+d:'✓ 学完了';b.title=d?'再点一下取消':''};show();
 b.onclick=()=>{if(getDone()){if(confirm('取消「已学完」记录？'))clearDone()}else{const x=new Date();setDone(x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate()))}show()};
 })();
-</script></body></html>
+</script><script src="../../assets/gh.js" defer></script><script src="../../assets/progress.js" defer></script></body></html>
