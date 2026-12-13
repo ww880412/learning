@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>CS146S · 10/1 MCP</title><style>
+<title>CS146S · 10/1 MCP 与工具调用：从 M×N 到 M+N，再到只暴露 search 和 execute</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,135 +84,628 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">CS146S · 10/1 MCP</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" data-toc="开场：OSS 分配、AI slop 得零分、项目提案" id="s1" data-source-section="s1">
-  <header class="doc-head"><span class="kicker">公开课 · Stanford CS146S · 第 2 周周四 · 2026-10-01 · Mihail Eric</span><h1>CS146S · 10/1 MCP 与工具调用：从 M×N 到 M+N，再到只暴露 search 和 execute</h1>
-  <p class="lede" id="h-lede">LLM 学到的是训练时的静态快照，要接上不断变化的世界就得给它工具。本讲先讲 MCP（Model Context Protocol）的原理：它把「每个 agent 对每个服务各写一个连接器」的 M×N 变成 M+N，以及 host、client、server、tool 四个术语和 tools/list → 注入上下文 → 结构化调用 → 执行的流程；再讲两年来社区踩坑得到的服务器设计做法：别把 REST API 一对一包成工具，按结果而不是操作设计、参数写明、命名便于发现；以及「code mode」——只暴露 search 和 execute 两个元工具、让模型生成代码去串联工具。页面依据课件 17 页与网站讲课实录。</p>
-  <p class="links"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">课件（Google Slides） <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://themodernsoftware.dev/materials/10-1-26-transcript.txt">讲课实录 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://themodernsoftware.dev">课程网站 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span>本页导读约 30 分钟</span></p></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0002" data-points="p0002" id="fa0002"><img src="L04-img/p01.png" alt="幻灯片第 1 页：The Modern Software"><figcaption><b>原图 1 · 封面</b> <span class="source-anchor" data-source-section="s1">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 1 页</a></span><span class="how">怎么看：The Modern Software Developer、CS146S、Stanford University, Fall 2026、Mihail Eric。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0004" data-points="p0004" id="fa0004"><img src="L04-img/p02.png" alt="幻灯片第 2 页：Logistics"><figcaption><b>原图 2 · 课务</b> <span class="source-anchor" data-source-section="s2">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 2 页</a></span><span class="how">怎么看：今晚公布 OSS 合作伙伴分配（AI slop 得 0 分）；项目提案今晚截止；Factory 的 Ashley Jepson 做工作坊。</span></figcaption></figure>
-<p data-points="p0038" id="e1">说明：这份实录只在开头有一个时间戳（00:45），没有逐分钟时间戳，所以本页按原段落顺序合并成约 150 词一段，引用写作「实录第 N 段」。讲者说 OSS 合作伙伴分配明天结束前发出，已有大约 80 人提交了偏好，没交的会随机分配。他说这门课评分不算特别严，很多按完成度；OSS 贡献很大程度看 PR 有没有合进对方仓库的主分支（讲者说别逐字引用他这句）。</p>
-<p class="callout key" data-points="p0039" id="e2">一条硬要求：<b>AI slop 的 PR 得零分</b>。维护者是在慷慨地花时间审我们的代码，出于感激、也像在任何团队里一样，要先审自己的代码，别往队友身上扔垃圾；是否算 slop 由维护者判断。当然可以、也应该用编码 agent 生成 PR，这正是这门课的意义，但不能赶在截止前一小时随手写一个就交。</p>
-<p data-points="p0040 p0041" id="e3">第二个截止：项目提案今晚交，这只是第一个里程碑，讲者说后面大约还有三个，目的是别把整个项目拖到最后一周，并让助教能及早给反馈。最后，Factory 的 Ashley 今天会来带大家上手 Factory 这个编码 agent 和平台；讲者会提前几分钟结束，给她 20 到 25 分钟，不强制留下。学期后段 Factory 的 CTO Eno 也会来做客座讲座。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s1"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">The Modern Software</a></span> · <span class="source-anchor" data-source-section="s2"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">Logistics</a></span> · <span class="source-anchor" data-source-section="s18"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">讲课实录</a></span></div>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">CS146S · 10/1 MCP 与工具调用：从 M×N 到 M+N，再到只暴露 search 和 execute</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="s1" data-view="shared" data-toc="导言与课程安排" data-source-section="s1">
+<header class="doc-head"><span class="kicker">斯坦福大学 · CS146S　/　2026 年 10 月 1 日</span><h1>MCP 与工具调用</h1></header>
+<p id="h-lede" data-points="focus" class="lede">从 M×N 到 M+N，再到只暴露 search 和 execute。接入服务要写多少连接器？接入之后，模型又要读多少工具定义？</p>
+<div class="links"><span class="byline">Mihail Eric 主讲</span><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">原始课件</a><a href="https://themodernsoftware.dev/materials/10-1-26-transcript.txt">讲课实录</a></div>
+<nav class="lenses" aria-label="重点章节"><a href="#s3"><b>连接器</b>算清九条与六条的差别</a><a href="#s6"><b>工具设计</b>同一笔付款，调用几次</a><a href="#s7"><b>code mode</b>跟踪工单的读写过程</a></nav>
+<h3>开源项目与课堂安排</h3><div class="compare close"><div><p id="e2" data-points="grading">可以用 AI 辅助写 PR，提交前要自审。维护者若判定是粗制滥造的 AI 产物，这次作业就得零分。讲者说不少项目按完成情况计分，合入主干很重要，但没给出确切评分公式。</p>
+</div><div><p id="e1" data-points="allocation">约 80 人已填开源项目（OSS）志愿。截止时间有弹性，没填会随机分配。课件第 2 页写今晚公布分配结果，讲者口述预计明天结束前公布。</p>
+<p id="e3" data-points="proposal">项目提案今晚交。作为首个里程碑，提案用来说明方向和初步计划，方便及早获得反馈。讲者估计后面还有三个里程碑。</p>
+<p id="guests" data-points="workshop">Factory 的 Ashley Jepson 将演示编程代理平台。预计约 20 到 25 分钟，自愿参加。该公司技术负责人 Eno 将另作客座演讲。</p>
+</div></div>
+<aside class="collection-notes" data-source-section="s18"><p id="provenance" data-points="origin" class="byline">Mihail Eric 的实录仅开头有时间戳 00:45。每约 150 词按原顺序编为一段，段号不代表分钟数。</p>
+</aside><figure class="figure orig" id="fa0002" data-asset="a0002" data-source-section="s1"><img src="L04-img/p01.png" alt="幻灯片第 1 页：The Modern Software" width="800" height="450"><figcaption><b>原图 1</b> · 课程封面列出斯坦福大学、学期与讲者。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 1 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0004" data-asset="a0004" data-source-section="s2"><img src="L04-img/p02.png" alt="幻灯片第 2 页：Logistics" width="800" height="450"><figcaption><b>原图 2</b> · 合作项目分配与提案是两项不同的安排。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 2 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="一、为什么需要 MCP" id="s2" data-source-section="s3">
-  <header class="doc-head"><span class="kicker">第 3–5 页 · 实录第 5–6 段</span><h2>静态的知识要接上动态的数据</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0006" data-points="p0006" id="fa0006"><img src="L04-img/p03.png" alt="幻灯片第 3 页：MCP, Tool-calling, and"><figcaption><b>原图 3 · 本讲标题页</b> <span class="source-anchor" data-source-section="s3">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 3 页</a></span><span class="how">怎么看：MCP, Tool-calling, and Beyond。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0008" data-points="p0008" id="fa0008"><img src="L04-img/p04.png" alt="幻灯片第 4 页：Why"><figcaption><b>原图 4 · 为什么</b> <span class="source-anchor" data-source-section="s4">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 4 页</a></span><span class="how">怎么看：两条——LLM 拥有庞大但静态的世界知识，只有重新训练才会更新；要构建完全自主的系统，需要稳健的方式把动态数据喂进去。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0010" data-points="p0010" id="fa0010"><img src="L04-img/p05.png" alt="幻灯片第 5 页：MCP"><figcaption><b>原图 5 · MCP 是什么</b> <span class="source-anchor" data-source-section="s5">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 5 页</a></span><span class="how">怎么看：Model Context Protocol——一个开放协议，让系统能以可跨集成通用的方式给 AI 模型提供上下文；课件的「大白话」版本：把工具暴露给 LLM 的标准格式。</span></figcaption></figure>
-<p data-points="p0042" id="e4">讲者说今天先在理论层面讲 MCP 的基本原理：怎么设计、协议是什么；再往前一步讲业界现在的实际做法。MCP 已经出现了将近两年，社区对什么有效、什么无效学到了很多；他认为它仍是 LLM、尤其是编码 agent 最重要的基础构件之一。高层要点是：今天的 LLM 是预训练系统，参数里学到的很大程度是静态信息，是训练数据某一时刻的快照。</p>
-<p data-points="p0043" id="e5">作为静态系统它们已经有用，但要对世界上正在发生的事、对系统的最新版本作出反应，就得扩展到预训练权重之外，于是有了工具和 MCP 这样的协议。现场问谁用过 MCP，多数人摇头或没反应。讲者说 MCP 是 Anthropic 大约两年前开发的开放协议（讲者用的是「我相信」，未确认），最简单地说，<b>它为把工具暴露给 LLM 提供了标准格式和协议</b>——不只是本地开发的工具，也包括 Gmail、DoorDash 这样的第三方服务：你不想自己写集成，而是直接接上对方团队已经做好的能力。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s3"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">MCP, Tool-calling, and</a></span> · <span class="source-anchor" data-source-section="s4"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">Why</a></span> · <span class="source-anchor" data-source-section="s5"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">MCP</a></span> · <span class="source-anchor" data-source-section="s18"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">讲课实录</a></span></div>
+<section class="sec" id="s2" data-toc="动态数据与 MCP">
+<header class="doc-head"><span class="kicker">模型与外部世界</span><h2>预训练留下一份快照，工具接入动态数据</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e4" data-points="snapshot">预训练给大语言模型（LLM）留下了训练时的知识快照。更新这份参数知识要靠重训，而收件箱随时会变。要让代理跟上变化，就得给它可靠的动态数据来源。</p>
+</div><div><p id="e5" data-points="snapshot protocol">Mihail Eric 回顾了近两年的工具接入实践。MCP 是 Anthropic 开发的开放协议。全称是 Model Context Protocol。它规定了系统向模型提供上下文和工具的通用格式。讲者认为它对编程代理尤其重要。</p>
+<p id="tools" data-points="protocol">以 Gmail 为例，模型可以调用服务方提供的工具来读邮件。接入 DoorDash 也能沿用同一套约定。它既适用于本地工具，也适用于第三方服务。</p>
+</div></div>
+<p id="adapters" data-points="integration" class="callout key">当每个代理都要接每项服务时，每个代理和每个服务各适配一次协议。连接器数量就从 M×N 变为 M+N。</p>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-snapshot" data-points="snapshot"><small>讲者回顾近两年的实践</small><strong>邮件在变，预训练快照不会跟着变。</strong>更新参数知识靠重训。工具能引入动态数据，读到新邮件。讲者认为 MCP 对编程代理尤其重要。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-protocol" data-points="protocol"><caption>MCP 统一了什么</caption><tbody><tr><th scope="row">全称</th><td>Model Context Protocol</td></tr><tr><th scope="row">来源</th><td>Anthropic 开发的开放协议</td></tr><tr><th scope="row">约定</th><td>跨系统提供上下文、<wbr>暴露可调用工具的格式。<wbr></td></tr></tbody></table><div class="diagram"><span class="label">以收件箱为例</span><div class="sequence"><div class="node"><span>收到提问</span></div><div class="node"><span>调用工具</span></div><div class="node"><span>取回邮件</span></div></div></div><p id="dense-tools" data-points="protocol integration" class="tools">本地和第三方工具都能接入，如 Gmail、DoorDash。全互联时，两侧各适配协议，连接器由 M×N 变为 M+N。</p>
+</div></div>
+<nav class="dense-links" aria-label="本节原图"><a href="#fa0008">图 4 · 训练与实时数据</a><a href="#fa0010">图 5 · 协议定义</a></nav></div>
+<div class="src">Mihail Eric · <a href="https://themodernsoftware.dev/materials/10-1-26-transcript.txt">实录段 05–09</a></div>
+<figure class="figure orig" id="fa0006" data-asset="a0006" data-source-section="s3"><img src="L04-img/p03.png" alt="幻灯片第 3 页：MCP, Tool-calling, and" width="800" height="450"><figcaption><b>原图 3</b> · 本讲从协议基础讲到工具调用的设计。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 3 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0008" data-asset="a0008" data-source-section="s4"><img src="L04-img/p04.png" alt="幻灯片第 4 页：Why" width="800" height="450"><figcaption><b>原图 4</b> · 参数知识的更新时间与外部数据的变化速度不同。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 4 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0010" data-asset="a0010" data-source-section="s5"><img src="L04-img/p05.png" alt="幻灯片第 5 页：MCP" width="800" height="450"><figcaption><b>原图 5</b> · 开放协议让不同系统用同一格式提供工具。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 5 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="二、从 M×N 到 M+N" id="s3" data-source-section="s6">
-  <header class="doc-head"><span class="kicker">第 6–8 页 · 实录第 7–9 段</span><h2>规模大时，乘法变加法差别巨大</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0012" data-points="p0012" id="fa0012"><img src="L04-img/p06.png" alt="幻灯片第 6 页：Basics"><figcaption><b>原图 6 · 基础</b> <span class="source-anchor" data-source-section="s6">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 6 页</a></span><span class="how">怎么看：MCP 免去了从 LLM host/agent 到底层工具建 M×N 个连接器的需要——不必重复实现认证、错误处理、限流等；用 JSON-RPC 强制一致的输出格式；与工具的集成从 M×N 变成 M+N 个连接器。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0014" data-points="p0014" id="fa0014"><img src="L04-img/p07.png" alt="幻灯片第 7 页：Originally"><figcaption><b>原图 7 · 原来的样子</b> <span class="source-anchor" data-source-section="s7">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 7 页</a></span><span class="how">怎么看：左边三个不同颜色的 LLM，右边 Twitter、SOAP、Facebook 三个服务的代码截图，中间是两两交叉的双向箭头。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0016" data-points="p0016" id="fa0016"><img src="L04-img/p08.png" alt="幻灯片第 8 页：Now with MCP"><figcaption><b>原图 8 · 有了 MCP 之后</b> <span class="source-anchor" data-source-section="s8">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 8 页</a></span><span class="how">怎么看：三个 LLM 和三个服务都只连到中间一块写着 MCP 的方框。</span></figcaption></figure>
-<p data-points="p0044" id="e6">讲者说过去要把编码 agent 接到第三方服务，得为每一对点到点地建连接器：一边 M 个 LLM 或 agent、另一边 N 个服务，就是 M×N 个连接器。MCP 让认证、错误处理、限流这些各连接器共有的部分只做一次：只要 LLM 一侧会说 MCP、连接器一侧会说协议的另一半，就不用重来。Gmail 把自己暴露给所有编码 agent，每个 agent 都能和 Gmail 说话，这是它的主要价值。</p>
-<p data-points="p0045" id="e7">输出格式也标准化了，底层基本都是 JSON。从 M×N 到 M+N：旧世界里，三个 LLM 各要连 Twitter、SOAP 系统和 Facebook，就是 3×3 共 9 条连接（按方向分开算是 18 条）；SOAP 代表一种较老的对外暴露服务的方式。</p>
-<p data-points="p0046" id="e8">有了 MCP，LLM 一侧实现协议的接收方，服务一侧实现提供方，9 条连接变成 6 条。看起来提升不大，但规模上差别巨大：agent 和模型可能有几百个，服务更多，<b>MCP 把乘法变成了加法</b>。讲者也说这张图过于简化：中间那块代表协议这门「共同语言」，而实际上每个 API 都有自己的 MCP server。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s6"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">Basics</a></span> · <span class="source-anchor" data-source-section="s7"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">Originally</a></span> · <span class="source-anchor" data-source-section="s8"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">Now with MCP</a></span> · <span class="source-anchor" data-source-section="s18"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">讲课实录</a></span></div>
+<section class="sec" id="s3" data-toc="从 M×N 到 M+N">
+<header class="doc-head"><span class="kicker">连接器的计数</span><h2>双方各适配一次，连接器从 M×N 变为 M+N</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e6" data-points="reuse">设有 M 个模型宿主或代理、N 项服务，要求任意两端都能相连。逐对定制需要 M×N 个连接器。双方都实现 MCP 时，各宿主实现接收端，各服务实现提供端，一共 M+N 份适配。</p>
+</div><div><p id="format" data-points="reuse">认证、错误处理和限流等通用逻辑可以复用，省去逐对重写的工作。课件指定用 JSON-RPC 统一输出格式，便于检查结构化消息。实际访问服务仍要认证。</p>
+<p id="e8" data-points="symbol">图 8 中间的 MCP 方框表示协议，不是所有请求都要经过的同一台服务器。Twitter 和 Facebook 等服务各自有服务端。两边规模越大，少写的适配越多。</p>
+</div></div>
+<p id="e7" data-points="count">把三种代理都接到 Twitter、Facebook 和采用旧式 SOAP 接口的系统。原来每个代理要做三份对接，现在每个代理和每个服务各做一份。</p>
+<div class="dense-table"><table role="table" id="edges" data-points="count"><caption>同一组代理和服务，计数口径不同</caption><tbody><tr><th scope="row">按配对计</th><td>3×3 = 9 对双向连接，<wbr>每对只算一次。<wbr></td></tr><tr><th scope="row">按方向计</th><td>把发送和返回拆开，<wbr>旧图就有 18 条有向边。<wbr></td></tr><tr><th scope="row">按实现计</th><td>3+3 = 6 份适配。<wbr>比较开发量时，<wbr>用 9 对比 6。<wbr></td></tr></tbody></table></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-reuse" data-points="reuse"><strong>逐对接入要做 M×N 份。双方各自适配协议，只做 M+N 份。</strong>前提是 M 个代理都要接 N 项服务。认证、错误处理、限流可以复用。</p>
+<p id="dense-format" data-points="reuse" class="tools"><b>消息格式</b>　JSON-RPC 统一输出。认证仍要做。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-count" data-points="count"><caption>三种代理都接 Twitter、Facebook、SOAP</caption><tbody><tr><th scope="row">逐对</th><td>3×3 = 9 对，<wbr>每对双向连接计一次。<wbr></td></tr><tr><th scope="row">拆方向</th><td>旧图共 18 条有向边。<wbr></td></tr><tr><th scope="row">用 MCP</th><td>3+3 = 6 份适配，<wbr>与 9 对比较。<wbr></td></tr></tbody></table><div class="entries"><span class="label">两侧分工</span><div class="group"><div class="entry"><b>代理侧</b><span>实现接收端</span></div><div class="entry"><b>服务侧</b><span>实现提供端</span></div></div></div><p id="dense-symbol" data-points="symbol" class="tools">图中 MCP 是协议，不是中央服务器。各 API 有各自的服务端。两侧规模越大，节省越多。</p>
+</div></div>
+<nav class="dense-links" aria-label="本节原图"><a href="#fa0014">图 7 · 逐对连接</a><a href="#fa0016">图 8 · 各自适配</a></nav></div>
+<div class="src">Mihail Eric · <a href="https://themodernsoftware.dev/materials/10-1-26-transcript.txt">实录段 07–09</a></div>
+<figure class="figure orig" id="fa0012" data-asset="a0012" data-source-section="s6"><img src="L04-img/p06.png" alt="幻灯片第 6 页：Basics" width="800" height="450"><figcaption><b>原图 6</b> · 比较两种接法时，留意哪些实现可以复用。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 6 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0014" data-asset="a0014" data-source-section="s7"><img src="L04-img/p07.png" alt="幻灯片第 7 页：Originally" width="800" height="450"><figcaption><b>原图 7</b> · 每一对主机和服务都要能来回通信。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 7 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0016" data-asset="a0016" data-source-section="s8"><img src="L04-img/p08.png" alt="幻灯片第 8 页：Now with MCP" width="800" height="450"><figcaption><b>原图 8</b> · 中间的方框代表共同语言，服务端仍在各服务一侧。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 8 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="三、术语与调用流程" id="s4" data-source-section="s9">
-  <header class="doc-head"><span class="kicker">第 9–10 页 · 实录第 10–15 段</span><h2>默认会把所有工具都暴露进上下文</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0018" data-points="p0018" id="fa0018"><img src="L04-img/p09.png" alt="幻灯片第 9 页：MCP A Bit Deeper"><figcaption><b>原图 9 · 再深一点：术语与流程</b> <span class="source-anchor" data-source-section="s9">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 9 页</a></span><span class="how">怎么看：术语——Host（Cursor、Claude Desktop）；MCP Client（嵌在 host 上的库，每个 server 一个有状态会话）；MCP Server（工具前面的轻量包装）；Tool（可调用的函数，可以是数据源或 API）。流程——client 调用 tools/list 问 server 能做什么；server 返回描述每个工具的 JSON（名字、摘要、JSON schema）；host 把它注入模型上下文；用户提示触发模型，发出结构化工具调用；MCP server 执行后对话继续。MCP 提供 stdio 和 streamable HTTP 两种传输层。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0020" data-points="p0020" id="fa0020"><img src="L04-img/p10.png" alt="幻灯片第 10 页：MCP client MCP server"><figcaption><b>原图 10 · 一次 MCP 调用的五步</b> <span class="source-anchor" data-source-section="s10">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 10 页</a></span><span class="how">怎么看：用户问「Summarize my emails from Jack」：1 把问题交给 MCP client；2 向 MCP server 获取工具；3 把问题连同工具交给模型、选出带参数的工具；4 调用工具对应的函数并拿到响应；5 把回答送回用户。</span></figcaption></figure>
-<p data-points="p0047" id="e9">讲者说 host 就是 Cursor 或 Claude Desktop；MCP client 是 host 上的一个库，协议定义了 client，每个 server 维持一个有状态会话；server 是包在第三方或第一方工具外面的一层。第三方工具通常走 HTTP 这类网络协议；自己写 MCP server（本周或下周作业之一）往往放在本地，用 stdio 和编码 agent 通信。第三方服务一般是远程的。</p>
-<p data-points="p0048" id="e10">最后一个词是 tool：讲者说可以把它近似看成一个 API（打了大引号），是暴露给协议客户端的可调用函数。典型流程大约四五步，完整规范是公开开源的。client 先做发现：调用 tools/list 问 server 有哪些工具；server 返回描述每个工具的 JSON：名字、摘要和 JSON schema——讲者提醒，这和之前拆开 Claude Code harness 时看到的结构一样，正是 LLM 判断何时用、怎么用工具所需的信息。</p>
-<p data-points="p0049" id="e11">host 把这些信息注入模型上下文；用户的请求触发模型，模型若决定用某个 MCP 工具，就按收到的定义发出结构化调用；本地或远程的 server 执行、返回，对话继续。示意图上，用户让聊天机器人总结 Jack 的邮件，host（Claude、Cursor、Windsurf 等）收到请求，第二步是发现有哪些能力。</p>
-<p data-points="p0050" id="e12">假设通过 MCP server 接了 Gmail、S3 和 DoorDash 三个服务，它们不是我们实现的，而是别处的开发者定义的，我们已经用 OAuth 认证过。第三步是智能层：把请求和可用工具一起交给 LLM，它认出 Gmail 相关，返回一个结构化调用，大概是列邮件的工具；server 在底层调用 API——所以说它是 API 的包装——拿到响应后返回。</p>
-<p data-points="p0051" id="e13">有学生问 MCP 是不是只能给 API 用。讲者说任何系统只要按协议定义交互都可以用，不只是 agent，只是通常接收方是 LLM、协议也围绕 LLM 的需要做了优化，server 也通常是 API 的包装。至于 client 和 host 的区别：实践中大家很少说 host，更多说 client 库，比如 Cursor 里跑的 Python 或 JavaScript SDK。</p>
-<p data-points="p0052" id="e14">讲者补充，在课上自己搭的极简 harness 里，甚至没有定义协议这一层，只是约定了工具签名的写法。关于工具膨胀：默认会暴露所有工具。他说之前展示的 Claude harness 轨迹大约 10,000 行 JSONL，真正的对话包括提示也许只有 600 到 700 行，其余都是所有可用工具的 schema、参数和名字。<b>这是 MCP 一个相当大的局限</b>，用朴素做法很快就会遇到工具问题。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s9"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">MCP A Bit Deeper</a></span> · <span class="source-anchor" data-source-section="s10"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">MCP client MCP server</a></span> · <span class="source-anchor" data-source-section="s18"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">讲课实录</a></span></div>
+<section class="sec" id="s4" data-toc="角色与调用流程">
+<header class="doc-head"><span class="kicker">一次工具调用</span><h2>客户端发现工具，模型按需选择，服务端执行</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e9" data-points="session">Cursor、Claude Desktop 和 VS Code 都可以是宿主。里面运行的 MCP 客户端才是连接用的库。比如 Python 或 JavaScript SDK，会为每个服务端分别维护有状态的会话。</p>
+</div><div><p id="transport" data-points="session">服务端把自建或第三方能力封装成工具。自建服务常在本机运行，走标准输入输出 stdio。第三方服务通常在远端，能用流式 HTTP 通信。</p>
+<p id="e13" data-points="scope">工具是向客户端公开的可调用函数，背后可以是 API，也可以是数据源。MCP 针对模型优化，但参与者不限于代理。双方只要遵守协议，就能交换信息。</p>
+<p id="scope" data-points="scope">早先课堂上的简化实现靠约定函数签名配合，没有单独实现这一层协议。</p>
+</div></div>
+<div class="further"><h3>以汇总 Jack 的邮件为例</h3><p id="e12" data-points="mail">用户想让助手汇总 Jack 发来的邮件。假设宿主已经通过 OAuth 接上 Gmail、S3 和 DoorDash 的第三方服务端。发现工具后，模型会选 Gmail，可能用到邮件列表工具。</p>
+<p id="e10" data-points="discover"><b>发现。</b>客户端向一个或多个服务端发出 <code>tools/list</code>。服务端用 JSON 列出各工具的名称、摘要和参数 schema。模型据此判断何时能用、怎样填参。</p>
+<p id="e11" data-points="call"><b>选择与执行。</b>宿主先把定义放入上下文，模型结合提问，按需生成结构化调用。由本地或远程服务端执行，通常还会访问底层 API。结果返回后，对话继续，用户收到摘要。</p>
+</div>
+<p id="e14" data-points="trace">讲者展示的 Claude Code 环境配置偏重，默认暴露全部可用工具。把记录展开看，光是名称、参数和模式说明就占去大部分篇幅。</p>
+<div class="stats"><div class="stat" id="log" data-points="trace" data-source-lines="110" data-unit="行"><b>约 10,000 行</b><span>一次 JSONL 轨迹展开后的总行数。含提示的对话估计仅 600 到 700 行。这里按行数计，不按 token 计。</span></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-scope" data-points="scope"><strong>宿主运行客户端，服务端提供可调用函数。</strong>函数可接 API 或数据源。MCP 为模型优化，参与者不限于代理，双方遵循协议即可。早先的简化实现只约定函数签名，没有独立协议层。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-roles" data-points="session"><caption>一个宿主可连接多个服务端</caption><tbody><tr><th scope="row">宿主</th><td>Cursor、<wbr>Claude Desktop 或 VS Code。<wbr></td></tr><tr><th scope="row">客户端</th><td>宿主内的 SDK，<wbr>给每个服务端单独维持有状态会话。<wbr></td></tr><tr><th scope="row">服务端</th><td>自建常在本地走标准输入输出 stdio，<wbr>第三方通常远程走流式 HTTP。<wbr></td></tr></tbody></table><div class="diagram"><span class="label">一次调用的分工</span><div class="sequence"><div class="node"><span>发现定义</span></div><div class="node"><span>模型选择</span></div><div class="node"><span>执行回传</span></div></div></div><p id="dense-flow" data-points="discover call" class="tools">客户端发 tools/list，服务端以 JSON 返回名称、摘要和参数 schema。宿主放入上下文，模型结合问题按需发结构化调用，本地或远程服务端执行并回传，继续对话。</p>
+</div></div>
+<div class="compare manual"><div><p id="dense-mail" data-points="mail"><small>图 10 · 先提问再发现</small><strong>汇总 Jack 的邮件</strong>假设已通过 OAuth 接入 Gmail、S3、DoorDash 三个第三方服务。模型选 Gmail，可能调列表工具。服务端通常通过 API 取信，最终给用户摘要。</p>
+</div><div class="matrix-wrap"><p id="dense-trace" data-points="trace" class="tools"><b>发现的代价</b>　讲者的 Claude Code 配置偏重，默认暴露全部工具。光是列清名称、参数和结构说明，就占去了大量上下文。</p>
+</div></div>
+<div class="stats"><div class="stat" id="dense-log" data-points="trace" data-source-lines="110" data-unit="行"><b>约 10,000 行</b><span>单次 JSONL 展开行数。<wbr>含提示的对话约 600 到 700 行，<wbr>其余主要是工具定义。<wbr>行数不等于 token 数。<wbr></span></div></div><nav class="dense-links" aria-label="本节原图"><a href="#fa0018">图 9 · 术语与流程</a><a href="#fa0020">图 10 · 邮件示例</a></nav></div>
+<div class="src">Mihail Eric · <a href="https://themodernsoftware.dev/materials/10-1-26-transcript.txt">实录段 10–15</a></div>
+<figure class="figure orig" id="fa0018" data-asset="a0018" data-source-section="s9"><img src="L04-img/p09.png" alt="幻灯片第 9 页：MCP A Bit Deeper" width="800" height="450"><figcaption><b>原图 9</b> · 上半部区分角色，下半部从发现工具讲到返回结果。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 9 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0020" data-asset="a0020" data-source-section="s10"><img src="L04-img/p10.png" alt="幻灯片第 10 页：MCP client MCP server" width="800" height="450"><figcaption><b>原图 10</b> · 顺着编号看，模型选工具与服务端调 API 分属两步。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 10 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="四、工具膨胀与认证" id="s5" data-source-section="s18">
-  <header class="doc-head"><span class="kicker">实录第 16–17 段</span><h2>早期把 API 端点一对一做成工具，GitHub 一个 server 就有约 150 个工具</h2></header>
-  <div class="doc-body">
-<p data-points="p0053" id="e15">问题一是撑满上下文，二是把 LLM 搞糊涂：讲者引用他前几讲说的「dumb zone」和「smart zone」，工具太多很难推理、也更容易混淆。有方法和论文在 MCP 前先做 RAG：一个中间层给所有工具建索引，语义搜索取最相关的、比如最多 10 个，只把这些放进上下文。早期大家朴素地把 API 端点一对一映射成 MCP 工具，接 GitHub 的 MCP server 时大约有 150 个工具，接一个 server 就没空间放别的了。</p>
-<p data-points="p0054" id="e16">通常通过 OAuth 等方式连接：在 Codex 或 Claude 里运行一条命令添加 server、认证，之后工具就对 client 可用；认证 token 有存活时间（TTL），过期要重新认证。讲者说基本问题仍是怎样把工具暴露给 LLM：可以直接用 API、把 token 放进上下文让模型调用，也可以用 CLI；MCP 是为这件事优化的协议，好处包括标准化、安全和版本管理，三者的取舍后面再讲。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s18"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">讲课实录</a></span></div>
+<section class="sec" id="s5" data-toc="工具膨胀与认证">
+<header class="doc-head"><span class="kicker">工具目录的代价</span><h2>全量工具挤占上下文，也让模型更难选对</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e15" data-points="bloat">早期常把 API 端点和工具一对一映射。光是 GitHub 就曾提供约 150 个工具。第三方服务的目录很难由接入者控制，光装入这些定义就可能挤满上下文。工具越多，模型越容易混淆，还得花多轮编排简单任务。</p>
+</div><div><p id="shortlist" data-points="retrieve">一种缓解办法是在 MCP 前加检索增强生成（RAG）环节。中间层给所有工具建索引，根据问题做语义检索。比如把上限设为约 10 个，只让候选定义进入上下文。这个数只是示例，选错工具的风险仍在。</p>
+<p id="alternatives" data-points="alternatives">也能给模型 API 令牌，让它直接调 API，或使用命令行接口 CLI。讲者看重 MCP 的标准化，以及它对安全和版本管理的支持。</p>
+</div></div>
+<div class="further"><h3>访问第三方工具需要认证</h3><p id="e16" data-points="auth">在 Codex 或 Claude 中按名称或地址添加服务端。连接第三方时要建立安全连接，通过 OAuth 等方式认证。客户端在令牌有效期（TTL）内可使用工具，过期要重新认证。</p>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-bloat" data-points="bloat"><small>早期 API 端点与工具一对一映射</small><strong>GitHub 一个服务端就有约 150 个工具。</strong>第三方目录难控制。工具太碎还得由模型多轮编排。定义可能挤满上下文，模型也更容易混淆相近选项。</p>
+<p id="dense-options" data-points="alternatives" class="tools">模型也可用令牌直调 API 或用命令行接口 CLI。MCP 的优势在于标准化、安全和版本管理。</p>
+</div><div class="matrix-wrap"><div class="diagram"><span class="label">前置 RAG</span><div class="sequence"><div class="node"><span>建索引</span></div><div class="node"><span>语义检索</span></div><div class="node"><span>限制数量</span></div></div></div><p id="dense-retrieve" data-points="retrieve" class="tools">RAG 给全部工具建索引，按问题做语义检索，只把候选定义送入上下文。例如，上限设为约 10 个。检索能缓解拥挤，仍可能选错。</p>
+<table role="table" id="dense-auth" data-points="auth"><caption>访问条件与筛选分开看</caption><tbody><tr><th scope="row">添加</th><td>Codex 或 Claude 按名称或地址接入。<wbr></td></tr><tr><th scope="row">认证</th><td>第三方须建立安全连接，<wbr>常用 OAuth。<wbr></td></tr><tr><th scope="row">过期</th><td>令牌在 TTL 内有效，<wbr>到期重新认证。<wbr></td></tr></tbody></table></div></div>
+</div>
+<div class="src">Mihail Eric · <a href="https://themodernsoftware.dev/materials/10-1-26-transcript.txt">实录段 16–17、19</a></div>
 </section>
-<section class="sec" data-toc="五、设计好的 MCP server（做法一）" id="s6" data-source-section="s11">
-  <header class="doc-head"><span class="kicker">第 11 页 · 实录第 18–25 段</span><h2>MCP 不是 REST API 的包装：按结果设计，而不是按操作</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0022" data-points="p0022" id="fa0022"><img src="L04-img/p11.png" alt="幻灯片第 11 页：How to design a good MCP server (Option 1)"><figcaption><b>原图 11 · 怎样设计好的 MCP server（做法一）</b> <span class="source-anchor" data-source-section="s11">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 11 页</a></span><span class="how">怎么看：MCP 不是 REST API 包装——否则工具太多太碎、上下文大而复杂、agent 花太多时间编排逻辑。最佳实践：按结果而非操作设计（<code>send_payment(user_email)</code>，而不是 <code>get_users(user_id)</code> → <code>list_account(user_email)</code> → <code>send_payment(account_id)</code>）；参数写明，不用嵌套 dict；指令就是上下文，docstring、错误信息都是提示；为便于发现而命名，工具名加服务前缀。</span></figcaption></figure>
-<p data-points="p0055" id="e17">讲者先讲了个家族史笑话当作休息，然后进入实践。2024 年到 2025 年初，大家花了最初三四个月尝试把每个 API 端点映射成一个 MCP 工具，效果不好：工具膨胀、上下文膨胀、LLM 被搞糊涂，而且当时的模型更不会区分工具。他记得 Cursor 曾经只允许 IDE 里有 88 个工具，有的 server 都装不全，光 GitHub 就有大约 120 到 150 个工具。</p>
-<p data-points="p0056" id="e18">所以不要把 MCP server 看成 REST API 的包装。API 端点是为人设计的（有时对人也设计得不好），不一定适合 LLM 消费；一对一映射会让工具太碎，比如每种资源一个 get 工具，光 API 定义就可能撑满上下文窗口，agent 也要花大量时间编排简单逻辑。</p>
-<p data-points="p0057" id="e19">做法一是<b>围绕结果而不是单个操作设计工具</b>。同一件事两种做法：一种是「给这个邮箱的用户付款」，一次调用完成；另一种照传统 API 映射：API 只有「给账户付款」，于是先从认证 token 的用户 ID 拿邮箱，再列出邮箱名下的账户，最后用账户 ID 付款——要连续做对三次工具调用，每次都是一轮 LLM 请求和响应。</p>
-<p data-points="p0058" id="e20">讲者说改进后的 MCP server 关注的是我们想让 LLM 做什么的语义，而传统 API 是为暴露或修改每份数据设计的。另一条做法是参数写明：回想第一讲的读文件、改文件、列文件工具都显式标注了类型；类型标注、docstring、函数名都是 LLM 推理的上下文。在 Python 里到处用 <code>*args</code> 和 <code>**kwargs</code> 省事，但 LLM 很难知道该填什么。早期最先出问题的之一，就是模型选对了工具却给错了参数。</p>
-<p data-points="p0059" id="e21">避免巨大的无类型字典，要用就用 Pydantic 或类型标注描述它。指令是上下文，docstring 是上下文，每个标注都是上下文，写 MCP server 时写下的一切都同时给你和 LLM 读。错误信息也一样：哪怕只是抛一个泛泛的 Exception 而不是 ValueError、NameError 或自定义错误类型，都有区别，具体的错误类型能帮 LLM 理解错误、自己调试。再延伸一点是为便于发现给工具命名。</p>
-<p data-points="p0060" id="e22">有学生问：付款那个例子里，是让 LLM 自己想办法从邮箱拿到账户 ID，还是你写好程序串起这些 API？讲者说实践中很难预先知道该给 LLM 暴露什么语义。常见情况是一开始不够用心，为了覆盖面疯狂加工具，直到发现有 100 个工具、得减少；这时就合并：看 LLM 的轨迹找常见模式，比如搜会议、搜转录、搜 Slack 线程三个工具，可以合并成一个以资源类型为参数的 <code>search_resource</code>。</p>
-<p data-points="p0061" id="e23">最初设计时可能连 Slack 或邮件都还没支持，怎么预料到需要跨渠道的通用工具？通常是先积极地往墙上扔、看什么能粘住，等 LLM 连简单任务都搞糊涂了再合并，<b>就是重构</b>。至于给所有人用的 harness 和只给自己用的有何不同：讲者引用一句他喜欢的话——软件工程就是给编程加上时间和人。会被广泛使用的就要仔细考虑设计和各类使用者；只给自己用，可以没那么严格。</p>
-<p data-points="p0062" id="e24">再一个问题：什么时候用更聪明的模型？讲者说取决于任务复杂度、成本、有没有微调模型等很多因素，路由是另一个话题，以后再谈。他承认付款是个玩具例子，实践中模型大概也能想出那个顺序；但即使三步都做对，也更贵、更慢、出错概率更高，这些都说明值得优化。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s11"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">How to design a good MCP server (Option 1)</a></span> · <span class="source-anchor" data-source-section="s18"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">讲课实录</a></span></div>
+<section class="sec" id="s6" data-toc="按结果设计工具">
+<header class="doc-head"><span class="kicker">做法一 · 调整工具粒度</span><h2>按结果设计工具，减少模型来回调用的次数</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e18" data-points="granularity">把 REST 端点逐个做成工具，会把查 ID、查资源等数据操作都交给模型编排。仅定义就可能塞满上下文。讲者建议把工具设计成用户想要的结果。</p>
+</div><div><p id="e17" data-points="early">讲者回忆，从 2024 年到 2025 年初，团队最初试了三四个月的一对一映射。早期模型分辨工具的能力更弱，甚至还有整套工具装不下的情况。</p>
+<div class="stats"><div class="stat" id="cap" data-points="early" data-source-lines="116" data-unit="个工具"><b>88</b><span>Cursor 当时的工具上限。讲者估计 GitHub 单个服务端就有约 120 到 150 个工具。</span></div></div></div></div>
+<div class="further"><h3>同样一笔付款，模型要调几次工具？</h3><p id="e19" data-points="payment">假设付款接口只认账户 ID，手上却只有用户 ID。模型得先查邮箱，再按邮箱列出账户，最后按账户 ID 付款。若已有邮箱，结果型工具可以让模型一次提交邮箱和付款请求。</p>
+<p id="rounds" data-points="payment">前一条路径要三次连续调用，每一步都要和模型往返。模型可能排对顺序，但多轮仍会增加成本和延迟，也给出错留下更多机会。减少的是模型的调用次数。</p>
+</div>
+<div class="compare close"><div><p id="e20" data-points="arguments">选对工具也可能填错参数。模型靠函数名、类型标注和文档字符串判断该传什么。这些说明都在上下文里，写接口时要同时考虑人和模型。</p>
+</div><div><p id="typed" data-points="arguments">避免用 Python 的 *args 和 **kwargs 代替字段说明。也要避免庞大、层层嵌套又没类型的字典。需要字典时，可以用 Pydantic 或类型标注说明结构。</p>
+<p id="e21" data-points="hints">工具名加服务名前缀，便于发现。报错也会进入上下文。笼统的 Exception 提供的线索少。ValueError、NameError 或自定义异常更有助于模型排查。</p>
+</div></div>
+<div class="further"><h3>工具粒度可以从调用轨迹中学到</h3><p id="e22" data-points="refactor">很难预判将来有哪些渠道、模型会怎样用工具。假设为了覆盖各种需求写到 100 个工具，模型连简单任务都会混淆。这时可以从调用轨迹里找重复模式。</p>
+<p id="merge" data-points="refactor">例如，原来查会议、查转录、查 Slack 讨论各有一个工具。可以把三者合成 <code>search_resource</code>。资源类别改成参数后，就只需一份搜索定义。</p>
+<p id="e23" data-points="audience">自用的工具可以简单些。若要广泛分发，长期会有多人参与，就得预先考虑不同使用者的需求。</p>
+<p id="e24" data-points="routing">至于何时换更强的模型，路由要看任务复杂度、成本和有无微调模型。本讲没有给出统一规则。</p>
+</div>
+<p id="bridge" data-points="transition" class="callout key">还有一种办法是临时生成代码，把多次调用串起来。负责运行代码的是独立进程，通常在 VM 里。模型只负责生成这段代码。</p>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-grain" data-points="granularity"><strong>让模型提交结果所需的输入。</strong>逐个照搬 REST 端点，细碎定义可能占满上下文，简单逻辑也得由模型编排。</p>
+<p id="dense-early" data-points="early" class="tools">讲者回忆，2024 年到 2025 年初这样试了三四个月，旧模型更难分辨工具。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" id="dense-cap" data-points="early" data-source-lines="116" data-unit="个工具"><b>88</b><span>当时 Cursor 的工具上限。<wbr>GitHub 单个服务端估计约有 120 到 150 个，<wbr>装不下。<wbr></span></div></div><table role="table" id="dense-pay" data-points="payment"><caption>付款路径按模型调用次数比较</caption><tbody><tr><th scope="row">三次</th><td>从用户 ID 查邮箱，<wbr>再列账户，<wbr>最后凭账户 ID 付款。<wbr></td></tr><tr><th scope="row">一次</th><td>已知邮箱，<wbr>直接调用按邮箱付款的工具。<wbr></td></tr></tbody></table><p id="dense-price" data-points="payment" class="tools">每次调用都要和模型往返。即使顺序正确，多轮也会增加成本、延迟和出错机会。</p>
+</div></div>
+<div class="compare manual"><div><p id="dense-merge" data-points="refactor"><small>粒度难以预判</small><strong>从轨迹里找重复动作。</strong>假设扩到 100 个工具后模型容易混淆，把会议、转录、Slack 搜索合成 search_resource，资源类别变参数。</p>
+<p id="dense-audience" data-points="audience" class="tools">自用可简化。长期对外分发，要考虑各类使用者。</p>
+</div><div class="matrix-wrap"><p id="dense-args" data-points="arguments" class="tools"><b>选对也可能填错</b>　函数名、参数类型、文档和报错都进上下文，要写给人和模型看。少用笼统的 *args、**kwargs。避免庞大的无类型嵌套字典，可用 Pydantic 标明结构。</p>
+<table role="table" id="dense-hints" data-points="hints"><caption>两个帮助模型判断的线索</caption><tbody><tr><th scope="row">发现</th><td>工具名加服务名前缀。<wbr></td></tr><tr><th scope="row">调试</th><td>用 ValueError 或自定义异常取代笼统的 Exception。<wbr></td></tr></tbody></table><p id="dense-routing" data-points="routing" class="tools"><b>路由另议</b>　是否换强模型看复杂度、成本和微调条件，无统一规则。</p>
+<p id="dense-bridge" data-points="transition" class="tools"><b>另一种分工</b>　模型生成串联调用的代码，独立进程运行，通常在 VM 里。</p>
+</div></div>
+<nav class="dense-links" aria-label="本节原图"><a href="#fa0022">图 11 · 付款示例与接口设计</a></nav></div>
+<div class="src">Mihail Eric · <a href="https://themodernsoftware.dev/materials/10-1-26-transcript.txt">实录段 18–26、28</a></div>
+<figure class="figure orig" id="fa0022" data-asset="a0022" data-source-section="s11"><img src="L04-img/p11.png" alt="幻灯片第 11 页：How to design a good MCP server (Option 1)" width="800" height="450"><figcaption><b>原图 11</b> · 对比两条付款路径，观察模型还需填写哪些参数。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 11 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="六、做法二：只暴露 search 和 execute（code mode）" id="s7" data-source-section="s12">
-  <header class="doc-head"><span class="kicker">第 12–13 页 · 实录第 26–29 段</span><h2>生成的代码在进程里跑，完整工具集从没进过模型上下文</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0024" data-points="p0024" id="fa0024"><img src="L04-img/p12.png" alt="幻灯片第 12 页：How to design a good MCP server (Option 2)"><figcaption><b>原图 12 · 怎样设计好的 MCP server（做法二）</b> <span class="source-anchor" data-source-section="s12">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 12 页</a></span><span class="how">怎么看：随着 MCP server 数量爆炸，只暴露两个工具：search 和 execute；agent 调用 search 找相关工具和定义；execute 生成确定性的代码来执行操作；上下文大幅减少，而且与有多少个 MCP server 无关；token 减少 90% 以上。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0026" data-points="p0026" id="fa0026"><img src="L04-img/p13.png" alt="幻灯片第 13 页：How to design a good MCP server (Option 2)"><figcaption><b>原图 13 · 做法二的例子</b> <span class="source-anchor" data-source-section="s13">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 13 页</a></span><span class="how">怎么看：请求是「找到一个 Jira 工单，用 Google Drive 里的信息更新它」。上面一段 JavaScript 调 <code>codemode.tools()</code>，按名字含 jira 或 drive 过滤出工具和参数；下面一段依次调用 <code>jira_search_jira_with_jql</code>（查 BLOG 项目里 In Progress 的工单）、<code>google_workspace_drive_get_content</code>、<code>jira_update_jira_ticket</code>，把文档内容追加到工单描述后返回更新的工单号。</span></figcaption></figure>
-<p data-points="p0063" id="e25">讲者说做法二反映了现在的 MCP server 设计实践，和前面 RAG 的思路相关：与其把每个 server 的每个工具都一次塞进上下文，不如在需要时拉进合适的工具。基本做法是在你和其他 server 之间放一个元 MCP server，只暴露 search 和 execute 两个工具：search 找相关的 server、工具和定义，execute 在缩小候选后执行操作——中间层动态生成把工具串起来的代码，而不是让 LLM 一次次单独调用工具。</p>
-<p data-points="p0064" id="e26">好处：一是上下文大幅减少，不再把所有工具一次装进窗口；二是接口与有多少个 server 无关，任意多个都可以被索引供搜索。讲者说有研究报告这种技术能减少超过 90% 的 token。业界名字不一，一个要记住的词是 <b>code mode</b>：通过代码生成工具调用、发出 server 请求。例子：「找到一个 Jira 工单，用 Google Drive 的信息更新它」，底层会根据请求动态生成一段代码，搜索可用工具并按请求过滤。</p>
-<p data-points="p0065" id="e27">讲者强调这段代码是动态生成的，不是事先写好的：LLM 知道自己有 code mode 的 SDK，就生成代码取回最相关的工具定义。第二步 execute 再动态生成一段代码，把查 Jira、取 Drive 内容、更新工单串起来，这段代码<b>作为进程执行，而不是由 LLM 自己执行</b>，通常在 VM 里跑；完整的工具集从没进过模型上下文。有学生问过滤是否必须是语义的。</p>
-<p data-points="p0066" id="e28">讲者说可以是语义的也可以是词法的；这个例子是词法的：LLM 认出请求里提到 Jira 和 Google Drive，就生成用 includes 过滤关键词的简单 JavaScript，也可以扩展成语义搜索。MCP gateway 是另一个话题，尤其适合团队，学期后面再讲；agent skills 下周有一整讲。然后把时间交给 Factory 的嘉宾。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s12"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">How to design a good MCP server (Option 2)</a></span> · <span class="source-anchor" data-source-section="s13"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">讲课实录</a></span> · <span class="source-anchor" data-source-section="s18"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">讲课实录</a></span></div>
+<section class="sec" id="s7" data-toc="code mode 的两步">
+<header class="doc-head"><span class="kicker">做法二 · 按需取用工具</span><h2>中间层只暴露 search 和 execute</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e25" data-points="meta">代理接入很多 MCP 服务端时，可以在两者之间加一个汇总工具的服务端。这个中间层对代理只暴露两个工具。先用 search 找到相关服务端、工具和定义，缩小范围。</p>
+</div><div><p id="execute" data-points="meta saving">接着用 execute 把选中的操作串成确定性代码并运行。代码按请求生成，模型不用逐次发起每个工具调用。讲者把这种用代码请求服务端的方式称为 code mode。</p>
+<p id="e26" data-points="saving">中间层可以继续索引新的服务端，代理看到的接口不随服务端数量改变。节省上下文的关键在于按需取定义。</p>
+<div class="stats"><div class="stat" id="savings" data-points="saving" data-source-lines="134" data-unit="token 降幅"><b>超过 90%</b><span>讲者转述的 token 降幅，来自部分研究与全量加载工具定义的比较。本讲未给出样本与测量方法，不能保证每次都省这么多。</span></div></div></div></div>
+<div class="further"><h3>用 Google Drive 的资料更新 Jira 工单</h3><p id="e27" data-points="filter"><b>第一段代码找工具。</b>模型为这项任务动态生成 JavaScript，借助 SDK 取工具清单。代码用 includes 检查名称里有没有 jira 或 drive。它只返回与 Jira 或 Google Drive 匹配的名称和参数信息。</p>
+<p id="e28" data-points="filter">这里用的是词法过滤。也能改用语义检索。图 13 上半段先列举再过滤，作用近似，但不等同于直接调用上一页的 search。</p>
+<p id="run" data-points="process"><b>第二段代码更新工单。</b>模型再动态生成一段代码。先用 JQL 查 Jira 工单，再取 Google Drive 文档内容。最后将内容追加到首张命中工单的描述中，回传工单键。</p>
+<p id="writeback" data-points="process">两段都按请求现写。真正执行代码的是独立进程，通常在虚拟机（VM）里运行。模型本身不执行这些代码，也始终没有把完整工具集装进上下文。</p>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-meta" data-points="meta saving"><small>code mode</small><strong>先缩小范围，再用代码串起调用。</strong>中间层只暴露两个工具。search 找相关服务端、工具和定义，execute 用动态生成的确定性代码执行，省去模型逐次调度。</p>
+<p id="dense-gain" data-points="saving" class="tools">索引可以扩充，接口不随服务端数量改变。</p>
+</div><div class="matrix-wrap"><p id="dense-filter" data-points="filter" class="tools"><b>动态生成第一段</b>　模型为 Jira 和 Drive 任务生成 JavaScript。代码用 SDK 列工具，用 includes 对名称做词法过滤，取名称和参数。也能做语义检索。这里先列后筛，不等同于直接调 search。</p>
+<div class="diagram"><span class="label">第二段代码的数据流</span><div class="sequence"><div class="node"><span>JQL 查单</span></div><div class="node"><span>取文档</span></div><div class="node"><span>写回工单</span></div></div></div><p id="dense-run" data-points="process" class="tools">模型动态生成第二段代码，用 JQL 查单，把 Google Drive 内容追加到 Jira 首张命中工单的描述，返回工单键。进程执行，通常在 VM 内。模型不执行代码，上下文也不装完整工具集。</p>
+</div></div>
+<div class="stats"><div class="stat" id="dense-savings" data-points="saving" data-source-lines="134" data-unit="token 降幅"><b>超过 90%</b><span>部分研究报告，<wbr>按需取定义比全量加载节省了这些 token。<wbr>讲者未列样本与方法，<wbr>实际降幅并无保证。<wbr></span></div></div><nav class="dense-links" aria-label="本节原图"><a href="#fa0024">图 12 · 两个入口</a><a href="#fa0026">图 13 · 两段代码</a></nav></div>
+<div class="src">Mihail Eric · <a href="https://themodernsoftware.dev/materials/10-1-26-transcript.txt">实录段 26–29</a></div>
+<figure class="figure orig" id="fa0024" data-asset="a0024" data-source-section="s12"><img src="L04-img/p12.png" alt="幻灯片第 12 页：How to design a good MCP server (Option 2)" width="800" height="450"><figcaption><b>原图 12</b> · 代理先缩小候选范围，再交给代码完成操作。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 12 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0026" data-asset="a0026" data-source-section="s13"><img src="L04-img/p13.png" alt="幻灯片第 13 页：How to design a good MCP server (Option 2)" width="800" height="450"><figcaption><b>原图 13</b> · 上段按名称筛选，下段把文档内容写入工单。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 13 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="七、课件里没来得及讲的几页" id="s8" data-source-section="s14">
-  <header class="doc-head"><span class="kicker">第 14–17 页</span><h2>MCP 网关架构、Agent Skills，以及 API、MCP、Skills 三者对比</h2></header>
-  <div class="doc-body">
-<p class="callout limit" id="e29">下面几页课件在实录里没有展开：讲者在实录第 29 段说 MCP gateway 留到学期后面、agent skills 下周细讲，然后就结束了。以下只描述课件本身，讲者的口头说明未确认。</p>
-<figure class="figure orig" data-asset="a0028" data-points="p0028" id="fa0028"><img src="L04-img/p14.png" alt="幻灯片第 14 页：Advanced MCP Architecture Design"><figcaption><b>原图 14 · 进阶 MCP 架构</b> <span class="source-anchor" data-source-section="s14">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 14 页</a></span><span class="how">怎么看：左边 MCP clients（ChatGPT、Cursor 等）；中间 Cloudflare 框里是 MCP server portals、Remote MCP servers 和 ZTNA（Access）；右边分别连到内部服务（ClickHouse、Snowflake）和 SaaS MCP servers（Slack、Salesforce、Jira、PayPal、Shopify、GitHub）。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0030" data-points="p0030" id="fa0030"><img src="L04-img/p15.png" alt="幻灯片第 15 页：Agent Skills"><figcaption><b>原图 15 · Agent Skills</b> <span class="source-anchor" data-source-section="s15">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 15 页</a></span><span class="how">怎么看：一种动态加载 agent 能力的标准——面向特定领域、把代码和提示结合、由 agent 按需加载；用例：文档撰写、PowerPoint 制作、数据分析等。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0032" data-points="p0032" id="fa0032"><img src="L04-img/p16.png" alt="幻灯片第 16 页：Agent Skills"><figcaption><b>原图 16 · 一个 SKILL.md 的样子</b> <span class="source-anchor" data-source-section="s16">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 16 页</a></span><span class="how">怎么看：frontmatter 里有 name 和 description（这个 skill 做什么、何时用）；正文有标题、给 agent 的详细说明、「When to Use」和「Instructions」两节（分步指导、领域约定、最佳实践、需要时用提问工具向用户澄清需求）。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0034" data-points="p0034" id="fa0034"><img src="L04-img/p17.png" alt="幻灯片第 17 页：APIs vs MCP vs Skills"><figcaption><b>原图 17 · API、MCP 与 Skills 对比</b> <span class="source-anchor" data-source-section="s17">出处：CS146S 10/1 课件与讲课实录 · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">幻灯片第 17 页</a></span><span class="how">怎么看：API——应用给开发者调用的 HTTP/REST/GraphQL 接口，由你或 SDK 调用，认证、重试、分页、输入校验都由你决定；MCP——server 暴露的工具定义，让 LLM agent 以标准方式调用，由模型/agent 运行时（作为工具调用）使用，是与外部资源、数据、服务交互的主要机制；Skills——可复用的任务包或流程，教 agent 怎样完成一项工作，常常编排多个工具，由 agent 或框架作为更高层的能力取用，是「完成 X 的可重复方式」这一层的工作流抽象。</span></figcaption></figure>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s14"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">Advanced MCP Architecture Design</a></span> · <span class="source-anchor" data-source-section="s15"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">Agent Skills</a></span> · <span class="source-anchor" data-source-section="s16"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">APIs vs MCP vs Skills</a></span> · <span class="source-anchor" data-source-section="s17"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">讲课实录</a></span> · <span class="source-anchor" data-source-section="s18"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">讲课实录</a></span></div>
+<section class="sec" id="s8" data-toc="网关、API 与 Skills">
+<header class="doc-head"><span class="kicker">课件预告 · 口述范围</span><h2>MCP 连接外部工具，Skills 组织可复用的任务步骤</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e29" data-points="preview" class="callout limit">讲者只预告了团队使用的 MCP 网关，并说下周会专讲 Agent Skills。这两项当堂未展开。下面的架构关系和分工来自课件最后四页。</p>
+</div><div><p id="portal" data-points="gateway">在图 14 的 Cloudflare 架构中，客户端先到 MCP 门户。一条路径通向 SaaS 服务端，另一条经远程 MCP 服务端到内部服务。图中还画出了远程端和零信任访问组件 ZTNA 的交互。</p>
+</div></div>
+<div class="further"><h3>一份技能如何告诉代理何时使用它</h3><p id="skill" data-points="skills">课件把 Agent Skills 描述为按需加载领域能力的一种标准。把代码和提示组合起来，代理写文档、做演示或做数据分析时，就能取用相应的任务步骤。</p>
+<p id="recipe" data-points="skills">图 16 的示例先用名称和简短说明交代用途与时机。正文再写适用条件、步骤、领域惯例和常用做法。需求不清时，示例还让代理用提问工具向用户澄清。</p>
+</div>
+<div class="dense-table"><table role="table" id="layers" data-points="layers"><caption>同一项任务，三个层次分别由谁使用</caption><tbody><tr><th scope="row">API</th><td>开发者直接或通过 SDK 调用 HTTP、<wbr>REST、<wbr>GraphQL 等接口。<wbr>认证、<wbr>重试、<wbr>分页和输入校验<wbr>由开发者决定。<wbr></td></tr><tr><th scope="row">MCP</th><td>服务端按协议<wbr>给出工具定义，<wbr>模型或代理运行时<wbr>据此调用工具，<wbr>访问外部服务和数据，<wbr>省去逐对定制。<wbr></td></tr><tr><th scope="row">Skills</th><td>代理或框架加载<wbr>可复用的工作流，<wbr>按步骤完成任务。<wbr>一个技能常会协调<wbr>多个工具或端点。<wbr></td></tr></tbody></table></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-preview" data-points="preview"><small>课件第 14–17 页</small><strong>工具提供能力，技能说明怎样完成任务。</strong>讲者预告下周专讲 Agent Skills。团队网关与技能当堂都未展开。</p>
+<p id="dense-portal" data-points="gateway" class="tools"><b>Cloudflare 图示</b>　客户端经门户可接 SaaS，或经远程 MCP 服务端访问内部服务。远程端还与 ZTNA 交互。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-layers" data-points="layers"><caption>谁调用，谁负责</caption><tbody><tr><th scope="row">API</th><td>开发者直接或用 SDK 调 HTTP、<wbr>REST、<wbr>GraphQL 接口，<wbr>决定认证、<wbr>重试、<wbr>分页与输入校验。<wbr></td></tr><tr><th scope="row">MCP</th><td>服务端给出标准工具定义，<wbr>模型或代理运行时按约定调外部服务、<wbr>取数据，<wbr>免逐对定制。<wbr></td></tr><tr><th scope="row">Skills</th><td>代理或框架复用工作流，<wbr>常协调多个工具。<wbr></td></tr></tbody></table><div class="entries"><span class="label">技能文件示例</span><div class="group"><div class="entry"><b>开头</b><span>用途与触发条件</span></div><div class="entry"><b>正文</b><span>领域惯例与操作指引</span></div></div></div><p id="dense-skill" data-points="skills" class="tools">领域技能按需加载代码和提示，可写文档、做演示或数据分析。名称和说明指明时机，步骤给出做法。示例还让代理用提问工具澄清需求。</p>
+</div></div>
+<nav class="dense-links" aria-label="本节原图"><a href="#fa0028">图 14 · 网关</a><a href="#fa0030">图 15 · 技能用途</a><a href="#fa0032">图 16 · 文件结构</a><a href="#fa0034">图 17 · 三者对照</a></nav></div>
+<div class="src">Mihail Eric · <a href="https://themodernsoftware.dev/materials/10-1-26-transcript.txt">实录段 29</a></div>
+<figure class="figure orig" id="fa0028" data-asset="a0028" data-source-section="s14"><img src="L04-img/p14.png" alt="幻灯片第 14 页：Advanced MCP Architecture Design" width="800" height="450"><figcaption><b>原图 14</b> · 从门户分出的两条线分别通向远程服务端和 SaaS。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 14 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0030" data-asset="a0030" data-source-section="s15"><img src="L04-img/p15.png" alt="幻灯片第 15 页：Agent Skills" width="800" height="450"><figcaption><b>原图 15</b> · 按需加载的领域能力可以组合代码和提示。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 15 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0032" data-asset="a0032" data-source-section="s16"><img src="L04-img/p16.png" alt="幻灯片第 16 页：Agent Skills" width="800" height="450"><figcaption><b>原图 16</b> · 文件开头帮助判断何时使用，正文给出执行步骤。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 16 页</a></span></figcaption></figure>
+<figure class="figure orig" id="fa0034" data-asset="a0034" data-source-section="s17"><img src="L04-img/p17.png" alt="幻灯片第 17 页：APIs vs MCP vs Skills" width="800" height="450"><figcaption><b>原图 17</b> · 从接口、调用者和使用方式三个角度比较。<span class="source-anchor">出处：Mihail Eric · <a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">CS146S 课件第 17 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="小测：3 道题" id="s9" data-source-section="extra">
-  <div class="head-full"><span class="kicker">小测</span><h2>用三道题检查理解</h2></div>
-  <div class="stage"><div class="quiz"><script type="application/json">[{"q": "MCP 把 M 个 agent 与 N 个服务之间的连接器数量从多少变成多少？", "opts": ["从 M+N 变成 M×N", "从 M×N 变成 M+N", "从 N 变成 1"], "a": 1, "why": "每个 agent 只需会说 MCP 的接收方、每个服务只需实现提供方；讲者的 3×3 例子里 9 条连接变成 6 条，规模越大差别越大。", "back": 2}, {"q": "为什么讲者说 MCP server 不该是 REST API 的一对一包装？", "opts": ["因为 REST API 不安全", "工具会太多太碎，撑满上下文、让模型困惑，还要多轮调用编排简单逻辑", "因为 MCP 不支持 HTTP"], "a": 1, "why": "他主张按结果设计（一次 send_payment(user_email)），而不是让模型连做三次调用；参数写明、错误类型具体、命名便于发现。", "back": 5}, {"q": "code mode（只暴露 search 和 execute）里，串联工具的代码由谁执行？", "opts": ["由 LLM 在上下文里逐步执行", "动态生成后作为进程执行，通常在 VM 里", "由用户手动执行"], "a": 1, "why": "完整工具集从没进过模型上下文；讲者说有研究报告 token 减少 90% 以上，而且与 server 数量无关。", "back": 6}]</script></div></div>
+<section class="sec" id="s9" data-view="shared" data-toc="三道小测">
+<header class="doc-head"><span class="kicker">小测</span><h2>用三道题检查理解</h2></header>
+<div class="stage"><div class="quiz"><script type="application/json">[{"q": "MCP 把 M 个 agent 与 N 个服务之间的连接器数量从多少变成多少？", "opts": ["从 M+N 变成 M×N", "从 M×N 变成 M+N", "从 N 变成 1"], "a": 1, "why": "每个 agent 只需会说 MCP 的接收方、每个服务只需实现提供方；讲者的 3×3 例子里 9 条连接变成 6 条，规模越大差别越大。", "back": 2}, {"q": "为什么讲者说 MCP server 不该是 REST API 的一对一包装？", "opts": ["因为 REST API 不安全", "工具会太多太碎，撑满上下文、让模型困惑，还要多轮调用编排简单逻辑", "因为 MCP 不支持 HTTP"], "a": 1, "why": "他主张按结果设计（一次 send_payment(user_email)），而不是让模型连做三次调用；参数写明、错误类型具体、命名便于发现。", "back": 5}, {"q": "code mode（只暴露 search 和 execute）里，串联工具的代码由谁执行？", "opts": ["由 LLM 在上下文里逐步执行", "动态生成后作为进程执行，通常在 VM 里", "由用户手动执行"], "a": 1, "why": "完整工具集从没进过模型上下文；讲者说有研究报告 token 减少 90% 以上，而且与 server 数量无关。", "back": 6}]</script></div></div>
+<div class="refs-grid"><a href="https://docs.google.com/presentation/d/1q2cB1a7P4XsR0UJqE0RmtZFeggNOLdPaSnOpbBVewHA/edit">Mihail Eric · 课件</a><a href="https://themodernsoftware.dev/materials/10-1-26-transcript.txt">10 月 1 日 · 讲课实录</a></div>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
