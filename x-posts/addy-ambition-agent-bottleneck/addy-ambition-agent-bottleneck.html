@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
@@ -84,278 +84,634 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">你的雄心才是 Agent 的瓶颈</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" id="s1" data-toc="开篇" data-source-section="s1">
-<header class="doc-head">
-<span class="kicker">Addy Osmani（@addyosmani）· 2026-12-02 02:19 America/New_York · 全文讲解约 28 分钟</span>
-<h1>你的雄心才是 Agent 的瓶颈</h1>
-<p class="lede">把目标放大 10 到 100 倍，用今天的模型，往往比你以为的更容易做到。真正卡住的，很少是 Agent 会不会干活，而是你能不能核对它做对了、决定值不值得交付，以及不该留的时候把它砍掉。</p>
-<p class="links"><a href="https://x.com/addyosmani/status/2128026328871952420">查看原帖</a></p>
-</header>
-<aside class="collection-notes extra" data-source-section="s2">
-<p>正文来自 X API 的 article.plain_text。plain_text 丢掉了标题和列表排版，也没有给出 18 张文内图的插入点。本页按图意归入对应论证，并标出原图序号和采集编号。</p>
-<p>API 在「10x validated production」一段末尾只留下残句，以 colleague Felix Rieseberg's essay 起头，后接该文标题，再以孤立的右括号结束。缺字未补。entities 里给出了该文链接。</p>
-<p>图 9（采集文内图 9，Pangram 截图）在 plain_text 中完全未提及。位置和用意未确认，放在文末，不编排用意。</p>
-<p>采集时下载的文内原图地址：<a href="https://pbs.twimg.com/media/HYgVFTkbcAAIiaT.png?name=orig">文内图 1</a> <a href="https://pbs.twimg.com/media/HYgd-VRaEAAQml3.jpg?name=orig">文内图 2</a> <a href="https://pbs.twimg.com/media/HYgcqgoaQAA0CLq.jpg?name=orig">文内图 3</a> <a href="https://pbs.twimg.com/media/HYgekgkbEAASg2b.png?name=orig">文内图 4</a> <a href="https://pbs.twimg.com/media/HYgVZINagAAUlFb.png?name=orig">文内图 5</a> <a href="https://pbs.twimg.com/media/HYgVLenaUAATz-A.png?name=orig">文内图 6</a> <a href="https://pbs.twimg.com/media/HYgfJm-awAAWY1W.jpg?name=orig">文内图 7</a> <a href="https://pbs.twimg.com/media/HYgU7EvaIAAYfgh.png?name=orig">文内图 8</a> <a href="https://pbs.twimg.com/media/HYg8-c4bcAAYTQJ.png?name=orig">文内图 9</a> <a href="https://pbs.twimg.com/media/HYgVTVxa8AAW9nq.png?name=orig">文内图 10</a> <a href="https://pbs.twimg.com/media/HYgeaPLbMAATQGc.png?name=orig">文内图 11</a> <a href="https://pbs.twimg.com/media/HYgez_Vb0AA1EQu.png?name=orig">文内图 12</a> <a href="https://pbs.twimg.com/media/HYgbRZJbcAA0XrI.png?name=orig">文内图 13</a> <a href="https://pbs.twimg.com/media/HYgeGXTbwAAgG4O.png?name=orig">文内图 14</a> <a href="https://pbs.twimg.com/media/HYgdzgya8AAhK0Q.jpg?name=orig">文内图 15</a> <a href="https://pbs.twimg.com/media/HYgUsgEaQAAgtL7.png?name=orig">文内图 16</a> <a href="https://pbs.twimg.com/media/HYgdotjaQAEechp.png?name=orig">文内图 17</a> <a href="https://pbs.twimg.com/media/HYgeNnnaoAAOJR4.png?name=orig">文内图 18</a>。</p>
-</aside>
-<ul class="tldr extra">
-<li><a href="#s3">你交给 Agent 的任务</a>，就是你能观察到的能力天花板。模型自己的估计，也常常偏保守。</li>
-<li><a href="#s5">10 倍产量不等于 10 倍已验证产量</a>。验证是核对、决定和淘汰，不只是测试全绿。</li>
-<li><a href="#s6">2x、5x、10x、100x</a>是找瓶颈的刻度。不能跳过检查去加零。</li>
-<li><a href="#s7">把估期除以 30</a>是诊断实验，用来分开真实约束、惯性假设和缺失的核对手段，不是军令状。</li>
-<li><a href="#s10">代码便宜，承诺并不便宜</a>。先写下保留阈值和默认淘汰条件，再决定是否留下。</li>
-</ul>
-<div class="callout extra" id="q-open">
-<p>先问自己两句：你敢交给 Agent 的最大任务是什么？哪一步能证明它做对了？</p>
-</div>
-<figure class="figure orig" data-asset="img-00" data-points="p0001" id="f-cover">
-<img src="img/00_cover_3_2127987112461107200.jpg" alt="黑底封面。左侧标题 Your Ambition is your Agent&#x27;s Bottleneck，Ambition 为橙色。右侧 2x、5x、10X、100X 字号递增，下方写 Every zero is a new bottleneck。">
-<figcaption>原图 1 · 封面：标题与 2x 到 100x，每个零都是新的瓶颈</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖封面</a></p>
-<p class="how">左侧是全文标题。右侧用越来越大的倍率，把「每一个零都是新瓶颈」放在标题旁边。</p>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">你的雄心才是 Agent 的瓶颈</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="s1" data-view="shared" data-toc="开篇" data-source-section="s1">
+<header class="doc-head"><span class="kicker">Addy Osmani · @addyosmani · 2026 年 12 月 2 日</span>
+<h1>你的雄心才是 Agent 的瓶颈</h1></header>
+<p id="e0001" data-points="p0001" class="lede">假如 Agent 写出了 50 个功能，你敢在周五上线多少？Addy Osmani 认为，把目标放大到 10–100x，今天的模型就可能做得到。你和模型都容易低估这个可能性。</p>
+<p id="e0002" data-points="p0002" class="">一旦跨过双方的估计，执行往往就让位给三个难题。谁能核对成果，谁能决定交付，谁又能把不值得留下的东西淘汰？</p>
+
+<nav class="lenses"><p><a href="#s6"><b>找瓶颈</b>四档倍率改变什么</a><a href="#s9"><b>选方案</b>流量有限时怎样试</a><a href="#s13"><b>看证据</b>什么时候该退一档</a></p></nav>
+<nav class="links"><a href="https://x.com/addyosmani/status/2128026328871952420">阅读 Addy Osmani 原文</a><a href="#s16">五题自测</a></nav>
+<div id="q-open" class="callout extra"><b>读前想一想</b>　你愿意交给 Agent 的最大任务是什么？它交回来时，你拿什么判断成败？</div>
+<figure class="figure orig" id="f-cover" data-asset="img-00">
+<img src="img/00_cover_3_2127987112461107200.jpg" alt="封面把目标倍率从 2x 排到 100x，每升一档就会遇到新瓶颈。" width="3000" height="1200" loading="eager">
+<figcaption><b>原图 1</b> · 封面把目标倍率从 2x 排到 100x，每升一档就会遇到新瓶颈。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a></p>
 </figure>
-<p id="e0001" data-points="p0001">目标放大 10-100x 的版本，用今天的模型，可能比你想的更容易做到。Agent 会干活，往往不是真正的卡点。你也许在自己挡住自己。要越过的不只是你对自己的估计，还有模型对自己能力的估计。</p>
-<p id="e0002" data-points="p0001">若能越过这两层估计，你很少会卡在它会不会做。你会卡在：核对它是否做对，决定要不要交付，以及不该留的时候把它砍掉。文章主要讲这三件事。</p>
 </section>
 
-<section class="sec" id="s2" data-toc="发动机与电机" data-source-section="s1">
-<header class="doc-head"><h2>只换电机、不改厂房布局，还是原来的结果</h2></header>
-<figure class="figure orig" data-asset="img-03" data-source-section="s5" data-points="p0002" id="f-img03">
-<img src="img/03_3_2127982340572069888.jpg" alt="两层厂房剖面：蒸汽机已标 gone，左侧换上橙色电机，但各层仍用旧的天轴和皮带带动机器。图注写 Around 1900: the steam engine came out and a motor went in. The line shaft, belts and floors stayed.">
-<figcaption>原图 2 · 采集文内图 3：1900 年左右换上电机，天轴、皮带和楼层还在</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">虚线轮廓是已撤走的蒸汽机。橙色电机接上的，仍是贯穿两层的旧天轴。机器还得靠皮带，布局没有为电机重画。</p>
+<section class="sec" id="s2" data-toc="电机与厂房" data-source-section="s1">
+<header class="doc-head"><span class="kicker">工厂的教训</span><h2 style="word-break:keep-all">换了电机，<wbr>旧布局仍会限制产出</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0005" data-points="p0005" class=""><b>电机换了，布局还在替旧动力系统服务。</b> 如果机器还得围着轴转，电机就很难改变一件产品穿过工厂的路径。</p>
+</div><div><p id="e0003" data-points="p0003" class="">大约从 1900 年起，美国工厂陆续用电机替换蒸汽机。机器仍得靠近贯穿楼层的传动轴，靠皮带取得动力。许多工厂的生产率几乎没变。</p>
+<p id="e0004" data-points="p0004" class="">到了 1920 年代，一机配一台电机才逐渐普及。单层厂房能按工序排列机器。经济史学家 Paul David 在 1990 年的论文里举了这个例子。他用它解释，为什么生产率统计迟迟体现不出计算机的好处。</p>
+</div></div>
+<div class="further"><h3>重新设计要花多少钱？</h3><p id="e0006" data-points="p0006" class="">David 也算了经济账。旧厂还能用，重建的成本可能不划算。Osmani 看中的是今天的差别。试一套新方案的成本，远低于把厂房推倒重来。</p>
+<p id="e0007" data-points="p0007" class="">他常见团队把 90 天改成 30 天，称作 3x 提速。计划里还是那三个功能。交给 Agent 的也仍是给实习生的小活，再凭这些小活给它定能力上限。</p>
+</div><div class="compare close"><div><p id="e0010" data-points="p0010" class=""><b>10x 已验证产量</b>才是作者的目标。生成十倍成果已经容易得多。每份成果还要核对是否正确，决定是否值得交付，并淘汰不值得留下的部分。</p>
+</div><div><p id="e0008" data-points="p0008" class="">Alphabet 旗下 X 的负责人 Astro Teller 提过一个反直觉的比较。提升 10% 通常要在原框架内挤空间。追求 10x 会迫使人换框架，反倒可能更容易。</p>
+<p id="e0009" data-points="p0009" class="">Osmani 把这个建议推广到普通产品团队。人和模型都说做不到的 10x 甚至 100x 目标，今天可能值得试。接下来得防着低质量成果也成批增加。</p>
+</div></div>
+<aside class="collection-notes extra"><p id="e0011" data-points="p0011" class="">这里提到 Felix Rieseberg 文章的地方只留下残句。文末列出链接，不能据此补写两篇文章的关系。</p>
+</aside></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s2-costs" data-points="p0006 p0007" class=""><strong>换了动力，也要重排工作。</strong>David 认为旧厂能用，重建未必划算。作者认为今天试新方案的成本远低于重建。若只把原来三个功能从 90 天压到 30 天，得到 3x，还在用实习生的小任务衡量 Agent。</p>
+<p id="dense-s2-frame" data-points="p0008" class="tools">Alphabet 旗下 X 的 Astro Teller 认为，争取 10% 常受原框架约束。追求 10x 要换框架，反而可能更容易。</p>
+</div><div class="matrix-wrap"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="dense-s2-factory" data-points="p0003 p0004 p0005"><caption>Paul David 在 1990 年用美国工厂解释计算机生产率之谜</caption><thead><tr><th scope="col">时期</th><th scope="col">电机与布局</th></tr></thead><tbody><tr><th scope="row">约 1900 年</th><td data-label="电机与布局">蒸汽机换成电机，仍靠跨层传动轴和皮带，生产率变化小</td></tr><tr><th scope="row">1920 年代</th><td data-label="电机与布局">一机一电机，单层厂房按工序布置</td></tr></tbody></table><p class="diagram" id="dense-s2-output" data-points="p0010"><span class="label">产量易增，目标是 10x 已验证产量</span><span class="relations"><span class="node" style="word-break:keep-all;overflow-wrap:normal">核对正误</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">决定<wbr>是否交付</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">淘汰<wbr>不值得留<wbr>的成果</span></span></p><p id="dense-s2-frame2" data-points="p0009" class="tools">普通产品团队也可以试 10x 或 100x。人和模型都可能低估成功机会。</p>
+</div></div><aside class="collection-notes extra"><p id="dense-s2-credit" data-points="p0011" class="">Felix Rieseberg 的文章在这里仅见于残句，链接见文末。</p>
+</aside></div>
+<figure class="figure orig" id="f-img03" data-asset="img-03" data-source-section="s5">
+<img src="img/03_3_2127982340572069888.jpg" alt="电机装在楼下，传动轴和皮带仍要把动力送到每层机器。" width="1760" height="1166" loading="lazy">
+<figcaption><b>原图 2</b> · 电机装在楼下，传动轴和皮带仍要把动力送到每层机器。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgcqgoaQAA0CLq.jpg?name=orig">采集图 3</a></p>
 </figure>
-<p id="e0003" data-points="p0002">大约从 1900 年起，美国工厂开始把蒸汽机换成电机。许多厂仍保留旧布局：天轴和皮带穿楼而过，机器必须靠近轴。生产率没有明显变化。</p>
-<p id="e0004" data-points="p0002">直到 1920s（1920 年代），工厂才普遍按电机来建：一台机器配一台电机，改成单层，布局跟工作流程走。经济史学者 Paul David 在 1990 年的论文 <i>The Dynamo and the Computer</i> 里用这个例子，解释为什么计算机也迟迟没有出现在生产率统计里。</p>
-<p id="e0005" data-points="p0003">把新电机装进旧厂房，得到的还是旧结果。</p>
-<p id="e0006" data-points="p0003">常见解释讲的是流程。David 的解释有一部分是经济上的：还能用的厂房，往往不值得立刻拆掉重建。厂主并不蠢。作者认为，这里对我们还有一层勇气上的启发：今天试一种新设计，成本远低于重建工厂。</p>
-<p id="e0007" data-points="p0003">换发动机仍像是显然的选择，完全新的设计仍像不合理。作者说，他每周都看到团队对 Agent 做同样的事：「我们会得到 3 倍加速，90 天的事变成 30 天。」计划还是那份，功能还是那三项，只是更快。他们把交给实习生的那类小任务交给 Agent，再按这类任务的表现来评判它。作者听到的说法是 3x 加速。</p>
-<p id="e0008" data-points="p0004">Astro Teller 负责 Alphabet 的 moonshot 工厂 X。他多年都在说：10x 改进往往比 10% 改进更容易。10% 仍在同一套框架里，10x 则是另一套框架。</p>
-<p id="e0009" data-points="p0004">这曾经只是少数 moonshot 团队的建议。现在，对任何在做产品的团队都已算平常。文章说得很直白：对 Agent，要敢于比「听起来合理」更有雄心。用今天的模型，你常常能拿到目标的 10x 或 100x 版本，但你和模型都觉得那不会成功。后文要讲原因，以及你必须建成什么，才不会变成放大后的 slop。</p>
-<p id="e0010" data-points="p0005">作者说，10 倍产量现在很容易。他要的目标是 10 倍已验证产量（10x validated production）。他说的验证，是把三件事做好：核对工作是否正确，决定它值不值得交付，以及不该留的时候把它砍掉。</p>
-<p id="e0011" data-points="p0005">这段之后，API 正文只剩残句，以 colleague Felix Rieseberg's essay 起头，后接该文标题 How to be more ambitious: A tutorial for humans with models，再以孤立的右括号结束。缺字未补。entities 提供了该文地址。</p>
-<p class="callout extra">另见站内已有专题 <a href="https://ww880412.github.io/learning/x-posts/felix-ambitious/felix-ambitious.html">如何变得更有雄心</a>。那是另一篇，不并进本页。倍数阶梯一节会再接到他的 Speed 与 Range。</p>
 </section>
 
-<section class="sec" id="s3" data-toc="任务就是天花板" data-source-section="s1">
-<header class="doc-head"><h2>你交给 Agent 的任务，就是你能发现其能力的天花板</h2></header>
-<figure class="figure orig" data-asset="img-17" data-source-section="s19" data-points="p0007" id="f-img17">
-<img src="img/17_3_2127983409192648705.png" alt="左右对比。左侧只有 small task 实心，上方 feature、product、business 是虚线，红线标 the task you give，标题 good for small stuff。右侧四层都实心，business 为橙色，红线升到顶，标题 the superintelligent version。底部一句写：交给 Agent 的任务就是能力的天花板。">
-<figcaption>原图 3 · 采集文内图 17：你给的任务，就是你能发现其能力的天花板</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">左边只交了小事，上面三层你看不见。右边把任务升到 business，你才能发现它能不能做更大的事。</p>
+<section class="sec" id="s3" data-toc="任务的上限" data-source-section="s1">
+<header class="doc-head"><span class="kicker">人和模型的两份估计</span><h2 style="word-break:keep-all">任务太小，<wbr>就看不出 Agent 还能做什么</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0013" data-points="p0013" class=""><b>你给的任务决定你能发现多少能力。</b> 如果从没把整个功能或产品交给它试，就没有证据判断它能走多远。</p>
+<p id="e0012" data-points="p0012" class="">作者见过几十次这样的循环。先派一件安全、范围小的事，成功后再派一件同样的小事。半年过去，使用者便断言 Agent 只擅长小事。</p>
+</div><div><p id="e0014" data-points="p0014" class="">把“它有超级智能”当成一个假设。按这个假设重写任务，真的跑一次。你不必相信假设为真，结果也可能出乎意料。</p>
+<p id="e0015" data-points="p0015" class="">模型也会低估自己。它从人类写下的经验中学习，有时连工期和范围都照搬。谨慎有时合理，有时仅仅反映过去人类做事的速度。</p>
+</div></div>
+<div class="further"><h3>换一种委托方式</h3><p id="e0016" data-points="p0016" class="">把更大的目标、不能越过的护栏和完成标准交给 Agent。别把步骤写死。事先设计好检查，让结果同时检验你和模型的估计。</p>
+</div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s3-sample" data-points="p0012 p0013" class=""><strong>半年只做小事，能发现的能力有限。</strong>作者反复见到这样的循环。任务只挑简单的，能否做完整功能或产品就仍然未知。</p>
+<p id="dense-s3-hypothesis" data-points="p0014" class="tools">假设 Agent 有超级智能，试跑那个版本。无须相信假设，结果可能出人意料。</p>
+</div><div class="matrix-wrap"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="dense-s3-estimates" data-points="p0015"><caption>为什么双方都可能估低</caption><thead><tr><th scope="col">估计来自谁</th><th scope="col">偏差从哪来</th></tr></thead><tbody><tr><th scope="row">人</th><td data-label="偏差从哪来">反复派成功过的小事</td></tr><tr><th scope="row">模型</th><td data-label="偏差从哪来">学了人类的工期和范围。谨慎可能合理，也可能只是沿袭旧经验</td></tr></tbody></table><p class="diagram" id="dense-s3-handoff" data-points="p0016"><span class="label">委托时别写死步骤</span><span class="sequence"><span class="node" style="word-break:keep-all;overflow-wrap:normal">放大目标</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">定护栏和<wbr>完成标准</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">用检查<wbr>评判</span></span></p></div></div></div>
+<figure class="figure orig" id="f-img17" data-asset="img-17" data-source-section="s19">
+<img src="img/17_3_2127983409192648705.png" alt="小任务只暴露底层能力，扩大任务才能探索功能、产品乃至业务。" width="1760" height="1206" loading="lazy">
+<figcaption><b>原图 3</b> · 小任务只暴露底层能力，扩大任务才能探索功能、产品乃至业务。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgdotjaQAEechp.png?name=orig">采集图 17</a></p>
 </figure>
-<p id="e0012" data-points="p0006">作者说，你通常才是限制因素。他见过几十次同样的模式：先让 Agent 做一件小的、无害的、有边界的事；它做得好，你再交一件同样小的事。六个月后，人们把它说成「只适合做小事」（good for small stuff）。它之所以显得只适合做小事，是因为你只让它做了这些。</p>
-<p id="e0013" data-points="p0007">我们往往因为任务不够有雄心，而把 Agent 绑住。交给它的工作，就是我们能发现其能力的天花板（ceiling）。若只要求小事，就发现不了它能否做成更有雄心的功能或产品。不去发现，看起来就像这种能力不存在。</p>
-<p id="e0014" data-points="p0008">假装你的 Agent 是超级智能（superintelligence）。不必相信这是真的，只要按超级智能版去跑那个任务。作者说，不论你信不信，更常见的情况是：它们能完成的事会让你吃惊。</p>
-<p id="e0015" data-points="p0009">还要留意模型自己的估计。模型从人类文本里学习「工作是什么样」，所以有时只会复述我们对「这件事要多久」的记忆。同一来源也让模型在范围上显得谦虚。有时这是明智的，但常常只是谨慎人类写进语料的反射。你应该把模型推到比它自己建议的更远。</p>
-<p id="e0016" data-points="p0009">因此要越过两份估计：你的，和模型的。给它更大的目标、护栏（guardrails），以及清楚的完成标准。不要写死步骤。让一次真正想过的核对，来帮助做决定。</p>
 </section>
 
-<section class="sec" id="s4" data-toc="slop 也会放大" data-source-section="s1">
-<header class="doc-head"><h2>做对的成本下降时，做错的成本下降得更多</h2></header>
-<figure class="figure orig" data-asset="img-15" data-source-section="s17" data-points="p0011" id="f-img15">
-<img src="img/15_3_2127983594744508416.jpg" alt="左侧印刷机标 press，中间很高的一叠纸标 printed，右侧只有三张并带红勾，标 validated。图注写 Books got cheap within a few decades of the press. Validating them took a couple of centuries more.">
-<figcaption>原图 4 · 采集文内图 15：印刷变便宜之后，确认好书又花了几百年</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">左边和中间是产量。右边带勾的才是经过确认的书。瓶颈从印得出来，挪到了能不能确认它好。</p>
+<section class="sec" id="s4" data-toc="劣质产出" data-source-section="s1">
+<header class="doc-head"><span class="kicker">产量与质量</span><h2 style="word-break:keep-all">缺少验证时，<wbr>做错的成本降得更快</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0018" data-points="p0018" class=""><b>雄心规定目标，核对给出反馈。</b> Agent 得知道自己离目标还有多远，才能分辨多产和做对之间的差距。</p>
+</div><div><p id="e0019" data-points="p0019" class="">印刷机问世后几十年，书和煞有介事的胡话一起变便宜。编辑、可信出版商和学术同行评审等筛选机制，又用了约两个世纪才逐渐建立。作者用这段历史说明验证为何可能跟不上生产。</p>
+</div></div>
+<div class="stats"><div class="stat" style="flex-wrap:wrap" id="e0017" data-points="p0017" data-unit="成本变化倍数" data-source-lines="30"><b>1000x</b><span>工具能让人花更少的钱把事做对，也能让人更便宜地做错。省掉验证，劣质产出（slop）的成本还会降得更快。按作者的说法，成本只相当于两年前的千分之一。文中没有给出测算过程。</span></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s4-feedback" data-points="p0018" class=""><strong>雄心定目标，核对看差距。</strong>核对让 Agent 看清离目标还有多远。做对、做错一起变便宜。没人验证时，劣质产出的成本降得更快。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" style="flex-wrap:wrap" id="dense-s4-cost" data-points="p0017" data-unit="成本变化倍数" data-source-lines="30"><b>1000x</b><span>作者称劣质产出成本<wbr>降至两年前的千分之一。省去验证会加剧差距，原文未列测算过程。</span></div></div><p class="diagram" id="dense-s4-press" data-points="p0019"><span class="label">作者的印刷业类比</span><span class="sequence"><span class="node" style="word-break:keep-all;overflow-wrap:normal">印刷机出现</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">几十年后<wbr>好书和<wbr>胡话都<wbr>便宜</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">又约两个<wbr>世纪，编辑、可信<wbr>出版商和<wbr>同行评审<wbr>逐步建立</span></span></p></div></div></div>
+<figure class="figure orig" id="f-img15" data-asset="img-15" data-source-section="s17">
+<img src="img/15_3_2127983594744508416.jpg" alt="印出的纸堆很高，经过验证的只占一小摞。" width="1760" height="1084" loading="lazy">
+<figcaption><b>原图 4</b> · 印出的纸堆很高，经过验证的只占一小摞。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgdzgya8AAhK0Q.jpg?name=orig">采集图 15</a></p>
 </figure>
-<p id="e0017" data-points="p0010">这件事有一种尴尬的对称：任何降低「做对」成本的因素，也会降低「做错」的成本；而且降得更多，因为没有人在做验证。已有不少证据表明，现在制造 slop（廉价劣质产出）比两年前便宜了 1000x。</p>
-<p id="e0018" data-points="p0011">雄心设定你要追的目标。核对帮助 Agent 知道自己离目标有多近。</p>
-<p id="e0019" data-points="p0011">这种事以前发生过。印刷机发明后几十年，书变得便宜；同样一段时间里，理直气壮的胡话也变得便宜。之后又花了几百年，才建立起确认好书的基础设施：编辑、可信任的出版商，以及后来的同行评审科学出版物。瓶颈从生产挪到了验证。</p>
 </section>
-<section class="sec" id="s5" data-toc="验证不只是测试通过" data-source-section="s1">
-<header class="doc-head"><h2>对产品团队来说，验证不只是测试通过</h2></header>
-<figure class="figure orig" data-asset="img-16" data-source-section="s18" data-points="p0012" id="f-img16">
-<img src="img/16_3_2127973578687791104.png" alt="两列表。Layer 与 What it looks like。四行依次为 Automated rejection、Safe exposure、Real signal、A spec written down first。最后一行括号写 the part teams usually skip。">
-<figcaption>原图 5 · 采集文内图 16：产品验证的四层，规格往往最先被跳过</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">据原图：自动拒绝是测试、评估、类型系统、视觉差异和性能预算。安全暴露是预览环境、功能开关、分阶段放量和切断开关。真实信号是你信任的遥测，以及通向真实用户的短反馈环。最底下是事先写清「什么叫好」，括号标明这是团队通常跳过的一层。</p>
+
+<section class="sec" id="s5" data-toc="交付的尺度" data-source-section="s1">
+<header class="doc-head"><span class="kicker">已验证产量</span><h2 style="word-break:keep-all">测试通过后，<wbr>还要判断是否值得上线</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0020" data-points="p0020" class=""><b>测试通过只回答了部分问题。</b> 核对是验证中的一环。即便没有程序错误，团队仍要决定是否交付，并淘汰不值得维护的成果。</p>
+</div><div><p id="e0021" data-points="p0021" class="">作者听到的许多 AI 质量抱怨，来自事先没约定好坏标准的团队。少了事先写下的规格，模型只能猜，团队也无从核对。</p>
+<p id="e0022" data-points="p0022" class="">想象 Agent 写出了 50 个像样的功能。到周五，你愿意上线几个，愿意为几个负责？作者判断很难是全部。这个能负责的数量才反映交付速度。</p>
+</div></div>
+<div class="table"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="layers" data-points="p0020"><caption>从质量约定到真实反馈</caption><thead><tr><th scope="col">验证层</th><th scope="col">要回答的问题</th><th scope="col">原图中的办法</th></tr></thead><tbody><tr><th scope="row">事先写标准</th><td data-label="要回答的问题">怎样才算好？</td><td data-label="原图中的办法">在开工前约定可核对的规格。</td></tr><tr><th scope="row">自动拦截</th><td data-label="要回答的问题">哪些错能直接挡住？</td><td data-label="原图中的办法">测试、评估、类型检查、界面差异和性能预算。</td></tr><tr><th scope="row">安全试放</th><td data-label="要回答的问题">怎样控制影响范围？</td><td data-label="原图中的办法">用预览环境和功能开关分批开放，必要时立即关停。</td></tr><tr><th scope="row">真实信号</th><td data-label="要回答的问题">上线后谁能告诉你效果？</td><td data-label="原图中的办法">可信监测数据和真实用户的快速反馈。</td></tr></tbody></table></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s5-friday" data-points="p0022" class=""><strong>周五敢为多少个功能负责？</strong>假设写了 50 个像样的功能。能交付并担责的通常少于 50，这才是实际速度。</p>
+<p class="diagram" id="dense-s5-spec" data-points="p0021"><span class="label">作者常见的 AI 质量问题</span><span class="sequence"><span class="node" style="word-break:keep-all;overflow-wrap:normal">没写标准</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">模型靠猜</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">团队<wbr>难以核对</span></span></p></div><div class="matrix-wrap"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="dense-s5-layers" data-points="p0020"><caption>测试通过后仍要决定交付或淘汰</caption><thead><tr><th scope="col">验证层</th><th scope="col">看什么</th></tr></thead><tbody><tr><th scope="row">先定标准</th><td data-label="看什么">动工前写明好坏</td></tr><tr><th scope="row">自动拦截</th><td data-label="看什么">测试、评估、类型、视觉差异、性能预算</td></tr><tr><th scope="row">安全试放</th><td data-label="看什么">预览、开关、分批放量、随时关停</td></tr><tr><th scope="row">真实信号</th><td data-label="看什么">可信监测和用户快速反馈</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="f-img16" data-asset="img-16" data-source-section="s18">
+<img src="img/16_3_2127973578687791104.png" alt="自动拦截、安全试放、真实反馈和事先写好的标准共同支持产品验证。" width="1300" height="504" loading="lazy">
+<figcaption><b>原图 5</b> · 自动拦截、安全试放、真实反馈和事先写好的标准共同支持产品验证。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgUsgEaQAAgtL7.png?name=orig">采集图 16</a></p>
 </figure>
-<p id="e0020" data-points="p0012">对产品团队来说，验证（validation）的含义比「测试通过」更宽。</p>
-<p id="e0021" data-points="p0013">作者听到的许多「AI 只会制造 slop」抱怨，来自还没有「什么叫好」规格的组织。结果没有对照物，模型就只能猜。</p>
-<p id="e0022" data-points="p0013">若 Agent 给你写了五十个看起来合理的功能，其中有多少能在这个周五进入生产，并且你愿意说「这是我的产品，我站得住」？不是五十个。那才是你真正的速度。</p>
-<div class="callout extra"><p>核对做对了，只是验证的第一件事。后面还要决定值不值得交付，以及不该留的时候砍掉。另见 <a href="../addy-verification/addy-verification.html">Addy 谈验证</a>。那是另一篇，不并进本页。</p></div>
 </section>
 
 <section class="sec" id="s6" data-toc="倍率阶梯" data-source-section="s1">
-<header class="doc-head"><h2>2x、5x、10x、100x 是用来找出瓶颈的刻度</h2></header>
-<figure class="figure orig" data-asset="img-02" data-source-section="s4" data-points="p0014" id="f-img02">
-<img src="img/02_3_2127983780631810048.jpg" alt="手绘梯子。自下而上标 2x tools、5x process、10x verification、100x decisions。10x 的横档为橙色。图注写 The bottleneck at each multiplier.">
-<figcaption>原图 6 · 采集文内图 2：每个倍率上，先裂开的是不同瓶颈</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">2x 先裂开的是工具，5x 是流程，10x 是核对，100x 是决策。橙色标在 10x 的核对这一档。</p>
+<header class="doc-head"><span class="kicker">四档成本假设</span><h2 style="word-break:keep-all">从 2x 到 100x，<wbr>每一档都要找新的瓶颈</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0023" data-points="p0023" class="">把制作成本分别假设为现在的二分之一、五分之一、十分之一、百分之一。2x、5x、10x、100x 是用来追问工作会怎样改变的倍率，不能当作实测产能。</p>
+</div><div><p id="e0024" data-points="p0024" class="">同样的办法用得再勤，也不能直接从 2x 走到 5x。看看什么环节非改不可，就能找出新瓶颈。</p>
+<p id="e0025" data-points="p0025" class="">作者把这张表看作未来几年软件工作的走向。他把 2x 对应到 Felix 的 Speed（速度）。100x 则接近 Range，即能提出多大范围的新问题。</p>
+</div></div>
+<p id="e0026" data-points="p0026" class=""><b>每放大一档，重新找一次限制。</b> 下面四行分别看团队换了什么做法，以及下一处等待发生在哪里。</p>
+<div class="table"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="ladder" data-points="p0026"><caption>用每档的工作方式定位下一处等待</caption><thead><tr><th scope="col">倍率</th><th scope="col">改变什么</th><th scope="col">瓶颈转向哪里</th></tr></thead><tbody><tr><th scope="row">2x</th><td data-label="改变什么">换工具，把同一件事委托出去。</td><td data-label="瓶颈转向哪里">从打字转到审查改动。</td></tr><tr><th scope="row">5x</th><td data-label="改变什么">改流程，多条工作线并行，减少等交接。</td><td data-label="瓶颈转向哪里">从审查转到协调。</td></tr><tr><th scope="row">10x</th><td data-label="改变什么">重做验证，问成本只剩一成会做什么。可设想把接下来三个功能扩到十个。</td><td data-label="瓶颈转向哪里">从协调转到核对。</td></tr><tr><th scope="row">100x</th><td data-label="改变什么">重做决策，试着用二十个实验回答一次争论，甚至试做下一款产品。</td><td data-label="瓶颈转向哪里">从核对转到判断和品味。</td></tr></tbody></table></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s6-question" data-points="p0023" class=""><strong>假设成本只剩一半、一成甚至百分之一，你会改做什么？</strong>2x、5x、10x、100x 分别把成本除以 2、5、10、100。用来提问，不能当产能数据。</p>
+<p id="dense-s6-change" data-points="p0024" class="tools">沿用 2x 做法加码到不了 5x。非改不可之处就是瓶颈。</p>
+<p id="dense-s6-axis" data-points="p0025" class="tools">在作者对未来几年的推演里，2x 对应 Felix 的 Speed（加速），100x 接近 Range（扩大提问范围）。</p>
+</div><div class="matrix-wrap"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="dense-s6-steps" data-points="p0026"><caption>越往上，越要重选问题</caption><thead><tr><th scope="col">档位</th><th scope="col">动作和瓶颈</th></tr></thead><tbody><tr><th scope="row">2x 工具</th><td data-label="动作和瓶颈">同一件事交出去。打字转审查</td></tr><tr><th scope="row">5x 流程</th><td data-label="动作和瓶颈">并行少等交接。审查转协调</td></tr><tr><th scope="row">10x 验证</th><td data-label="动作和瓶颈">成本剩一成，三项能否做十项？协调转核对</td></tr><tr><th scope="row">100x 决策</th><td data-label="动作和瓶颈">试错近乎免费，做二十个实验或新产品。核对转判断与品味</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="f-img02" data-asset="img-02" data-source-section="s4">
+<img src="img/02_3_2127983780631810048.jpg" alt="阶梯依次标出工具、流程、验证和决策在哪一档开始吃紧。" width="1760" height="1096" loading="lazy">
+<figcaption><b>原图 6</b> · 阶梯依次标出工具、流程、验证和决策在哪一档开始吃紧。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgd-VRaEAAQml3.jpg?name=orig">采集图 2</a></p>
 </figure>
-<p id="e0023" data-points="p0014">有人问怎样更有雄心时，作者会请对方先选一个倍率。这不是一句产能口号，而是一个问题：若这件事便宜 2 倍、5 倍、10 倍或 100 倍，你会做什么？倍率的用处在于：它们会在不同的点上裂开。</p>
-<p id="e0024" data-points="p0015">只把 2x 的做法再加一倍，到不了 5x。你必须改掉某种东西。改掉的那一件，就是瓶颈真正所在的信号。</p>
-<figure class="figure orig" data-asset="img-08" data-source-section="s10" data-points="p0016" id="f-img08">
-<img src="img/08_3_2127973829049982976.png" alt="五列表，行是 2x、5x、10x、100x。列是 Multiplier、What you&#x27;re really doing、What has to change、Where the bottleneck moves、The question to ask。">
-<figcaption>原图 7 · 采集文内图 8：倍率总表，瓶颈从打字挪到判断和品位</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">据原图：2x 是把同一件事做更快，要改的是工具，瓶颈从打字转到审查，要问能委托什么。5x 是换做法、多路并行，要改流程，瓶颈转到协调，要问自己在等什么。10x 是做不同的事，例如十个功能而不是三个，要改核对，瓶颈转到检查，要问若构建成本变成十分之一会造什么。100x 是问不同的问题，例如二十次实验而不是一场争论，要改决策，瓶颈转到判断和品位，要问若尝试几乎免费会试什么。</p>
+<figure class="figure orig" id="f-img08" data-asset="img-08" data-source-section="s10">
+<img src="img/08_3_2127973829049982976.png" alt="四档成本假设分别改变工作、工具或流程、瓶颈和要问的问题。" width="1186" height="1158" loading="lazy">
+<figcaption><b>原图 7</b> · 四档成本假设分别改变工作、工具或流程、瓶颈和要问的问题。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgU7EvaIAAYfgh.png?name=orig">采集图 8</a></p>
 </figure>
-<p id="e0025" data-points="p0016">作者说，瓶颈这一列其实是未来几年软件的一张图。有两行对得上 Felix 的框架：2x（把同一件事做更快）是他的 Speed；100x（问不同的问题）接近他的 Range。</p>
-<p class="callout extra">Felix 文里的 Speed 与 Range，在本页接到核对、决策和淘汰。专题见 <a href="https://ww880412.github.io/learning/x-posts/felix-ambitious/felix-ambitious.html">如何变得更有雄心</a>。</p>
-<p id="e0026" data-points="p0016">每一个零，都是一个要去找的新瓶颈。雄心是找出瓶颈的习惯。</p>
-<p id="e0027" data-points="p0017">作者从「上表」里抽出几条。他接触的人大多处在 2x，却以为自己已在 10x。这不是指责。2x 真实且重要，每个人都从这里开始。可是，若团队处在 2x 却以为到了 10x，就不会去建设 10x 所需的核对，然后得出结论：AI 只会制造 slop。</p>
-<p id="e0028" data-points="p0017">从你能够检查的最难版本开始。档位可以跳，检查不能跳。一个团队直接跳到二十个实验，却没有协调办法，会被协调问题吞掉。一个团队尝试 10x，却没有自动验证，会被审查问题吞掉。</p>
-<p id="e0029" data-points="p0017">最上面两行是产品世界的事。2x 和 5x 只是一双更快的手。到了 10x，计划会变。到了 100x，公司会变。这是产品问题，不是工程问题。</p>
+<div data-view="precision"><div class="compare close"><div><p id="e0029" data-points="p0029" class="">2x 和 5x 加快既有工作的执行。到了 10x，要改产品计划。到了 100x，连公司做什么都可能改写。后两档得由产品判断来回答。</p>
+</div><div><p id="e0027" data-points="p0027" class="">在作者接触的人里，多数已经做到 2x，却以为到了 10x。起步提速本身有价值。误判的代价是没建相应的验证，最后把质量问题全归咎于 AI。</p>
+<p id="e0028" data-points="p0028" class="">从你能检查的最难版本开始。可以跳档，不能跳过检查。20 个实验一起开，没人协调就会互相卡住。冲到 10x 却没有自动验证，人工审查会先排长队。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s6-product" data-points="p0029" class=""><strong>2x、5x 加快执行，10x 改计划，100x 改公司。</strong>后两档靠产品选择。</p>
+<p id="dense-s6-trap" data-points="p0027" class="tools">作者接触的人多在 2x 却自认 10x，容易漏建验证，再怪 AI 质量差。</p>
+</div><div class="matrix-wrap"><p class="entries" id="dense-s6-checks" data-points="p0028"><span class="label">选能检查的最难版本，能跳档，不能跳检查</span><span class="group"><span class="entry"><b>20 个实验</b><span>没有协调就会相互阻碍</span></span><span class="entry"><b>10x 产出</b><span>缺自动验证就会堵在人工审查</span></span></span></p></div></div></div>
 </section>
 
-<section class="sec" id="s7" data-toc="为什么不是明天" data-source-section="s1">
-<header class="doc-head"><h2>把估期除以 30，是为了看清约束，不是下军令状</h2></header>
-<p id="e0030" data-points="p0018">人们谈有雄心的事，通常会折成一个「体面」的折扣。「有了 AI，我们可以 30 天做完，而不是 90 天。」大家都点头。这听起来有雄心，但通常只是在「人来打字」的做法上得到 3x 效率。没有人问：为什么不能三天做完。</p>
-<p id="e0031" data-points="p0018">估期是对过去的回忆。你听过的「这件事要多久」，是一串故事：以前同样的事花了几个迭代，而那些迭代又基于人打字要多久。若实现成本下降，估期不会自动更新，只会被打一个折扣。</p>
-<p id="e0032" data-points="p0018">下面是一个可套在任何单项估期上的练习。把估期除以 30：三个月变成三天，三周变成明天。不要承诺这个日子。先问自己：要在这个日期做成，得具备什么？把答案都写下来。作者说，它们会落进三类。</p>
-<figure class="figure orig" data-asset="img-01" data-source-section="s3" data-points="p0018" id="f-img01">
-<img src="img/01_3_2127974004829155328.png" alt="三列表 Pile、Sounds like、What to do with it。三行是 Real constraints、Inherited constraints、Verification constraints，各有典型说法和对应做法。">
-<figcaption>原图 8 · 采集文内图 1：把「除以 30」后的障碍分成三堆</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">据原图：真实约束是实际计划，例如法务必须审、迁移要跑很久、企业客户需要提前通知，应在开建之前并行启动。惯性约束听起来像「我们总是先做设计评审」「测试要一周」「这是一个迭代的工作量」「Agent 说要一周」，要逐项追问，许多是按人的速度定的，问清楚后会自己消失。核对约束是「我们不知道它有没有做成」「没人能在一天里审完那么多」，作者说要投在这里，这才是你能走多快的真正天花板。</p>
+<section class="sec" id="s7" data-toc="倒推工期" data-source-section="s1">
+<header class="doc-head"><span class="kicker">工期实验</span><h2 style="word-break:keep-all">把估期除以 30，<wbr>找出真正的约束</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0032" data-points="p0032" class=""><b>拿单项估期除以 30。</b> 把三个月想成三天，把三周想成明天。先别承诺日期。写下要如期完成所需的一切条件，再分三类处理。</p>
+</div><div><p id="e0030" data-points="p0030" class="">从 90 天缩到 30 天，得到的是按人手打字方式算出的 3x 提速。很少有人接着追问，三天交付需要哪些条件？</p>
+<p id="e0031" data-points="p0031" class="">估期常来自过去做同类任务用了几个迭代。旧迭代按人写代码的速度安排。实现成本降了，这份记忆只会跟着打折，未必会自动改写计划。</p>
+</div></div>
+<div class="table"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="obstacles" data-points="p0032"><caption>倒推出来的障碍该怎么处理</caption><thead><tr><th scope="col">种类</th><th scope="col">迹象</th><th scope="col">处理</th></tr></thead><tbody><tr><th scope="row">真实约束</th><td data-label="迹象">法务审核、迁移耗时、客户需要预告。</td><td data-label="处理">不等代码，今天并行启动。</td></tr><tr><th scope="row">惯性约束</th><td data-label="迹象">总是先审设计，或模型也说需要一周。</td><td data-label="处理">逐项质疑，试撤为人工速度设计的流程。</td></tr><tr><th scope="row">验证缺口</th><td data-label="迹象">做完也不知对错，或一天审不完。</td><td data-label="处理">优先投资检查能力，它决定可持续的速度。</td></tr></tbody></table></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s7-discount" data-points="p0030 p0031" class=""><strong>90 天打折到 30 天，仍沿用人的速度。</strong>3x 来自过去的迭代记忆。若要三天完成，必须改变什么？</p>
+</div><div class="matrix-wrap"><p class="entries" id="dense-s7-sort" data-points="p0032"><span class="label">单项估期除以 30，倒推条件，别承诺</span><span class="group"><span class="entry"><b>假设日期</b><span>三个月压到三天，三周压到明天</span></span><span class="entry"><b>真实约束</b><span>审核、迁移、客户预告。今天并行启动</span></span><span class="entry"><b>惯性约束</b><span>旧流程或模型的估期。逐条质疑</span></span><span class="entry"><b>验证缺口</b><span>无法确认或审不完。先补检查，才能继续提速</span></span></span></p></div></div></div>
+<figure class="figure orig" id="f-img01" data-asset="img-01" data-source-section="s3">
+<img src="img/01_3_2127974004829155328.png" alt="三类障碍各有对策。真约束可并行启动，沿袭的做法要质疑，检查能力要投入建设。" width="1318" height="638" loading="lazy">
+<figcaption><b>原图 8</b> · 三类障碍各有对策。真约束可并行启动，沿袭的做法要质疑，检查能力要投入建设。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgVFTkbcAAIiaT.png?name=orig">采集图 1</a></p>
 </figure>
-<p id="e0033" data-points="p0019">作者举了一个很平常的例子：给企业客户加 SSO。项目按一个季度来排。除以 30 之后可以看清：开发本身不是约束，Agent 可以在一天内做出可运行的集成，并对接测试身份提供方（IdP）。真正的约束是安全审查，以及和企业客户的 IT 管理员协调。这些今天就能开始。</p>
-<p id="e0034" data-points="p0019">被当成约束的，是两轮设计文档流程，那是为还无法做原型的功能设计的。缺失的核对，是对着真实身份提供方沙箱的自动测试。最后也许要两周而不是三天，但绝不是一个季度，而且你现在知道原因。</p>
-<figure class="figure orig" data-asset="img-14" data-source-section="s16" data-points="p0019" id="f-img14">
-<img src="img/14_3_2127983918616133632.png" alt="施工中的摩天楼和一辆载着钢材的卡车。车上标 steel on schedule，楼旁标 several floors a week。图注写 The Empire State Building took about thirteen months. Materials arrived when they were needed.">
-<figcaption>原图 9 · 采集文内图 14：帝国大厦大约用了十三个月，材料按需要到达</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">钢材按计划抵达，钢架一周能升几层。速度来自计划，不是来自「人特别能干活」。</p>
+<div data-view="precision"><div class="compare close"><div><p id="e0033" data-points="p0033" class="">以原定一个季度的企业单点登录（SSO）为例。除以 30 后，Agent 也许一天就能接通测试身份提供方（IdP）。真正耗时的是安全审查和客户 IT 管理员协调，今天就能同时启动。</p>
+</div><div><p id="e0034" data-points="p0034" class="">两轮设计文档沿袭自难做原型的年代，可以重审。真正缺的是针对真实 IdP 沙箱的自动化测试。作者估计最后也许得花两周，虽长于三天，却用不着一个季度。</p>
+</div></div>
+<div class="further"><h3>等待是怎样消失的</h3><p id="e0035" data-points="p0035" class="">帝国大厦约 13 个月建成，钢架每周上升好几层。材料按需到场，构件提前预切，工序相互衔接，工人就少了等待。作者把速度归功于计划安排。</p>
+</div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s7-building" data-points="p0035" class=""><strong>帝国大厦约 13 个月建成。</strong>按时到料、提前预切、工序衔接减少等待，钢架每周升数层。速度来自计划。</p>
+</div><div class="matrix-wrap"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="dense-s7-sso" data-points="p0033 p0034"><caption>单点登录 SSO · 一个季度除以 30</caption><thead><tr><th scope="col">倒推项</th><th scope="col">作者的示例</th></tr></thead><tbody><tr><th scope="row">原型</th><td data-label="作者的示例">一天可接通测试身份提供方（IdP）</td></tr><tr><th scope="row">真约束</th><td data-label="作者的示例">安全审查与客户 IT 协调并行</td></tr><tr><th scope="row">旧惯例</th><td data-label="作者的示例">重审两轮设计文档</td></tr><tr><th scope="row">缺检查</th><td data-label="作者的示例">在真实 IdP 沙箱跑自动测试</td></tr><tr><th scope="row">作者估计</th><td data-label="作者的示例">可能两周，长于三天，短于一季</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="f-img14" data-asset="img-14" data-source-section="s16">
+<img src="img/14_3_2127983918616133632.png" alt="钢材按施工需要到场，钢架得以每周升高几层。" width="1760" height="1206" loading="lazy">
+<figcaption><b>原图 9</b> · 钢材按施工需要到场，钢架得以每周升高几层。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgeGXTbwAAgG4O.png?name=orig">采集图 14</a></p>
 </figure>
-<p id="e0035" data-points="p0019">帝国大厦大约用了十三个月建成。钢架一周能升几层。这不是超人工程，而是整个项目按速度来设计：材料按时抵达现场，构件预切并便于快装，工作协调到谁也不必干等。速度是计划的属性，不是人的属性。</p>
-<p id="e0036" data-points="p0020">作者先给限定。第一，不要把这看成承诺，这是实验。在不引人注意的地方，试试「明天」那一版。至少，它会让你看见那三周的工作到底在哪。这比大多数估期更有用。第二，要记得速度为什么重要。若你能在一天而不是一个月里交付，你将拥有一个月的真实用户，而不是一个月的推测。</p>
-<p class="callout limit" data-points="p0020" id="e0037">速度本身不是目的。它让你更早拿到证据，从而更早决定留下什么、砍掉什么。</p>
-</section>
-<section class="sec" id="s8" data-toc="清空已同意的待办" data-source-section="s1">
-<header class="doc-head"><h2>雄心问题不是下三个做哪个，而是怎样在一个月里交付前五十项</h2></header>
-<p id="e0038" data-points="p0021">产品团队都有待办列表。它是一份已说明、已估期、已达成一致的优先清单。待办列表是你已经决定值得做、后来却没做的事。那是能力问题，而能力已经变了。</p>
-<p id="e0039" data-points="p0021">不要再问「接下来三个做哪个」。更有雄心的问题是：要在一个月里把待办列表上的前五十项交付，得具备什么？认真想过之后，你会看到挡住「下个月五十项」的许多东西：五十次代码审查，含糊的规格（例如「改进新手引导」），互相冲突的需求，以及消化不了五十个改动的客户。这些都不是「把代码写出来」。</p>
-<p id="e0040" data-points="p0022">作者建议：待办列表按优先级排，也按风险和是否容易核对（verification）来排。</p>
-<figure class="figure orig" data-asset="img-06" data-source-section="s8" data-points="p0022" id="f-img06">
-<img src="img/06_3_2127974110873669632.png" alt="2x2 表。横轴 Easy to verify 与 Hard to verify，纵轴 Low risk 与 High risk。四格分别是批量处理、小范围观察后保留或回滚、带着证据审查、以及把人的时间花在真正的产品工作上。">
-<figcaption>原图 10 · 采集文内图 6：按风险和是否容易核对，对待办做不同处理</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">据原图：低风险且容易核对的，如小伤口、文案、无障碍和小的性能改进，用 Agent 做，用自动检查把关，放在开关后面交付，不用开会。低风险但难核对的，先小范围交给一部分用户，观察后再保留或回滚。高风险但容易核对的，用 Agent 做，再由你审查测试、影子运行和指标等证据。高风险又难核对的，如定价、核心体验，以及人们拿信任托付给你的事，把人的时间花在这里。</p>
-</figure>
-<figure class="figure orig" data-asset="img-18" data-source-section="s20" data-points="p0022" id="f-img18">
-<img src="img/18_3_2127984043253997568.png" alt="同一 2x2 的示意图。左上许多小方块标 batch it，右上三个方块标 ship small, watch，左下三块带勾标 review evidence，右下一块橙色大卡片标 your human time。图注写 Sort the backlog by risk and by how easy it is to verify.">
-<figcaption>原图 11 · 采集文内图 18：同一矩阵的示意，人的时间留在右下角</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">左上可成批处理。右上小范围交付并观察。左下核对证据。右下是要你亲自花时间的那一块。</p>
-</figure>
-<p id="e0041" data-points="p0023">待办里有很大一块落在左上角。团队常常多年不动它，因为在迭代计划里显得太小，不值得提出来。许多公司用一年一次的「修复周」来补。有了 Agent 和良好核对，这可以变成每晚的习惯。目的不是为了交付 50 件事本身。而是让良好核对带走那 45 件例行事项，把判断用在真正需要判断的 5 件上。</p>
+<div data-view="precision"><div class="compare close"><div><p id="e0037" data-points="p0037" class="">提早拿到证据，才能提早取舍。早做决定才让省下的工期有了价值。</p>
+</div><div><p id="e0036" data-points="p0036" class="">先私下试一次，哪怕只弄清三周耗在哪里也有收获。这是实验。若能用一天替代一个月，就能把这段时间用来观察真实用户。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s7-trial" data-points="p0036 p0037" class=""><strong>先低调做实验，别对外许诺。</strong>哪怕只查清三周耗在哪里也值得。若一天能交付，就能用原先的一个月观察真实用户，提早拿到证据、做取舍。</p>
+</div><div class="matrix-wrap"><div class="sequence"><span class="node" style="word-break:keep-all;overflow-wrap:normal">提前交付</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">观察使用</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">决定去留</span></div></div></div></div>
 </section>
 
-<section class="sec" id="s9" data-toc="实验二十次" data-source-section="s1">
-<header class="doc-head"><h2>当构建时间短于开会时间，就不要用会议来做选择</h2></header>
-<p id="e0042" data-points="p0024">作者写过一个常见场景：开会决定新的新手引导，桌上有三个想法。设计师做了两个线框，一位高层坚信第三个。三周里开四次会，最后决定做其中之一。下一个迭代用来实现这一个。另外两个好不好，永远不会知道。</p>
-<p id="e0043" data-points="p0024">做一个变体要花掉一个迭代时，这种模式说得通。现在若只需一个下午，就不再说得通。当构建时间短于开会时间，就不要开会。</p>
-<p id="e0044" data-points="p0025">这点学起来令人难堪。曾在 Amazon 和 Microsoft 负责个性化的 Ronny Kohavi 说，Amazon 测试过的改动里，一半以上没有推动它们本来想推动的指标。而这些改动已经过了优先级筛选。<a href="https://booking.com/">Booking.com</a> 把这种谦虚嵌进了产品文化。按他们工程师的说法，任何时刻都在跑一千项以上的测试。</p>
-<p id="e0045" data-points="p0025">但我们并不都是 Booking.com。过去，这是一个够用的理由。现在构建时间不再是约束，唯一说得过去的反对是：「你大概没有足够流量，去跑 20 个不同的 A/B 测试」。这话是对的。所以不要那样做。改在漏斗里测试。每一层用更便宜的测试。</p>
-<figure class="figure orig" data-asset="img-11" data-source-section="s13" data-points="p0025" id="f-img11">
-<img src="img/11_3_2127984260032442368.png" alt="漏斗从上到下：10 built，5 after dogfooding，2-3 to a small cohort，1 to A/B test。最底层一个卡片为橙色。图注写 Most ideas get cut at the top, in dogfooding and five-user tests.">
-<figcaption>原图 12 · 采集文内图 11：大多数想法在漏斗顶部，在自己试用和五人测试里被砍掉</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">十个做成的原型，自己试用后剩下五个，再把两到三个交给小样本，最后一个才做 A/B 测试。大量淘汰发生在最上面。</p>
+<section class="sec" id="s8" data-toc="待办列表" data-source-section="s1">
+<header class="doc-head"><span class="kicker">产品选择 1 · 已经同意做的事</span><h2 style="word-break:keep-all">让验证接手常规项，<wbr>把判断留给难题</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0038" data-points="p0038" class="">待办列表里的任务已有规格、估期和优先顺序。团队曾同意值得做，却因产能有限搁置了它们。如今可以重新看这批已达成共识的工作。</p>
+</div><div><p id="e0039" data-points="p0039" class="">把“接下来选哪三项”换成“怎样在一个月内交付前 50 项”。光评审就要 50 次。优化引导的要求可能太含糊，需求可能冲突，客户也未必消化得了。</p>
+</div></div>
+<p id="e0040" data-points="p0040" class=""><b>优先级之外，还要看风险和核对难度。</b> 同样容易核对的改动，风险一变，谁来审证据也得跟着变。</p>
+<div class="table"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="matrix" data-points="p0040"><caption>按风险和核对难度分配人的时间</caption><thead><tr><th scope="col">风险</th><th scope="col">容易核对</th><th scope="col">难核对</th></tr></thead><tbody><tr><th scope="row">低风险</th><td data-label="容易核对">Agent 批量做，自动检查把关，用开关发布，省去会议。</td><td data-label="难核对">先给少数用户，观察后保留或回滚。</td></tr><tr><th scope="row">高风险</th><td data-label="容易核对">Agent 实现，人亲自看测试、影子运行和指标证据。</td><td data-label="难核对">把人的时间用在定价、核心体验和用户信任等问题上。</td></tr></tbody></table></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s8-queue" data-points="p0038" class=""><strong>待办列表里有一批早就同意做的事。</strong>规格、估期和优先级已定，当初缺的是产能。</p>
+<p id="dense-s8-pressure" data-points="p0039" class="tools">从选下三项改问一个月能否交前 50 项。障碍有 50 次评审、规格模糊、需求冲突和客户消化能力。</p>
+</div><div class="matrix-wrap"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="dense-s8-grid" data-points="p0040"><caption>风险与核对难度分开看</caption><thead><tr><th scope="col">风险</th><th scope="col">易核对</th><th scope="col">难核对</th></tr></thead><tbody><tr><th scope="row">低风险</th><td data-label="易核对">Agent 批量处理，自动检查，开关发布，免开会</td><td data-label="难核对">小范围试放，观察后留或回滚</td></tr><tr><th scope="row">高风险</th><td data-label="易核对">Agent 做，人审测试、影子运行和指标证据</td><td data-label="难核对">人判断定价、核心体验和信任问题</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="f-img06" data-asset="img-06" data-source-section="s8">
+<img src="img/06_3_2127974110873669632.png" alt="按风险与验证难度分四格。批处理、小范围试放、人工审证和产品判断各占一格。" width="1312" height="566" loading="lazy">
+<figcaption><b>原图 10</b> · 按风险与验证难度分四格。批处理、小范围试放、人工审证和产品判断各占一格。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgVLenaUAATz-A.png?name=orig">采集图 6</a></p>
 </figure>
-<p id="e0046" data-points="p0025">先做出十个真正的原型，不要只做线框。它们应是真代码，有可运行界面，有真实的后端交互，跑在沙箱里。把这十个自己试用一天。作者说，你多半会砍掉五个，而且往往是因为线框里想象不到的原因。对剩下的每一个，做五次真实用户测试。Jakob Nielsen 的经典看法是：测试五名用户，就能发现大多数可用性问题。这个看法仍然站得住；不过他历来更关心便宜的迭代，而不是「五」这个数字本身。对最后两到三个，用假门或小样本测试，并跟踪早期指标。把最后那一个，用你现有的流量，和当前版本做 A/B 测试。</p>
-<p id="e0047" data-points="p0026">大多数想法在顶部被砍掉，也就是自己试用和五人测试这一层。你不再是写规格的人。你在设计测试漏斗，设定阈值和成功标准。原型就是你的规格。学习记录变成你的需求文档（PRD）。</p>
+<figure class="figure orig" id="f-img18" data-asset="img-18" data-source-section="s20">
+<img src="img/18_3_2127984043253997568.png" alt="同一张风险矩阵的示意版。右下角风险高、难验证，需要人的时间。" width="1760" height="1116" loading="lazy">
+<figcaption><b>原图 11</b> · 同一张风险矩阵的示意版。右下角风险高、难验证，需要人的时间。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgeNnnaoAAOJR4.png?name=orig">采集图 18</a></p>
+</figure>
+<div data-view="precision"><p id="e0041" data-points="p0041" class="">文案修订和无障碍小问题常因太小排不上迭代，积到每年集中修一次。Agent 配合可靠验证，可以改成每晚处理。用 50 项举例，让检查承接 45 项常规改动，把人的判断留给余下 5 项。</p>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s8-split" data-points="p0041" class=""><strong>以 50 项为例，重点在分工。</strong>常年被搁置的小改动，可从每年集中修变为每晚交给 Agent。让验证接下 45 项常规工作，人的判断留给 5 项难题。</p>
+</div><div class="matrix-wrap"><div class="relations"><div class="node" style="word-break:keep-all;overflow-wrap:normal"><span>45 项常规工作</span><span>自动检查</span></div><div class="node" style="word-break:keep-all;overflow-wrap:normal"><span>5 项难题</span><span>人做判断</span></div></div></div></div></div>
 </section>
 
-<section class="sec" id="s10" data-toc="先做你还不知道的" data-source-section="s1">
-<header class="doc-head"><h2>代码便宜，承诺并不便宜</h2></header>
-<p id="e0048" data-points="p0027">产品组织常常有一份「将来也许要做」的功能清单。要不要公开 API？要不要做移动应用？三个竞争对手都做了 Slack 集成，我们是不是也该做？它会在规划文档里放几个月甚至几年。</p>
-<p id="e0049" data-points="p0027">过去，发现的成本和承诺的成本几乎相等，于是我们靠争论和类比做决定：「竞争对手有这个，所以我们也该有。」那是类比，不是数据。现在，发现的成本几乎为零。做一个还过得去的猜测，打上标记，拿给要过它的用户看，一周后你就知道了。</p>
-<p id="e0050" data-points="p0027">便宜能做，不等于便宜能知道之外的那件事：不便宜维护。每个功能还会带来支持工单、文档、边界情况、安全暴露，以及又一件用户会忽略的东西。产品很少会「做起来很贵」，却常常「维护起来很贵」。哪个组织见便宜就建，很快就会留下一堆功能、一堆混乱，以及一份让人看不懂的产品。</p>
-<p class="callout key" data-points="p0028" id="e0051">代码便宜。承诺并不便宜。</p>
-<p id="e0052" data-points="p0028">作者给出一条明确区分「为学习而做」和「为维护而做」的路。先把指标写在前面：「若 30 天后仍有 15% 的提出者每周都在用，我们就留下。」把指标写下来，写上日期，在上线之前完成。再给它一个淘汰日期：「若到某一天还没有决定留下，就砍掉。」默认是砍掉。若事先计划过，砍掉同样便宜。</p>
-<p id="e0053" data-points="p0028">还要缩小影响范围：打上标记，放进一个样本，标明「实验」，说清楚。最后，要给砍掉以鼓励。Teller 在 X 的实验室以这一点出名：鼓励人们尽早砍掉自己的想法，而不是像许多公司那样，对砍掉暗暗皱眉。若砍掉会影响职业生涯，就没有人会真正做实验。</p>
-</section>
-<section class="sec" id="s11" data-toc="下一个产品" data-source-section="s1">
-<header class="doc-head"><h2>100x 的问题是：新团队今天会做出什么产品</h2></header>
-<p id="e0054" data-points="p0029">1985 年，Intel 陷入深坑。它起家的内存芯片市场正在变成大宗商品，走进不赚钱的死循环。Andy Grove 问 Gordon Moore 一个后来成为管理传说的问题：假如我们被解雇，董事会请来新的 CEO，他会怎么做？Moore 立刻回答：他们会退出内存业务。Grove 的意思大致是：那我们为什么不站起来，走出房间，再走进来，就这么做？</p>
-<p id="e0055" data-points="p0029">Intel 由此变成微处理器公司。这就是 100x 的问题：若一个新团队进入你的市场，他们会造什么？不是又一个功能，而是你今天重新开始会做的那个新产品。</p>
-<figure class="figure orig" data-asset="img-04" data-source-section="s6" data-points="p0029" id="f-img04">
-<img src="img/04_3_2127984436499386368.png" alt="一扇开着的门。黑箭头标 walk out，红箭头掉头标 come back in，门内有一块蛋糕。上方写 what would a new team build? 图注写 Walk out, come back in, and ask what a new team would build.">
-<figcaption>原图 13 · 采集文内图 4：走出去再走进来，问新团队会造什么</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">先离开当前座位上的惯性，再带着「新团队会怎么做」问同一间屋子。</p>
+<section class="sec" id="s9" data-toc="实验漏斗" data-source-section="s1">
+<header class="doc-head"><span class="kicker">产品选择 2 · 有争议的方案</span><h2 style="word-break:keep-all">做原型比开会快时，<wbr>用实验筛选方案</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0045" data-points="p0045" class=""><b>多数团队未必有流量并跑 20 场 A/B 测试。</b> 先用便宜的试验淘汰大部分候选，把有限的流量留给最后一次对照。</p>
+</div><div><p id="e0042" data-points="p0042" class="">新手引导有三个方案。设计师画了两份线框，高管偏爱另一个。三周开四次会，团队选中一个，下个迭代只做它。其余两个会不会更好，始终不知道。</p>
+<p id="e0043" data-points="p0043" class="">过去做一个版本要耗掉一个迭代，先开会有道理。如果现在一个下午就能做出来，比开会更快，作者建议直接试。</p>
+</div></div>
+<p id="e0044" data-points="p0044" class="">Ronny Kohavi 曾在 Amazon 和 Microsoft 负责个性化业务。据他所述，Amazon 通过优先级筛选的改动里，过半在测试中未推动目标指标。另据 Booking.com 工程师介绍，他们同时运行上千个测试。</p>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s9-meeting" data-points="p0042 p0043" class=""><strong>一个下午能做出来，比开会快就试。</strong>三个引导方案，三周开四次会只选一个，另外两个的效果永远未知。以前做一版要整个迭代，才值得先争论。</p>
+<p id="dense-s9-traffic" data-points="p0045" class="tools">流量不够，别并排跑 20 场 A/B 测试。用便宜的几轮先筛。</p>
+</div><div class="matrix-wrap"><p class="entries" id="dense-s9-prior" data-points="p0044"><span class="label">选中过也未必有效</span><span class="group"><span class="entry"><b>Amazon</b><span>曾负责 Amazon 和 Microsoft 个性化业务的 Ronny Kohavi 说，已筛选并测试的改动，过半没推动目标指标</span></span><span class="entry"><b>Booking.com</b><span>工程师报告同时有上千个测试在跑，不能照搬它的流量条件</span></span></span></p></div></div></div>
+<figure class="figure orig" id="f-img11" data-asset="img-11" data-source-section="s13">
+<img src="img/11_3_2127984260032442368.png" alt="十个原型经试用缩到约五个，两三个进入小范围测试，最后一个做对照。" width="1760" height="996" loading="lazy">
+<figcaption><b>原图 12</b> · 十个原型经试用缩到约五个，两三个进入小范围测试，最后一个做对照。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgeaPLbMAATQGc.png?name=orig">采集图 11</a></p>
 </figure>
-<p id="e0056" data-points="p0030">去看那些其实已经是产品的内部工具：Slack 起步于一个失败游戏工作室的聊天工具，Basecamp 起步于一家网页设计公司的项目工具。也去看客户绕开你的办法：周一导出的 CSV，Zapier 自动化，以及实习生在你的产品和另一个产品之间手工搬数据。每个变通办法，都是有人真正需要、却做得半吊子的产品。</p>
-<p id="e0057" data-points="p0030">再去看那个会把你挤出市场的创业公司。假设你今天就是一家创业公司，你会怎样讲述那家会取代你的公司？再假设它只有一个小团队，并把 AI Agent 做进核心。想象它早期原型长什么样。不是战略幻灯片，而是一两名工程师用几周做出来的代码。拿它对照你的产品，看你能学到什么。若你学到有人能做出更好的产品，这会是今年最重要的发现。这比眼看着别人发布要好得多。在别人动手之前，先做出那个会取代你的公司。</p>
-<p id="e0058" data-points="p0030">显然，这里你也会骗自己。昂贵的部分仍然很难：分发、信任、销售、支持，以及上千个「什么不做」的判断。构建从来不是唯一难的部分。现在它只占小得多的一块。你不必先融资，也不必先成立一个部门，才能探索一个新想法值不值得付出那些昂贵部分。</p>
-</section>
-
-<section class="sec" id="s12" data-toc="10x 和 100x 真正卡住的地方" data-source-section="s1">
-<header class="doc-head"><h2>构建变便宜后，约束转到核对、决策和淘汰</h2></header>
-<p id="e0059" data-points="p0031">构建越便宜，约束就越转向：核对工作是否正确，决定什么值得交付，以及砍掉不该留的。Agent 可以在这三件事上提供帮助，但判断仍由人来承担。这就是开篇那座厂房。只把电机转起来，地板不动，你就会在 10x 和 100x 上撞上这些墙。</p>
-<figure class="figure orig" data-asset="img-10" data-source-section="s12" data-points="p0031" id="f-img10">
-<img src="img/10_3_2127974245938688000.png" alt="三列表 Constraint、Why agents don&#x27;t fix it、What to do about it。五行是 Customer attention、Decision cadence、The rest of the company、Collisions、Taste。">
-<figcaption>原图 14 · 采集文内图 10：Agent 解决不了的五类约束，以及人可以怎么做</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">据原图：客户注意力有限，十倍功能往往不值十倍，有时更不值钱，应按完整发布上线，并用 Agent 打磨和删减，而不是只堆新功能。若决策仍按季度，构建更快只会堆出等待批准的完工存货，要把决策权靠近工作现场，并事先约定截止条件，让实验带路。若工程到了 10x，支持、文档、销售和法律仍是 1x，瓶颈只是后移，要让其他职能一起走，并用 Agent 同时起草文档、支持宏和赋能材料。二十条并行工作流会在同一产品表面上互相踩踏，要明确所有权和接口，并持续做集成检查。知道什么不该做，并不会因为变快而更容易，这种判断会更值钱，要把省下的时间重新投进只有人能做的上层决定。</p>
-</figure>
-<figure class="figure orig" data-asset="img-12" data-source-section="s14" data-points="p0032" id="f-img12">
-<img src="img/12_3_2127984702456057856.png" alt="三层架子上放着许多箱子，中间一个橙色箱子。右侧写 inventory，下行写 done, not shipped。图注写 Work that is done but has not shipped is inventory.">
-<figcaption>原图 15 · 采集文内图 12：做完却未上线的工作，就是库存</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">箱子已经做好，还停在架上。精益生产把这种「做完但还没发出去」的东西叫做库存。</p>
-</figure>
-<p id="e0060" data-points="p0032">精益生产有一个词，正好说第二行：库存（inventory）。东西做完了，却还没交付。让它在那里放到过期，不是好事。许多走这条路的团队，即将发现自己其实在经营一座仓库。</p>
-<p id="e0061" data-points="p0033">作者最常想的是最后一行。构建昂贵时，稀缺替我们做掉了很多决定，不把所有东西都做出来是合理的。现在不必再靠稀缺。我们需要新的办法来强制纪律。这些办法都植根于有判断力的人，以及真去使用判断的勇气。</p>
-<p class="callout key" data-points="p0033" id="e0062">你选择不去做的那些东西，就是产品。</p>
-<div class="callout extra"><p>判断和品味要用在人仍必须承担的地方，另见 <a href="../addy-critical-thinking/addy-critical-thinking.html">Agent 干活时怎样保住批判性思维</a>。多路并行之后，审查和协调会成为新的墙，另见 <a href="../addy-agents-manager/addy-agents-manager.html">Agent 把你做成管理者</a>。两篇都是独立对象，不并进本页。</p></div>
+<div data-view="precision"><div class="compare close"><div><p id="e0047" data-points="p0047" class="">多数方案在内部试用和五人测试时就出局了。产品团队要设计漏斗，事先定好阈值与成功标准。能运行的原型充当规格，学习记录接替产品需求文档（PRD）。</p>
+</div><div><p id="e0046" data-points="p0046" class="">原型需要在沙箱运行，界面可用，后端真的响应。线框看不出的问题，动手就可能遇上。以下是作者举的筛选过程，各轮数量用来说明取舍。</p>
+</div></div>
+<div class="table"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="funnel" data-points="p0046"><caption>把流量留给最有希望的一版</caption><thead><tr><th scope="col">轮次</th><th scope="col">对象与做法</th></tr></thead><tbody><tr><th scope="row">做出 10 版</th><td data-label="对象与做法">用能实际运行的代码，不停在线框上。</td></tr><tr><th scope="row">自己试用</th><td data-label="对象与做法">所有版本都用一天，可能淘汰 5 个，原因常在线框上看不出。</td></tr><tr><th scope="row">找真实用户</th><td data-label="对象与做法">剩下的每版各测 5 人。Jakob Nielsen 的经验是这能发现多数可用性问题，重点在低成本迭代，人数可调整。</td></tr><tr><th scope="row">小范围验证</th><td data-label="对象与做法">最后 2 到 3 版用假门测试（先看入口点击意愿）或小群体试用，跟踪早期指标。</td></tr><tr><th scope="row">正式对照</th><td data-label="对象与做法">用手头流量，让最后 1 版与现版做 A/B 测试。</td></tr></tbody></table></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s9-criteria" data-points="p0047" class=""><strong>多数想法在内部试用和五人测试时就出局了。</strong>产品团队定漏斗、阈值和成功标准。拿原型当规格，拿学习记录当需求文档。</p>
+</div><div class="matrix-wrap"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="dense-s9-funnel" data-points="p0046"><caption>作者的筛选示例 · 每轮都要真试</caption><thead><tr><th scope="col">轮次</th><th scope="col">做法</th></tr></thead><tbody><tr><th scope="row">10 版</th><td data-label="做法">沙箱内跑真界面和后端，不限于线框</td></tr><tr><th scope="row">用一天</th><td data-label="做法">团队全试，可能淘汰 5 版，暴露线框看不出的缺陷</td></tr><tr><th scope="row">每版 5 人</th><td data-label="做法">余下各找真实用户。Jakob Nielsen 认为可发现多数可用性问题，重在低成本迭代，人数可调</td></tr><tr><th scope="row">2 至 3 版</th><td data-label="做法">假门测入口意愿，或小群试用，看早期指标</td></tr><tr><th scope="row">剩 1 版</th><td data-label="做法">现有流量做 A/B，与现版对照</td></tr></tbody></table></div></div></div>
 </section>
 
-<section class="sec" id="s13" data-toc="每个零都要挣来" data-source-section="s1">
-<header class="doc-head"><h2>回滚率升高时，先退回补检查，再加下一个零</h2></header>
-<figure class="figure orig" data-asset="img-05" data-source-section="s7" data-points="p0034" id="f-img05">
-<img src="img/05_3_2127974345377218560.png" alt="三列表 Next level、Prerequisites、You&#x27;ve arrived when，行是 2x、5x、10x、100x，说明每升一档要先具备什么，以及怎样才算到达。">
-<figcaption>原图 16 · 采集文内图 5：每一档的前提，以及怎样才算到达</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">据原图：2x 的前提是写清任务、本地测试并审查差异；到达时是你愿意信任 Agent 在定义清楚的简单任务上给出的差异。5x 要在每条 Agent 分支上跑持续集成，为每次改动提供预览环境，保持小的变更请求，并行多套环境，并按测试输出、截图和数据来审查；到达时是你可以同时做三到五件事，并且几乎不会在事后回滚。10x 要有自动评估和护栏、功能开关和分阶段放量，以及写下的产品质量成功标准；到达时是多数变更不必逐行审查即可合并，而且回滚率不升高。100x 要有实验流程，事先设好开关、样本、可信指标、阈值和淘汰日期，决策从按季度改为按周，淘汰功能成为常规；到达时是实验打到预设阈值，没有人为结果争论。</p>
+<section class="sec" id="s10" data-toc="试用与维护" data-source-section="s1">
+<header class="doc-head"><span class="kicker">产品选择 3 · 尚未确认的需求</span><h2 style="word-break:keep-all">试做的成本降了，<wbr>维护承诺依然昂贵</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0051" data-points="p0051" class=""><b>为学习做一次试验，和承诺长期维护，是两次决定。</b> 提前设计退出办法，才容易把失败的试验关掉。</p>
+<p id="e0048" data-points="p0048" class="">要不要开放 API、做移动端，或者跟随三家对手接入 Slack？这种问题可能在规划文档里躺上几个月甚至几年。</p>
+<p id="e0049" data-points="p0049" class="">过去，试一试和承诺做到底的成本很接近，团队只好拿竞品作类比。如今作者认为探索成本已很低。做一个合理版本，用开关只给提出需求的人试，一周后就能看反馈。</p>
+</div><div><p id="e0050" data-points="p0050" class="">每多一个功能，就多一些工单、文档、边缘情况和安全风险。用户也可能直接忽略它。样样都留下，维护越来越贵，产品也越来越难懂。</p>
+<p id="e0053" data-points="p0053" class="">用开关分组，仅向少量用户开放，并明确标为实验。Teller 在 X 的团队奖励主动早点叫停的人。若叫停会伤及职业前途，就很难有人愿意真正试错。</p>
+</div></div>
+<div class="stats"><div class="stat" style="flex-wrap:wrap" id="e0052" data-points="p0052" data-unit="请求者占比" data-source-lines="84-85"><b>15%</b><span>上线前把指标和日期一起写好。例如 30 天后，请求者中有 15% 每周活跃使用才保留。另设截止日，到期还没决定保留就默认淘汰。这个比例只是示例。</span></div></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s10-upkeep" data-points="p0050 p0051" class=""><strong>试做能低成本学习，维护承诺却很贵。</strong>每个功能都会带来工单、文档、边缘情况和安全负担。用户可能根本不用，留下太多反而难懂。</p>
+<p id="dense-s10-culture" data-points="p0053" class="tools">用开关分组，小范围试放，标明实验。提前安排退出也能降低叫停成本。Teller 在 X 奖励早停，惩罚停项会让人不敢试。</p>
+</div><div class="matrix-wrap"><p class="entries" id="dense-s10-probe" data-points="p0048 p0049"><span class="label">拿用户反馈代替竞品类比</span><span class="group"><span class="entry"><b>原来</b><span>开放 API、做移动端或跟进 Slack？试做曾接近长期投入的成本，只好猜</span></span><span class="entry"><b>现在</b><span>探索成本很低。用开关给提出需求的人试，一周后看使用情况</span></span></span></p><div class="stats"><div class="stat" style="flex-wrap:wrap" id="dense-s10-cut" data-points="p0052" data-unit="请求者占比" data-source-lines="84-85"><b>15%</b><span>上线前写明指标和日期。举例来说，30 天后，请求者中每周活跃使用的占比<wbr>达到 15% 才保留。截止日未决定保留就默认淘汰。</span></div></div></div></div></div>
+</section>
+
+<section class="sec" id="s11" data-toc="下一款产品" data-source-section="s1">
+<header class="doc-head"><span class="kicker">产品选择 4 · 业务方向</span><h2 style="word-break:keep-all">换支新团队，<wbr>今天会做什么产品？</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0055" data-points="p0055" class="">Intel 后来转向微处理器。作者用这件事解释 100x 的问题。让新团队从今天开始，它会选择什么产品？这一步可能改变业务方向。</p>
+</div><div><p id="e0054" data-points="p0054" class="">1985 年，Intel 起家的存储芯片越来越难赚钱。Andy Grove 请 Gordon Moore 想象董事会换了管理层。Moore 认为新人会退出存储业务。那两人自己为何不能这样做？</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s11-fresh" data-points="p0055" class=""><strong>100x 问新团队今天会做哪款产品。</strong>Intel 转向微处理器，改变的是主营业务。</p>
+</div><div class="matrix-wrap"><p class="diagram" id="dense-s11-intel" data-points="p0054"><span class="label">1985 年，Intel 的存储业务利润受挤压</span><span class="sequence"><span class="node" style="word-break:keep-all;overflow-wrap:normal">Andy Grove 提问</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">假设<wbr>董事会<wbr>换人</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">Gordon Moore 料新人<wbr>会退出<wbr>存储</span></span></p></div></div></div>
+<figure class="figure orig" id="f-img04" data-asset="img-04" data-source-section="s6">
+<img src="img/04_3_2127984436499386368.png" alt="走出门再折回，试着以新团队的身份选择产品。" width="1760" height="1036" loading="lazy">
+<figcaption><b>原图 13</b> · 走出门再折回，试着以新团队的身份选择产品。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgekgkbEAASg2b.png?name=orig">采集图 4</a></p>
 </figure>
-<p id="e0063" data-points="p0034">给每种约束跟踪一个信号：核对看回滚率（revert rate），决策看从证据到决定的时间，淘汰看「已错过阈值的实验里，有多少真的按时砍掉」。</p>
-<p id="e0064" data-points="p0034">回滚率是你的 slop 计量器，所以先看它。</p>
-<figure class="figure orig" data-asset="img-07" data-source-section="s9" data-points="p0035" id="f-img07">
-<img src="img/07_3_2127985073874190336.jpg" alt="折线图，横轴 2x、5x、10x、100x，纵轴 revert rate。实线 checks built 几乎走平，虚线 checks skipped 在 5x 之后陡升。图注写 Add zeros one at a time, and watch the revert rate.">
-<figcaption>原图 17 · 采集文内图 7：一次只加一个零，并盯住回滚率</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">检查跟得上，回滚率大致走平。跳过检查再加零，回滚率会在高倍率上翘起来。</p>
+<div data-view="precision"><div class="compare close"><div><p id="e0057" data-points="p0057" class="">设想一家把 AI Agent 放在核心的小公司会怎样抢走客户。让一两名工程师花几周写出能跑的原型，拿它和现有产品比。若真有更好的做法，在对手发布前知道尤为有价值。</p>
+</div><div><p id="e0056" data-points="p0056" class="">Slack 起初是游戏团队的内部聊天工具。Basecamp 源自网页设计公司的项目工具。客户每周一导出 CSV、用 Zapier 串接流程，甚至请实习生搬数据。这些变通做法也暴露了未被满足的需求。</p>
+</div></div>
+<div class="further"><h3>有了原型，哪些难题还在？</h3><p id="e0058" data-points="p0058" class="">别把能写出原型当成能做成生意。分发、信任、销售、支持以及放弃哪些方向，依旧昂贵。原型让你不必先融资或成立新部门，就能探查是否值得承担这些成本。</p>
+</div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s11-rival" data-points="p0057" class=""><strong>设想以 AI Agent 为核心的对手。</strong>让一两名工程师花几周做可运行原型，对照现有产品。抢在对手发布前找出自己的弱点。</p>
+<p id="dense-s11-limits" data-points="p0058" class="tools">探索无需先融资或设部门。分发、信任、销售、支持和判断哪些不做仍难。</p>
+</div><div class="matrix-wrap"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="dense-s11-clues" data-points="p0056"><caption>两类新产品线索</caption><thead><tr><th scope="col">观察对象</th><th scope="col">需求藏在哪里</th></tr></thead><tbody><tr><th scope="row">内部工具</th><td data-label="需求藏在哪里">游戏团队用的 Slack，网页设计团队用的 Basecamp</td></tr><tr><th scope="row">客户绕路</th><td data-label="需求藏在哪里">每周一导出 CSV、Zapier 自动化、实习生手搬数据</td></tr></tbody></table></div></div></div>
+</section>
+
+<section class="sec" id="s12" data-toc="决策与库存" data-source-section="s1">
+<header class="doc-head"><span class="kicker">公司里的其他限制</span><h2 style="word-break:keep-all">做得越快，<wbr>等人拍板的成果可能越多</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0059" data-points="p0059" class=""><b>到了 10x 或 100x，Agent 能协助核对、决定交付和淘汰，但人仍对判断负责。</b> 如果公司其他环节照旧，提高实现速度只会把队伍排到下游。</p>
+</div><div><p id="e0060" data-points="p0060" class="">精益生产把做完却没交付的工作叫作库存。公司若按季度审批，做得越快，积压越多。有的成果等着等着就过期了。</p>
+</div></div>
+<div class="table"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="e0075" data-points="p0075"><caption>只加快开发，这五处仍会排队或出错</caption><thead><tr><th scope="col">约束</th><th scope="col">为什么卡住</th><th scope="col">相应改变</th></tr></thead><tbody><tr><th scope="row">客户注意力</th><td data-label="为什么卡住">功能翻十倍，价值未必增加，甚至会下降。</td><td data-label="相应改变">按主题集中发布，让 Agent 也打磨和删减。</td></tr><tr><th scope="row">决策节奏</th><td data-label="为什么卡住">按季度批，产品就一直等。</td><td data-label="相应改变">让决定靠近工作现场，事先定淘汰标准，让实验提供依据。</td></tr><tr><th scope="row">配套部门</th><td data-label="为什么卡住">工程十倍速，支持、文档、销售、法务仍按原速工作。</td><td data-label="相应改变">同步推进，让 Agent 起草文档、客服答复与销售材料。</td></tr><tr><th scope="row">并行冲突</th><td data-label="为什么卡住">二十条工作线碰同一处会互相覆盖。</td><td data-label="相应改变">划清归属和接口，持续做集成检查。</td></tr><tr><th scope="row">取舍能力</th><td data-label="为什么卡住">可做的更多，判断什么不做反而更值钱。</td><td data-label="相应改变">把省下的时间还给只有人能下的决定。</td></tr></tbody></table></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s12-work" data-points="p0059" class=""><strong>10x、100x 仍要人负责。</strong>Agent 可协助核对、决定交付和淘汰。下游照旧，等待只会换地方。</p>
+<p id="dense-s12-stock" data-points="p0060" class="tools">库存就是已做完却未发布的工作。按季度批，成果可能等到过期。</p>
+</div><div class="matrix-wrap"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="dense-s12-walls" data-points="p0075"><caption>五类限制分别怎么改</caption><thead><tr><th scope="col">限制</th><th scope="col">应对</th></tr></thead><tbody><tr><th scope="row">注意力</th><td data-label="应对">十倍功能可能减值。按主题发布，让 Agent 打磨删减</td></tr><tr><th scope="row">决策</th><td data-label="应对">季度审批会积压。就近拍板，预设淘汰线看实验</td></tr><tr><th scope="row">配套</th><td data-label="应对">开发十倍速，支持、文档、销售、法务仍原速。同步推进，让 Agent 起草材料</td></tr><tr><th scope="row">冲突</th><td data-label="应对">二十路并行易相撞。定归属和接口，持续集成检查</td></tr><tr><th scope="row">取舍</th><td data-label="应对">判断更值钱，留时间给只有人能做的决定</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="f-img10" data-asset="img-10" data-source-section="s12">
+<img src="img/10_3_2127974245938688000.png" alt="客户注意力、决策节奏、配套部门、并行冲突和取舍各有不同的应对方法。" width="1352" height="938" loading="lazy">
+<figcaption><b>原图 14</b> · 客户注意力、决策节奏、配套部门、并行冲突和取舍各有不同的应对方法。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgVTVxa8AAW9nq.png?name=orig">采集图 10</a></p>
 </figure>
-<p id="e0065" data-points="p0035">若你正在加一个零，而回滚率（revert rate）在爬升，就退回一层，补上你跳过的检查。加零的速度，只能和检查跟上的速度一样快。</p>
+<figure class="figure orig" id="f-img12" data-asset="img-12" data-source-section="s14">
+<img src="img/12_3_2127984702456057856.png" alt="货架上框出的库存代表做完却还没有交付的工作。" width="1760" height="1076" loading="lazy">
+<figcaption><b>原图 15</b> · 货架上框出的库存代表做完却还没有交付的工作。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgez_Vb0AA1EQu.png?name=orig">采集图 12</a></p>
+</figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0062" data-points="p0062" class="">你决定<b>不做</b>哪些事，也就在界定产品是什么。</p>
+</div><div><p id="e0061" data-points="p0061" class="">从前，产能稀缺迫使团队放弃一些选项。现在要靠人主动做取舍，还得敢于执行这些决定。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s12-choice" data-points="p0061 p0062" class=""><strong>选择不做什么，也在定义产品。</strong>过去稀缺替团队排除了选项，如今得由人主动取舍并执行。</p>
+</div><div class="matrix-wrap"><div class="relations"><div class="node" style="word-break:keep-all;overflow-wrap:normal">原来靠产能<wbr>限制范围</div><div class="node" style="word-break:keep-all;overflow-wrap:normal">现在靠判断<wbr>约束范围</div></div></div></div></div>
+</section>
+
+<section class="sec" id="s13" data-toc="回滚率" data-source-section="s1">
+<header class="doc-head"><span class="kicker">放大目标的条件</span><h2 style="word-break:keep-all">扩量时回滚率上升，<wbr>就退一档补检查</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0064" data-points="p0064" class=""><b>先看回滚率。</b> 它能提醒你，新增产量里是否混进了更多劣质成果。</p>
+</div><div><p id="e0063" data-points="p0063" class="">核对看回滚率。决策看从证据到手到作出决定花了多久。淘汰看所有未达标实验中，有多大比例真的按时关掉。三项分别对应三种约束。</p>
+</div></div>
+<div class="table"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="e0076" data-points="p0076"><caption>每一档该补什么，怎样知道已经跟上</caption><thead><tr><th scope="col">档位</th><th scope="col">先备好</th><th scope="col">可观察的迹象</th></tr></thead><tbody><tr><th scope="row">2x</th><td data-label="先备好">任务明确，本地测试，审查代码差异。</td><td data-label="可观察的迹象">简单且定义清楚的任务，改动值得信赖。</td></tr><tr><th scope="row">5x</th><td data-label="先备好">各分支持续集成，每次变更可独立预览。用小改动、并行环境、测试输出、截图和数据审查。</td><td data-label="可观察的迹象">能并行做三至五件事，事后几乎不用回滚。</td></tr><tr><th scope="row">10x</th><td data-label="先备好">自动评估、视觉回归、性能预算、契约测试，加上功能开关、分批上线和书面成功标准。</td><td data-label="可观察的迹象">多数合并不用逐行审，回滚率也没有上升。</td></tr><tr><th scope="row">100x</th><td data-label="先备好">开关分组，指标可信，事先定阈值和淘汰日期。每周而非每季度决策，常规淘汰。</td><td data-label="可观察的迹象">实验达到预设阈值，对结果没有争执。</td></tr></tbody></table></div></div>
+<div data-view="dense"><div class="compare manual"><div><p class="entries" id="dense-s13-signals" data-points="p0063"><span class="label">三项约束分别看什么</span><span class="group"><span class="entry"><b>核对</b><span>回滚率</span></span><span class="entry"><b>决策</b><span>从证据到手到拍板的用时</span></span><span class="entry"><b>淘汰</b><span>全部未达标实验中，按时关停的比例</span></span></span></p></div><div class="matrix-wrap"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="dense-s13-ready" data-points="p0076"><caption>各档准备与到位信号</caption><thead><tr><th scope="col">档位</th><th scope="col">条件与结果</th></tr></thead><tbody><tr><th scope="row">2x</th><td data-label="条件与结果">任务清楚、本地测、审差异。简单改动可信</td></tr><tr><th scope="row">5x</th><td data-label="条件与结果">分支持续集成、独立预览、并行环境、小改动，审测试结果、截图和数据。并行三至五项几乎不回滚</td></tr><tr><th scope="row">10x</th><td data-label="条件与结果">自动评估、视觉回归、性能预算、契约测试、开关、分批上线、书面标准。多数免逐行审且回滚率不升</td></tr><tr><th scope="row">100x</th><td data-label="条件与结果">开关分组、可信指标、预设阈值与截止日。每周决策取代季度审批，常规淘汰。达标后结果无争议</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="f-img05" data-asset="img-05" data-source-section="s7">
+<img src="img/05_3_2127974345377218560.png" alt="从明确任务和本地测试，到并行预览、自动检查，再到按实验标准做决策。" width="1298" height="1012" loading="lazy">
+<figcaption><b>原图 16</b> · 从明确任务和本地测试，到并行预览、自动检查，再到按实验标准做决策。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgVZINagAAUlFb.png?name=orig">采集图 5</a></p>
+</figure>
+<figure class="figure orig" id="f-img07" data-asset="img-07" data-source-section="s9">
+<img src="img/07_3_2127985073874190336.jpg" alt="补齐检查与跳过检查的回滚率走势分叉。纵轴没有标数值。" width="1760" height="1036" loading="lazy">
+<figcaption><b>原图 17</b> · 补齐检查与跳过检查的回滚率走势分叉。纵轴没有标数值。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgfJm-awAAWY1W.jpg?name=orig">采集图 7</a></p>
+</figure>
+<div data-view="precision"><p id="e0065" data-points="p0065" class="">扩大规模时，回滚率一旦上升，就退回上一档。把漏掉的检查补好再试。只有检查能力跟得上，才继续放大目标。</p>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s13-brake" data-points="p0064 p0065" class=""><strong>先看回滚率，观察劣质产出是否增多。</strong>扩量后若上升，先退一档，补上跳过的检查。检查跟得上再扩量。</p>
+</div><div class="matrix-wrap"><div class="sequence"><span class="node" style="word-break:keep-all;overflow-wrap:normal">回滚率<wbr>走高</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">降档补查</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">再试扩量</span></div></div></div></div>
 </section>
 
 <section class="sec" id="s14" data-toc="不可能清单" data-source-section="s1">
-<header class="doc-head"><h2>不可能清单同时检验你和模型的两份估计</h2></header>
-<p id="e0066" data-points="p0036">在仓库里保留一份 IMPOSSIBLE.md：Agent 尝试过却失败的事，写上任务、提示词、上下文，以及失败的那项检查。当有人问「AI 真能跨出这一步吗」，你能拿出的最好回答，就是这份不可能清单，以及它后来怎样变化。</p>
-<p id="e0067" data-points="p0036">模型每隔几个月就会变。若有人很有把握地说「这个 Agent 做不了某件事」，三个月后他们往往会说错。下一次重跑不可能清单时，换更好的输入和更好的检查，因为许多「不可能」只是说明不够。</p>
-<p id="e0068" data-points="p0036">不可能清单把你的估计和模型的估计，都拿到实际发生的事情上去检验。随着模型和你的检查变好，再跑一遍，让雄心跟着结果往上走。</p>
-</section>
-<section class="sec" id="s15" data-toc="把机器挪开" data-source-section="s1">
-<header class="doc-head"><h2>先问今天还会不会做同一份计划，再让 Agent 把它做快</h2></header>
-<p id="e0069" data-points="p0037">作者写过一些他会用来推动计划的提示词。正文在「Some prompts I'd use to push a plan:」之后是空的。完整提示词在采集文内图 13 里，API 未给出插入点，按图意放在这里。</p>
-<figure class="figure orig" data-asset="img-13" data-source-section="s15" data-points="p0037" id="f-img13">
-<img src="img/13_3_2127980809554718720.png" alt="灰色卡片上的三段提示词。先给出路线图和待办列表占位。再要求按构建便宜 10 倍、但审查能力、用户注意力和决策过程不变来改写路线图，并把估期除以 30，分成真实约束、惯性约束和核对缺口。最后问：若两个人的创业公司今天用最新 AI 工具抢同一批客户，会从哪里开始，故意不做什么，以及两周内自己能做成哪些。">
-<figcaption>原图 18 · 采集文内图 13：作者用来推动计划的提示词</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">据原图：先放入当前路线图和已排序的待办列表。然后假定构建便宜 10 倍，但审查能力、用户注意力和决策过程不变，认真改写路线图，并写出上面没有、却可以尝试的事。把每项估期除以 30，问要达成得先具备什么，并分成真实约束、惯性约束和核对缺口。还要问：哪些正在争论的决策其实该拿去测试，最便宜的测试是什么，成功标准和淘汰日期是什么；按这个速度安全交付还缺什么；该停掉什么。不要把答案冲淡，去迁就当前节奏。最后换一个角度：若今天只有两个人的创业公司，用最新 AI 工具抢你们的客户，会从哪里开始，故意不做什么，以及用户今天在忍受什么；其中哪些你们自己两周能做成，什么会挡住你们。</p>
-</figure>
-<p id="e0070" data-points="p0038">把机器挪开。尽快挑一个项目，最好是你一直因为显得太大而推迟的那个。把估期除以一个像 30 这样的数。再问：要在那个日期达成，必须先具备什么。把挡路的事情都写下来。</p>
-<p id="e0071" data-points="p0038">这些事今天就可以开始。其中一部分还在，只是因为以前构建很慢。试着拿掉那些步骤再做。剩下的，会是你还没有的检查。先把检查建成。然后把目标交给 Agent，同时给护栏、清楚的完成标准，以及检查它工作的办法。看它能走多远。</p>
-<p id="e0072" data-points="p0038">若行得通，就试一件更大的事。若行不通，就找出原因。也许目标含糊，也许检查缺失，也许模型现在还做不到。能修的先修，其余写入 IMPOSSIBLE.md，等下一个模型再试。盯住回滚率、决策要多久，以及你是否按时砍掉。若回滚开始爬升，先修好检查，再加下一个零。</p>
-<p id="e0073" data-points="p0038">电机帮助了工厂，但许多厂的布局仍围着旧轴。要把电机用好，他们得把机器挪开。你的计划，大概还是在构建昂贵时订下的。先问 Agent 把它做快之前，先问：今天你还会订同一份计划吗？若不会，就从这里开始。</p>
-<p class="callout limit" data-points="p0038" id="e0074">作者写明自己站在 AI 实验室的位置上，而多数人必须考虑 token 预算。他不是建议你把预算烧光。在现有计划里，挑一个最能让你看清 Agent 能做什么的有雄心任务，从那里开始。</p>
-<div class="callout extra" id="ex-practice">
-<h3>补充 · 练习</h3>
-<p>把一项你已经能写清验收标准的工作台任务放大一档，或做一次「估期除以 30」的推演。写下三件事：要什么证据才算做对了；值不值得交付；该补检查，还是该砍掉。本页不替你选做什么需求。这是诊断，不是承诺，也不是打卡。</p>
-<p>同一条放大后的任务，下一页会用来对照生产级 Agent Runtime：进程中途挂了，审批隔夜，运行时凭什么接着做。该页尚未发布，这里不挂链接。</p>
+<header class="doc-head"><span class="kicker">失败也能提供证据</span><h2 style="word-break:keep-all">重跑失败任务，<wbr>检验人和模型的估计</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="e0068" data-points="p0068" class="">把你和模型原先的估计同实际结果对照。模型或检查有改进就重跑，让清单的变化告诉你，下一次可以把目标提到哪里。</p>
+</div><div><p id="e0066" data-points="p0066" class=""><b>在仓库里建一份不可能清单 IMPOSSIBLE.md。</b> 记下实际尝试过且失败的工作。清单的变化也能回答别人对能力的质疑。每条写清任务、提示词、当时的上下文和没通过的检查。</p>
+<p id="e0067" data-points="p0067" class="">模型隔几个月就在变。今天笃定做不到的事，三个月后可能就能完成。还有些失败只是要求没说清。重跑时，试着把输入和检查都改好。</p>
+</div></div>
 </div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s14-compare" data-points="p0068" class=""><strong>拿实际结果校准你和模型的估计。</strong>模型或检查变好就重跑，根据结果再扩大目标。</p>
+</div><div class="matrix-wrap"><p class="entries" id="dense-s14-record" data-points="p0066"><span class="label">仓库里的不可能清单 IMPOSSIBLE.md</span><span class="group"><span class="entry"><b>重现尝试</b><span>记下任务、提示词和上下文</span></span><span class="entry"><b>定位失败</b><span>记录实际没通过的检查。用清单的变化回应质疑</span></span></span></p><p class="diagram" id="dense-s14-retry" data-points="p0067"><span class="label">模型几个月一变，三个月后原判断可能失效</span><span class="sequence"><span class="node" style="word-break:keep-all;overflow-wrap:normal">排查<wbr>要求缺漏</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">改进输入<wbr>和检查</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">再跑任务</span></span></p></div></div></div>
 </section>
 
-<section class="sec" id="s16" data-toc="小测" data-source-section="s1">
-<div class="head-full"><span class="kicker">小测</span></div>
-<div class="quiz"><script type="application/json">
+<section class="sec" id="s15" data-toc="重排计划" data-source-section="s1">
+<header class="doc-head"><span class="kicker">把方法用回自己的计划</span><h2 style="word-break:keep-all">让 Agent 加速前，<wbr>先重审计划</h2></header>
+<div data-view="precision"><p id="e0069" data-points="p0069" class="">作者在正文里引出推敲计划的提示。配图给了两组问法。先推演成本变化，再换个团队看问题。别为了迁就今天的节奏收窄答案。</p>
+<div class="table"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="prompt" data-points="p0069"><caption>配图里的两种推演</caption><thead><tr><th scope="col">起点</th><th scope="col">固定什么，追问什么</th></tr></thead><tbody><tr><th scope="row">季度路线图和排好序的待办</th><td data-label="固定什么，追问什么">构建成本降到原来的十分之一（10x），评审能力、用户注意力和决策方式照旧。怎样改路线图，能增加哪些尝试？</td></tr><tr><th scope="row">逐项估期除以 30</th><td data-label="固定什么，追问什么">分清真实约束、惯性和验证缺口。哪些争论可用最低成本的实验解决？写明成功标准、淘汰日期、交付条件和可以停做的事。</td></tr><tr><th scope="row">两人创业团队</th><td data-label="固定什么，追问什么">用最新 AI 工具争取现有客户。先做什么，主动不做什么，去掉哪些麻烦？两周内能做出什么，哪里会受阻？</td></tr></tbody></table></div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s15-prompt" data-points="p0069" class=""><strong>从两种角度重写计划。</strong>把季度路线图和待办列表交给 Agent。别让今天的工作节奏限制答案。</p>
+</div><div class="matrix-wrap"><table role="table" style="word-break:keep-all;overflow-wrap:normal" id="dense-s15-scenarios" data-points="p0069"><caption>配图里的两种问法</caption><thead><tr><th scope="col">假设</th><th scope="col">追问</th></tr></thead><tbody><tr><th scope="row">成本降至一成（10x）</th><td data-label="追问">评审能力、注意力、决策不变。重排路线图，还能试什么？</td></tr><tr><th scope="row">估期除以 30</th><td data-label="追问">分真约束、惯性、缺检查。争议怎样最便宜地测？定成功线、淘汰日、交付条件与停做项</td></tr><tr><th scope="row">两人创业</th><td data-label="追问">用最新 AI 工具争取现有客户。从哪开始，不做什么，消除什么麻烦？两周能做什么，会遇到哪些阻碍？</td></tr></tbody></table></div></div></div>
+<figure class="figure orig" id="f-img13" data-asset="img-13" data-source-section="s15">
+<img src="img/13_3_2127980809554718720.png" alt="两组提示词分别重写季度路线图和推演两人创业团队的选择。" width="1526" height="864" loading="lazy">
+<figcaption><b>原图 18</b> · 两组提示词分别重写季度路线图和推演两人创业团队的选择。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYgbRZJbcAA0XrI.png?name=orig">采集图 13</a></p>
+</figure>
+<div data-view="precision"><div class="compare close"><div><p id="e0073" data-points="p0073" class="">工厂得把机器挪离旧传动轴。现在回看原先那份计划，如果今天不会再这样排，就先改计划。</p>
+<p id="e0074" data-points="p0074" class="">作者在 AI 实验室工作，也知道多数人有 token 预算。不必耗尽预算。从现有计划里只挑一项最能让你看清 Agent 能力的大任务开始。</p>
+</div><div><p id="e0070" data-points="p0070" class="">从手头计划挑一个因太大而推迟的项目。把估期除以 30 之类的数，倒推那天做完需要什么，逐一写下障碍。</p>
+<p id="e0071" data-points="p0071" class="">今天就启动真实依赖，试着撤掉只因从前开发慢才有的步骤。先补上缺的检查，再把目标、护栏、完成标准和自查办法交给 Agent。</p>
+</div></div>
+<div class="further"><h3>拿结果决定下一步</h3><p id="e0072" data-points="p0072" class="">通过就试更大的目标。失败就分辨是目标含糊、缺检查，还是模型暂时做不到。能修的先修，余下写入 IMPOSSIBLE.md 等新模型重试。跟踪决策用时和淘汰是否按时，回滚率上升先补检查。</p>
+</div></div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s15-layout" data-points="p0073" class=""><strong>工厂要挪机器，团队要重审计划。</strong>今天不会再这么排，就先改计划。</p>
+<p id="dense-s15-budget" data-points="p0074" class="tools">作者身处 AI 实验室，提醒有 token 预算的人不必耗尽预算。只挑现有计划中最能探明能力的一项。</p>
+</div><div class="matrix-wrap"><p class="diagram" id="dense-s15-plan" data-points="p0070 p0071"><span class="label">挑推迟的大项目，估期除以 30</span><span class="sequence"><span class="node" style="word-break:keep-all;overflow-wrap:normal">列出障碍，今天<wbr>启动依赖</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">试撤旧流程，先补检查</span><span class="node" style="word-break:keep-all;overflow-wrap:normal">交目标、护栏、完成标准<wbr>与自查<wbr>办法</span></span></p><p class="entries" id="dense-s15-branch" data-points="p0072"><span class="label">结果决定下一轮</span><span class="group"><span class="entry"><b>成功</b><span>再放大目标</span></span><span class="entry"><b>失败</b><span>辨别目标不清、检查不足、模型暂时不行。先修能修的，余下记入 IMPOSSIBLE.md 等新模型再试</span></span><span class="entry"><b>持续观察</b><span>决策用时、是否按时淘汰。回滚率上升先补检查</span></span></span></p></div></div></div>
+<div class="callout extra" id="ex-practice"><h3>补充 · 练习</h3><p>挑一件你能验收的工作，把目标放大一档。写下能证明它做对的证据、值得上线的条件，以及会让你决定停止的结果。</p></div>
+</section>
+
+<section class="sec" id="s16" data-toc="小测" data-view="shared"><header><span class="kicker">小测 · 五题</span></header><div class="quiz"><script type="application/json">
 [
   {"q":"你连续半年只让 Agent 改文案和修拼写，然后觉得它「只适合做小事」。按原文，问题首先在哪？","opts":["模型目前确实只能做小事，再交更大任务也看不到新能力","你给它的任务，成了你能发现其能力的天花板","应该先写死每一步再交给它，否则它会自己把范围做大"],"a":1,"why":"交给 Agent 的工作，就是你能发现其能力的天花板。只要求小事，就发现不了它能否做成更大的事。","back":3},
   {"q":"团队一周用 Agent 交出了 10 倍于以往的功能分支。按原文，怎样才算达到他要的目标？","opts":["还要能核对做对了、决定值不值得交付，不该留的要砍掉","产量已经是 10 倍，目标就算达成，不必再谈验证","只要测试全绿，就可以把这批产量算成已验证产量"],"a":0,"why":"10 倍产量现在很容易。作者要的是 10 倍已验证产量：核对是否正确，决定是否交付，以及不该留就砍掉。","back":5},
@@ -364,63 +720,181 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
   {"q":"把一个季度估期除以 30 得到三天，三天没有做完。按原文该如何看待？","opts":["这不是承诺；它用来暴露真实约束、惯性假设和缺失的核对手段","这次实验失败了，已经证明原计划不能做得更快","没有在三天内完成，说明原来的季度估期才是对的"],"a":0,"why":"不要承诺这个被除过的日期。练习的目的是写出要达成得先具备什么，并分成三类约束，而不是用三天来做成败判定。","back":7}
 ]
 </script></div>
-<div class="callout extra"><p>教学练习，依据本页正文。先作答再看说明。</p></div>
 </section>
 
-<section class="sec" id="s17" data-toc="采集未确认的附图" data-source-section="s11">
-<figure class="figure orig" data-asset="img-09" data-source-section="s11" data-points="p0039" id="f-img09">
-<img src="img/09_3_2128017867534987264.png" alt="Pangram 分析条：Fully Human-Written。AI 1%，AI-assisted 0%，Human 99%。下方写 Analysis by Pangram suggests that this text was written by a human.">
-<figcaption>原图 19 · 采集文内图 9：Pangram 截图（位置和用意未确认）</figcaption>
-<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖配图</a></p>
-<p class="how">图上可见 Pangram 给出 Fully Human-Written，并标 AI 1%、AI-assisted 0%、Human 99%。plain_text 未提及这张图或 Pangram。插入点和用意未确认，因而不作解释。</p>
+<section class="sec" id="s17" data-toc="附图说明" data-view="shared"><header><span class="kicker">附图 · Pangram</span></header><aside class="collection-notes extra"><p id="e0077" data-points="p0077" class="">Pangram 截图显示 AI 1%、AI 辅助 0%、人类 99%。正文没有提到这张图，位置和用途未确认。这里仅记录画面所示的检测结果。</p>
+</aside>
+<figure class="figure orig" id="f-img09" data-asset="img-09" data-source-section="s11">
+<img src="img/09_3_2128017867534987264.png" alt="Pangram 检测条显示 AI 1%、AI 辅助 0%、人类 99%。" width="850" height="290" loading="lazy">
+<figcaption><b>原图 19</b> · Pangram 检测条显示 AI 1%、AI 辅助 0%、人类 99%。</figcaption>
+<p class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2128026328871952420">原帖</a> · <a href="https://pbs.twimg.com/media/HYg8-c4bcAAYTQJ.png?name=orig">采集图 9</a></p>
 </figure>
 </section>
 
-<section class="sec" id="refs" data-toc="原文与相关页" data-source-section="s21"><div data-source-section="s22" hidden></div>
-<div class="head-full"><span class="kicker">来源</span></div>
-<ul class="extra">
-<li>原帖：Addy Osmani，<a href="https://x.com/addyosmani/status/2128026328871952420">Your Ambition is your Agent's Bottleneck.</a>，2026-12-02 02:19 America/New_York</li>
-<li>文中给出的 Felix 原文：<a href="https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/">How to be more ambitious: A tutorial for humans with models</a></li>
-<li>文中给出的 Booking.com 站点：<a href="https://booking.com/">https://booking.com/</a></li>
-</ul>
-<div class="callout extra">
-<p>站内已有、只互链不重做：</p>
-<ul>
-<li><a href="https://ww880412.github.io/learning/x-posts/felix-ambitious/felix-ambitious.html">Felix：如何变得更有雄心</a></li>
-<li><a href="../addy-critical-thinking/addy-critical-thinking.html">Addy：批判性思维</a></li>
-<li><a href="../addy-agents-manager/addy-agents-manager.html">Addy：Agent 把你做成管理者</a></li>
-<li><a href="../addy-verification/addy-verification.html">Addy：验证</a></li>
-</ul>
-</div>
+<section class="sec" id="refs" data-toc="原文与来源" data-view="shared" data-source-section="s21">
+<header><span class="kicker">原文与来源</span></header>
+<div class="extra" data-source-section="s22">
+<p>Addy Osmani · 2026 年 12 月 2 日（纽约时间）</p>
+<p><a href="https://x.com/addyosmani/status/2128026328871952420">Your Ambition is your Agent's Bottleneck.</a></p>
+<div class="refs-grid"><a href="https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/">Felix Rieseberg 原文</a><a href="https://booking.com/">Booking.com 官网</a><a href="https://ww880412.github.io/learning/x-posts/felix-ambitious/felix-ambitious.html">Felix 文章学习页</a></div></div>
+<aside class="collection-notes extra" data-source-section="s2"><p>X 接口的纯文本没有保留排版和 18 张文内图的插入点。本页按图意安排，图注链接保留采集编号。配图内的表格以原图呈现，正文对照表据原文整理。</p></aside>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
