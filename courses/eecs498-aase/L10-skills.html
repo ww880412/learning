@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>L10 · Skills 与 Elephant-Goldfish Model</title><style>
+<title>L10 · Skills 与 Elephant-Goldfish Model：按需加载的方法，和一个几乎空白的 Assemble</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,297 +84,985 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">L10 · Skills 与 Elephant-Goldfish Model</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" data-toc="开篇：两部分与三张卡片" id="s1" data-source-section="s2">
-  <header class="doc-head"><span class="kicker">公开课 · EECS 498 AASE · Lecture 10 · 2026-10-01 · Marcus Darden</span><h1>L10 · Skills 与 Elephant-Goldfish Model：按需加载的方法，和一个几乎空白的 Assemble</h1>
-  <p class="lede" id="h-lede">原定的「本地部署模型」改期，这一讲换成两部分。上半场讲 skill：一个文件夹、一份必需的 SKILL.md，description 决定何时加载、正文决定怎么做；它和工具不同，按三层渐进披露进入请求。下半场讲 Dave Rensin 的 Elephant-Goldfish Model（EGM）：长会话里把设计长成四段式文档，再交给没有记忆的新会话检验——Goldfish 本质上也是一个 Assemble 决定。</p>
-  <p class="links"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">课件 slides.md <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.pdf">slides.pdf <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span>本页导读约 30 分钟</span></p></header>
-  <div class="doc-body">
-<p data-points="p0003 p0004" id="e1">讲者问好，并说明课表有变：今天原定讲本地部署模型，改成 skill 与 Elephant-Goldfish Model，所以昨晚发了一篇阅读材料。本地部署模型没有取消，放在哪一周会和接下来几周的计划一起公布。</p>
-<p data-points="p0005 p0006" id="e2">今天没有现场演示，也不用安装任何东西：屏幕上的都是能打开的文件，skill 本身已经放进 materials 仓库。给讲者的提示：屏幕上每个数字都来自讲者截至 10 月 1 日的 EGM skill 文件和课程工作区里的 <code>docs/egm</code>，不依赖模型的临场表现。</p>
-<p data-points="p0009" id="e3">第一部分：Skills。</p>
-<p data-points="p0010" id="e4">第二部分：The Elephant-Goldfish Model。</p>
-<p data-points="p0011" id="e5">阅读材料：Rensin，「Elephants, Goldfish, and the New Golden Age of Software Engineering」。</p>
-<p data-points="p0012 p0013 p0014 p0015" id="e6">讲者备注：skill 是一种打包方法的方式，让 agent 需要时自己拿起来；EGM 是一种设计方法，会以一组 skill 的形式发给大家。讲者会请读过文章的、读到金鱼那段的举手；读没读都行，下半场会讲到需要的部分；读过的人留意讲者的实现在哪些地方替文章没定的事做了选择。</p>
-<h3>Assemble、Answer、Apply</h3><span class="source-anchor heading-source" data-source-section="s4">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Assemble, answer, apply</a></span>
-<p data-points="p0018" id="e7"><b>Assemble</b>：模型看到的每一个词（Every word）。</p>
-<p data-points="p0019" id="e8"><b>Answer</b>：只输出文本，别无其他（Text out）。</p>
-<p data-points="p0020" id="e9"><b>Apply</b>：由 harness 据此行动（The harness acts）。</p>
-<p class="callout key" data-points="p0021" id="e10"><b>今天的内容都在第一张卡片里。</b></p>
-<p data-points="p0022 p0023" id="e11">讲者备注：这张图大家画过三次——Lab01、L05，以及 L07 的字节层：harness 组装请求，模型以文本作答，harness 应用它。今天的一切发生在第一张卡片里：skill 是一个关于「什么在何时进入组装好的请求」的决定；EGM 在底层也是一个关于「一个会话能看到什么」的决定。课间题会要你把 skill 放进第一张卡片。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s2"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Lecture 10 · Oct 1, 2026</a></span> · <span class="source-anchor" data-source-section="s1"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Two parts</a></span> · <span class="source-anchor" data-source-section="s3"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Assemble, answer, apply</a></span> · <span class="source-anchor" data-source-section="s4"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Assemble, answer, apply</a></span></div>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">L10 · Skills 与 Elephant-Goldfish Model：按需加载的方法，和一个几乎空白的 Assemble</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="s1" data-toc="开篇 · 请求里有什么" data-source-section="s1" data-view="shared">
+<header class="doc-head"><span class="kicker">EECS 498 AASE · Lecture 10　/　Marcus Darden</span><h1>L10 · Skills 与 Elephant-Goldfish Model：按需加载的方法，和一个几乎空白的 Assemble</h1></header>
+<span data-source-section="s2"></span>
+<span data-source-section="s3"></span>
+<span data-source-section="s4"></span>
+<p class="lede" id="h-lede" data-points="parts">给模型一整套工作方法时，怎样让它只读眼下需要的那一份？检验设计文档时，又为什么要拿走几乎所有背景？</p>
+<div class="links"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">原讲义与讲者备注</a><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.pdf">课件 PDF</a></div>
+<div class="byline"><p id="e1" data-points="course">2026 年 10 月 1 日，讲者临时换题。本地模型部署留待以后，日期未定。</p><p id="e2" data-points="course">本讲无需安装，也没有现场演示。数字取自当日的 EGM 文件和课程工作区的 docs/egm。</p></div>
+<div class="compare close"><div><p id="e3" data-points="parts"><b>Skills</b> 把一种工作方法打包，供智能体按需取用。</p>
+<p id="e4" data-points="parts"><b>Elephant-Goldfish Model</b>（EGM）用它来交付设计方法。</p></div><div><p id="e5" data-points="parts">阅读材料来自 Dave Rensin，讲的是如何让模型参与软件设计。</p>
+<p id="e6" data-points="parts">讲者 Marcus Darden 把这套方法写成了可用的 skill。阅读时要分清哪些选择来自讲者，哪些来自 Rensin。</p></div></div>
+<ol class="steps">
+<li id="e7" data-points="assemble"><b>Assemble</b>　外层程序 harness 组装请求，决定模型看见的全部内容。</li>
+<li id="e8" data-points="assemble"><b>Answer</b>　模型只输出文本，工具调用也通过这一步表达。</li>
+<li id="e9" data-points="assemble"><b>Apply</b>　harness 按模型给出的内容行动，例如读取文件。</li>
+</ol><p id="e10" data-points="assemble">本讲聚焦第一步。skill 决定方法何时进入请求，EGM 决定一个会话可以看见什么。</p><p id="e11" data-points="assemble">这沿用 Lab01、L05 和 L07 的划分。追踪加载时，要分清何时由模型请求，何时由程序执行。</p>
 </section>
-<section class="sec" data-toc="一、Skills：agent 需要时才加载的方法" id="s2" data-source-section="s5">
-  <header class="doc-head"><span class="kicker">第 4–5 页</span><h2>一个文件夹：指令、资源、脚本，写给模型读</h2></header>
-  <div class="doc-body">
-<p data-points="p0026 p0027" id="e12">讲者备注：第一部分约十五分钟：skill 在磁盘上是什么、那份必需文件里有什么、它和工具有何不同、给 agent 太多 skill 要付出什么代价。记住代价，那就是课间题。</p>
-<p class="callout key" data-points="p0030" id="e13"><b>skill：一个在任务需要时被 agent 加载的文件夹。</b></p>
-<p data-points="p0031" id="e14"><b>Instructions</b>：SKILL.md，每个都有（always）。</p>
-<p data-points="p0032" id="e15"><b>Resources</b>：它可能读的文件（files it may read）。</p>
-<p data-points="p0033" id="e16"><b>Scripts</b>：它可能运行的代码（code it may run）。</p>
-<p class="callout key" data-points="p0034" id="e17">写给模型读的，不是给程序调用的。</p>
-<p data-points="p0035 p0036" id="e18">讲者备注：定义就这么一句。文件夹里最多三类东西：指令，放在 SKILL.md 里，每个 skill 都有；资源，指令可能让模型去读的文件，比如模板、清单、更长的解释；脚本，当某一步每次都该产出同样结果时 agent 可以运行的代码。</p>
-<p data-points="p0037" id="e19">图注是要记住的部分：skill 里的一切都是写给模型读的，没有 API、没有函数签名。skill 的读者是模型，就像 README 的读者是下一个工程师。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s5"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Skills</a></span> · <span class="source-anchor" data-source-section="s6"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Method the agent loads when it needs it</a></span> · <span class="source-anchor" data-source-section="s7"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">What a skill is</a></span></div>
+<section class="sec" id="s2" data-toc="skill 的组成" data-source-section="s5">
+<header class="doc-head"><span class="kicker">Skills　/　方法的读者</span><h2>skill 把方法装进一个按需加载的文件夹</h2></header>
+<span data-source-section="s6"></span>
+<span data-source-section="s7"></span>
+<div data-view="precision">
+<div class="compare close"><div><p id="e12" data-points="folder">想让智能体每次都按同一套方法做事，可以先把方法写下来。</p>
+<p id="e13" data-points="folder"><b>skill 是一个文件夹。</b>任务需要这套方法时，智能体才加载它。</p></div><div><p id="e14" data-points="contents"><b>Instructions</b> 是必需的指令，统一写在 SKILL.md 里。</p>
+<p id="e15" data-points="contents"><b>Resources</b> 是可选的资料。模型可能需要读模板、核对清单或更长的解释。</p>
+<p id="e16" data-points="contents"><b>Scripts</b> 是可选的脚本。某一步每次都应产生相同结果时，智能体可以运行它。</p></div></div>
+<div class="further"><h3>谁来使用这些文件</h3><p id="e17" data-points="folder">方法的读者是模型。写作时可以把它想成接手工作的同事。</p><p id="e18" data-points="contents">文件夹中最多有这三类内容。即使没有资料和脚本，只要指令齐备，方法也能成立。</p><p id="e19" data-points="folder">README 写给下一位工程师，skill 写给模型。它没有供程序直接调用的 API 或函数签名。</p></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-folder" data-points="folder"><strong>先写给模型读</strong>任务需要时才加载 skill 文件夹。像写 README 一样交代做法，无须 API 或函数签名。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-files" data-points="contents"><caption>文件与用途</caption><thead><tr>
+<th scope="col">类别</th>
+<th scope="col">要求</th>
+<th scope="col">使用方式</th>
+</tr></thead><tbody>
+<tr><th scope="row">Instructions</th><td data-label="要求">必需</td><td data-label="使用方式">读 SKILL.md 指令</td></tr>
+<tr><th scope="row">Resources</th><td data-label="要求">可选</td><td data-label="使用方式">查模板或清单</td></tr>
+<tr><th scope="row">Scripts</th><td data-label="要求">可选</td><td data-label="使用方式">运行可重复的步骤</td></tr>
+</tbody></table>
+<p class="tools" id="dense-reader" data-points="folder"><b>选择依据</b>　解释交给模型读。需要每次得到相同结果的操作，才考虑交给脚本运行。</p>
+</div></div></div>
 </section>
-<section class="sec" data-toc="二、磁盘上的一个 skill" id="s3" data-source-section="s8">
-  <header class="doc-head"><span class="kicker">第 6 页</span><h2>讲者的 elephant skill：一份必需的 SKILL.md，其余是约定</h2></header>
-  <div class="doc-body">
-<p data-points="p0040" id="e20">目录结构：<code>elephant/</code> 下有必需的 <code>SKILL.md</code>；<code>references/design-doc-sections.md</code>（按需读取）；<code>assets/</code> 里的 <code>design-doc-template.md</code>（复制进产出）和 <code>elephant-ledger-template.md</code>；<code>evals/trigger-evals.json</code>（测试 description）。</p>
-<p data-points="p0041" id="e21">这是讲者的 elephant skill，这里没有 <code>scripts/</code>；它放在 <code>.claude/skills/</code> 或 <code>.agents/skills/</code> 下。</p>
-<p data-points="p0042" id="e22">讲者备注：这是 elephant skill 现在的真实样子。一个以 skill 命名的文件夹，里面一份必需的 SKILL.md；文件顶部几行 YAML frontmatter，其余是写给模型读的 Markdown 指令。</p>
-<p data-points="p0043" id="e23">其余都是可选的，文件夹名是约定：references 放只有 SKILL.md 叫模型去读时才读的材料（这里是设计文档每一节该写什么、各自会怎样写坏）；assets 放 skill 用在产出里、而不是读来当指导的文件（这里是空白设计文档和空白台账）；evals 放十二个请求，六个应该加载这个 skill、六个是不该加载的近似请求，用来测试 description。scripts 会放 agent 运行而非阅读的代码；elephant 没有，因为设计对话里不该有确定性的东西，但另外三个 EGM skill 有。</p>
-<p data-points="p0044 p0045" id="e24">文件夹放在哪决定谁能用：Claude Code 在 <code>.claude/skills</code> 里找，家目录里放个人的、项目里放共享的；Codex 在 <code>.agents/skills</code> 里找。没有运行时、没有注册表、没有 SDK——会写 README 就会写 skill，这是它传播开的一大原因。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s8"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">A skill on disk</a></span></div>
+<section class="sec" id="s3" data-toc="目录与作用域" data-source-section="s8">
+<header class="doc-head"><span class="kicker">Skills　/　磁盘结构</span><h2>elephant 只要求一份 SKILL.md，其余文件各有用途</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e20" data-points="disk resources">讲者用 elephant 给目录命名。SKILL.md 是唯一必需文件。references 供查阅，assets 供复制，evals 用来检验触发。</p>
+<p id="e21" data-points="evals">这里没有 scripts。讲者认为设计访谈不该预设确定的结果，另外三个 EGM skill 才有脚本。</p></div><div><p id="e22" data-points="disk">目录以 skill 命名。SKILL.md 顶部是 YAML，下面是 Markdown 指令。其余目录名是约定，不需要专门的运行时、注册表或 SDK。</p>
+<p id="e23" data-points="resources evals">references 中的指南解释各节要写什么、容易错在哪。正文要求时才读。assets 中的设计文档和账本则是要复制到输出里的空白模板。evals 用十二条请求测试描述，六条应触发，六条相近却不应触发。</p></div></div>
+<p id="e24" data-points="paths">位置决定谁能用。Claude Code 从个人主目录或共享项目的 .claude/skills 查找。Codex 查 .agents/skills。</p>
+<p id="e24b" data-points="discover">第 1 轮选择前，模型只见 name 和 description。它能否从描述认出任务，决定了有没有机会读到正文。</p>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-disk" data-points="disk"><strong>elephant 的最低配置</strong>目录以 skill 命名，只有 SKILL.md 必需。YAML 文件头接 Markdown 正文。其余目录按约定命名，无需专用运行时、注册表或 SDK。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-dirs" data-points="resources evals"><caption>其余文件按用途区分</caption><thead><tr>
+<th scope="col">目录</th>
+<th scope="col">在设计任务中怎么用</th>
+</tr></thead><tbody>
+<tr><th scope="row">references</th><td data-label="在设计任务中怎么用">收到指示才读分节要点与常见错误</td></tr>
+<tr><th scope="row">assets</th><td data-label="在设计任务中怎么用">复制设计文档和账本模板</td></tr>
+<tr><th scope="row">evals</th><td data-label="在设计任务中怎么用">检验描述能否选对任务</td></tr>
+<tr><th scope="row">scripts</th><td data-label="在设计任务中怎么用">运行确定步骤。访谈不宜固定，故此处没有。另三个 EGM skill 有脚本</td></tr>
+</tbody></table>
+<div class="entries"><span class="label">怎么检验，放在哪里</span><div class="group">
+<div class="entry"><p class="tools" id="dense-discover" data-points="discover"><b>第 1 轮选择前</b>　只见 name 和 description，尚无正文。</p></div>
+<div class="entry"><p class="tools" id="dense-tests" data-points="evals"><b>触发测试</b>　十二条请求，六条应触发，六条相近但不应触发。</p></div>
+<div class="entry"><p class="tools" id="dense-paths" data-points="paths"><b>Claude Code 与 Codex</b>　前者用 .claude/skills，主目录供个人，项目内共享。后者用 .agents/skills。</p></div>
+</div></div>
+</div></div></div>
 </section>
-<section class="sec" data-toc="三、frontmatter：description 决定何时加载" id="s4" data-source-section="s9">
-  <header class="doc-head"><span class="kicker">第 7 页</span><h2>第三人称：它做什么、何时用、何时不用</h2></header>
-  <div class="doc-body">
-<pre class="code" data-asset="a0048"><code data-language="yaml">name: elephant</code></pre>
-<p data-points="p0048" id="e25">上面是第一行 <code>name: elephant</code>。description 的意思是：为新功能、重构或系统改动主持一场不写代码的设计对话，然后写出成为事实来源的四段式设计文档；当用户说「design a feature」「let's plan X」「spec this out」或以其他方式开启一个不简单的设计问题时使用，即使他们没要文档；完成的文档交给 /goldfish；不用于一行修复，也不用于询问现有代码怎么工作。</p>
-<p data-points="p0049" id="e26">讲者的 elephant skill，有删节。</p>
-<p data-points="p0050" id="e27">讲者备注：这是下半场会见到的 elephant skill 的顶部。两个字段要紧：name，也是用斜杠手动调用它的方式；以及 description。</p>
-<p class="callout limit" data-points="p0051" id="e28">按模型的方式读 description：第一句用第三人称说 skill 做什么；第二句说何时用，列出用户可能敲的话，再加上「即使他们没要文档」，推动模型比平时更积极地拿起它；最后一句说何时不用，那也不是装饰。<b>这是模型在决定是否加载其余部分之前，唯一能看到的部分。</b></p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s9"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The frontmatter</a></span></div>
+<section class="sec" id="s4" data-toc="触发描述" data-source-section="s9">
+<header class="doc-head"><span class="kicker">SKILL.md　/　文件头</span><h2>模型靠 description 判断何时该加载，也靠它排除误用</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e25" data-points="front trigger">name 给方法起名。description 说明何时选它。四节文档完成后交给 /goldfish。</p>
+<p id="e26" data-points="front">讲者的 elephant 要做一场不写代码的设计访谈，交付一份四节设计文档。</p></div><div><p id="e27" data-points="front">用户可以输入 /elephant 点名。自动选择时，模型在加载前只看得到名称和描述，无法靠正文判断该不该读它。</p>
+<p id="e28" data-points="front trigger">description 先用第三人称说明功能，再列用户可能说的规划用语。例如帮我规划新功能。新功能、重构或系统变更只要涉及复杂设计，即便没要文档也应触发。修一行或询问现有代码的工作方式则排除。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-front" data-points="front"><strong>模型选择前只见名称和描述</strong>name 可用 /elephant 手动点名。description 用第三人称写功能，配上用户可能说的原话。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-intent" data-points="trigger"><caption>elephant 的取舍</caption><thead><tr>
+<th scope="col">判断</th>
+<th scope="col">描述提供的线索</th>
+</tr></thead><tbody>
+<tr><th scope="row">要做什么</th><td data-label="描述提供的线索">无代码访谈，写四节设计文档，交 /goldfish</td></tr>
+<tr><th scope="row">应触发</th><td data-label="描述提供的线索">用户要规划新功能、重构、系统变更等复杂设计</td></tr>
+<tr><th scope="row">放宽条件</th><td data-label="描述提供的线索">即使没索要文档也触发</td></tr>
+<tr><th scope="row">应排除</th><td data-label="描述提供的线索">修一行，或询问现有代码如何工作</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">常见的规划请求</span><div class="relations"><div class="node">帮我规划这个功能</div><div class="node">把规格写清楚</div></div></div>
+</div></div></div>
+<blockquote class="quote"><code data-asset="a0048">name: elephant</code><cite class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">L10 · 代码节选</a></cite></blockquote>
 </section>
-<section class="sec" data-toc="四、SKILL.md 的正文" id="s5" data-source-section="s10">
-  <header class="doc-head"><span class="kicker">第 8 页</span><h2>description 决定何时，正文决定怎么做</h2></header>
-  <div class="doc-body">
-<pre class="code" data-asset="a0054"><code data-language="markdown"># Elephant: grow the design before you grow the code</code></pre>
-<p data-points="p0054" id="e29">正文的标题依次是：Elephant 的总标题（先长设计，再长代码）；EGM 操作反射（共享前言）；硬规则；工作流，含第 2 步「No Code」规则（访谈）、第 3 步谄媚防御（sycophant defense）、第 5 步逐节构建设计文档——起草每一节前先读 <code>references/design-doc-sections.md</code> 里对应条目；反模式；以及这个 skill 为什么存在。</p>
-<p data-points="p0055" id="e30">只列标题，外加把模型引向 <code>references/</code> 的那一行。</p>
-<p data-points="p0056 p0057" id="e31">讲者备注：frontmatter 下面就是正文，只是 Markdown 指令。读起来像写给同事的 runbook：整个会话都成立的反射；永不违反的硬规则（比如这次会话不写代码）；带清单的编号工作流；要避免的错误；以及这个 skill 为什么存在——模型知道规则的用意时，遵守得更好。</p>
-<p data-points="p0058" id="e32">看第 5 步下面缩进的那行：正文指向 references 里的一个文件，模型到那一步才读那份指南。skill 可以把细节藏在自己内部，就像 description 藏起整个正文。这个想法留到课间之后。</p>
-<p class="callout key" data-points="p0059 p0060" id="e33"><b>description 决定何时（when），正文决定怎么做（how）。</b></p>
-<p data-points="p0061 p0062" id="e34">讲者备注：所以 description 就是触发器。写含糊了，skill 永远不触发，或在错的请求上触发；写好了，用户一说「let's plan this」，agent 就会自己拿起这个方法，没人需要敲斜杠命令。写 skill 的功夫大多在这一段：第三人称、它做什么、何时用、人们真正会说的词。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s10"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The body of SKILL.md</a></span></div>
+<section class="sec" id="s5" data-toc="正文与延迟读取" data-source-section="s10">
+<header class="doc-head"><span class="kicker">SKILL.md　/　工作流</span><h2>正文规定做法，细节留到对应步骤再读</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e29" data-points="body guide">elephant 的正文先列全程原则与硬规则。工作流里，第 2 步访谈，第 3 步防迎合，第 5 步逐节写文档。</p>
+<p id="e30" data-points="body">讲义只摘出部分标题和取用参考文件的指令。正是这条指令把细节的读取时间推迟了。</p></div><div><p id="e31" data-points="body">Markdown 正文像一份操作手册。设计会话不写代码，模型按清单推进。末尾列反例并说明理由，让模型更容易遵守规则。</p>
+<p id="e32" data-points="guide">到第 5 步才查 references。模型逐节起草，先读 design-doc-sections.md 的对应条目。</p></div></div>
+<div class="further"><h3>触发和执行分开写</h3><p id="e33" data-points="when">description 管何时用，正文管怎么做。即使正文很完整，选错任务也无济于事。</p><p id="e34" data-points="when">用第三人称写清动作，带上用户实际会说的短语。描述含糊会漏触发或误触发，写准则无需输入斜杠命令。</p></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-when" data-points="when"><strong>description 决定何时用，正文决定怎么做</strong>第三人称写功能，配真实用语，让模型不用斜杠命令也能选中。含糊会漏触发或误触发。</p></div><div class="matrix-wrap">
+<div class="entries"><span class="label">正文决定怎么做</span><div class="group">
+<div class="entry"><p class="tools" id="dense-body" data-points="body"><b>Markdown 手册</b>　全程原则、硬规则、清单、反例和理由。讲清用途有助遵守，设计会话不写代码。</p></div>
+<div class="entry"><p class="tools" id="dense-steps" data-points="guide"><b>工作流节选</b>　第 2 步访谈，第 3 步防迎合，第 5 步逐节起草。</p></div>
+<div class="entry"><p class="tools" id="dense-guide" data-points="guide"><b>读取时点</b>　到第 5 步才查 references 中的 design-doc-sections.md。</p></div>
+</div></div>
+<div class="diagram"><span class="label">每写一节</span><div class="sequence"><div class="node">查对应条目</div><div class="node">起草该节</div></div></div>
+</div></div></div>
+<blockquote class="quote"><code data-asset="a0054">## Hard rules: do not break these</code><cite class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">L10 · 代码节选</a></cite></blockquote>
 </section>
-<section class="sec" data-toc="五、指令放在哪里；skill 与工具" id="s6" data-source-section="s11">
-  <header class="doc-head"><span class="kicker">第 10–11 页</span><h2>skill 是「可移植的上下文加一个触发器」</h2></header>
-  <div class="doc-body">
-<div class="table"><table class="data" data-asset="a0065" data-points="p0065" id="ta0065"><caption>原表 1 · 指令的四个去处及各自何时进入请求</caption><thead><tr><th>Home</th><th>Enters the request</th></tr></thead><tbody><tr><td data-label="Home">System prompt, AGENTS.md</td><td data-label="Enters the request">Every request</td></tr><tr><td data-label="Home">Tool definition</td><td data-label="Enters the request">Every request, as a schema</td></tr><tr><td data-label="Home">Skill</td><td data-label="Enters the request">When the task calls for it</td></tr><tr><td data-label="Home">Your own head</td><td data-label="Enters the request">When you retype it</td></tr></tbody></table><span class="source-anchor" data-source-section="s11">出处：EECS 498 AASE L10 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">幻灯片第 10 页 · Four homes for instructions</a></span></div>
-<p data-points="p0066 p0067" id="e35">讲者备注：elephant 的指令还能放在哪？四个地方。系统提示，或 harness 贴进去的项目文件（AGENTS.md、CLAUDE.md），不管相关与否都进每个请求。</p>
-<p data-points="p0068 p0069" id="e36">工具：L07 讲过工具定义也以 JSON schema 的形式出现在每个请求里，但工具是 harness 执行的动作，「先设计再写代码」不是动作，而是一种工作方式。skill：方法只在任务需要时才随请求一起走。</p>
-<p data-points="p0070 p0071" id="e37">还有 Hackathon 1 上多数人用的那种：你自己的脑子——每次会话把方法重新敲进对话，每次略有不同，当晚还忘一半。课程设计文档称 skill 为「portable context plus a trigger」，<b>这是要记住的一句。</b></p>
-<h3>skill 与工具的区别</h3><span class="source-anchor heading-source" data-source-section="s12">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Skill versus tool</a></span>
-<div class="table"><table class="data" data-asset="a0074" data-points="p0074" id="ta0074"><caption>原表 2 · 工具与 skill 的对比</caption><thead><tr><th></th><th>Tool</th><th>Skill</th></tr></thead><tbody><tr><td data-label="编号">What it is</td><td data-label="Tool">A function</td><td data-label="Skill">Instructions</td></tr><tr><td data-label="编号">Who acts</td><td data-label="Tool">The harness runs it</td><td data-label="Skill">The model follows it</td></tr><tr><td data-label="编号">In the request</td><td data-label="Tool">Full schema, always</td><td data-label="Skill">Description, then body</td></tr><tr><td data-label="编号">What comes back</td><td data-label="Tool">A result</td><td data-label="Skill">A way of working</td></tr></tbody></table><span class="source-anchor" data-source-section="s12">出处：EECS 498 AASE L10 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">幻灯片第 11 页 · Skill versus tool</a></span></div>
-<p class="callout key" data-points="p0075" id="e38"><b>工具做事；skill 改变模型决定做什么的方式。</b></p>
-<p data-points="p0076 p0077" id="e39">讲者备注：两者容易混，所以并排放。工具是函数，L07 见过：名字、描述、参数的 JSON schema；模型发出调用，harness 运行真实代码——读文件、跑命令；回来的是结果（一条 tool 消息），模型据此推理。</p>
-<p data-points="p0078 p0079" id="e40">skill 是指令，用的时候什么都不执行；模型读了它，变的是模型在这个任务余下部分的行为——它开始访谈你，而不是写代码。代价也不同：每个工具的完整 schema 都随每个请求走，因为模型得知道参数才能调用；skill 只以 description 出现，直到模型要正文。</p>
-<p data-points="p0080 p0081 p0082" id="e41">两者有两处交汇：一，skill 的指令通常告诉模型用哪些工具、何时用，所以 skill 往往是一套用好工具的方法；二（留给课间）：模型总得以某种方式拿到正文。讲者问：如果什么都不执行，skill 的正文怎么进入对话？给讲者的提示：收一两个猜测，不揭晓，这是课间题的第二问。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s11"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Four homes for instructions</a></span> · <span class="source-anchor" data-source-section="s12"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Skill versus tool</a></span></div>
+<section class="sec" id="s6" data-toc="指令、工具与方法" data-source-section="s11">
+<header class="doc-head"><span class="kicker">Skills　/　请求成本</span><h2>工具让 harness 执行动作，skill 改变模型的决策</h2></header>
+<span data-source-section="s12"></span>
+<table class="data" data-asset="a0065" id="ta0065" data-points="homes homes"><caption>原表 1 · 四种存放方式<span class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Four homes for instructions</a></span></caption>
+<thead><tr><th scope="col">Home</th><th scope="col">Enters the request</th></tr></thead><tbody>
+<tr><td data-label="Home">System prompt, AGENTS.md</td><td data-label="Enters the request">Every request</td></tr>
+<tr><td data-label="Home">Tool definition</td><td data-label="Enters the request">Every request, as a schema</td></tr>
+<tr><td data-label="Home">Skill</td><td data-label="Enters the request">When the task calls for it</td></tr>
+<tr><td data-label="Home">Your own head</td><td data-label="Enters the request">When you retype it</td></tr>
+</tbody></table>
+<div data-view="precision">
+<div class="compare close"><div><p id="e35" data-points="homes">课程把 skill 概括为可移植的上下文加一个触发器。系统提示以及被贴入的 AGENTS.md、CLAUDE.md 每次都在，哪怕无关。</p></div><div><p id="e36" data-points="homes">工具定义也每次都占位置，按 JSON schema 说明参数。先设计再编码是一种方法，用 skill 才能在有需要时带入这套指令。</p>
+<p id="e37" data-points="homes">Hackathon 1 上许多人把方法记在脑子里。每个会话都要重输，措辞会变，忙起来还容易漏掉步骤。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-homes" data-points="homes"><strong>指令何时占用上下文</strong>skill 把可移植上下文配上触发器。先设计再编码是一种方法，按任务取用。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-places" data-points="homes"><caption>同一方法放在哪里</caption><thead><tr>
+<th scope="col">位置</th>
+<th scope="col">进入请求的条件</th>
+</tr></thead><tbody>
+<tr><th scope="row">系统提示</th><td data-label="进入请求的条件">每次贴入，包括 AGENTS.md 或 CLAUDE.md</td></tr>
+<tr><th scope="row">工具定义</th><td data-label="进入请求的条件">每次携带完整 JSON schema</td></tr>
+<tr><th scope="row">skill</th><td data-label="进入请求的条件">任务匹配才读方法</td></tr>
+<tr><th scope="row">自己记</th><td data-label="进入请求的条件">每个会话重输，易漏。见 Hackathon 1</td></tr>
+</tbody></table>
+</div></div></div>
+<table class="data" data-asset="a0074" id="ta0074" data-points="tool tool"><caption>原表 2 · 执行动作与遵循方法<span class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Skill versus tool</a></span></caption>
+<thead><tr><th scope="col"></th><th scope="col">Tool</th><th scope="col">Skill</th></tr></thead><tbody>
+<tr><td data-label="比较项">What it is</td><td data-label="Tool">A function</td><td data-label="Skill">Instructions</td></tr>
+<tr><td data-label="比较项">Who acts</td><td data-label="Tool">The harness runs it</td><td data-label="Skill">The model follows it</td></tr>
+<tr><td data-label="比较项">In the request</td><td data-label="Tool">Full schema, always</td><td data-label="Skill">Description, then body</td></tr>
+<tr><td data-label="比较项">What comes back</td><td data-label="Tool">A result</td><td data-label="Skill">A way of working</td></tr>
+</tbody></table>
+<div data-view="precision">
+<div class="compare close"><div><p id="e38" data-points="tool">工具提供动作。skill 给模型一套选择动作的办法，影响接下来整个任务。</p>
+<p id="e39" data-points="tool">工具是函数。模型根据名称、描述和参数发出调用。harness 执行读文件等操作，再把结果作为工具消息送回模型推理。</p></div><div><p id="e40" data-points="tool">skill 是指令，读它本身不执行函数。模型可能因此先访谈，暂时不动代码。描述先出现，正文后取，工具的完整参数定义则一直在。</p>
+<p id="e41" data-points="join">两者常一起用。方法通常规定何时用哪个工具，连加载方法正文这件事，也需要工具把内容取回来。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-tool" data-points="tool"><strong>分清谁在行动</strong>工具是函数，模型读完整参数定义后请求 harness 执行。skill 是模型遵循的指令，先见描述再拿正文，阅读本身不执行函数。</p></div><div class="matrix-wrap">
+<div class="diagram"><span class="label">工具调用</span><div class="sequence"><div class="node">模型请求</div><div class="node">harness 执行</div><div class="node">模型读结果</div></div></div>
+<div class="entries"><span class="label">方法与动作的交点</span><div class="group">
+<div class="entry"><p class="tools" id="dense-action" data-points="tool"><b>工具返回结果</b>　结果随工具消息交回模型推理。方法改变决策，例如先访谈、暂缓写代码。</p></div>
+<div class="entry"><p class="tools" id="dense-join" data-points="join"><b>两处配合</b>　正文通常指明工具和使用时机。加载正文也要借助工具。</p></div>
+</div></div>
+</div></div></div>
 </section>
-<section class="sec" data-toc="六、什么都知道的代价；一个格式、多个 harness" id="s7" data-source-section="s13">
-  <header class="doc-head"><span class="kicker">第 12–13 页</span><h2>五个 description 约 900 token，五份完整 SKILL.md 约 18,000</h2></header>
-  <div class="doc-body">
-<div class="table"><table class="data" data-asset="a0085" data-points="p0085" id="ta0085"><caption>原表 3 · 讲者五个 EGM skill 的实测大小</caption><thead><tr><th>What the agent holds</th><th>Characters</th><th>About</th></tr></thead><tbody><tr><td data-label="What the agent holds">Five descriptions</td><td data-label="Characters">3,659</td><td data-label="About">900 tokens</td></tr><tr><td data-label="What the agent holds">Five full SKILL.md files</td><td data-label="Characters">70,697</td><td data-label="About">18,000 tokens</td></tr></tbody></table><span class="source-anchor" data-source-section="s13">出处：EECS 498 AASE L10 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">幻灯片第 12 页 · The cost of knowing everything</a></span></div>
-<p data-points="p0086" id="e42">按约四个字符一个 token 估算；二十个 skill 是这里的四倍。</p>
-<p data-points="p0087 p0088" id="e43">讲者备注：这就是触发器要紧的原因。这是讲者截至今早的五个 EGM skill：五个 description 合计约三千五百字符，算 900 token；五份完整 SKILL.md 约七万一千字符，约一万八千 token，相差 19 倍，还不算每份 SKILL.md 旁边的模板和参考页。</p>
-<p data-points="p0089 p0090" id="e44">回想 L09：L07 抓包里的提示九步内从 471 个 token 涨到 3252 个，就已经需要 token 预算了；用户还没敲字就先放一万八千 token 的方法，是另一回事。而且没人只用五个，一套能干活的配置有二十或四十个。记住这个数，它就是课间题。</p>
-<h3>一份 SKILL.md，多个 harness</h3><span class="source-anchor heading-source" data-source-section="s14">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">One SKILL.md, many harnesses</a></span>
-<p data-points="p0093" id="e45">Claude Code：这个格式的发源地（started）。</p>
-<p data-points="p0094" id="e46">Codex CLI 等：读同样的文件夹（same folder）。</p>
-<p data-points="p0095" id="e47">Aider：还没有 skill（no skills）。</p>
-<p data-points="p0096" id="e48">规范在 agentskills.io；每个工具各自说明去哪里找这个文件夹。</p>
-<p data-points="p0097" id="e49">讲者备注：Anthropic 先为 Claude Code 发布了 skill，再把格式作为开放规范放出来。现在有好几个 harness 读同样的文件夹布局，包括 OpenAI 的 Codex CLI（在 <code>.agents/skills</code> 里找）；各自找的位置不同，用哪个就查哪个的文档。</p>
-<p data-points="p0098 p0099" id="e50">对这门课来说关键是最后一行：大家待了五周的 Aider 没有 skill 的概念，它有一个可以传进去的 conventions 文件，那就是两页前「始终在提示里」的选项；决定何时加载 skill 的那套机制在 Aider 里不存在。给讲者的提示：这里不展开 Aider 缺什么，Analyze 阶段的变化由讲者另行宣布，一句话带过。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s13"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The cost of knowing everything</a></span> · <span class="source-anchor" data-source-section="s14"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">One SKILL.md, many harnesses</a></span></div>
+<section class="sec" id="s7" data-toc="体量与兼容性" data-source-section="s13">
+<header class="doc-head"><span class="kicker">Skills　/　五份文件的实测</span><h2>五个 skill 的完整文件约是描述总长度的十九倍</h2></header>
+<span data-source-section="s14"></span>
+<table class="data" data-asset="a0085" id="ta0085" data-points="cost cost"><caption>原表 3 · 讲者五个 EGM skill 的体量<span class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The cost of knowing everything</a></span></caption>
+<thead><tr><th scope="col">What the agent holds</th><th scope="col">Characters</th><th scope="col">About</th></tr></thead><tbody>
+<tr><td data-label="What the agent holds">Five descriptions</td><td data-label="Characters">3,659</td><td data-label="About">900 tokens</td></tr>
+<tr><td data-label="What the agent holds">Five full SKILL.md files</td><td data-label="Characters">70,697</td><td data-label="About">18,000 tokens</td></tr>
+</tbody></table>
+<div data-view="precision">
+<div class="compare close"><div><p id="e42" data-points="cost budget">讲者用约四个字符折算一个 token。若二十个 skill 大小相近，成本约为这五个的四倍。</p></div><div><p id="e43" data-points="cost">对同一批五个 EGM skill，完整文件的字符数约为描述的十九倍。这里不含模板和参考资料。</p>
+<p id="e44" data-points="budget">L09 回顾过 L07 的另一条记录。提示在九步内从 471 tokens 增至 3252 tokens，已经需要预算。若常备二十或四十个 skill，全装正文会在用户开口前就花掉大量预算。</p></div></div>
+<div class="stats">
+<div id="chars-desc" data-points="cost" class="stat" data-source-lines="220" data-unit="字符"><b>3,659</b><span>字符 · 五段描述合计约 900 tokens</span></div>
+<div id="chars-full" data-points="cost" class="stat" data-source-lines="221" data-unit="字符"><b>70,697</b><span>字符 · 五份完整文件共约 18,000 tokens</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-samples" data-points="cost"><strong>比的是同一批五个 EGM skill</strong>按讲者实测，完整文件约为描述的十九倍。不含模板和参考文件。每个 token 约按四个字符估算。</p></div><div class="matrix-wrap">
+<div class="stats">
+<div id="dense-prices-desc" data-points="cost" class="stat" data-source-lines="220" data-unit="字符"><b>3,659</b><span>字符，描述约 900 tokens</span></div>
+</div>
+<div class="stats">
+<div id="dense-prices-full" data-points="cost" class="stat" data-source-lines="221" data-unit="字符"><b>70,697</b><span>字符，全文约 18,000 tokens</span></div>
+</div>
+<div class="entries"><span class="label">估算与参照</span><div class="group">
+<div class="entry"><p class="tools" id="dense-scale" data-points="budget"><b>规模外推</b>　同等大小二十份约四倍。常用配置可能有二十或四十份。</p></div>
+<div class="entry"><p class="tools" id="dense-trace" data-points="budget"><b>另一条记录</b>　L09 回顾 L07，九步从 471 tokens 到 3252 tokens 已需预算。全装方法则首轮就要付费。</p></div>
+</div></div>
+</div></div></div>
+<div data-view="precision">
+<div class="compare close"><div><p id="e45" data-points="portable">Claude Code 最先使用这种文件夹格式。</p>
+<p id="e46" data-points="portable">Codex CLI 等工具也能读取同样的结构。</p>
+<p id="e47" data-points="aider">授课时 Aider 还没有 skill 支持。</p></div><div><p id="e48" data-points="portable">开放规范在 agentskills.io。查找路径仍要按具体工具的文档确认。</p>
+<p id="e49" data-points="portable">Anthropic 为 Claude Code 推出 skill 后公开了规范。OpenAI 的 Codex CLI 在 .agents/skills 里找。</p>
+<p id="e50" data-points="aider">学生此前用了五周的 Aider 可传入 conventions 文件。这属于常驻提示，没有按需选择和加载的方法。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-portable" data-points="portable"><strong>格式可移植，查找位置各异</strong>Anthropic 从 Claude Code 起步，开放规范见 agentskills.io。Codex CLI 也能读同样的目录，路径是 .agents/skills。各工具位置查各自文档。</p></div><div class="matrix-wrap">
+<p class="tools" id="dense-aider" data-points="aider"><b>课上例外</b>　当时用过五周的 Aider 没有按需加载机制。传 conventions 文件会让内容常驻。</p>
+</div></div></div>
 </section>
-<section class="sec" data-toc="七、The Elephant-Goldfish Model：先设计再写代码" id="s8" data-source-section="s15">
-  <header class="doc-head"><span class="kicker">第 14–15 页</span><h2>Rensin 的文章三部分，论点是「设计就是新的代码」</h2></header>
-  <div class="doc-body">
-<p data-points="p0102 p0103" id="e51">讲者备注：现在讲方法本身。课间前十五分钟：文章的三部分、一句话论点，以及 Elephant——长设计会话和它产出的文档。Goldfish 是让方法起作用的那一半，放在课间之后，因为它和课间题是同一类决定。</p>
-<div class="table"><table class="data" data-asset="a0106" data-points="p0106" id="ta0106"><caption>原表 4 · Rensin 文章的三个部分</caption><thead><tr><th>Part</th><th>Claim</th></tr></thead><tbody><tr><td data-label="Part">1</td><td data-label="Claim">A tool, not a toy</td></tr><tr><td data-label="Part">2</td><td data-label="Claim">The Elephant-Goldfish Model</td></tr><tr><td data-label="Part">3</td><td data-label="Claim">We are all managers now</td></tr></tbody></table><span class="source-anchor" data-source-section="s17">出处：EECS 498 AASE L10 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">幻灯片第 15 页 · Rensin's article in three parts</a></span></div>
-<p data-points="p0107" id="e52">作者 Dave Rensin，Google 杰出工程师（Distinguished Engineer），文章发在 drensin.medium.com。</p>
-<p data-points="p0108 p0109" id="e53">讲者备注：Rensin 过去几年主导 Google 内部「用好 AI」的推动，文章是他的心得。第一部分「工具不是玩具」：先把模型当审问者用，再当研究员用；在要产出之前先和它约定验收标准；然后带着这两样在一个新会话里跑真正的查询。他的说法是：多数人在外包自己的判断，还管这叫生产力。</p>
-<p data-points="p0110 p0111" id="e54">第二部分就是今天要讲的模型。第三部分「我们现在都是管理者」：你会像经理管人一样管 agent——定结果、划权限、说清何时上报，然后放心地把目光移开。他建议去上一门新任经理课程，而且不是开玩笑。</p>
-<p data-points="p0112" id="e55">读过的人会注意到，第一部分已经是整个想法的缩影：审问、定义完成、再开新会话；第二部分把它放大到一个功能。</p>
-<p class="callout key" data-points="p0113" id="e56"><b>Design is the new code（设计就是新的代码）。</b></p>
-<p data-points="p0114 p0115" id="e57">讲者备注：这是他的论点。设计文档才是要紧的产物，代码在它下游，越来越多是生成的、越来越不透明。文档对了，代码可以重新生成；文档错了，再好的代码也救不了你。这话大家听过一个版本：L04 是规格驱动开发，Apply 构建有一半分数看规格和设计；EGM 是让设计好到足以承担这份分量的方法。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s15"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The Elephant-Goldfish Model</a></span> · <span class="source-anchor" data-source-section="s16"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Design before code</a></span> · <span class="source-anchor" data-source-section="s17"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Rensin's article in three parts</a></span></div>
+<section class="sec" id="s8" data-toc="Rensin 的主张" data-source-section="s15">
+<header class="doc-head"><span class="kicker">EGM　/　从一次研究到一个功能</span><h2>Rensin 把设计文档当作生成代码的依据</h2></header>
+<span data-source-section="s16"></span>
+<span data-source-section="s17"></span>
+<div data-view="precision">
+<div class="compare close"><div><p id="e51" data-points="reading">EGM 把设计放在写代码之前。先看 Rensin 如何要求模型参与一次研究，再看整项功能如何沿用同一思路。</p></div><div><p id="e52" data-points="reading">Dave Rensin 是 Google 杰出工程师。他在文章中总结了推动公司内部使用 AI 的经验。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-reading" data-points="reading"><strong>先把判断留在人手里</strong>Google 杰出工程师 Dave Rensin 总结内部实践，提醒人们别把交出判断误当成提高效率。</p></div><div class="matrix-wrap">
+<div class="diagram"><span class="label">研究任务的先后</span><div class="sequence"><div class="node">让模型追问</div><div class="node">约定验收标准</div><div class="node">新会话研究</div></div></div>
+</div></div></div>
+<table class="data" data-asset="a0106" id="ta0106" data-points="reading manage reading manage"><caption>原表 4 · 文章的三个部分<span class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Rensin's article in three parts</a></span></caption>
+<thead><tr><th scope="col">Part</th><th scope="col">Claim</th></tr></thead><tbody>
+<tr><td data-label="Part">1</td><td data-label="Claim">A tool, not a toy</td></tr>
+<tr><td data-label="Part">2</td><td data-label="Claim">The Elephant-Goldfish Model</td></tr>
+<tr><td data-label="Part">3</td><td data-label="Claim">We are all managers now</td></tr>
+</tbody></table>
+<div data-view="precision">
+<div class="compare close"><div><p id="e53" data-points="reading">第 1 部分让模型先追问，和人商定验收标准，再带着澄清结果与标准开新会话做研究。Rensin 担心人们把放弃判断当成提效。</p>
+<p id="e54" data-points="manage">第 2 部分讲 EGM。第 3 部分讲管理。人设定成果、权限和何时升级请示，才好放手。他还建议去上新任管理者课程。</p></div><div><p id="e55" data-points="reading">第 1 部分已经示范了把设计和执行分开的方法。第 2 部分把同样的分工扩展到一整个功能。</p>
+<p id="e56" data-points="design">Rensin 的核心判断是，设计文档承载了过去由代码承载的关键决定。</p>
+<p id="e57" data-points="design">代码越来越多由模型生成，过程也越来越难看清。设计正确就能重新生成代码，方向错了，代码再好也救不了设计。</p></div></div>
+<p id="e57b" data-points="design">这与 L04 的规格驱动开发相通。课程 Apply 项目有一半成绩看规格和设计。</p>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-design" data-points="design"><strong>先把设计写对</strong>代码越来越多由模型生成，也越来越难看清。设计文档对了就能重新生成，文档错了，好代码也无法挽救。</p><p class="tools" id="dense-grade" data-points="design">L04 讲过规格驱动开发。Apply 项目一半成绩看规格与设计。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-parts" data-points="reading manage"><caption>文章的三层责任</caption><thead><tr>
+<th scope="col">部分</th>
+<th scope="col">由谁做什么</th>
+</tr></thead><tbody>
+<tr><th scope="row">1 研究</th><td data-label="由谁做什么">模型追问后，双方带澄清结果与验收标准到新会话研究</td></tr>
+<tr><th scope="row">2 功能</th><td data-label="由谁做什么">EGM 把这种分工扩大到整个功能</td></tr>
+<tr><th scope="row">3 管理</th><td data-label="由谁做什么">人定结果、权限、升级时机，再放手。作者推荐新任管理者课程</td></tr>
+</tbody></table>
+</div></div></div>
 </section>
-<section class="sec" data-toc="八、Elephant 与四段式设计文档" id="s9" data-source-section="s18">
-  <header class="doc-head"><span class="kicker">第 17–18 页</span><h2>不写代码、先访谈、模型先起草，产出一份四节文档</h2></header>
-  <div class="doc-body">
-<p data-points="p0118" id="e58">文档通过之前不写代码（No code）。</p>
-<p data-points="p0119" id="e59">先访谈，再提方案（Interview）。</p>
-<p data-points="p0120" id="e60">模型先起草，你来反驳（push back）。</p>
-<p data-points="p0121" id="e61">一份文档，四节（four sections）。</p>
-<p data-points="p0122 p0123" id="e62">讲者备注：Elephant 是一个上下文很多的长会话，设计在这里长出来。讲者的版本有四条规则。不写代码——一个函数、一段伪代码都不写，直到设计文档通过课间后会看到的 Goldfish 测试。</p>
-<p data-points="p0124 p0125 p0126" id="e63">先访谈：模型在提出任何东西之前先问你问题，这是 Rensin 的审问者想法。模型先起草、你来反驳，skill 称之为谄媚防御：如果你先提，模型倾向于同意你；如果它必须在听到你的方案之前先拿出自己的，你得到的是真正的第二意见。产出是一份四节的文档。</p>
-<h3>四段式设计文档</h3><span class="source-anchor heading-source" data-source-section="s19">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The four-section design doc</a></span>
-<div class="table"><table class="data" data-asset="a0129" data-points="p0129" id="ta0129"><caption>原表 5 · 设计文档的四节及各自内容</caption><thead><tr><th>Section</th><th>Holds</th></tr></thead><tbody><tr><td data-label="Section">Problem</td><td data-label="Holds">Three to five plain sentences</td></tr><tr><td data-label="Section">Technical plan</td><td data-label="Holds">A block diagram, light on jargon</td></tr><tr><td data-label="Section">Alternatives</td><td data-label="Holds">Rejected ideas, and why</td></tr><tr><td data-label="Section">Detailed implementation</td><td data-label="Holds">Every file, every change</td></tr></tbody></table><span class="source-anchor" data-source-section="s19">出处：EECS 498 AASE L10 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">幻灯片第 18 页 · The four-section design doc</a></span></div>
-<p data-points="p0130 p0131 p0132" id="e64">讲者备注：问题，用三到五句平实的话——说不了这么短，就还没理解它。技术方案，在方块图的层面，尽量少用行话。</p>
-<p data-points="p0133" id="e65">备选方案：每个被否决的想法和理由。这是人们会跳过、却最能救你的一节，因为六周后会有人（可能就是你）再次提出那个被否决的想法。</p>
-<p data-points="p0134 p0135" id="e66">详细实现是最长的一节：每个要改的文件、改什么。Rensin 明确说文档要列举每个文件，这样之后代码才能对着它生成。给讲者的提示：这是上半场的结尾，时间紧就跳过备选方案的解释，课间后用课程设计的例子会再讲到。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s18"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The Elephant</a></span> · <span class="source-anchor" data-source-section="s19"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The four-section design doc</a></span></div>
+<section class="sec" id="s9" data-toc="Elephant 与设计文档" data-source-section="s18">
+<header class="doc-head"><span class="kicker">EGM　/　设计会话</span><h2>Elephant 先访谈，再由模型起草、人来质疑</h2></header>
+<span data-source-section="s19"></span>
+<div data-view="precision">
+<div class="compare close"><div><p id="e58" data-points="elephant"><b>No code</b>　文档通过 Goldfish 前，不写函数，连伪代码也不写。</p>
+<p id="e59" data-points="elephant"><b>Interview</b>　先访谈，模型问清需求后才提方案。</p>
+<p id="e60" data-points="elephant"><b>Model drafts first</b>　模型先起草，由人质疑。</p>
+<p id="e61" data-points="elephant"><b>One doc</b>　把讨论结果收进一份四节设计文档。</p></div><div><p id="e62" data-points="elephant">这是讲者为 Elephant 长会话设的四条规则。长会话容得下反复澄清和取舍，最终交接靠文档。</p>
+<p id="e63" data-points="elephant">顺序能防迎合。若人先表态，模型容易附和。让它先承诺一个方案，再听人的意见，才有独立意见可比较。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-elephant" data-points="elephant"><strong>长会话只交一份设计</strong>讲者的 No code 规则延续到 Goldfish 通过，伪代码也禁止。One doc 要求四节合成一份。</p></div><div class="matrix-wrap">
+<div class="diagram"><span class="label">防迎合的次序</span><div class="sequence"><div class="node">先访谈</div><div class="node">模型先起草</div><div class="node">人再质疑</div></div></div>
+<p class="tools" id="dense-interview" data-points="elephant">Interview 先访谈后提案，防迎合。Model drafts first 让模型先亮方案，避免听过人的答案就附和，保住第二种意见。</p>
+</div></div></div>
+<table class="data" data-asset="a0129" id="ta0129" data-points="outline details outline details"><caption>原表 5 · 文档必须回答的四个问题<span class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The four-section design doc</a></span></caption>
+<thead><tr><th scope="col">Section</th><th scope="col">Holds</th></tr></thead><tbody>
+<tr><td data-label="Section">Problem</td><td data-label="Holds">Three to five plain sentences</td></tr>
+<tr><td data-label="Section">Technical plan</td><td data-label="Holds">A block diagram, light on jargon</td></tr>
+<tr><td data-label="Section">Alternatives</td><td data-label="Holds">Rejected ideas, and why</td></tr>
+<tr><td data-label="Section">Detailed implementation</td><td data-label="Holds">Every file, every change</td></tr>
+</tbody></table>
+<div data-view="precision">
+<div class="compare close"><div><p id="e64" data-points="outline">用三到五句直白的话交代问题。说不短，说明还没想清楚。技术方案到框图层级即可，尽量少用术语。</p></div><div><p id="e65" data-points="details">备选方案一节收齐每个被否决的想法和理由。六周后再有人提起，读者就能看出当时为什么没选它。</p>
+<p id="e66" data-points="details">详细实现最长。Rensin 明确要求逐文件列出改动，写全每个文件要改什么，后面才能照文档生成代码。</p></div></div>
+<p id="e66b" data-points="request">这套方法怎样进入请求？在课程实现中，模型先调用加载工具。下一轮由 harness 把正文作为工具结果放进 messages。</p>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-doc" data-points="outline details"><strong>四节各有检验办法</strong>问题用三到五句直白的话讲清，讲不短就再想。技术方案用框图，少用术语。备选记下每项否决理由，避免重议。Rensin 要求详细实现逐文件写全改动，供生成代码。</p></div><div class="matrix-wrap">
+<div class="entries"><span class="label">文档要经得起两种追问</span><div class="group">
+<div class="entry"><p class="tools" id="dense-future" data-points="details"><b>以后又有人提出旧方案</b>　能查到当初放弃它的原因吗？</p></div>
+<div class="entry"><p class="tools" id="dense-build" data-points="details"><b>轮到实现者动手</b>　最长的实现一节能让人逐个文件核对改动吗？</p></div>
+</div></div>
+<p class="tools" id="dense-fetch" data-points="request"><b>取得方法</b>　课程里，模型调用加载工具，下一轮才在 messages 看见作为工具结果返回的正文。</p>
+</div></div></div>
 </section>
-<section class="sec" data-toc="九、课间：Assemble 问题与答案" id="s10" data-source-section="s20">
-  <header class="doc-head"><span class="kicker">第 19–21 页</span><h2>第 1 轮只放名字和描述；模型调用加载工具；正文在下一轮作为工具结果进来</h2></header>
-  <div class="doc-body">
-<p data-points="p0138" id="e67">二十个 skill，每份 SKILL.md 约 4,000 个 token。</p>
-<p data-points="p0139" id="e68">第 1 轮，每个 skill 放在请求的哪里（turn 1）？</p>
-<p data-points="p0140" id="e69">完整的 SKILL.md 出现之前，要先发生什么（before）？</p>
-<p data-points="p0141" id="e70">它落在哪一轮的 Assemble 里（Which turn）？</p>
-<p data-points="p0142" id="e71">在纸上做五分钟，画出这个请求。</p>
-<p data-points="p0143 p0144 p0145" id="e72">讲者备注：宣布 Zoom 进入休息，念出题目（第 1 轮每个 skill 放哪、正文出现前要发生什么、落在哪一轮），请大家把请求画成方框：system、tools、messages，把 skill 放进某处。</p>
-<p data-points="p0146" id="e73">给讲者的提示：在教室里走动，找三种答案。全放系统提示里——问二十个 skill 时代价多少；用户点名之前什么都不放——问模型怎么知道它存在；先索引后加载——请他们说出正文在哪条消息里到达。</p>
-<p data-points="p0149 p0150" id="e74">讲者备注：宣布休息结束。把 skill 放进第一张卡片：先给答案，让大家知道往哪走，再讲背后的三层，最后跟踪一个 skill 走过两个真实请求。</p>
-<h3>课间题答案</h3><span class="source-anchor heading-source" data-source-section="s23">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Break answer key</a></span>
-<div class="table"><table class="data" data-asset="a0153" data-points="p0153" id="ta0153"><caption>原表 6 · 课间三问的答案</caption><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody><tr><td data-label="Question">Turn 1: where does each skill go?</td><td data-label="Answer">Name and description, system prompt</td></tr><tr><td data-label="Question">What comes before the body?</td><td data-label="Answer">The model calls a load tool</td></tr><tr><td data-label="Question">Which turn's Assemble?</td><td data-label="Answer">The next one, as a tool result</td></tr></tbody></table><span class="source-anchor" data-source-section="s23">出处：EECS 498 AASE L10 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">幻灯片第 21 页 · Break answer key</a></span></div>
-<p class="callout key" data-points="p0154" id="e75">把二十份正文全放进系统提示：每个请求约 80,000 个 token。</p>
-<p data-points="p0155 p0156" id="e76">讲者备注：先给简短版答案再拆开。一，第 1 轮每个 skill 只贡献名字和描述，作为系统提示里的一个列表，二十个 skill 也就两千来 token。</p>
-<p data-points="p0157 p0158" id="e77">二，正文出现之前，模型得先要它，而模型向 harness 要任何东西只有一种方式：工具调用。这回答了课间前悬着的问题——用 skill 时什么都不执行，但加载它时有东西执行。三，正文落在下一轮的 Assemble 里，作为那次调用的结果，在 messages 中。</p>
-<p data-points="p0159 p0160" id="e78">图注是「显而易见的答案」的代价：二十份正文各四千 token，就是每个请求八万 token，用户一个字都还没敲。讲者会问：谁三问全对？谁对了一、二，却把正文放进了系统提示？</p>
-<p data-points="p0161" id="e79">给讲者的提示：最后那种是个好的错误答案——有些 harness 确实会带着已加载的正文重新组装系统提示。说明课程的答案是工具结果，因为学生要做的是这个；首次加载之后两者在代价上等价。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s20"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The Assemble question</a></span> · <span class="source-anchor" data-source-section="s21"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Back to Assemble</a></span> · <span class="source-anchor" data-source-section="s22"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Where skills go</a></span> · <span class="source-anchor" data-source-section="s23"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Break answer key</a></span></div>
+<section class="sec" id="s10" data-toc="课间题 · 正文何时出现" data-source-section="s20">
+<header class="doc-head"><span class="kicker">Assemble　/　课间推演</span><h2>课程里，正文在模型请求后的下一轮作为工具结果出现</h2></header>
+<span data-source-section="s21"></span>
+<span data-source-section="s22"></span>
+<span data-source-section="s23"></span>
+<div data-view="precision">
+<div class="compare close"><div><p id="e67" data-points="problem">设 harness 每轮组装一次请求。现有 20 个 skill，每份 SKILL.md 约 4,000 tokens。</p>
+<p id="e68" data-points="problem"><b>Turn 1</b>　模型最初能看见每个 skill 的什么信息？</p>
+<p id="e69" data-points="problem"><b>Before</b>　要看到完整的 SKILL.md，得先发生什么？</p>
+<p id="e70" data-points="problem"><b>Assemble</b>　正文最终落在哪轮请求、哪个位置？</p></div><div><p id="e71" data-points="problem">课堂留了五分钟。可以把请求画成 system、tools、messages 三栏。</p>
+<p id="e72" data-points="problem">先看第一栏。把正文都塞进 system，用户还没说话就已经付了全部成本。</p>
+<p id="e73" data-points="problem">反过来，等人点名才放任何信息，模型又无从知道有哪些方法。常驻索引可以兼顾发现与成本。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-problem" data-points="problem"><strong>先画出一轮请求</strong>每轮组装一次，分 system、tools、messages。20 个 skill，每份 SKILL.md 约 4,000 tokens。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-options" data-points="problem"><caption>五分钟推演</caption><thead><tr>
+<th scope="col">选择</th>
+<th scope="col">追问</th>
+</tr></thead><tbody>
+<tr><th scope="row">全放正文</th><td data-label="追问">Turn 1 就得付多少？</td></tr>
+<tr><th scope="row">等用户点名</th><td data-label="追问">不留索引，模型无从发现方法</td></tr>
+<tr><th scope="row">先放索引</th><td data-label="追问">正文出现前（Before）要做什么？哪轮 Assemble 才能读到？</td></tr>
+</tbody></table>
+</div></div></div>
+<table class="data" data-asset="a0153" id="ta0153" data-points="load load"><caption>原表 6 · 课程实现的三问三答<span class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Break answer key</a></span></caption>
+<thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead><tbody>
+<tr><td data-label="Question">Turn 1: where does each skill go?</td><td data-label="Answer">Name and description, system prompt</td></tr>
+<tr><td data-label="Question">What comes before the body?</td><td data-label="Answer">The model calls a load tool</td></tr>
+<tr><td data-label="Question">Which turn's Assemble?</td><td data-label="Answer">The next one, as a tool result</td></tr>
+</tbody></table>
+<div data-view="precision">
+<div class="compare close"><div><p id="e74" data-points="load">课程实现把索引放在系统提示里。要取正文，就要经过一次工具调用。</p>
+<p id="e75" data-points="all">如果换成 20 份完整正文常驻，每次请求要先花约 80,000 tokens。</p></div><div><p id="e76" data-points="load">第 1 轮只列名称和描述。这 20 项合计约几千个 token，足够模型判断该选哪一项。</p>
+<p id="e77" data-points="load">模型调用加载工具，harness 执行读取。阅读方法本身没有执行动作。正文在下一轮作为工具结果进入 messages。</p>
+<p id="e78" data-points="all">每份约 4,000 tokens，乘以 20，得到的是每次全装的估算值。只取一份时不必支付其他十九份的成本。</p>
+<p id="e79" data-points="alternative">有些 harness 会把已加载正文重新放入 system。课程要实现的是工具消息路径，首次加载后两者的成本相当。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-cost" data-points="all"><strong>全装每次约 80,000 tokens</strong>这是用户输入前的正文开销。课程方案先放约几千个 token 的索引。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-turns" data-points="load"><caption>课程的消息路径</caption><thead><tr>
+<th scope="col">时刻</th>
+<th scope="col">发生什么</th>
+</tr></thead><tbody>
+<tr><th scope="row">第 1 轮</th><td data-label="发生什么">system 仅列名称与描述</td></tr>
+<tr><th scope="row">模型选中</th><td data-label="发生什么">调用加载工具，harness 读文件</td></tr>
+<tr><th scope="row">下一轮</th><td data-label="发生什么">正文作为工具结果进入 messages</td></tr>
+</tbody></table>
+<p class="tools" id="dense-alternate" data-points="alternative"><b>实现差异</b>　读方法不执行动作，取方法要执行读取。有些 harness 重组 system 来放正文，首次加载后成本相当。</p>
+</div></div></div>
 </section>
-<section class="sec" data-toc="十、三层加载，以及一个 skill 走过两个请求" id="s11" data-source-section="s24">
-  <header class="doc-head"><span class="kicker">第 22–23 页</span><h2>Anthropic 称之为渐进披露（progressive disclosure）</h2></header>
-  <div class="doc-body">
-<div class="table"><table class="data" data-asset="a0164" data-points="p0164" id="ta0164"><caption>原表 7 · 三层加载及各自何时进入 Assemble</caption><thead><tr><th>Level</th><th>Enters Assemble</th><th>Five EGM skills</th></tr></thead><tbody><tr><td data-label="Level">Name, description</td><td data-label="Enters Assemble">Every request</td><td data-label="Five EGM skills">~900 tokens</td></tr><tr><td data-label="Level">SKILL.md body</td><td data-label="Enters Assemble">After the model asks</td><td data-label="Five EGM skills">~3,500 each</td></tr><tr><td data-label="Level">references, scripts</td><td data-label="Enters Assemble">When the body points</td><td data-label="Five EGM skills">What it reads</td></tr></tbody></table><span class="source-anchor" data-source-section="s24">出处：EECS 498 AASE L10 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">幻灯片第 22 页 · Three levels of loading</a></span></div>
-<p data-points="p0165" id="e80">Anthropic 的术语：progressive disclosure。</p>
-<p data-points="p0166 p0167" id="e81">讲者备注：第一层，每个 skill 的名字和描述进入每个请求，通常是系统提示里的短列表——那就是 900 token，它是索引，让模型知道 skill 存在。</p>
-<p data-points="p0168 p0169" id="e82">第二层，SKILL.md 正文只在模型要它之后进入，不是用户敲请求的那一轮，而是之后某一轮。第三层，references 和 assets 里的文件、scripts 的输出，只有正文叫模型去拿时才进入——课间前 elephant 第 5 步那行就是；一个长模板可以在磁盘上躺一百个会话，不花一个 token。</p>
-<p data-points="p0170" id="e83">Anthropic 称之为渐进披露；这个想法大家早就知道，它就是一份目录。</p>
-<h3>一个 skill 走过两个请求</h3><span class="source-anchor heading-source" data-source-section="s25">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">One skill across two requests</a></span>
-<p data-points="p0173 p0174 p0175 p0176 p0177" id="e84"><b>Request n</b>：system 是规则加 <b>skill 索引</b>；tools 有 read_file、load_skill 等；user 说「let's plan a priority flag」；回答是调用 <code>load_skill("elephant")</code>。</p>
-<p data-points="p0178 p0179 p0180 p0181 p0182" id="e85"><b>Request n+1</b>：system 不变，tools 不变；user、那次调用，然后是 <b>tool：elephant 的 SKILL.md 正文</b>；回答是向用户提一个问题。</p>
-<p data-points="p0183 p0184" id="e86">讲者备注：这是用 L07 的术语画出的两个请求。Request n 的请求带着索引；用户说要给 taskr 规划一个 priority 参数，模型把它和 elephant 的 description 匹配，回答不是给用户的文本，而是一次工具调用。load_skill 是个代称：Claude Code 里这个工具叫 Skill；没有它的 harness 里，可以简单到对 SKILL.md 路径做一次 read_file。</p>
-<p data-points="p0185 p0186" id="e87">harness 应用这次调用，结果就是 SKILL.md 的正文。Request n+1 的 Assemble 把这个结果作为 tool 消息放进对话，而不是系统提示；模型读到方法并开始照做——对 elephant 来说，就是问你问题而不是写代码。</p>
-<p class="callout key" data-points="p0187" id="e88">所以「哪一轮」的答案是：模型要了之后的那一轮。<b>一个 skill 多花一次往返，这是不在每个请求上付一万八千 token 的价钱。</b></p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s24"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Three levels of loading</a></span> · <span class="source-anchor" data-source-section="s25"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">One skill across two requests</a></span></div>
+<section class="sec" id="s11" data-toc="三层加载与两轮请求" data-source-section="s24">
+<header class="doc-head"><span class="kicker">Assemble　/　按需取用</span><h2>索引常驻，正文和参考资料分层进入请求</h2></header>
+<span data-source-section="s25"></span>
+<table class="data" data-asset="a0164" id="ta0164" data-points="levels levels"><caption>原表 7 · 三层信息的进入条件<span class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Three levels of loading</a></span></caption>
+<thead><tr><th scope="col">Level</th><th scope="col">Enters Assemble</th><th scope="col">Five EGM skills</th></tr></thead><tbody>
+<tr><td data-label="Level">Name, description</td><td data-label="Enters Assemble">Every request</td><td data-label="Five EGM skills">~900 tokens</td></tr>
+<tr><td data-label="Level">SKILL.md body</td><td data-label="Enters Assemble">After the model asks</td><td data-label="Five EGM skills">~3,500 each</td></tr>
+<tr><td data-label="Level">references, scripts</td><td data-label="Enters Assemble">When the body points</td><td data-label="Five EGM skills">What it reads</td></tr>
+</tbody></table>
+<div data-view="precision">
+<div class="compare close"><div><p id="e80" data-points="levels">Anthropic 称之为渐进披露（progressive disclosure）。先给目录，选中一项后再给内容。</p>
+<p id="e81" data-points="levels">名称和描述通常列在系统提示里，每轮都有。五个 EGM skill 的索引合计约 900 tokens。</p></div><div><p id="e82" data-points="levels">正文每份约 3,500 tokens，模型要求后才进入后续请求。参考资料、assets 和脚本输出只有正文指示取用时才进入。elephant 第 5 步只查分节指南。</p>
+<p id="e83" data-points="levels">一份很长的模板可以在磁盘上放过上百次会话。只要没有被取用，就不占请求里的 token。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-levels" data-points="levels"><strong>逐层展开，未取用就不占预算</strong>Anthropic 称为渐进披露（progressive disclosure）。五个 EGM skill 先共享索引，再按任务打开细节。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-layers" data-points="levels"><caption>五个 skill 的口径</caption><thead><tr>
+<th scope="col">信息</th>
+<th scope="col">进入条件与开销</th>
+</tr></thead><tbody>
+<tr><th scope="row">名称、描述</th><td data-label="进入条件与开销">通常在 system，每轮合计约 900 tokens</td></tr>
+<tr><th scope="row">正文</th><td data-label="进入条件与开销">模型索取后才进后续请求，每份约 3,500 tokens</td></tr>
+<tr><th scope="row">资料、脚本输出</th><td data-label="进入条件与开销">正文指示才取，例如第 5 步的分节指南。assets 未取则零开销</td></tr>
+</tbody></table>
+</div></div></div>
+<div data-view="precision">
+<div class="compare close"><div><p id="e84" data-points="example">第 n 轮，用户想给 taskr 规划优先级标记。system 里有规则和索引。tools 里有 read_file 和 load_skill。模型匹配 elephant 并发出调用。</p>
+<p id="e85" data-points="example">第 n+1 轮，system 和 tools 不变。对话依次保留用户请求、调用和返回的正文。模型按访谈规则开始追问。</p></div><div><p id="e86" data-points="example">这里沿用 L07 的请求表示法。load_skill 是代称，Claude Code 叫 Skill。没有专用工具时也可以让 read_file 直接读 SKILL.md。</p>
+<p id="e87" data-points="example">两轮之间，harness 执行模型的加载请求，返回 elephant 正文。它以工具消息进入对话，没有改写系统提示。</p>
+<p id="e88" data-points="example">按需读取要多一次往返，换来的是不用每次都带着约 18,000 tokens 的完整方法。</p></div></div>
+<p id="e88b" data-points="isolate">同样可以主动拿走信息。Goldfish 只给新会话设计文档，隔开旧会话的讨论，才能测出文档是否自足。</p>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-example" data-points="example"><strong>用一次往返换掉常驻开销</strong>五份文件合计约 18,000 tokens，无须每轮全带。load_skill 是示意名，Claude Code 叫 Skill，无专用工具可用 read_file 读 SKILL.md。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-requests" data-points="example"><caption>给 taskr 设计优先级标记</caption><thead><tr>
+<th scope="col">时点</th>
+<th scope="col">请求与响应</th>
+</tr></thead><tbody>
+<tr><th scope="row">n</th><td data-label="请求与响应">system 有规则与索引，tools 有加载与读文件工具。模型匹配描述，调用 load_skill 取 elephant</td></tr>
+<tr><th scope="row">两轮之间</th><td data-label="请求与响应">harness 执行调用，取回正文</td></tr>
+<tr><th scope="row">n+1</th><td data-label="请求与响应">system 和 tools 不变。用户消息、调用、工具结果依次入列，模型开始追问</td></tr>
+</tbody></table>
+<p class="tools" id="dense-isolate" data-points="isolate"><b>反向运用</b>　Goldfish 只给新会话设计文档，不带旧会话记忆，以此检验文档能否独立成立。</p>
+</div></div></div>
 </section>
-<section class="sec" data-toc="十一、Goldfish：没有记忆的读者" id="s12" data-source-section="s26">
-  <header class="doc-head"><span class="kicker">第 24–25 页</span><h2>新会话、只拿文档；它造不出来，文档就不合格</h2></header>
-  <div class="doc-body">
-<p data-points="p0190" id="e89">新会话，没有记忆（Fresh session）。</p>
-<p data-points="p0191" id="e90">只以文档为输入（Only the doc）。</p>
-<p data-points="p0192" id="e91">它能照此构建吗？不能，文档就不合格（the doc fails）。</p>
-<p data-points="p0193 p0194" id="e92">讲者备注：回到 EGM。Elephant 拥有全部上下文——每一次争论、每一次澄清、你晚上十一点做的每个决定；这些上下文在会话里，不在文档里。Goldfish 正相反：一个全新会话，不记得那场对话，只拿到设计文档。</p>
-<p data-points="p0195" id="e93">如果 Goldfish 读了文档能把系统讲回来、找出缺口、说出不用问任何问题就能构建，文档就承载了设计；不能的话，文档只是薄薄一层，底下是你一关会话就会失去的上下文。</p>
-<p class="callout key" data-points="p0196" id="e94">用今天的话说，<b>Goldfish 是一个 Assemble 决定：整个窍门就是一个几乎什么都没放的请求。</b></p>
-<h3>三个 Goldfish 评审</h3><span class="source-anchor heading-source" data-source-section="s27">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Three Goldfish reviewers</a></span>
-<p data-points="p0199" id="e95"><b>A：理解（Comprehension）</b>，把它讲回来。</p>
-<p data-points="p0200" id="e96"><b>B：批评（Critic）</b>，找出缺口。</p>
-<p data-points="p0201" id="e97"><b>C：就绪（Readiness）</b>，我能照此构建吗？</p>
-<p data-points="p0202" id="e98">三者并行运行，它们的报告驱动下一轮修改。</p>
-<p data-points="p0203 p0204" id="e99">讲者备注：Rensin 描述的是一条 Goldfish；讲者的 skill 同时跑三条，各有分工、各在自己的新上下文里。A 理解：读文档、把系统讲回来，讲错了说明文档不清楚，而不是读者的问题。</p>
-<p data-points="p0205 p0206 p0207" id="e100">B 批评：找出缺失的、矛盾的、含糊带过的。C 就绪：以要动手构建的人的身份读——我明天能开工吗？我得问什么？三份报告回到 Elephant 会话，它提出修改，再跑 Goldfish，一轮又一轮，直到评审再也提不出要紧的东西。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s26"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The Goldfish</a></span> · <span class="source-anchor" data-source-section="s27"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Three Goldfish reviewers</a></span></div>
+<section class="sec" id="s12" data-toc="Goldfish 与三位评审" data-source-section="s26">
+<header class="doc-head"><span class="kicker">EGM　/　独立检验</span><h2>Goldfish 只读设计文档，检验它能否独立支撑实现</h2></header>
+<span data-source-section="s27"></span>
+<div data-view="precision">
+<div class="compare close"><div><p id="e89" data-points="empty"><b>Fresh session</b>　新会话不继承设计访谈的记忆。</p>
+<p id="e90" data-points="empty"><b>Only the doc</b>　只给设计文档，不补上先前的争论或澄清。</p>
+<p id="e91" data-points="empty"><b>Can it build this?</b>　若还得问作者才能实现，文档就没通过。</p></div><div><p id="e92" data-points="empty">Elephant 里的参与者记得每一次取舍。设计过程中听懂了，不等于一个新读者也能从文档里读出来。</p>
+<p id="e93" data-points="empty">Goldfish 要能复述系统、找出缺口，并判断能否不追问就实现。做不到，说明必要信息还留在即将消失的会话里。</p>
+<p id="e94" data-points="empty">所以 Goldfish 也是一次 Assemble 选择。刻意让输入几乎空白，才能看出文档能否独立工作。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-empty" data-points="empty"><strong>只给设计文档，切断对话记忆</strong>Fresh session 另开新会话。Only the doc 让 Assemble 几乎为空，排除 Elephant 里人人都知道的隐含前提。</p></div><div class="matrix-wrap">
+<p class="tools" id="dense-test" data-points="empty"><b>Can it build this?</b>　能复述、查缺口、无需追问就能实现才通过。还要靠旧讨论补全，文档就失败。</p>
+<div class="diagram"><span class="label">独立检验</span><div class="sequence"><div class="node">隔离讨论</div><div class="node">只读文档</div><div class="node">判断能否实现</div></div></div>
+</div></div></div>
+<div data-view="precision">
+<div class="compare close"><div><p id="e95" data-points="reviewers"><b>A · 理解</b>　请它复述系统。讲错了，先把责任放在文档没有写清上。</p>
+<p id="e96" data-points="reviewers"><b>B · 批评</b>　找缺失的约束、相互矛盾的条件和一笔带过的决定。</p>
+<p id="e97" data-points="reviewers"><b>C · 就绪</b>　站在实现者的位置，列出明天开工前还要问的问题。</p></div><div><p id="e98" data-points="reviewers loop">三份报告都送回 Elephant。它提出修改，再把修订稿交给下一轮独立评审。</p>
+<p id="e99" data-points="reviewers">Rensin 描述的是一位 Goldfish。讲者改成三位并行，各自使用独立的新上下文。</p>
+<p id="e100" data-points="loop">批评者找到的矛盾和实现者要问的问题都会推动修改。反复评审，直到报告里不再有实质问题。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-people" data-points="reviewers"><strong>Rensin 用一位，讲者用三位</strong>三位并行，各有独立的新上下文。各自读同一份文档，分开检验。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-jobs" data-points="reviewers"><caption>三份报告各看一件事</caption><thead><tr>
+<th scope="col">角色</th>
+<th scope="col">检查方式</th>
+</tr></thead><tbody>
+<tr><th scope="row">A 理解</th><td data-label="检查方式">复述错了，文档须澄清</td></tr>
+<tr><th scope="row">B 批评</th><td data-label="检查方式">查缺失、矛盾和含糊处</td></tr>
+<tr><th scope="row">C 就绪</th><td data-label="检查方式">明天开工还要问什么</td></tr>
+</tbody></table>
+<p class="tools" id="dense-loop" data-points="loop"><b>迭代</b>　三份报告送回 Elephant 提出修改。修订后再评，直到没有实质问题。</p>
+</div></div></div>
 </section>
-<section class="sec" data-toc="十二、EGM 的五个 skill，以及这门课自己的设计" id="s13" data-source-section="s28">
-  <header class="doc-head"><span class="kicker">第 26–27 页</span><h2>本课程秋季设计文档经过六轮 Goldfish、十八份报告</h2></header>
-  <div class="doc-body">
-<div class="table"><table class="data" data-asset="a0210" data-points="p0210" id="ta0210"><caption>原表 8 · EGM skill 集的五个 skill</caption><thead><tr><th>Skill</th><th>Step</th><th>Writes</th></tr></thead><tbody><tr><td data-label="Skill">peanuts</td><td data-label="Step">Before: feed the Elephant</td><td data-label="Writes">A README per directory</td></tr><tr><td data-label="Skill">elephant</td><td data-label="Step">Grow the design</td><td data-label="Writes">The design doc</td></tr><tr><td data-label="Skill">goldfish</td><td data-label="Step">Test the doc</td><td data-label="Writes">GOLDFISH.md</td></tr><tr><td data-label="Skill">egm-implement</td><td data-label="Step">Build to the doc</td><td data-label="Writes">IMPLEMENT.md</td></tr><tr><td data-label="Skill">mean-review</td><td data-label="Step">Tear it apart</td><td data-label="Writes">MEAN-REVIEW.md</td></tr></tbody></table><span class="source-anchor" data-source-section="s28">出处：EECS 498 AASE L10 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">幻灯片第 26 页 · The EGM skill set</a></span></div>
-<p data-points="p0211 p0212" id="e101">讲者备注：这是讲者实现的整套 skill，共五个。peanuts 最先跑，用于已有代码库：自下而上走遍目录树，在每个目录写一份短 README，让 Elephant 会话能便宜地载入大项目的形状——叶子上放花生、枝干上放干草；这又是渐进披露，只不过对象是代码库。</p>
-<p data-points="p0213" id="e102">elephant 长出设计、写文档；goldfish 检验并留下 GOLDFISH.md 记录；egm-implement 在记录显示文档通过、且有人签字之前拒绝开工，之后照文档构建并维护 IMPLEMENT.md 台账，标出偏离计划的改动；mean-review 是 Rensin 的最后一步：一个单独的新会话，被要求找出代码所有糟糕之处、不必客气，每一轮存成一份待办清单，记下你修了什么、驳回了什么，让下一轮知道上一轮找到了什么。</p>
-<p data-points="p0214" id="e103">每个 skill 都按名字把工作交给下一个，这个交接写在 description 里，agent 就是这样知道顺序的。</p>
-<h3>这门课的设计：六轮</h3><span class="source-anchor heading-source" data-source-section="s29">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">This course's design, six rounds</a></span>
-<p data-points="p0215" id="e104">出处：<code>docs/egm/f26-course-design</code>。</p>
-<div class="table"><table class="data" data-asset="a0217" data-points="p0217" id="ta0217"><caption>原表 9 · 本课程设计文档的 Goldfish 轮次统计</caption><thead><tr><th>What</th><th>Count</th></tr></thead><tbody><tr><td data-label="What">Goldfish rounds</td><td data-label="Count">6</td></tr><tr><td data-label="What">Reviewer reports</td><td data-label="Count">18</td></tr><tr><td data-label="What">Contradiction caught, round 5</td><td data-label="Count">Withheld taskr specs</td></tr></tbody></table><span class="source-anchor" data-source-section="s29">出处：EECS 498 AASE L10 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">幻灯片第 27 页 · This course's design, six rounds</a></span></div>
-<p data-points="p0218" id="e105">讲者备注：这不是假设。你们正在上的这门课就是这样设计的：Fall 2026 的设计文档经过六轮 Goldfish，每轮三位评审，十八份报告，全保存在工作区里。</p>
-<p data-points="p0219 p0220" id="e106">第 5 轮的一个例子：早先的草稿打算留出两节 taskr 课作为第 7 周关卡的全新测试。批评者指出这与设计的其余部分矛盾：十六节课都是必修，后面的课建立在前面的课上，扣下一节就会破坏之后的课。这个计划被砍掉，换成了新写的关卡规格。Elephant 会话里没人看出来，因为会话里每个人都知道本意是什么——这正是 Goldfish 的意义。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s28"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The EGM skill set</a></span> · <span class="source-anchor" data-source-section="s29"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">This course's design, six rounds</a></span></div>
+<section class="sec" id="s13" data-toc="交接与课程实证" data-source-section="s28">
+<header class="doc-head"><span class="kicker">EGM　/　从代码库到审查记录</span><h2>五个 skill 按名交接，课程设计在第五轮查出了矛盾</h2></header>
+<span data-source-section="s29"></span>
+<table class="data" data-asset="a0210" id="ta0210" data-points="chain gate chain gate"><caption>原表 8 · 五个 skill 的产物<span class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The EGM skill set</a></span></caption>
+<thead><tr><th scope="col">Skill</th><th scope="col">Step</th><th scope="col">Writes</th></tr></thead><tbody>
+<tr><td data-label="Skill">peanuts</td><td data-label="Step">Before: feed the Elephant</td><td data-label="Writes">A README per directory</td></tr>
+<tr><td data-label="Skill">elephant</td><td data-label="Step">Grow the design</td><td data-label="Writes">The design doc</td></tr>
+<tr><td data-label="Skill">goldfish</td><td data-label="Step">Test the doc</td><td data-label="Writes">GOLDFISH.md</td></tr>
+<tr><td data-label="Skill">egm-implement</td><td data-label="Step">Build to the doc</td><td data-label="Writes">IMPLEMENT.md</td></tr>
+<tr><td data-label="Skill">mean-review</td><td data-label="Step">Tear it apart</td><td data-label="Writes">MEAN-REVIEW.md</td></tr>
+</tbody></table>
+<div data-view="precision">
+<div class="compare close"><div><p id="e101" data-points="chain">讲者把方法拆成五个 skill。已有代码库先用 peanuts 自底向上走遍目录。每个目录写一份短 README，让设计会话按需、低成本地看清全貌。</p></div><div><p id="e102" data-points="chain gate">elephant 出设计，goldfish 把评审写入 GOLDFISH.md。记录显示通过且人工签字后，egm-implement 才能开始。</p>
+<p id="e103" data-points="chain gate">描述中点名下一项，智能体才知道交接顺序。实现依照设计进行，IMPLEMENT.md 标出所有偏离。</p></div></div>
+<div class="further"><h3>审查也要交接</h3><p id="e103b" data-points="gate">最后按 Rensin 的做法，让 mean-review 另开新会话，专挑代码毛病。每轮在 MEAN-REVIEW.md 留下问题、修复和拒绝项，供下轮接着查。</p></div>
+<p id="e104" data-points="rounds">记录在 docs/egm/f26-course-design。可按轮次核对报告。</p>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-chain" data-points="chain"><strong>用描述点名下一项</strong>讲者的五个 skill 依靠文件交接。已有项目先用 peanuts 自底向上逐目录写短 README，按需读项目结构。</p><p class="tools" id="dense-gate" data-points="gate"><b>开工门槛</b>　评审记录通过且人工签字，egm-implement 才可启动。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-handoff" data-points="chain gate"><caption>交给下一个会话的内容</caption><thead><tr>
+<th scope="col">方法</th>
+<th scope="col">产物与约束</th>
+</tr></thead><tbody>
+<tr><th scope="row">elephant</th><td data-label="产物与约束">设计文档</td></tr>
+<tr><th scope="row">goldfish</th><td data-label="产物与约束">GOLDFISH.md 记录结论</td></tr>
+<tr><th scope="row">egm-implement</th><td data-label="产物与约束">依设计实现，IMPLEMENT.md 标偏离</td></tr>
+<tr><th scope="row">mean-review</th><td data-label="产物与约束">按 Rensin 要求另开新会话挑错。MEAN-REVIEW.md 逐轮记问题、修复与拒绝项，供下轮查</td></tr>
+</tbody></table>
+</div></div></div>
+<table class="data" data-asset="a0217" id="ta0217" data-points="rounds conflict rounds conflict"><caption>原表 9 · 秋季课程设计的评审记录<span class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">This course's design, six rounds</a></span></caption>
+<thead><tr><th scope="col">What</th><th scope="col">Count</th></tr></thead><tbody>
+<tr><td data-label="What">Goldfish rounds</td><td data-label="Count">6</td></tr>
+<tr><td data-label="What">Reviewer reports</td><td data-label="Count">18</td></tr>
+<tr><td data-label="What">Contradiction caught, round 5</td><td data-label="Count">Withheld taskr specs</td></tr>
+</tbody></table>
+<div data-view="precision">
+<div class="compare close"><div><p id="e105" data-points="rounds">2026 秋季课程确实用这套方法做了设计。每轮 3 位评审，各交一份报告。</p></div><div><p id="e106" data-points="conflict">第 5 轮，批评者发现草案想扣下两课 taskr，留作第 7 周的新考题。但 16 课全是必修，后课依赖前课。于是改为新写考核规格。原会话里人人都知道本意，反倒没人看出矛盾。</p></div></div>
+<div class="stats">
+<div id="r-count" data-points="rounds" class="stat" data-source-lines="510" data-unit="轮"><b>6</b><span>轮 Goldfish · 2026 秋季课程</span></div>
+<div id="r-total" data-points="rounds" class="stat" data-source-lines="511" data-unit="份"><b>18</b><span>份评审报告 · 每轮 3 份</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-rounds" data-points="rounds"><strong>实际记录来自 2026 秋季课程</strong>docs/egm/f26-course-design 留存了每轮报告。每轮 3 位评审，各写一份。</p></div><div class="matrix-wrap">
+<div class="stats">
+<div id="dense-count-r" data-points="rounds" class="stat" data-source-lines="510" data-unit="轮"><b>6</b><span>轮 Goldfish 评审</span></div>
+</div>
+<div class="stats">
+<div id="dense-count-t" data-points="rounds" class="stat" data-source-lines="511" data-unit="份"><b>18</b><span>份评审报告，每轮 3 份</span></div>
+</div>
+<div class="entries"><span class="label">第 5 轮 · 批评者发现的矛盾</span><div class="group">
+<div class="entry"><p class="tools" id="dense-conflict" data-points="conflict"><b>第 5 轮发现</b>　原会话熟悉本意，漏看了冲突。批评者发现，草案要扣下 taskr 两课给第 7 周考核，但 16 课全必修且后课依赖前课。撤回扣课计划，新写考核规格。</p></div>
+</div></div>
+</div></div></div>
 </section>
-<section class="sec" data-toc="十三、一个真实的 Elephant 开场提示" id="s14" data-source-section="s30">
-  <header class="doc-head"><span class="kicker">第 28–29 页</span><h2>讲者当天早上写给编码 agent 的提示：先讲情况，再列请求</h2></header>
-  <div class="doc-body">
-<p data-points="p0224" id="e107">情况部分（Course Pivot）：学生的一次反馈会让课程要改版，这是实验性课程所以没关系；反馈在 <code>instance/f26/feedback</code>；仍然看重原有的许多设计想法；多方面的转向即将到来。</p>
-<p data-points="p0225" id="e108">今天这讲讲 Skills 和 EGM（Today's lecture）。</p>
-<p data-points="p0226" id="e109">课间题关注 skill 在 Assemble 步骤中如何、在哪里被纳入（Break question）。</p>
-<p data-points="p0227" id="e110">昨晚给学生发了 Dave Rensin 关于 EGM 的原文，部分人会读过（original Dave Rensin article）。</p>
-<p data-points="p0228" id="e111">讲者自己的 EGM 实现会被讲解，最终发给学生（My implementation）。</p>
-<p data-points="p0229" id="e112">审视当前的 EGM skill 集，补上较新的或尚未实现的 skill 最佳实践（best practices）。</p>
-<p data-points="p0230" id="e113">再加一轮，以教学为目的完整记录这些 EGM skill，让学生可以阅读、审视、学习（second pass）。</p>
-<p data-points="p0231 p0232 p0233" id="e114">讲者备注：最后一块。这是今天早上一个真实的设计提示，讲者写给编码 agent 的，一字不改、错字照留，放上屏幕是因为它本来就是写来给大家看的。把它当 Elephant 开场来读：第一块是情况——为什么改、证据在哪、什么保留；然后是今天的工作，也就是这一讲，包括刚答过的课间题。给讲者的提示：全文在 <code>assets/pivot-prompt.md</code>，跨两页，不要再缩；课程改动讨论多少由讲者决定。</p>
-<h3>请求部分</h3><span class="source-anchor heading-source" data-source-section="s32">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The pivot prompt: asks</a></span>
-<p data-points="p0236" id="e115">P2 的现行计划：让学生用更强的模型改造 Aider，使它更像 Claude Code；这是 Analyze 阶段，但换一个新的源仓库（Current plan for P2）。</p>
-<p data-points="p0237" id="e116">旧仓库在 P1（Pair Programmer）结束时停用（The old repo）。</p>
-<p data-points="p0238" id="e117">需要建议的决定（need advice）：</p>
-<p data-points="p0239" id="e118">学生用哪个模型能获得最多学习机会（Which model）；</p>
-<p data-points="p0240" id="e119">用哪个 harness，原文这一行没写完（Which harness）。</p>
-<p data-points="p0241" id="e120">此次转向之后另外 2–3 周的路线图需要讨论（roadmap）；另外，把这个提示原文放进本讲或之后某一讲，作为设计和好提示的例子。</p>
-<p data-points="p0242 p0243" id="e121">讲者备注：第二块是请求：计划就说成计划；未定的决定就说成未定，并说明每项要什么建议；最后是一份需要讨论、而非决定的路线图。看动词：「需要建议的决定」而不是「决定」，「需要讨论」而不是「写出路线图」，这些词设定了 agent 有多大权限——可以推荐，不可以拍板。这就是 Rensin 第三部分的一句话版本：交出工作之前先划定权限。</p>
-<p data-points="p0244 p0245" id="e122">最后一行就是大家正在读它的原因。讲者会问：如果你是那个 agent，你会先反问什么？</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s30"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The pivot prompt: situation</a></span> · <span class="source-anchor" data-source-section="s31"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Course Pivot</a></span> · <span class="source-anchor" data-source-section="s32"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">The pivot prompt: asks</a></span></div>
+<section class="sec" id="s14" data-toc="改课提示与权限" data-source-section="s30">
+<header class="doc-head"><span class="kicker">案例　/　读懂设计请求</span><h2>讲者的改课提示把既有计划和待议决定分开</h2></header>
+<span data-source-section="s31"></span>
+<span data-source-section="s32"></span>
+<div data-view="precision">
+<div class="compare close"><div><p id="e107" data-points="pivot">讲者当天早上给编码智能体写了一份改课提示。学生反馈促使这门实验课调整方向。证据在 instance/f26/feedback，原设计中的许多想法仍要保留。</p></div><div><p id="e108" data-points="tasks">当日任务是准备 Skills 和 EGM 这一讲。</p>
+<p id="e109" data-points="tasks">课间题要学生解释 skill 在 Assemble 的什么位置、以什么方式出现。</p>
+<p id="e110" data-points="tasks">前夜已发 Dave Rensin 的文章，不能假设全班都读过。</p>
+<p id="e111" data-points="tasks">讲者还会解释自己的 EGM 实现（implementation），以后交给学生。</p></div></div>
+<div class="further"><h3>同一套材料要做两遍</h3><p id="e112" data-points="tasks">第一遍做审查（Review），对照较新或尚未采用的做法更新现有 skill。</p><p id="e113" data-points="tasks">第二遍（second pass）为教学写全套说明，让学生可以自己读、复习和学习。</p><p id="e114" data-points="pivot">这段开场把背景、证据、保留项与今天的工作分开。讲者专门要求把真实提示带进课堂。</p></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-pivot" data-points="pivot"><strong>先说为什么改，哪些保留</strong>这是讲者当晨因学生反馈写给编码智能体的真实改课提示。证据指向 instance/f26/feedback，保留原设计中仍有价值的想法。</p></div><div class="matrix-wrap">
+<div class="entries"><span class="label">当日任务与交付顺序</span><div class="group">
+<div class="entry"><p class="tools" id="dense-tasks" data-points="tasks"><b>备课</b>　Skills 与 EGM，课间追问 Assemble 的位置和方式。Dave Rensin 文章前夜已发，不能假定全读过。讲者的实现（implementation）会解释并下发。</p></div>
+<div class="entry"><p class="tools" id="dense-passes" data-points="tasks"><b>材料</b>　先审查（Review）并更新技能，补上遗漏或较新的做法。第二遍（second pass）补齐教学说明，供自学复习。</p></div>
+</div></div>
+<div class="diagram"><span class="label">处理顺序</span><div class="sequence"><div class="node">审查并更新</div><div class="node">再写教学说明</div></div></div>
+</div></div></div>
+<div data-view="precision">
+<div class="compare close"><div><p id="e115" data-points="phase">P2 的现行计划仍是 Analyze 阶段。换一个源仓库，让学生用更强的模型把 Aider 改得更像 Claude Code。</p>
+<p id="e116" data-points="phase">旧仓库用到 P1 的 Pair Programmer 结束为止。</p></div><div><p id="e117" data-points="authority">提示中另列需要建议（advice）的决定。智能体可以给意见，决定权留给人。</p>
+<p id="e118" data-points="authority">模型（model）怎么选，评判目标是让学生学得最多。</p>
+<p id="e119" data-points="authority">harness 选哪个也还没定，提示里的问题还没写完。</p>
+<p id="e120" data-points="authority">之后 2 到 3 周的路线图（roadmap）只要求讨论，还没有授权智能体定稿。</p></div></div>
+<div class="further"><h3>动词限定权限</h3><p id="e121" data-points="authority">这正是 Rensin 的管理原则。先分清计划与开放问题，再指明哪些事只许建议，不许替人决定。</p><p id="e122" data-points="authority">讲者还明确要求把这份提示放进本讲或后续课程作范例。面对未定问题，智能体可以先发问。</p></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-authority" data-points="authority"><strong>建议权与决定权分开</strong>Rensin 要人先限定权限。提示授权智能体建议（advice）和讨论，决定由人做。另要求把提示带进课堂作范例。</p></div><div class="matrix-wrap">
+<div class="entries"><span class="label">读出每项授权</span><div class="group">
+<div class="entry"><p class="tools" id="dense-phase" data-points="phase"><b>已有计划</b>　P1 的 Pair Programmer 后停用旧仓库。P2 仍做 Analyze，换仓库，用更强模型把 Aider 改得更像 Claude Code。</p></div>
+<div class="entry"><p class="tools" id="dense-asks" data-points="authority"><b>待议事项</b>　模型（model）以学习机会为准。harness 问题未写完。再往后 2 到 3 周的路线图（roadmap）只讨论，不定稿。</p></div>
+</div></div>
+</div></div></div>
 </section>
-<section class="sec" data-toc="十四、这份提示做得好的地方，和 Goldfish 会挑的毛病" id="s15" data-source-section="s33">
-  <header class="doc-head"><span class="kicker">第 30 页</span><h2>已定与未定分开；但没有验收标准</h2></header>
-  <div class="doc-body">
-<p data-points="p0247" id="e123"><b>做得好</b>：已定和未定分开放；点名证据所在；要的是建议，不是答案。</p>
-<p data-points="p0249" id="e124"><b>Goldfish 会挑的</b>：没有验收标准；「Which harness」没写完；没说截止时间。</p>
-<p class="callout key" data-points="p0250" id="e125">Rensin 第 1 部分：先定标准，再要产出。</p>
-<p data-points="p0251" id="e126">讲者备注：做得好的地方——把已定的和未定的分开，agent 就不会重新争论计划；点名证据在哪，而不是概括它；在难做的决定上要建议，把判断留给拥有它的人。这是 Rensin 的第一部分。</p>
-<p data-points="p0252" id="e127">Goldfish 会挑出来的：没有验收标准——讲完的一讲该是什么样、怎样的建议才算够好？harness 那个问题在行中间断了；而且它从没说这一讲是下午三点，agent 只能从日期推断。</p>
-<p data-points="p0253 p0254" id="e128">Elephant 会话会把这三点都问出来，这就是访谈那一步，也是这个方法从提问开始的原因。讲者会问：你的 Goldfish 还会挑出什么？</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s33"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">What it does well</a></span> · <span class="source-anchor" data-source-section="s34"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">What a Goldfish flags</a></span></div>
+<section class="sec" id="s15" data-toc="提示的三个缺口" data-source-section="s33">
+<header class="doc-head"><span class="kicker">案例　/　用评审检查开场</span><h2>改课提示给了证据位置，却漏了验收标准和截止时间</h2></header>
+<span data-source-section="s34"></span>
+<div data-view="precision">
+<div class="compare close"><div><p id="e123" data-points="strength">讲者把已定和开放事项分列，交代证据位置，难题只要建议。</p>
+<p id="e124" data-points="gaps">Goldfish 仍会发现三个缺口。没有验收标准，harness 问题没写完，也没给截止时间。</p>
+<p id="e125" data-points="strength">Rensin 第 1 部分的次序在这里很重要。要产出之前，先说清怎样才算完成。</p></div><div><p id="e126" data-points="strength">已定计划不必重议，指定证据位置也让智能体可以去看原始反馈。只征求建议，判断就留给负责人。</p>
+<p id="e127" data-points="gaps">课准备成什么样才算好，建议够不够用，都无从判定。课在下午三点，提示没有明说，智能体得从日期推断。</p>
+<p id="e128" data-points="gaps">Elephant 的访谈应把这三件事都问清，再提方案。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-strength" data-points="strength"><strong>先把判断留给负责人</strong>Rensin 第 1 部分要求先定标准再求产出。已定和开放事项分列，举出证据位置，难题只征求建议。</p><p class="tools" id="dense-merit" data-points="strength">这样能少重议计划，让智能体自己查反馈。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-gaps" data-points="gaps"><caption>Goldfish 会要求补齐什么</caption><thead><tr>
+<th scope="col">缺口</th>
+<th scope="col">要问清的事</th>
+</tr></thead><tbody>
+<tr><th scope="row">无验收标准</th><td data-label="要问清的事">课怎么算备好？建议何时够用？</td></tr>
+<tr><th scope="row">harness 未写完</th><td data-label="要问清的事">究竟要比较什么？</td></tr>
+<tr><th scope="row">缺截止时间</th><td data-label="要问清的事">下午三点上课，仅靠日期推断</td></tr>
+</tbody></table>
+<p class="tools" id="dense-ask" data-points="gaps"><b>访谈</b>　Elephant 提方案前，把这三项逐一问清。</p>
+</div></div></div>
 </section>
-<section class="sec" data-toc="十五、要点与周二之前" id="s16" data-source-section="s35">
-  <header class="doc-head"><span class="kicker">第 31–32 页</span><h2>skill 是可移植上下文加触发器；索引一直在，正文要挣</h2></header>
-  <div class="doc-body">
-<p data-points="p0257" id="e129">skill 是可移植的上下文加一个触发器（portable context）。</p>
-<p data-points="p0258" id="e130">索引一直在，正文要挣来（the body is earned）。</p>
-<p data-points="p0259" id="e131">Goldfish 是一个几乎为空的 Assemble（nearly empty）。</p>
-<p data-points="p0260 p0261" id="e132">讲者备注：记住三件事。skill 是可移植的上下文加触发器，description 就是触发器，功夫在那里。</p>
-<p data-points="p0262 p0263" id="e133">索引一直在请求里；正文要挣来——晚一次往返，在模型要它的时候。Goldfish 也是一个 Assemble 决定：一个只放了文档的请求，正因如此它能告诉你文档是否自立。</p>
-<h3>周二之前</h3><span class="source-anchor heading-source" data-source-section="s36">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Before Tuesday</a></span>
-<p data-points="p0266" id="e134">还没读的话，读 Rensin 的文章（article）。</p>
-<p data-points="p0267" id="e135">仔细读一份 SKILL.md（read closely）。</p>
-<p data-points="p0268" id="e136">为一个你反复敲的方法写 description（Your description）。</p>
-<p data-points="p0269 p0270 p0271" id="e137">讲者备注：文章很短，是下半场一切的出处。仔细读一份 SKILL.md：讲者的 EGM skill 现在在 materials 仓库的 egm 下，附有一页「skill 解剖」和每个 skill 的讲解，从那里的 README 开始。</p>
-<p data-points="p0272 p0273" id="e138">写一份 description：挑一件你发现自己总在对编码 agent 重复的事——提交怎么写、测试怎么跑——写出能让 agent 在恰当时刻加载它的那段描述，只写 description，那是难的部分。给讲者的提示：skill 与讲解发布在 materials/egm（commit 4f76140）。</p>
-<p data-points="p0274 p0275 p0276" id="e139">答疑。如果全场安静，两个引子：今天五个 skill 里哪个会改变你 Hackathon 1 那晚？你会给那晚用的方法写怎样的 description？之后的问题发到 Ed，周二见。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s35"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Takeaways</a></span> · <span class="source-anchor" data-source-section="s36"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L10/slides.md">Before Tuesday</a></span></div>
+<section class="sec" id="s16" data-toc="结论与课后练习" data-source-section="s35">
+<header class="doc-head"><span class="kicker">收束　/　输入取舍</span><h2>加载方法与检验文档，都从选择输入开始</h2></header>
+<span data-source-section="s36"></span>
+<div data-view="precision">
+<div class="compare close"><div><p id="e129" data-points="summary">一个 skill 把可移植的上下文与触发器放在一起。</p>
+<p id="e130" data-points="summary">索引（index）始终在请求里，正文要等模型开口。</p>
+<p id="e131" data-points="summary">Goldfish 的 Assemble 几乎空白，只留下设计文档。</p></div><div><p id="e132" data-points="summary">写 skill 最费心的是 description。它要让模型认出什么时候需要这套方法。</p>
+<p id="e133" data-points="summary">多一次往返，模型能读到所需方法。抽掉设计讨论，新会话才能检验文档是否独立成立。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-summary" data-points="summary"><strong>Assemble 的两种取舍</strong>skill 用 description 作触发器，让上下文随方法迁移。Goldfish 只给文档，把未写下的决定暴露出来。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-recall" data-points="summary"><caption>按目的选择输入</caption><thead><tr>
+<th scope="col">目的</th>
+<th scope="col">保留什么</th>
+</tr></thead><tbody>
+<tr><th scope="row">加载方法</th><td data-label="保留什么">索引 index 常驻，模型索取后隔一次往返读正文</td></tr>
+<tr><th scope="row">独立评审</th><td data-label="保留什么">只给设计文档，排除旧会话记忆</td></tr>
+</tbody></table>
+</div></div></div>
+<div data-view="precision">
+<div class="compare close"><div><p id="e134" data-points="practice">周二前，若还没读 Dave Rensin 的文章，先补读。</p>
+<p id="e135" data-points="practice">精读一份 SKILL.md，看看它怎样决定什么时候读附加材料。</p>
+<p id="e136" data-points="practice">选一个经常重输的方法，只写触发它的 description。</p></div><div><p id="e137" data-points="practice">从 materials/egm 的 README 开始。课程提供结构说明和逐项导读，讲者给出的提交号是 4f76140。</p>
+<p id="e138" data-points="practice">例如每次都要交代的提交格式或测试方式。只写描述，想想用户怎么说才应触发它。</p>
+<p id="e139" data-points="practice">回想 Hackathon 1，哪个 skill 能改变当晚的做法？那晚用的方法该怎么描述？课后问题发到 Ed。</p></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-practice" data-points="practice"><strong>周二前，从一份文件开始</strong>没读过就补读 Rensin。从 materials/egm 的 README 找结构说明与导读，精读一份 SKILL.md。课件注明提交 4f76140。</p></div><div class="matrix-wrap">
+<div class="entries"><span class="label">把方法写成触发条件</span><div class="group">
+<div class="entry"><p class="tools" id="dense-write" data-points="practice"><b>只写 description</b>　从反复交代的提交格式或测试方法里选一种，写出该在何时加载。</p></div>
+<div class="entry"><p class="tools" id="dense-ed" data-points="practice"><b>回看 Hackathon 1</b>　哪一项会改变当晚做法？如何描述用过的方法？课后到 Ed 提问。</p></div>
+</div></div>
+</div></div></div>
 </section>
-<section class="sec" data-toc="小测：3 道题" id="s17" data-source-section="extra">
-  <div class="head-full"><span class="kicker">小测</span><h2>用三道题检查理解</h2></div>
-  <div class="stage"><div class="quiz"><script type="application/json">[{"q": "agent 决定要不要加载一个 skill 之前，能看到这个 skill 的哪部分？", "opts": ["整份 SKILL.md", "只有 name 和 description", "references 里的文件"], "a": 1, "why": "description 是模型决定是否加载其余部分之前唯一看到的部分，所以它就是触发器。", "back": 3}, {"q": "按课间题答案，skill 的正文在什么时候、以什么形式进入请求？", "opts": ["第 1 轮，放在系统提示里", "模型调用加载工具后，下一轮作为工具结果出现在 messages 里", "用户敲斜杠命令时替换掉系统提示"], "a": 1, "why": "第 1 轮只放名字和描述；模型以工具调用要正文；正文在下一轮的 Assemble 里作为 tool 消息出现。", "back": 9}, {"q": "Goldfish 为什么能检验设计文档？", "opts": ["它用更强的模型", "它是只放了文档的新会话，没有 Elephant 会话里的上下文", "它会直接写代码验证"], "a": 1, "why": "Goldfish 是一个几乎为空的 Assemble；它读不懂、造不出，说明文档依赖的是会话里即将失去的上下文。", "back": 11}]</script></div></div>
+<section class="sec" data-source-section="extra" data-toc="小测：3 道题" data-view="shared" id="s17">
+<div class="head-full"><span class="kicker">小测</span><h2>用三道题检查理解</h2></div>
+<div class="stage"><div class="quiz"><script type="application/json">[{"q": "agent 决定要不要加载一个 skill 之前，能看到这个 skill 的哪部分？", "opts": ["整份 SKILL.md", "只有 name 和 description", "references 里的文件"], "a": 1, "why": "description 是模型决定是否加载其余部分之前唯一看到的部分，所以它就是触发器。", "back": 3}, {"q": "按课间题答案，skill 的正文在什么时候、以什么形式进入请求？", "opts": ["第 1 轮，放在系统提示里", "模型调用加载工具后，下一轮作为工具结果出现在 messages 里", "用户敲斜杠命令时替换掉系统提示"], "a": 1, "why": "第 1 轮只放名字和描述；模型以工具调用要正文；正文在下一轮的 Assemble 里作为 tool 消息出现。", "back": 9}, {"q": "Goldfish 为什么能检验设计文档？", "opts": ["它用更强的模型", "它是只放了文档的新会话，没有 Elephant 会话里的上下文", "它会直接写代码验证"], "a": 1, "why": "Goldfish 是一个几乎为空的 Assemble；它读不懂、造不出，说明文档依赖的是会话里即将失去的上下文。", "back": 11}]</script></div></div>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
