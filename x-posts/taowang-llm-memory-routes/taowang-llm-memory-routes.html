@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
@@ -84,181 +84,692 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">主流大模型厂商在“记忆”上的探索路线</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" id="lesson-start" data-toc="导读" data-source-section="s1">
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">主流大模型厂商在“记忆”上的探索路线</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="lesson-start" data-view="shared" data-toc="导读" data-source-section="s1">
 <header class="doc-head">
-<span class="kicker">Tao Wang（@Tao100086） · 2026-12-01 15:51:46（北京时间） · 导读约 12 分钟</span>
+<span class="kicker">Tao Wang · @Tao100086　/　2026-12-01</span>
 <h1>主流大模型厂商在“记忆”上的探索路线</h1>
-<p class="lede">Tao Wang 把大模型记忆分为两条路线。工程层管理模型读到的资料，模型层改变模型怎样存取记忆或怎样决定记忆动作。</p>
-<p class="links"><a href="https://x.com/Tao100086/status/2127671985564160370">查看原帖</a></p>
+<p class="lede">助手记得上次谈话，和模型读完长文还能回答开头的问题，靠的是同一种记忆吗？</p>
+<p class="links"><a href="https://x.com/Tao100086/status/2127671985564160370">阅读 Tao Wang 的原帖</a><a href="#s8">论文与博客索引</a><a href="#quiz">应用小测</a></p>
 </header>
-<aside class="collection-notes extra"><p>正文来自 X API 的 note_tweet。16 个短链已展开。原帖无图、无视频。采集时给 5 个公司分节加了标题标记。逐条核实见<a href="#s8">来源核实表</a>。</p></aside>
-<ul class="tldr extra">
-<li><a href="#s1">两条路线</a>分别改变模型的输入和模型的记忆能力。</li>
-<li><a href="#s2">Anthropic</a>管理注意力预算。<a href="#s3">OpenAI</a>用状态和会话历史管理记忆。</li>
-<li><a href="#s4">Google</a>同时研究推理时记忆和云端托管记忆。</li>
-<li><a href="#s5">DeepSeek 与 Meta</a>研究稀疏查表。<a href="#s6">字节与阿里</a>用训练学记忆动作。</li>
-</ul>
+<nav class="lenses" aria-label="选择阅读问题"><p><a href="#s2"><b>接手任务</b>进度与偏好</a><a href="#s4"><b>保存信息</b>权重与查表</a><a href="#s6"><b>学会取舍</b>写入与遗忘</a></p></nav>
 </section>
-<section class="sec" id="s1" data-toc="两条路线" data-source-section="s1"><header class="doc-head"><h2>记忆分为工程层和模型底层两条路线</h2></header>
-<p id="e0001-1" data-points="p0001">Tao Wang 把 Anthropic、OpenAI 和 Google Cloud 归入工程层路线。这里的上下文是模型本次能读到的输入。持久化记忆是会话结束后仍保存、供其他会话使用的信息。</p>
-<p id="e0001-2" data-points="p0001">另一条路线关注模型底层和强化学习（RL）。RL 用任务反馈训练模型选择动作。帖子把 Google DeepMind、DeepSeek、Meta、字节和阿里归到这条路线。</p>
-<div class="extra"><table class="data"><caption>补充 · 两条路线的比较</caption><thead><tr><th scope="col">路线</th><th scope="col">记忆的位置</th><th scope="col">改变什么</th></tr></thead><tbody>
-<tr><td data-label="路线">工程层上下文与持久化记忆</td><td data-label="记忆的位置">模型外的笔记、文件、结构化状态或托管服务。</td><td data-label="改变什么">上下文工程选择本次给模型什么信息。跨会话记忆保留以后还要用的信息。</td></tr>
-<tr><td data-label="路线">模型底层与 RL 原生记忆管理</td><td data-label="记忆的位置">测试时记忆写入记忆模块的权重。参数级稀疏记忆从模型记忆层读取少量表项。RL 原生记忆管理把读写策略学进模型。</td><td data-label="改变什么">推理时更新权重、查表取信息，或用学到的策略选择记忆动作。</td></tr>
-</tbody></table></div>
-<div class="callout extra"><p><b>补充 · 分类说明</b>。分类依据是机制。AgeMem 学到的策略属于模型能力。策略管理的长期存储与当前上下文仍是两个位置。</p><p class="links"><a href="https://arxiv.org/abs/2601.01885">Agentic Memory: Learning Unified Long-Term and Short-Term Memory Management for Large Language Model Agents</a></p></div>
-<div class="checkpoint"><script type="application/json">
-{"q":"Agent 换一个会话后，要取回此前保存的偏好。先看哪条路线？","opts":["工程层的持久化记忆","参数层的稀疏查表"],"a":0,"why":"这里要复用会话结束后保存的状态。","back":1}
-</script></div>
+<section class="sec" id="s1" data-toc="两条路线" data-source-section="s1">
+<header class="doc-head"><h2>记忆有两条路线，区别在于谁来管理信息</h2></header>
+<div data-view="precision">
+<div class="compare close"><div>
+<p id="e0001-1" data-points="p0001"><b>工程层管输入。</b>模型当下能读的材料构成上下文。应用还可以把信息存下来，下次再用，这叫持久化记忆。Tao Wang 以 Anthropic、OpenAI 和 Google Cloud 为例。</p>
+</div><div>
+<p id="e0001-2" data-points="p0001"><b>模型层管存取能力。</b>有的研究改变模型保存和查找信息的结构。还有的用强化学习（RL）教模型自己取舍。Google DeepMind、DeepSeek、Meta、字节和阿里走这条路线。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div>
+<p id="dense-origin" data-points="p0001"><strong>先看谁在记。</strong>Tao Wang 按记忆发生的位置分组。同属 Google，云服务和模型研究分属两条路线。</p>
+</div><div class="matrix-wrap">
+<table role="table" id="dense-routes" data-points="p0001"><caption>两条路线各管什么</caption><tbody>
+<tr><th scope="row">应用与工程层</th><td>管理上下文，跨会话保留持久化记忆。</td></tr>
+<tr><th scope="row">模型原生记忆</th><td>改变存取结构，或用强化学习（RL）训练记忆策略。</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">按路线看团队</span><div class="entries"><div class="group">
+ <p id="dense-teams" data-points="p0001"><span class="entry"><b>工程层</b><span>Anthropic · OpenAI · Google Cloud</span></span>
+ <span class="entry"><b>模型层</b><span>Google DeepMind · DeepSeek · Meta · 字节 · 阿里</span></span></p></div></div></div></div></div>
+</div>
 </section>
-<section class="sec" id="s2" data-toc="Anthropic" data-source-section="s2"><header class="doc-head"><h2>Anthropic 把上下文视为稀缺的注意力预算</h2></header>
-<p id="e0002-1" data-points="p0002">Agent 是能调用工具执行任务的助手。Tao Wang 认为，目前 Anthropic 对 Agent 记忆与上下文管理的讲解最务实。Context Rot 指上下文变长时，模型使用其中信息的能力下降。</p>
-<h3>控制哪些内容进入上下文</h3>
-<p id="e0003-1" data-points="p0003">《Effective Context Engineering for AI Agents》主张只放最少量的高信号 Token。Token 是模型处理文本的基本单位。把细节记在外部笔记里，按需加载。历史太长时压缩历史。</p>
-<div class="callout extra"><p><b>补充 · 据原文</b>。已核实。博客把外部笔记、按需逐步提供信息和压缩列为长任务的上下文管理办法。另见<a href="../../x-posts/lofisu-anthropic-agent-infra-route/lofisu-anthropic-agent-infra-route.html">Anthropic Agent Infra 阅读路线专题</a>。</p><p class="links"><a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a></p></div>
-<p id="e0004-1" data-points="p0004">《Managing Context on the Claude Developer Platform》介绍两种机制。Memory Tool 用文件保留跨会话信息。Context Editing 自动清理旧的 Tool（工具）调用结果。帖子说两者显著减少长任务的 Token 消耗并提高成功率。</p>
-<div class="callout extra"><p><b>补充 · 据原文</b>。已核实。Memory Tool 在记忆目录读写文件。内部 Agent 搜索评测中，两项功能并用比基线提升 39%，只用 Context Editing 提升 29%。在另一项 100 轮网页搜索评测中，Context Editing 让 Token 消耗下降 84%。</p><p class="links"><a href="https://claude.com/resources/articles/context-management">Managing context on the Claude Developer Platform</a></p></div>
-<h3>跨窗口交接与整理记忆</h3>
-<p id="e0005-1" data-points="p0005">《Effective Harnesses for Long-Running Agents》讨论跨窗口交接。Harness 是支撑 Agent 执行任务的外部框架。Initializer Agent 初始化任务。Coding Agent 接手实施。结构化任务清单、claude-progress.txt 进度文件和 Git 历史保留交接信息。</p>
-<div class="callout extra"><p><b>补充 · 据原文</b>。已核实。博客用轮班工程师解释交接问题。任务清单用 JSON 记录功能。接手的 Agent 从清单、日志和 Git 历史恢复进度。另见<a href="../../x-posts/lofisu-anthropic-agent-infra-route/lofisu-anthropic-agent-infra-route.html">Anthropic Agent Infra 阅读路线专题</a>。</p><p class="links"><a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents">Effective harnesses for long-running agents</a></p></div>
-<p id="e0006-1" data-points="p0006">《The Components of Agent Memory》拆解 Agent 记忆的组成和分层巩固。作者援引海马体的启发。空闲或睡眠时回放近期经历，有助于整理长期记忆。</p>
-<div class="callout extra"><p><b>补充 · 据原文</b>。已核实。博客描述海马体回放近期经历，也介绍 Agent 在离线阶段整理记忆的思路。完整讲解见<a href="../../research/agent-memory-components/agent-memory-components.html">站内学习页</a>。</p><p class="links"><a href="https://www.anthropic.com/research/components-of-agent-memory">The components of agent memory</a></p></div>
+<section class="sec" id="s2" data-toc="Anthropic" data-source-section="s2">
+<header class="doc-head"><h2>Anthropic 用有限的注意力处理长任务</h2></header>
+<div data-view="precision">
+<div class="compare close"><div>
+<p id="e0002-1" data-points="p0002">能用工具办事的助手叫 Agent。Tao Wang 认为，Anthropic 对 Agent 记忆的讲解最务实。模型的注意力有限，材料太杂会让关键信息难以利用。这就是上下文腐烂（Context Rot）。长任务靠运行框架（Harness）交接。</p>
+</div><div>
+<p id="e0003-1" data-points="p0003"><b>只让相关信息占用窗口。</b>上下文工程追求用尽量少的 Token 携带高信号信息。细节写进外部笔记，工作时按需逐步加载。把冗长的材料压缩，不必塞满窗口。</p>
+<p id="e0004-1" data-points="p0004"><b>把保存和清理分开。</b>Claude 的 Memory Tool 用文件系统跨会话保存信息。Context Editing 自动清除冗余的历史工具输出。据帖中介绍，多轮长任务的 Token 消耗大幅下降，成功率也提高了。</p>
+</div></div>
+<div class="further"><h3>换了窗口，谁知道任务做到哪儿？</h3>
+<p id="e0005-1" data-points="p0005">跨窗口容易丢失进度。Initializer Agent 负责初始化，Coding Agent 接手编码。交接时，从结构化任务清单看待办。进度记在 claude-progress.txt，改动则看 Git 历史。</p>
+</div>
+<div class="further"><h3>空闲时，哪些信息值得久留？</h3>
+<p id="e0006-1" data-points="p0006">另一篇研究把 Agent 记忆拆成多个组成部分，讨论分层巩固。它借用海马体在睡眠时整理信息的思路，趁空闲提炼长期记忆。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div>
+<p id="dense-budget" data-points="p0002"><strong>把注意力留给当前任务。</strong>Tao Wang 认为 Anthropic 最务实。Agent 注意力有限，要防上下文腐烂（Context Rot）。长期任务靠 Harness 组织交接。</p>
+</div><div class="matrix-wrap">
+<table role="table" id="dense-context" data-points="p0003 p0004"><caption>窗口内外如何分工</caption><tbody>
+<tr><th scope="row">上下文工程</th><td>用最少的 Token 保留高信号。外部笔记按需逐步加载，配合压缩，不盲目填满窗口。</td></tr>
+<tr><th scope="row">Claude · Memory Tool</th><td>文件系统保存跨会话记忆。</td></tr>
+<tr><th scope="row">Claude · Context Editing</th><td>自动清理历史工具调用的冗余结果。</td></tr>
+<tr><th scope="row">多轮长任务</th><td>帖中报告 Token 用量大幅下降，成功率上升。</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">跨窗口交接，避免丢失进度</span><p id="dense-handoff" data-points="p0005" class="sequence"><span class="node">Initializer Agent<br>初始化</span><span class="node">Coding Agent<br>接续编码</span></p>
+</div>
+<p id="dense-handoff-files" data-points="p0005" class="tools"><b>跨窗口交接依据</b>　结构化任务清单、进度日志 claude-progress.txt 和 Git 历史。</p>
+<p id="dense-consolidate" data-points="p0006" class="tools"><b>研究思路</b>　Agent 记忆分模块、分层巩固，借鉴海马体的睡眠机制，在空闲时提炼长期记忆。</p>
+</div></div>
+</div>
 </section>
-<section class="sec" id="s3" data-toc="OpenAI" data-source-section="s3"><header class="doc-head"><h2>OpenAI 在工程侧注入结构化状态并压缩会话</h2></header>
-<p id="e0007-1" data-points="p0007">OpenAI 的 Agents SDK 是开发 Agent 的工具包。Cookbook 给出管理长短期记忆的实现范例。产品侧则持续更新 ChatGPT 的记忆功能。</p>
-<h3>跨会话维护用户状态</h3>
-<p id="e0008-1" data-points="p0008">《Context Engineering for Personalization》用 State-Based 方法管理跨会话记忆。运行前把用户画像和偏好放进结构化状态。运行中用工具写 Session Notes（会话笔记）。</p>
-<p id="e0008-2" data-points="p0008">会话结束后异步做 Distillation（蒸馏，选出持久信息）。再做 Consolidation（合并，去重并消解冲突）。指南规定冲突时各类信息的优先级。</p>
-<div class="callout extra"><p><b>补充 · 据原文</b>。已核实。Cookbook 比较按需检索与状态注入。状态注入示例按最新用户输入、会话覆盖值、全局默认值的顺序处理冲突。</p><p class="links"><a href="https://developers.openai.com/cookbook/examples/agents_sdk/context_personalization">Context Engineering for Personalization - State Management with Long-Term Memory Notes</a></p></div>
-<h3>管理当前会话与产品记忆</h3>
-<p id="e0009-1" data-points="p0009">《Short-Term Memory Management with Sessions》用 Session（会话历史管理机制）管理当前对话。Trimming（裁剪）去掉较早的轮次。Compression（压缩）把历史变成更短的表示。</p>
-<p id="e0009-2" data-points="p0009">这两种办法防止 Context Poisoning（上下文中毒）。例如，早期幻觉或过期计划留在当前上下文，干扰今天的任务。</p>
-<div class="callout extra"><p><b>补充 · 据原文</b>。已核实。Cookbook 用 summarization（摘要）描述把历史写成摘要的方式。它举例说明昨天的计划怎样覆盖今天的请求。</p><p class="links"><a href="https://developers.openai.com/cookbook/examples/agents_sdk/session_memory">Context Engineering - Short-Term Memory Management with Sessions</a></p></div>
-<p id="e0010-1" data-points="p0010">《Memory and New Controls for ChatGPT》介绍两条产品路径。Saved Memories 是显式保存的记忆。ChatGPT 还可以参考历史对话。帖子用遗忘与控制选项说明产品怎样在记住信息和隐私控制之间取舍。</p>
-<div class="callout extra"><p><b>补充 · 据原文</b>。已核实。产品说明区分 Saved Memories 和参考聊天历史。用户可以在设置中关闭记忆，也可以管理保存的条目并要求遗忘。</p><p class="links"><a href="https://openai.com/index/memory-and-new-controls-for-chatgpt/">Memory and new controls for ChatGPT</a></p></div>
+<section class="sec" id="s3" data-toc="OpenAI" data-source-section="s3">
+<header class="doc-head"><h2>OpenAI 把长期偏好和短期会话分开管理</h2></header>
+<div data-view="precision">
+<div class="compare close"><div>
+<p id="e0007-1" data-points="p0007">OpenAI 的 Agents SDK Cookbook 给出了长短期记忆的工程范例。产品端的 ChatGPT 则持续调整自动记忆，让用户能控制哪些信息会再次出现。</p>
+</div><div>
+<p id="e0008-1" data-points="p0008"><b>长期个性化。</b>用状态对象保存用户画像和偏好。运行时，把这份结构化状态注入上下文。助手一边办事，一边调用工具记下会话笔记（Session Notes）。</p>
+<p id="e0008-2" data-points="p0008">会后再异步处理笔记。先蒸馏出适合留存的信息，再去重、消解冲突。指南还为上下文里的不同信息规定了严格的优先级。</p>
+</div></div>
+<div class="further"><h3>当前计划变了，怎么避免旧计划继续起作用？</h3>
+<p id="e0009-1" data-points="p0009">短期工作记忆由 Session 管理。裁剪会移走部分历史，压缩则用更短的表述保留要点。</p>
+<p id="e0009-2" data-points="p0009">早期幻觉和过期计划可能一直影响后续回答。两种处理都旨在防止这种上下文中毒（Context Poisoning）。</p>
+</div>
+<div class="further"><h3>用户能控制哪些记忆？</h3>
+<p id="e0010-1" data-points="p0010">ChatGPT 有显式保存的条目（Saved Memories）。它也能参考历史对话。用户可以控制引用范围、要求遗忘，在个性化与隐私之间做取舍。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div>
+<p id="dense-sdk" data-points="p0007"><strong>偏好留到下次，旧计划及时清理。</strong>OpenAI 在 Agents SDK Cookbook 示范长短期记忆。ChatGPT 持续改进自动记忆与用户控制。</p>
+<p id="dense-personal" data-points="p0008" class="tools"><b>长期个性化</b>　状态对象记录画像和偏好。注入结构化状态时，遵循严格的上下文优先级。</p>
+</div><div class="matrix-wrap">
+<div class="diagram"><span class="label">一次会话如何更新长期记忆</span><p id="dense-lifecycle" data-points="p0008" class="sequence"><span class="node">运行时<br>注入状态</span><span class="node">运行中<br>工具记录<br>Session Notes</span><span class="node">会后异步<br>蒸馏、去重<br>消解冲突</span></p>
+</div>
+<table role="table" id="dense-session" data-points="p0009 p0010"><caption>短期风险和产品控制</caption><tbody>
+<tr><th scope="row">Session · 短期</th><td>裁剪历史或压缩内容，防早期幻觉、过期计划造成上下文中毒（Context Poisoning）。</td></tr>
+<tr><th scope="row">ChatGPT · 隐私</th><td>显式条目 Saved Memories 与历史对话参考并存。用户控制引用与遗忘。</td></tr>
+</tbody></table>
+</div></div>
+</div>
 </section>
-<section class="sec" id="s4" data-toc="Google" data-source-section="s4"><header class="doc-head"><h2>Google 同时推进模型测试时记忆与托管记忆</h2></header>
-<p id="e0011-1" data-points="p0011">Tao Wang 认为 Google 是少数同时发表模型底层记忆研究和企业级 Agent 托管记忆成果的厂商。</p>
-<h3>模型路线 · Titans 与 MIRAS</h3>
-<p id="e0012-1" data-points="p0012">帖子把 Titans 和 MIRAS 归到 Google Research / DeepMind。Titans 针对 Transformer 固定注意力窗口的瓶颈。Test-Time（测试时）指推理期间。此时，Titans 把新信息写入神经记忆模块的权重。</p>
-<p id="e0012-2" data-points="p0012">Surprise（惊奇度）决定新信息的写入。权重衰减用于遗忘。帖子给出的规模是 2M+ Token。帖子把 MIRAS 概括为在线优化框架。</p>
-<p class="callout extra" id="e0012-3" data-points="p0012">补充 · 据原文。<a href="https://arxiv.org/abs/2501.00663">Titans 论文</a>、<a href="https://arxiv.org/abs/2504.13173">MIRAS 论文</a>和<a href="https://research.google/blog/titans-miras-helping-ai-have-long-term-memory/">Google Research 博客</a>均署 Google Research。DeepMind 归属未确认。Titans 用梯度度量 Surprise，用权重衰减推广遗忘机制。已核实，检索实验的上下文长度超过 2M Token。</p>
-<div class="callout extra"><p><b>补充 · 据原文</b>。已核实。MIRAS 把设计选择分为四项。第一项是关联记忆架构。第二项是决定记忆重点的目标。第三项是控制保留的门。第四项是更新记忆的算法。论文用这些选择构造 Moneta、Yaad 和 Memora。</p><p class="links"><a href="https://arxiv.org/abs/2504.13173">It's All Connected: A Journey Through Test-Time Memorization, Attentional Bias, Retention, and Online Optimization</a> <a href="https://research.google/blog/titans-miras-helping-ai-have-long-term-memory/">Titans + MIRAS: Helping AI have long-term memory</a></p></div>
-<h3>工程路线 · Memory Bank 与 ADK</h3>
-<p id="e0013-1" data-points="p0013">Vertex AI Memory Bank 是 Google Cloud 的托管记忆服务。ADK 是 Agent Development Kit。帖子用 Session State 表示会话内状态，用 Long-Term Memory 表示跨会话抽取和检索的记忆。</p>
-<p class="callout extra" id="e0013-2" data-points="p0013">补充 · 据原文。<a href="https://cloud.google.com/blog/topics/developers-practitioners/remember-this-agent-state-and-memory-with-adk">ADK 指南</a>的帖子链接返回 404。可访问的指南归在 Google Cloud 的开发者栏目。</p>
-<div class="callout extra"><p><b>补充 · 据原文</b>。已核实。Memory Bank 公告发布时处于公开预览。ADK 指南用 SessionService 管理会话。会话状态存键值对，也可用 user: 或 app: 前缀指定范围。VertexAIMemoryBankService 用 Gemini 抽取长期记忆，再按相似度检索。</p><p class="links"><a href="https://cloud.google.com/blog/products/ai-machine-learning/vertex-ai-memory-bank-in-public-preview">Vertex AI Memory Bank in public preview</a> <a href="https://cloud.google.com/blog/topics/developers-practitioners/remember-this-agent-state-and-memory-with-adk">Remember this: Agent state and memory with ADK</a></p></div>
+<section class="sec" id="s4" data-toc="Google" data-source-section="s4">
+<header class="doc-head"><h2>Google 同时研究推理时记忆和云端托管</h2></header>
+<div data-view="precision">
+<div class="compare close"><div>
+<p id="e0011-1" data-points="p0011">Tao Wang 把 Google 列为少数两边都有重要成果的厂商。DeepMind 研究模型怎样边读边记。Google Cloud 给企业 Agent 提供托管记忆。</p>
+</div><div>
+<p id="e0012-1" data-points="p0012"><b>在模型里写入。</b>帖子把 Titans 归入 Google Research 与 DeepMind 的研究。传统 Transformer 的注意力受固定窗口限制。Titans 引入神经长期记忆模块，推理过程中仍能更新它的权重。</p>
+<p id="e0012-2" data-points="p0012">新信息是否值得写入，取决于惊奇度（Surprise）。权重衰减让旧信息的影响逐渐减弱，模拟主动遗忘。</p>
+<div class="stats"><div class="stat" id="e0012-3" data-points="p0012" data-unit="Token" data-source-lines="50"><b>2M+</b><span>Token 是帖中给出的 Titans 有效上下文规模。MIRAS 用在线优化框架统一解释这类更新。</span></div></div>
+</div></div>
+<div class="further"><h3>在应用里，状态要保留多久？</h3>
+<p id="e0013-1" data-points="p0013">Google Cloud 的 Vertex AI Memory Bank 为企业托管记忆。开发工具包 ADK 按使用期限区分状态。</p>
+<p id="e0013-2" data-points="p0013">Session State 只管会话内正在用的状态。Long-Term Memory 负责跨会话复用。系统会自动抽取信息，并在需要时检索。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div>
+<p id="dense-google" data-points="p0011"><strong>一个更新权重，一个管理状态。</strong>在 Tao Wang 看来，Google 属于少数兼有两类成果的公司。DeepMind 做模型研究，Google Cloud 为企业 Agent 托管记忆。</p>
+</div><div class="matrix-wrap">
+<table role="table" id="dense-titans" data-points="p0012"><caption>Google Research 与 DeepMind · 模型内</caption><tbody>
+<tr><th scope="row">Titans</th><td>突破 Transformer 固定窗口的限制，推理时更新神经长期记忆模块的权重。</td></tr>
+<tr><th scope="row">写入与遗忘</th><td>惊奇度（Surprise）筛选写入内容。权重衰减模拟主动遗忘。</td></tr>
+<tr><th scope="row">MIRAS</th><td>把记忆更新统一到在线优化框架中。</td></tr>
+</tbody></table>
+<div class="stats"><div class="stat" id="dense-effective" data-points="p0012" data-unit="Token" data-source-lines="50"><b>2M+</b><span>Token · 帖中所述 Titans 的有效上下文</span></div></div>
+<table role="table" id="dense-cloud" data-points="p0013"><caption>Google Cloud · 企业托管与 ADK 分层</caption><tbody>
+<tr><th scope="row">Vertex AI Memory Bank</th><td>企业级记忆托管服务。</td></tr>
+<tr><th scope="row">ADK · Session State</th><td>会话内使用的状态。</td></tr>
+<tr><th scope="row">ADK · Long-Term Memory</th><td>跨会话自动抽取、检索信息。</td></tr>
+</tbody></table>
+</div></div>
+</div>
 </section>
-<section class="sec" id="s5" data-toc="DeepSeek 与 Meta" data-source-section="s5"><header class="doc-head"><h2>DeepSeek 与 Meta 把记忆查找和推理计算拆开</h2></header>
-<p id="e0014-1" data-points="p0014">帖子认为，让 Transformer 用稠密计算保存静态事实会浪费算力。FLOPs 是运算的浮点操作数。两篇论文都为记忆查找提供了单独的路径。</p>
-<h3>Engram · 条件记忆</h3>
-<p id="e0015-1" data-points="p0015">DeepSeek-AI 与北大在 2026 年提出 Engram。Conditional Memory（条件记忆）按输入决定读取哪些记忆表项。MoE（混合专家）按输入选择计算用的专家。帖子称两种稀疏维度正交。</p>
-<p id="e0015-2" data-points="p0015">Engram 用类哈希的 O(1) 查表分担静态事实和局部模式的处理。O(1) 表示查找成本不随表规模增长。帖子认为，这样可把计算留给深度推理、数学和代码。</p>
-<p class="callout extra" id="e0015-3" data-points="p0015">补充 · 据原文。<a href="https://arxiv.org/abs/2601.07372">Engram 摘要</a>用 complementary（互补）描述它与 MoE 的关系。已核实，摘要报告 O(1) 查表。论文用多头哈希定位表项，摘要报告推理、代码和数学任务的增益比知识检索更明显。</p>
-<h3>Memory Layers · 可训练的键值表</h3>
-<p id="e0016-1" data-points="p0016">Meta FAIR 在 2024 年发表 Memory Layers at Scale。Key-Value 记忆层用键定位可训练的值，每次只激活少量表项。它替换部分 FFN（前馈网络）。</p>
-<p id="e0016-2" data-points="p0016">帖子说推理 FLOPs 几乎不增加，记忆参数可扩到 128B。帖子强调，它在事实密集型任务上大幅超过同算力稠密模型与 MoE。</p>
-<div class="callout extra"><p><b>补充 · 据原文</b>。已核实，128B 指记忆参数规模上限。摘要写的是不增加 FLOPs。摘要还报告超过两倍算力的稠密模型，以及算力和参数量都对齐的 MoE。事实类任务的增益最明显。</p><p class="links"><a href="https://arxiv.org/abs/2412.09764">Memory Layers at Scale</a></p></div>
+<section class="sec" id="s5" data-toc="DeepSeek 与 Meta" data-source-section="s5">
+<header class="doc-head"><h2>DeepSeek 和 Meta 把事实查找与推理分开</h2></header>
+<div data-view="precision">
+<div class="compare close"><div>
+<p id="e0014-1" data-points="p0014">为什么要把查找和推理分开？传统 Transformer 用稠密计算记静态事实。这要花费大量浮点运算（FLOPs）。DeepSeek 和 Meta 都想让模型少花这部分算力。</p>
+</div><div>
+<p id="e0015-1" data-points="p0015"><b>DeepSeek-AI 与北大，2026 年。</b>Engram 引入条件记忆。MoE 的条件计算选择要动用哪些计算单元，条件记忆选择要查哪些信息。</p>
+<p id="e0015-2" data-points="p0015">两种选择彼此正交，可以各自稀疏地进行。Engram 用类哈希的 O(1) 查表取回静态事实和局部模式。</p>
+<p id="e0015-3" data-points="p0015">这样省下的算力就能留给深度推理，也能用来解数学题和写代码。</p>
+</div></div>
+<div class="further"><h3>Meta 增加的是哪些参数？</h3>
+<p id="e0016-1" data-points="p0016">Meta FAIR 在 2024 年发表了 Memory Layers。可训练的 Key-Value 记忆层取代了部分 FFN（前馈网络）。通过稀疏激活，每次只用到其中一部分。</p>
+<div class="stats"><div class="stat" id="e0016-2" data-points="p0016" data-unit="记忆参数" data-source-lines="73"><b>128B</b><span>记忆参数达到这一规模时，推理 FLOPs 几乎没增加。据帖中对事实密集型任务的比较，该方法大幅领先同算力的稠密模型和 MoE。</span></div></div>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div>
+<p id="dense-cost" data-points="p0014"><strong>静态事实可以查，算力留给推理。</strong>DeepSeek 与 Meta 瞄准同一项开支。传统 Transformer 依靠稠密计算记事实，耗费大量 FLOPs。查找能分担这项工作。</p>
+</div><div class="matrix-wrap">
+<table role="table" id="dense-lookup" data-points="p0015 p0016"><caption>查什么，换掉哪部分计算</caption><tbody>
+<tr><th scope="row">Engram · 2026<br>DeepSeek-AI 与北大</th><td>条件记忆与 MoE 的条件计算正交，构成独立的稀疏维度。用类哈希 O(1) 查表承接静态事实与局部模式，省出算力做深度推理、数学和代码。</td></tr>
+<tr><th scope="row">Memory Layers · 2024<br>Meta FAIR</th><td>用可训练的 Key-Value 记忆层替换部分 FFN，按需稀疏激活。</td></tr>
+</tbody></table>
+<div class="stats"><div class="stat" id="dense-parameters" data-points="p0016" data-unit="记忆参数" data-source-lines="73"><b>128B</b><span>Meta 记忆参数规模。推理 FLOPs 几乎不增加。</span></div></div>
+<p id="dense-baseline" data-points="p0016" class="tools"><b>比较条件</b>　帖子称，在事实密集型任务上，Meta 大幅领先同算力的稠密模型和 MoE。</p>
+</div></div>
+</div>
 </section>
-<section class="sec" id="s6" data-toc="字节与阿里" data-source-section="s6"><header class="doc-head"><h2>字节与阿里用 RL 训练模型管理记忆</h2></header>
-<p id="e0017-1" data-points="p0017">Tao Wang 认为，字节和阿里是近一年用强化学习（RL）训练模型管理记忆的代表。</p>
-<h3>MemAgent · 为长文问答维护定长记忆</h3>
-<p id="e0018-1" data-points="p0018">ByteDance Seed 与清华在 2025 年发表 MemAgent。它保留 Transformer 架构。Agent 分段读长文，RL 训练模型用新一段和已有记忆覆写定长记忆块。读完后用最终记忆回答。</p>
-<p id="e0018-2" data-points="p0018">帖子说，模型仅在 8K/32K 上下文训练，就能外推到 3.5M Token 的问答，性能几乎无损。</p>
-<p class="callout extra" id="e0018-3" data-points="p0018">补充 · 据原文。<a href="https://arxiv.org/abs/2507.02259">MemAgent 摘要</a>中的 8K 是上下文窗口，32K 是训练文本长度。已核实，3.5M Token 是外推问答所用的文本长度。摘要报告性能损失低于 5%。论文扩展 DAPO 强化学习方法以支持多轮会话。</p>
-<h3>AgeMem · 学习调用记忆工具</h3>
-<p id="e0019-1" data-points="p0019">帖子把 2026 年的 AgeMem 列在 Alibaba Group 名下。它把长期记忆的增、删、改、查，与短期上下文管理都表示为 Agent 工具动作。</p>
-<p id="e0019-2" data-points="p0019">多阶段强化学习训练模型决定何时记、何时忘和何时检索。该策略来自训练，区别于人工写死的启发式规则。</p>
-<p class="callout extra" id="e0019-3" data-points="p0019">补充 · 据原文。<a href="https://arxiv.org/abs/2601.01885">AgeMem 论文</a>署名机构为武汉大学与 Alibaba Group。工具表将 ADD、UPDATE、DELETE 归入长期记忆。RETRIEVE、SUMMARY、FILTER 归入短期记忆。RETRIEVE 把长期存储中的条目取进当前上下文。论文用三阶段渐进式 RL 和按步骤分配反馈的 step-wise GRPO 训练策略。</p>
+<section class="sec" id="s6" data-toc="字节与阿里" data-source-section="s6">
+<header class="doc-head"><h2>字节和阿里用强化学习训练模型管理记忆</h2></header>
+<div data-view="precision">
+<div class="compare close"><div>
+<p id="e0017-1" data-points="p0017">回顾发帖前近一年，Tao Wang 选了字节和阿里作为国内代表。两家都用强化学习（RL）训练模型管理记忆。一项研究让模型边读边改写，另一项教它选择记忆动作。</p>
+</div><div>
+<p id="e0018-1" data-points="p0018"><b>如何读完超长文本？</b>ByteDance Seed 与清华在 2025 年提出 MemAgent。它不改 Transformer 架构，把长文交给 Agent 分段阅读。</p>
+<p id="e0018-2" data-points="p0018">每读完一段，模型都要在有限空间里保留有用信息。端到端 RL 训练模型根据新内容动态覆写这块定长记忆。</p>
+<div class="stats"><div class="stat" id="e0018-3" data-points="p0018" data-unit="Token" data-source-lines="83"><b>3.5M</b><span>Token 是问答任务的外推长度。据帖中描述，模型仅用 8K/32K 上下文训练，外推后性能几乎无损。</span></div></div>
+</div></div>
+<div class="further"><h3>如何决定该用哪个工具？</h3>
+<p id="e0019-1" data-points="p0019">帖子把 2026 年的 AgeMem 归在阿里巴巴（Alibaba Group）名下。它把长期记忆的增删改查和短期上下文管理都表示成 Agent 可选的工具动作。</p>
+<p id="e0019-2" data-points="p0019">训练分多阶段渐进开展。模型通过强化学习掌握选择时机，自己决定何时记、何时忘，以及何时检索。</p>
+<p id="e0019-3" data-points="p0019">这样，动作的触发时机就不依赖人工写死的启发式规则。</p>
+</div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div>
+<p id="dense-rl" data-points="p0017"><strong>一个学改写，一个学选择。</strong>Tao Wang 用字节和阿里概括发帖前近一年的国内进展。两者都用强化学习（RL）训练模型管理记忆。</p>
+<p id="dense-policy" data-points="p0019" class="tools"><b>AgeMem · 2026</b>　帖中归于阿里（Alibaba Group）。多阶段渐进强化学习让模型自主决定何时记、何时忘、何时检索，不用人工写死的启发式规则。</p>
+</div><div class="matrix-wrap">
+<div class="diagram"><span class="label">MemAgent 的阅读循环</span><p id="dense-segments" data-points="p0018" class="sequence"><span class="node">Agent 分段阅读</span><span class="node">动态覆写定长记忆</span></p>
+</div>
+<p id="dense-segment-model" data-points="p0018" class="tools"><b>MemAgent · 2025</b>　ByteDance Seed 与清华不改 Transformer 架构，用端到端 RL 训练记忆更新策略。</p>
+<div class="stats"><div class="stat" id="dense-transfer" data-points="p0018" data-unit="Token" data-source-lines="83"><b>3.5M</b><span>Token · 问答外推长度。仅用 8K/32K 上下文训练，帖子称性能几乎无损。</span></div></div>
+<table role="table" id="dense-actions" data-points="p0019"><caption>AgeMem 把两类操作统一为工具动作</caption><tbody>
+<tr><th scope="row">长期记忆</th><td>对存储条目做增删改查。</td></tr>
+<tr><th scope="row">短期记忆</th><td>管理当前上下文。</td></tr>
+</tbody></table>
+</div></div>
+</div>
 </section>
-<section class="sec" id="s7" data-toc="两条阅读路线" data-source-section="s6"><header class="doc-head"><h2>做业务落地与看未来 1–2 年，读两组材料</h2></header>
-<p id="e0020-1" data-points="p0020">做 Agent 业务落地时，Tao Wang 建议先看三家。看 Anthropic 怎样用文件和进度记录交接、怎样清理上下文。看 OpenAI Cookbook 怎样注入状态和异步蒸馏。看 Google Cloud ADK/Memory Bank 怎样托管分层记忆。</p>
-<p id="e0021-1" data-points="p0021">关注未来 1–2 年模型自身怎么记忆时，Tao Wang 建议按三组读。Google Titans/MIRAS 对应推理期在线学习。DeepSeek Engram 和 Meta Memory Layers 对应参数级稀疏查表。字节 MemAgent 和阿里 AgeMem 对应用 RL 学记忆读写。</p>
-<div class="callout extra"><p><b>补充 · 阅读范围</b>。这里的 1–2 年是帖子的阅读视野。来源表中的实验结果对应各自的任务与设置。</p></div>
-<div class="extra" id="memory-sim"><h3>教学示例 · 同一个长任务的两种记忆处理</h3><p>任务跨会话，也要读超长文档。两条分支分别展示可复用的用户状态和长文问答中的工作记忆。</p>
+<section class="sec" id="s7" data-toc="两条阅读路线" data-source-section="s6">
+<header class="doc-head"><h2>业务落地和模型研究各有阅读路线</h2></header>
+<div data-view="precision">
+<div class="compare close"><div>
+<p id="e0020-1" data-points="p0020"><b>做 Agent 业务。</b>Tao Wang 建议参考 Anthropic 的文件、进度与上下文清理方案。还可以看 OpenAI Cookbook 如何注入结构化状态并异步蒸馏。需要托管和分层时，读 Google Cloud 的 ADK 与 Memory Bank。</p>
+</div><div>
+<p id="e0021-1" data-points="p0021"><b>展望未来 1–2 年。</b>Tao Wang 关注模型能学会什么。Google Titans 和 MIRAS 讨论推理期在线学习。</p>
+<p id="e0021-2" data-points="p0021">DeepSeek Engram 和 Meta Memory Layers 用参数层稀疏查表。字节 MemAgent 和阿里 AgeMem 用 RL 教模型读写记忆。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div>
+<p id="dense-deploy" data-points="p0020"><strong>要做 Agent 业务，先查工程方案。</strong>Tao Wang 按团队当前要解决的问题给出阅读建议。</p>
+<p id="dense-horizon" data-points="p0021" class="tools"><b>研究视角</b>　Tao Wang 展望未来 1–2 年，关注模型自己如何记忆。</p>
+</div><div class="matrix-wrap">
+<table role="table" id="dense-services" data-points="p0020"><caption>业务需要什么支持</caption><tbody>
+<tr><th scope="row">文件交接进度、清理上下文</th><td>Anthropic</td></tr>
+<tr><th scope="row">注入结构化状态、异步蒸馏</th><td>OpenAI Cookbook</td></tr>
+<tr><th scope="row">分层管理与托管</th><td>Google Cloud 的 ADK 和 Memory Bank</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">从模型机制找论文</span><div class="entries"><p id="dense-models" data-points="p0021"><span class="entry"><b>推理时在线学习</b><span>Google 的 Titans 和 MIRAS</span></span>
+<span class="entry"><b>参数层稀疏查表</b><span>DeepSeek 的 Engram、Meta 的 Memory Layers</span></span>
+<span class="entry"><b>用 RL 学读写</b><span>字节 MemAgent、阿里 AgeMem</span></span></p>
+</div></div></div></div>
+</div>
+<div class="extra" id="memory-sim"><h3>教学示例 · 跨会话接手一份长文</h3>
+<p>选择分支，逐步观察任务开始、运行和结束时，用户偏好与文档信息分别存在哪里。</p>
 <div class="sim"><script type="application/json">{"label": "分支 A · OpenAI", "flow": {"nodes": [{"id": "start", "x": 95, "y": 58, "t": "启动任务", "w": 146}, {"id": "run", "x": 265, "y": 58, "t": "任务运行", "w": 146}, {"id": "end", "x": 435, "y": 58, "t": "结束任务", "w": 146}], "edges": [{"f": "start", "t": "run"}, {"f": "run", "t": "end"}]}, "steps": [{"act": "start", "say": "运行前注入用户画像和偏好。"}, {"act": "run", "say": "运行中调用工具写 Session Notes。", "edge": "start>run"}, {"act": "end", "say": "会话结束后蒸馏持久信息，合并重复和冲突条目。", "edge": "run>end"}], "alts": [{"label": "分支 B · MemAgent", "steps": [{"act": "start", "say": "把长文切成多个片段。"}, {"act": "run", "say": "逐段阅读。每读一段，就覆写定长记忆。", "edge": "start>run"}, {"act": "end", "say": "读完后根据最终记忆回答。", "edge": "run>end"}]}], "note": "教学示例。主流程为分支 A · OpenAI 状态生命周期。"}</script></div>
-<p class="links"><a href="https://developers.openai.com/cookbook/examples/agents_sdk/context_personalization">OpenAI Cookbook 状态示例</a> <a href="https://arxiv.org/abs/2507.02259">MemAgent 摘要</a></p></div>
-</section>
-<section class="sec" id="s8" data-toc="来源核实表" data-source-section="s6"><header class="doc-head"><h2>按公司回查论文与博客</h2></header>
-<p id="e0022-1" data-points="p0022">Tao Wang 按公司列出论文和博客。下表给出每篇材料的可访问地址、发表信息和核实结果。</p>
-<div class="extra"><table class="data"><caption>补充 · 据原文核实的 16 条来源</caption><thead><tr><th scope="col">帖子分组</th><th scope="col">标题与链接</th><th scope="col">机构与日期</th><th scope="col">状态与说明</th></tr></thead><tbody>
-<tr><td data-label="帖子分组">Anthropic</td><td data-label="标题与链接"><a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a></td><td data-label="机构与日期">Anthropic · 2025-09-29</td><td data-label="状态与说明">已核实 · 注意力预算、Context Rot、按需加载和压缩。</td></tr>
-<tr><td data-label="帖子分组">Anthropic</td><td data-label="标题与链接"><a href="https://claude.com/resources/articles/context-management">Managing context on the Claude Developer Platform</a></td><td data-label="机构与日期">Anthropic · 2025-09-29</td><td data-label="状态与说明">已核实 · 文件记忆与清理历史工具结果。</td></tr>
-<tr><td data-label="帖子分组">Anthropic</td><td data-label="标题与链接"><a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents">Effective harnesses for long-running agents</a></td><td data-label="机构与日期">Anthropic · 2025-11-26</td><td data-label="状态与说明">已核实 · 两个 Agent 角色通过清单、进度文件与 Git 交接。</td></tr>
-<tr><td data-label="帖子分组">Anthropic</td><td data-label="标题与链接"><a href="https://www.anthropic.com/research/components-of-agent-memory">The components of agent memory</a></td><td data-label="机构与日期">Anthropic · 2026-11-06</td><td data-label="状态与说明">已核实 · 用空闲期回放解释长期记忆整理。</td></tr>
-<tr><td data-label="帖子分组">OpenAI</td><td data-label="标题与链接"><a href="https://developers.openai.com/cookbook/examples/agents_sdk/context_personalization">Context Engineering for Personalization - State Management with Long-Term Memory Notes</a></td><td data-label="机构与日期">OpenAI Cookbook（Emre Okcular）· 2026-01-05</td><td data-label="状态与说明">已核实 · 状态注入、笔记、蒸馏、合并与优先级。</td></tr>
-<tr><td data-label="帖子分组">OpenAI</td><td data-label="标题与链接"><a href="https://developers.openai.com/cookbook/examples/agents_sdk/session_memory">Context Engineering - Short-Term Memory Management with Sessions</a></td><td data-label="机构与日期">OpenAI Cookbook（Emre Okcular）· 2025-09-09</td><td data-label="状态与说明">已核实 · 裁剪与摘要缓解过期计划的干扰。</td></tr>
-<tr><td data-label="帖子分组">OpenAI</td><td data-label="标题与链接"><a href="https://openai.com/index/memory-and-new-controls-for-chatgpt/">Memory and new controls for ChatGPT</a></td><td data-label="机构与日期">OpenAI · 2024-02-13，页内更新 2024-09-05、2025-04-10、2025-06-03</td><td data-label="状态与说明">已核实 · 保存的记忆、历史参考与用户控制。</td></tr>
-<tr><td data-label="帖子分组">Google</td><td data-label="标题与链接"><a href="https://arxiv.org/abs/2501.00663">Titans: Learning to Memorize at Test Time</a></td><td data-label="机构与日期">Google Research（Behrouz, Zhong, Mirrokni）· v1 2024-12-31</td><td data-label="状态与说明">有出入 · 超过 2M 的检索上下文已核实。DeepMind 归属未确认。</td></tr>
-<tr><td data-label="帖子分组">Google</td><td data-label="标题与链接"><a href="https://arxiv.org/abs/2504.13173">It's All Connected: A Journey Through Test-Time Memorization, Attentional Bias, Retention, and Online Optimization</a></td><td data-label="机构与日期">Google Research · v1 2025-04-17</td><td data-label="状态与说明">有出入 · 原文署 Google Research。DeepMind 归属未确认。在线优化是帖子的概括。</td></tr>
-<tr><td data-label="帖子分组">Google</td><td data-label="标题与链接"><a href="https://research.google/blog/titans-miras-helping-ai-have-long-term-memory/">Titans + MIRAS: Helping AI have long-term memory</a></td><td data-label="机构与日期">Google Research · 2025-12-04</td><td data-label="状态与说明">有出入 · 博客署 Google Research。超过 2M 的上下文已核实。</td></tr>
-<tr><td data-label="帖子分组">Google Cloud</td><td data-label="标题与链接"><a href="https://cloud.google.com/blog/products/ai-machine-learning/vertex-ai-memory-bank-in-public-preview">Vertex AI Memory Bank in public preview</a></td><td data-label="机构与日期">Google Cloud · 2025-07-08</td><td data-label="状态与说明">已核实 · 公告发布时为托管服务的公开预览。</td></tr>
-<tr><td data-label="帖子分组">Google Cloud</td><td data-label="标题与链接"><a href="https://cloud.google.com/blog/topics/developers-practitioners/remember-this-agent-state-and-memory-with-adk">Remember this: Agent state and memory with ADK</a></td><td data-label="机构与日期">Google Cloud（Megan O'Keefe, Amit Maraj）· 2025-08-01</td><td data-label="状态与说明">有出入 · 帖子链接返回 404。指南实际位于开发者栏目。</td></tr>
-<tr><td data-label="帖子分组">DeepSeek</td><td data-label="标题与链接"><a href="https://arxiv.org/abs/2601.07372">Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models</a></td><td data-label="机构与日期">Peking University + DeepSeek-AI · v1 2026-01-12</td><td data-label="状态与说明">有出入 · O(1) 查表已核实。摘要称与 MoE 互补。</td></tr>
-<tr><td data-label="帖子分组">Meta</td><td data-label="标题与链接"><a href="https://arxiv.org/abs/2412.09764">Memory Layers at Scale</a></td><td data-label="机构与日期">Meta FAIR · v1 2024-12-12</td><td data-label="状态与说明">有出入 · 128B 已核实。摘要写不增加 FLOPs。</td></tr>
-<tr><td data-label="帖子分组">字节</td><td data-label="标题与链接"><a href="https://arxiv.org/abs/2507.02259">MemAgent · Reshaping Long-Context LLM with Multi-Conv RL-based Memory Agent</a></td><td data-label="机构与日期">ByteDance Seed + 清华 AIR（SIA-Lab）· v1 2025-07-03，ICLR 2026 Oral</td><td data-label="状态与说明">有出入 · 8K 是上下文，32K 是训练文本。3.5M 问答已核实，性能损失低于 5%。</td></tr>
-<tr><td data-label="帖子分组">阿里</td><td data-label="标题与链接"><a href="https://arxiv.org/abs/2601.01885">Agentic Memory: Learning Unified Long-Term and Short-Term Memory Management for Large Language Model Agents</a></td><td data-label="机构与日期">武汉大学 + Alibaba Group · v1 2026-01-05，ACL'26</td><td data-label="状态与说明">有出入 · 武汉大学与 Alibaba Group 共同署名。检索归短期记忆。</td></tr>
-</tbody></table></div>
-<details class="extra"><summary>展开原帖中的 16 个链接</summary><ol class="refs">
-<li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic · Effective context engineering for AI agents</a></li>
-<li><a href="https://www.anthropic.com/news/context-management">Anthropic · Managing context on the Claude Developer Platform</a></li>
-<li><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Anthropic · Effective harnesses for long-running agents</a></li>
-<li><a href="https://www.anthropic.com/research/components-of-agent-memory">Anthropic · The components of agent memory</a></li>
-<li><a href="https://cookbook.openai.com/examples/agents_sdk/context_personalization">OpenAI · Context Engineering for Personalization - State Management with Long-Term Memory Notes</a></li>
-<li><a href="https://cookbook.openai.com/examples/agents_sdk/session_memory">OpenAI · Context Engineering - Short-Term Memory Management with Sessions</a></li>
-<li><a href="https://openai.com/index/memory-and-new-controls-for-chatgpt/">OpenAI · Memory and new controls for ChatGPT</a></li>
-<li><a href="https://arxiv.org/abs/2501.00663">Google · Titans</a></li>
-<li><a href="https://arxiv.org/abs/2504.13173">Google · It's All Connected</a></li>
-<li><a href="https://research.google/blog/titans-miras-helping-ai-have-long-term-memory/">Google · Titans + MIRAS</a></li>
-<li><a href="https://cloud.google.com/blog/products/ai-machine-learning/vertex-ai-memory-bank-in-public-preview">Google Cloud · Vertex AI Memory Bank in public preview</a></li>
-<li><a href="https://cloud.google.com/blog/products/ai-machine-learning/remember-this-agent-state-and-memory-with-adk">Google Cloud · Remember this</a>（帖子链接返回 404）</li>
-<li><a href="https://arxiv.org/abs/2601.07372">DeepSeek · Conditional Memory via Scalable Lookup</a></li>
-<li><a href="https://arxiv.org/abs/2412.09764">Meta · Memory Layers at Scale</a></li>
-<li><a href="https://arxiv.org/abs/2507.02259">字节 · MemAgent</a></li>
-<li><a href="https://arxiv.org/abs/2601.01885">阿里 · Agentic Memory</a></li>
-</ol></details>
-<div class="extra"><h3>补充 · 站内另见</h3><ul>
-<li><a href="../../research/agent-memory-components/agent-memory-components.html">Anthropic 记忆组件</a>。回查记忆采集、巩固、表示和核对。</li>
-<li><a href="../../research/always-on-agents/always-on-agents.html">Always-on Agents</a>。看持续运行的 Agent 如何保存信息。</li>
-<li><a href="../../courses/eecs498-aase/L16-agent-memory.html">Agent Memory</a>。回查 Agent 记忆的课程框架。</li>
-<li><a href="../../courses/eecs498-aase/L15-compaction-caching.html">Compaction &amp; Caching</a>。回查长会话压缩及缓存。</li>
-<li><a href="../../courses/ntu-ml2026/L02-context-engineering.html">上下文工程</a>。看如何为一次模型调用组织输入。</li>
-<li><a href="../../courses/ntu-ml2026/L05-harness-engineering.html">Harness Engineering</a>。回查支撑 Agent 运行的外部框架。</li>
-<li><a href="../../courses/ntu-ml2026/L08-self-evolving-agent.html">Self-Evolving Agent</a>。在课程讲解中回查 Titans。</li>
-</ul></div>
-</section>
-<section class="sec extra" id="quiz" data-toc="应用小测"><header class="doc-head"><h3>应用小测</h3></header>
+<p class="links"><a href="https://cookbook.openai.com/examples/agents_sdk/context_personalization">OpenAI 个性化指南</a><a href="https://arxiv.org/abs/2507.02259">MemAgent 论文</a></p></div></section>
+<section class="sec" id="s8" data-view="shared" data-toc="论文与博客">
+<header class="doc-head"><h2>按公司查阅论文和博客</h2></header>
+<p id="e0022-1" data-points="p0022">Tao Wang 按公司整理了论文和博客。以下链接沿用原帖地址，研究归属、性能描述和展望均按发帖时的说法讲解。</p>
+
+<h3>Anthropic</h3><nav class="refs-grid" aria-label="Anthropic 资料"><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">上下文工程</a><a href="https://www.anthropic.com/news/context-management">Claude 记忆与清理</a><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">长任务交接</a><a href="https://www.anthropic.com/research/components-of-agent-memory">Agent 记忆的组成</a></nav>
+<h3>OpenAI</h3><nav class="refs-grid" aria-label="OpenAI 资料"><a href="https://cookbook.openai.com/examples/agents_sdk/context_personalization">个性化状态</a><a href="https://cookbook.openai.com/examples/agents_sdk/session_memory">短期会话管理</a><a href="https://openai.com/index/memory-and-new-controls-for-chatgpt/">ChatGPT 记忆控制</a></nav>
+<h3>Google Research 与 DeepMind</h3><nav class="refs-grid" aria-label="Google Research 与 DeepMind 资料"><a href="https://arxiv.org/abs/2501.00663">Titans 论文</a><a href="https://arxiv.org/abs/2504.13173">MIRAS 论文</a><a href="https://research.google/blog/titans-miras-helping-ai-have-long-term-memory/">研究团队解读</a></nav>
+<h3>Google Cloud</h3><nav class="refs-grid" aria-label="Google Cloud 资料"><a href="https://cloud.google.com/blog/products/ai-machine-learning/vertex-ai-memory-bank-in-public-preview">Vertex AI Memory Bank</a><a href="https://cloud.google.com/blog/products/ai-machine-learning/remember-this-agent-state-and-memory-with-adk">ADK 状态与记忆</a></nav>
+<h3>DeepSeek 与 Meta</h3><nav class="refs-grid" aria-label="DeepSeek 与 Meta 资料"><a href="https://arxiv.org/abs/2601.07372">DeepSeek · Engram</a><a href="https://arxiv.org/abs/2412.09764">Meta · Memory Layers</a></nav>
+<h3>字节与阿里</h3><nav class="refs-grid" aria-label="字节与阿里 资料"><a href="https://arxiv.org/abs/2507.02259">字节 · MemAgent</a><a href="https://arxiv.org/abs/2601.01885">阿里 · AgeMem</a></nav>
+<aside class="collection-notes extra"><p>原帖没有单独的标题，课名取自首句主题。帖内的查表复杂度因排版重复显示，本页合并为一次。</p></aside></section>
+<section class="sec extra" id="quiz" style="min-height:calc(100dvh - var(--view-offset))" data-view="shared" data-toc="应用小测">
+<header class="doc-head"><h3>应用小测</h3></header>
+<p class="meta">沿用原课练习。第 2 题的梯度设定和第 5 题的动作分类是练习补充，原帖未展开。</p>
 <div class="quiz"><script type="application/json">[{"q": "一个团队用 Vertex AI Memory Bank 找回上次会话的偏好。记忆在哪里？", "opts": ["Agent 连接的托管服务", "模型的训练参数", "Titans 的测试时权重"], "a": 0, "why": "Memory Bank 是工程层的托管服务，负责提取并检索跨会话记忆。", "back": 4}, {"q": "若系统在推理时用梯度度量 Surprise，并更新神经记忆模块的权重，最符合哪种方法？", "opts": ["ADK 检索跨会话记忆", "OpenAI 注入用户状态", "Titans 测试时记忆"], "a": 2, "why": "Titans 在测试时更新神经记忆模块的权重。", "back": 4}, {"q": "如果希望把静态模式的处理从稠密计算中分担出来，Engram 提供了什么？", "opts": ["对每个 Token 运行更多稠密计算", "按输入索引的 O(1) 记忆查表", "跨会话检索写在文件里的笔记"], "a": 1, "why": "Engram 用条件记忆查表，分担可查表的模式。", "back": 5}, {"q": "模型分段读文档，每次覆写定长记忆，最终根据记忆回答。哪项符合 MemAgent？", "opts": ["保留 Transformer 并训练记忆策略", "扩大 Transformer 的训练窗口到 3.5M", "用动态 FFN 代替 Transformer"], "a": 0, "why": "MemAgent 保留 Transformer，训练模型按片段更新工作记忆。", "back": 6}, {"q": "AgeMem 把长期存储中的条目取进当前上下文。论文怎样归类这个动作？", "opts": ["长期记忆动作，由人工触发规则决定", "长期记忆动作，因为数据在长期存储", "短期记忆动作，调用时机由训练得来"], "a": 2, "why": "RETRIEVE 的目标是当前上下文，论文把它列为短期记忆动作。", "back": 6}]</script></div>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
