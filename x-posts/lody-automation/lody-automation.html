@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>Lody Automation 与状态感知</title><style>
+<title>Agent 要能睡下再被事件叫醒，缺的是一层持久化基底：Lody Automation 的设计</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,250 +84,805 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">Lody Automation 与状态感知</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" data-toc="开篇：作者的判断" id="s1" data-source-section="s1">
-  <header class="doc-head"><span class="kicker">X 长文 · wibus.松 · @wibus_wee · 2026-11-12 北京 11:11 · 中文</span><h1>Agent 要能睡下再被事件叫醒，缺的是一层持久化基底：Lody Automation 的设计</h1>
-  <p class="lede" data-points="p00" id="h-lede">发长文的那条推文里，作者的判断是：Agent 框架之间的较量，最后会离开 Prompt 与工作流编排，回到<b>状态机</b>和<b>持久化</b>系统设计上。长文记录 Lody Automation 怎么设计，以及下一步还能做什么。</p>
-  <p class="links extra"><a href="https://x.com/wibus_wee/status/2120716116733706749">原帖 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://x.com/i/article/2120433632309596160">X 长文 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://github.com/LodyAI/Lody">LodyAI/Lody 仓库 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://github.com/LodyAI/Lody/pull/1952">PR #1952（功能实际所在） <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="../../radar/index.html">雷达里的 Lody 条目</a><a href="lody-automation-close.html">精读版（加密，全文对照）</a><span>导读约 12 分钟</span></p>
-  <div class="doc-body">
-    <p class="extra" id="h-quote">补充 · 文中提到的引用推（2026-11-07 北京 10:52）：他给 Lody 加了一个底层自动化模块，能放开编排，也能借此观察 Agent 怎么用它；这个机制早年在 Cradle 里做过，有的 Harness 叫它 codemode schedule。</p>
-    <ul class="tldr extra" id="tldr">
-      <li><a href="#s3">第 3 节 · 四个要「睡下再醒」的场景：CI 失败、额度耗尽、合并归档、动态规则</a></li>
-      <li><a href="#s4">第 4 节 · 作者认为通用基底只需要 6 种能力</a></li>
-      <li><a href="#s6">第 6–8 节 · Lody 的做法：JS 条件、本机 SQLite Ledger、投递前复核</a></li>
-      <li><a href="#s9">第 9 节 · 模拟器：一条 CI 续跑怎样走，遇到 Stop 或忙碌时怎样</a></li>
-      <li><a href="#s12">第 12 节 · 恢复只是第一个用例，目标是状态感知</a></li>
-    </ul>
-  </div>
-  <div class="src article">原帖 <span class="source-anchor" data-source-section="s2"><a href="https://x.com/wibus_wee/status/2120716116733706749">wibus.松 · 2026-11-12 发布推文</a></span><span class="source-anchor" data-source-section="s1"></span></div>
-</header></section>
-<section class="sec" data-toc="缺的是持久化基底" id="s2" data-source-section="s3">
-  <header class="doc-head"><span class="kicker">开篇 · 原图 1</span><h2>真要做事件驱动的 Agent，会撞上一堵墙：缺一层干净、通用的持久化基底</h2></header>
-  <div class="doc-body">
-    <figure class="figure orig" data-asset="img-1" data-points="p01" id="f1"><img src="images/cover.jpg" alt="文章封面：Lody Automation 字样"><figcaption><b>原图 1 · 文章封面</b><span class="source-anchor" data-source-section="s3">出处：wibus.松 X 长文 · <a href="https://x.com/wibus_wee/status/2120716116733706749">封面</a></span><p class="how">怎么看：封面只有 Lody Automation 这个名字，交代本文讲的模块。</p></figcaption></figure>
-    <p data-points="p01" id="p1">近来大家讨论 LLM Agent 架构，话题集中在 Harness 层的 Loop、上下文窗口管理、Tool Call 与 Write-Ahead Journal。作者说，等你在真实生产环境里搭事件驱动（Event-Driven）的自主工作流，就会碰到一堵隐藏的硬墙：底下没有一层干净、通用的持久化基底（Durable Substrate）。下文结合 Sorbet、Lody 里实际演进遇到的问题，回答底层缺什么、架构怎么设计。</p>
-    <p data-points="p02" id="p2">对应的实现在 Lody 最新的 PR（文中写 #1925）：它借 lody automation 和 MCP 工具 lody_automation，加入了 Durable, Session-bound JavaScript Waits——挂在某个 Session 上、重启也不丢的 JavaScript 等待。</p>
-    <div class="callout extra" id="p2x"><p><b>补充 · PR 编号核对</b></p><p>公开仓库的 #1925 是项目创建向导，与自动化无关；这个功能在 <a href="https://github.com/LodyAI/Lody/pull/1952">PR #1952</a>（2026-10-31 合并），用词和流程图都对得上。是否笔误，<b>未确认</b>。</p></div>
-    <p data-points="p03" id="p3">想了解详情，他建议在 Lody 里直接问自己的 Agent「Lody automation 是什么呀？」；他还说，用上它会得到一种以前没有的编排工作流的方式。</p>
-    <p data-points="p04" id="p4">他在<a href="https://x.com/wibus_wee/status/2118899370674602185">之前的推文（2026-11-07）</a>里略提过这些，这篇是展开的记录。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s3"><a href="https://x.com/wibus_wee/status/2120716116733706749">开篇</a></span></div>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">Agent 要能睡下再被事件叫醒，缺的是一层持久化基底：Lody Automation 的设计</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="s1" data-toc="起点与原文" data-source-section="s1" data-view="shared">
+<header class="doc-head"><span class="kicker">wibus.松 · X 长文 · 2026-11-12</span><h1 style="text-wrap:balance;font-size:clamp(29px,3.4vw,44px)">Agent 要能睡下再被事件叫醒，缺的是一层持久化基底：Lody Automation 的设计</h1></header>
+<p id="h-lede" data-points="intro" class="lede">同一条 CI 失败通知送来十次，Agent 应该动手几次？如果修复请求已提交，宿主却没收到确认就重启了呢？<b>系统得能查清上一次做到了哪里。</b></p>
+<p id="h-quote" data-points="intro">wibus.松（@wibus_wee）在<a href="https://x.com/wibus_wee/status/2120716116733706749">原帖</a>中预判，Agent 框架的竞争重心会从 Prompt 和工作流编排移向状态机与持久化。Lody Automation 是他用来说明这一判断的设计。</p>
+<p id="published" data-points="intro" data-source-section="s2" class="byline">2026-11-12T03:11:37Z　·　北京 11:11　·　<a href="https://x.com/i/article/2120433632309596160">阅读 X 长文</a>　·　<a href="https://x.com/wibus_wee/status/2118899370674602185">2026-11-07 前帖</a></p><nav id="tldr" class="lenses"><p><a href="#s3"><b>等什么</b>从四种中断看需要保存的状态</a><a href="#s7"><b>怎么接上</b>分开判断匹配、提交与投递</a><a href="#s9"><b>谁能叫停</b>用模拟器试一次 Stop 和恢复</a></p></nav>
 </section>
-<section class="sec" data-toc="四个场景" id="s3" data-source-section="s4">
-  <header class="doc-head"><span class="kicker">当 Agent 试图睡去并被事件唤醒</span><h2>四个场景都要求 Agent 先睡下，等事实到了再在原 Session 里醒来</h2></header>
-  <div class="doc-body">
-    <p data-points="p05" id="p5">作者让读者设想四种情况，<b>比如说</b>第一种：CI 失败后要闭环修复。Agent 推完代码，Session 空闲着等 CI；结果是 Failure 时，系统得带着日志把原 Session 叫醒去修，唤醒的形式是 Context-Event。另外，同一个 Webhook 就算重复送达 10 次，也只该换来 1 次精准的 Admission（准入）。</p>
-    <p data-points="p06" id="p6">第二种：Provider 额度用光。任务做到一半，API 返回 5 小时窗口的 Rate Limit，现有系统<b>通常</b>把它当成 model_error 或网络超时了事。作者要求的是：当前 Session、做完的 Effects 状态、请求边界都安全挂起，额度一恢复就自动 Continue，已经成功的副反应严禁盲目再来一遍。</p>
-    <p data-points="p07" id="p7">第三种：事实触发、条件稳定。PR 合并后用户要归档 Session，可归档<b>必须</b>等整个 Session 组真的稳定，不能<b>仅仅</b>凭它<b>看起来</b>暂时没事做。</p>
-    <p data-points="p08" id="p8">第四种：Agent 动态装规则。用户口头交代「以后该 Repo CI 失败就唤醒对应 Session」，这条指令该由宿主授权的 Action 落成一条跨 Session 长期存在的 Durable Rule；要是做成临时闭包，Tool Call 一结束它就没了。</p>
-    <p data-points="p09" id="p9">他的判断：许多 Agent Runtime 的执行层<b>往往</b>已经做得很完善，持久化接缝却还是一片空白。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s4"><a href="https://x.com/wibus_wee/status/2120716116733706749">当 Agent 试图“睡去并被事件唤醒”</a></span></div>
+<section class="sec" id="s2" data-toc="生产环境的缺口" data-source-section="s3">
+<header class="doc-head"><span class="kicker">02　/　生产环境的缺口</span><h2><span style="white-space:nowrap">执行</span>可以暂停，<span style="white-space:nowrap">等待</span>的<span style="white-space:nowrap">依据</span>得留下来</h2></header>
+<figure class="figure orig" id="f1" data-asset="img-1"><img src="images/cover.jpg" alt="文章封面：Lody Automation 字样"><figcaption><b>原图 1 · 文章封面</b><span class="source-anchor">出处：wibus.松 · <a href="https://x.com/i/article/2120433632309596160">开篇</a></span><p class="how">封面标出模块名。具体的输入和执行路径见原图 2。</p></figcaption></figure>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p1" data-points="gap">让 Agent 写出修复方案，是一轮执行的问题。想在 CI 出结果时把它叫回来，还得让等待跨过这轮执行。</p>
+</div><div><p id="p2" data-points="gap">已有讨论多聚焦 Harness 循环、上下文窗口、工具调用与预写日志。作者在 Sorbet 和 Lody 遇到另一道难题。生产中的事件驱动工作流缺乏一层通用的持久化基底。宿主重启，怎样让等待接得上？</p>
+</div></div>
+<p id="p3" data-points="pr">文中把这项改动记作 Lody PR #1925。宿主持久保存 JavaScript 等待。每个等待都绑定发起它的 Session（会话）。</p>
+<p id="p4" data-points="pr">命令行入口是 lody automation。用 MCP 则调用 lody_automation。</p>
+<aside class="callout extra" id="p2x">补充 · PR 编号沿用作者的记载。文中没有说明 Sorbet 具体指哪个项目。</aside></div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-gap" data-points="gap"><strong>等待要跨过一轮执行</strong>从 Sorbet、Lody 的经历看，Agent 的 Harness 循环、上下文窗口、工具调用与预写日志之外，事件驱动缺乏一层通用的持久化基底。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-pr" data-points="pr"><caption>作者所述的 Lody PR #1925</caption><tbody><tr><th scope="row">保存什么</th><td>持久保存 JavaScript 等待，绑定原 Session（会话）</td></tr>
+<tr><th scope="row">命令行</th><td>lody automation</td></tr>
+<tr><th scope="row">MCP 工具</th><td>lody_automation</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">等待跨轮次生效</span><div class="sequence"><div class="node">会话登记</div><div class="node">宿主保管</div><div class="node">原会话续跑</div></div></div>
+</div></div>
+</div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s3"><a href="https://x.com/i/article/2120433632309596160">生产环境的缺口</a></span></div>
 </section>
-<section class="sec" data-toc="6 种通用能力" id="s4" data-source-section="s5">
-  <header class="doc-head"><span class="kicker">需要怎样的通用 Substrate</span><h2>通用基底不碰业务概念，核心只需要 6 种系统能力</h2></header>
-  <div class="doc-body">
-    <p data-points="p10" id="p10">他不想把 GitHub、PR、Workspace 这种业务概念硬写进 Core，也不想上昂贵的 BPMN/DAG 工作流引擎。归纳起来，底层要的<b>只有</b> 6 个通用能力，依次如下。</p>
-    <ol class="steps">
-      <li data-points="p11" id="p11"><b>插件自治的持久化记录。</b>给每个插件一块追加写（Append-only）、有序、带 Cursor 的持久分区；提交结果用的语义跟 Composition Authority 相同，分 committed、not-committed、unknown、conflict 四种；若插件被卸载或停用，历史数据也不许被悄悄删掉；插件之间的数据<b>必须</b>严格隔开。</li>
-      <li data-points="p12" id="p12"><b>持久化触发器。</b>宿主可以替插件排定以后要做的事、把外部事件送进来，投递语义是 At-least-once，并附稳定的幂等键（Idempotency Key）。另外，触发器的元数据，以及下次执行时间、时钟策略、Callback 绑定，<b>必须</b>全部持久化；真触发时<b>必须</b>产出一个归 Scheduler Journal 托管的 Operation，内存里的计时器一丢就没，不能依赖。</li>
-      <li data-points="p13" id="p13"><b>激活时重水合。</b>宿主重启以后，插件别靠在 apply 里重新登记一遍规则冒充自己还在运转。要有明确的 Rehydration 生命周期，由插件读回自己的 Records，把未完成的工作再向宿主申报，宿主据此重新 Admit 或 Re-evaluate。</li>
-      <li data-points="p14" id="p14"><b>宿主托管的 Session Input 入口。</b>插件要叫醒某个 Session，不能冒充 User Message，<b>必须</b>用带完整 Provenance（来源溯源）的 Context-Event 注入；<b>必须</b>明确写出 Busy Policy，例如对方忙就入队、不丢弃，而且入队意图在正式 Admit 前就已经落盘；<b>必须</b>回一张身份稳定的 Receipt，重试也不会冒出第二个 Turn。</li>
-      <li data-points="p15" id="p15"><b>单插件的 Admission 预算与防护。</b>规则叫醒 Turn，Turn 再触发规则，<b>很容易</b>绕成死循环，因此宿主<b>必须</b>以插件为单位设防：Admitted-Turns 预算有上限，衍生深度（Derivation Depth）有上限；接连失败就隔离（Quarantine）；用户按下 Stop / Cancel，任何自动恢复都得让路。</li>
-      <li data-points="p16" id="p16"><b>Runtime 层的 Capacity 分类与挂起意图。</b>额度用尽属于 Journal 的原生语义，不该让插件当业务逻辑处理。Runtime 得有结构化的 Provider 错误解码器，把这类错误标成 blocked_on_capacity，别混进通用 Error；未完成的状态用持久化的 Work Intent 记着；预估的重置时间到了，<b>只</b>做一次 Re-check，并不据此断定容量回来了。</li>
-    </ol>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s5"><a href="https://x.com/wibus_wee/status/2120716116733706749">那么我们需要怎样的通用 Substrate？</a></span><span class="source-anchor" data-source-section="s6"></span><span class="source-anchor" data-source-section="s7"></span><span class="source-anchor" data-source-section="s8"></span><span class="source-anchor" data-source-section="s9"></span><span class="source-anchor" data-source-section="s10"></span><span class="source-anchor" data-source-section="s11"></span></div>
+<section class="sec" id="s3" data-toc="四个场景" data-source-section="s4">
+<header class="doc-head"><span class="kicker">03　/　四个场景</span><h2>四种<span style="white-space:nowrap">等待</span>，各有一个不能丢的<span style="white-space:nowrap">条件</span></h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p9" data-points="runtime">作者设想了四种情况。Agent Runtime 的执行层往往已很成熟，难处在于持久化。一次通知能不能触发一轮执行（Turn），要经过宿主准入。</p>
+</div><div><p id="p5" data-points="ci"><b>提交后等 CI。</b>原 Session 已空闲。若测试失败，系统应把日志装进带来源的 Context-Event，叫回原会话修复。同一 Webhook 即使重复送达 10 次，也只应有 1 次准入。</p>
+<p id="p6" data-points="quota"><b>执行中遇到限流。</b>Provider 的 API 遇到 5 小时窗口限流。系统通常报 model_error 或网络超时。应挂起当前 Session，保存已完成的 Effects 状态和请求边界。额度恢复再自动继续，成功的副作用不能重放。</p>
+<p id="p7" data-points="stable"><b>PR 合并后归档。</b>必须等整组 Session 稳定。仅仅看起来空闲，仍可能有子任务未收尾。</p>
+<p id="p8" data-points="rule"><b>让 Agent 安装规则。</b>用户要求今后该仓库 CI 失败就唤醒对应会话。宿主授权的 Action 应把这句话存成跨 Session 的规则。Tool Call 结束就消失的闭包做不到。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-runtime" data-points="runtime"><strong>先问中断后还缺什么</strong>Agent Runtime 往往能执行单轮任务。四个设想都要求持久化。准入决定能否开启一轮执行（Turn）。</p>
+<div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" data-unit="次" data-source-lines="41"><b>10 次</b><span>同一 Webhook 重复到达</span></div><div class="stat" style="flex-wrap:wrap;min-width:0" data-unit="次" data-source-lines="41"><b>1 次</b><span>期望的准入次数</span></div></div><p id="dense-ci" data-points="ci">提交后会话空闲。CI 失败时，10 次重复 Webhook 只应准入 1 次。把日志放进 Context-Event，唤回原 Session 修复。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-cases" data-points="quota rule stable"><caption>要保住的条件</caption><tbody><tr><th scope="row">额度</th><td>Provider 的 API 触发 5 小时窗口限流，系统通常误报 model_error 或网络超时。挂起当前 Session，存已完成的 Effects 状态及请求边界。额度恢复自动继续，成功副作用不能重放。</td></tr>
+<tr><th scope="row">归档</th><td>PR 合并还必须等整组 Session 稳定。仅仅看起来空闲，不足以归档。</td></tr>
+<tr><th scope="row">规则</th><td>Agent 将自然语言要求交给宿主授权的 Action，登记跨 Session 的规则。该仓库 CI 失败就叫醒对应会话。临时闭包会随 Tool Call 结束失效。</td></tr>
+</tbody></table>
+</div></div>
+</div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s4"><a href="https://x.com/i/article/2120433632309596160">四个场景</a></span></div>
 </section>
-<section class="sec" data-toc="Lody 的总体做法" id="s5" data-source-section="s12">
-  <header class="doc-head"><span class="kicker">核心架构与运作流 · 原图 2</span><h2>由 Session 登记 JS 条件，Host 在本机反复判断，成立时只往原 Session 队列放一条续跑</h2></header>
-  <div class="doc-body">
-    <p data-points="p17" id="p17">作者说这里只粗讲 Lody Automation 的解决思路，细节看 Lody 的代码。</p>
-    <p data-points="p18" id="p18">一句话版本：由 Session 登记一段 JavaScript 条件，Host 在本机一遍遍求值；条件成立，就只给原 Session 的队列塞一条续跑输入，剩下的交给现成的 Session / Inbox 机制。</p>
-    <figure class="figure orig" data-asset="img-2" data-points="p18" id="f2"><img src="images/body.jpg" alt="Lody Automation 运作流程图"><figcaption><b>原图 2 · Lody Automation 运作流程</b><span class="source-anchor" data-source-section="s12">出处：wibus.松 X 长文 · <a href="https://x.com/wibus_wee/status/2120716116733706749">核心架构与运作流</a></span><p class="how">怎么看：从上往下。Session 经 CLI、MCP 或本地 Electron 发起，经过有范围的本地控制，写进本机的 automation ledger；PR 和 Session 的观察数据也进 ledger。Effect 运行时和 CodeMode 对条件求值：false 回到 ledger 接着等；得到续跑结果，就先持久化回执和续跑身份，再复核授权与源证据，经 Session 准入和 Inbox，继续注册它的那个 Session。右侧可选的 Session 策略也接到持久化回执这一步。</p></figcaption></figure>
-    <p data-points="p19" id="p19">前面期望的 6 种能力，在 Lody 里大体分成下面几层落地（第 6–10 节）。</p>
-    <p class="extra" id="f2x">补充：此图与 PR #1952 描述里的流程图一致。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s12"><a href="https://x.com/wibus_wee/status/2120716116733706749">核心架构与运作流</a></span></div>
+<section class="sec" id="s4" data-toc="基底的六种能力" data-source-section="s5">
+<header class="doc-head"><span class="kicker">04　/　基底的六种能力</span><h2>作者把<span style="white-space:nowrap">通用基底</span>拆成<span style="white-space:nowrap">六种能力</span></h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p10" data-points="core">作者给通用基底列的能力只有 6 个。Core 无需预置 GitHub、PR 或 Workspace 的业务规则，也不必引进昂贵的 BPMN/DAG 引擎。</p>
+</div><div><p id="p11" data-points="records"><b>插件各管记录。</b>每个持久分区只允许有序追加写，带 Cursor 游标。提交语义对齐 Composition Authority，区分 committed、not-committed、unknown 与 conflict。数据必须隔离。停用或卸载都不能暗删历史。</p>
+<p id="p12" data-points="trigger"><b>宿主管触发。</b>未来调度和外部事件按至少一次投递，靠稳定幂等键识别重复。元数据、下次执行时间、时钟策略与 Callback 绑定必须落盘。触发必须生成 Scheduler Journal 管理的 Operation，不能靠内存计时器。</p>
+<p id="p13" data-points="rehydrate"><b>激活时重水合。</b>宿主重启后，插件从自己的记录找出未完成事项并重新声明。宿主再决定是否准入或重新求值。单靠 apply 重装规则，恢复不了那些事项。</p>
+</div></div>
+<div class="compare close"><div><p id="p14" data-points="input"><b>宿主守住 Session 入口。</b>插件必须以来源完整的 Context-Event 唤醒会话，不能伪造用户消息。忙时策略必须明示。若选择排队，准入前就得持久保存意图。宿主必须返回身份稳定的回执，重试才不会另开 Turn。</p>
+</div><div><p id="p15" data-points="budget"><b>预算按插件计算。</b>规则触发 Turn，执行又触发规则，容易循环。宿主必须限制准入轮数和衍生深度，连续失败就隔离。用户的 Stop 和 Cancel 优先于一切自动恢复。</p>
+<p id="p16" data-points="capacity"><b>容量归 Runtime。</b>插件无需猜测。Runtime 解码 Provider 的结构化错误，让 Journal 记作 blocked_on_capacity，区别于普通错误。Work Intent 持久保存未完成工作。估计的重置时间只触发复查，不代表已恢复。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-core" data-points="core"><strong>需求只有 6 个</strong>Core 无须写死 GitHub、PR、Workspace，也无须引入 BPMN/DAG 引擎。</p>
+<div class="diagram"><span class="label">重启后的接力</span><div class="sequence"><div class="node">读记录</div><div class="node">报意图</div><div class="node">宿主判断</div></div></div>
+</div><div class="matrix-wrap"><div class="entries"><span class="label">插件与宿主怎样接手</span><div class="group"><p id="dense-records" data-points="records" class="entry"><b>记录</b><span>持久分区仅支持有序追加写，带 Cursor。提交同 Composition Authority，分 committed、not-committed、unknown、conflict。插件数据必须隔离，停用或卸载不暗删历史。</span></p>
+<p id="dense-trigger" data-points="trigger" class="entry"><b>触发</b><span>宿主对未来任务或外部事件至少一次投递，提供稳定幂等键。元数据、下次执行时间、时钟策略、Callback 绑定必须持久保存。必须生成 Scheduler Journal 托管的 Operation，内存计时器不够。</span></p>
+<p id="dense-rehydrate" data-points="rehydrate" class="entry"><b>重水合</b><span>重启后插件读自己的记录，重报未完成工作。宿主重新准入或重新求值，不能只在 apply 重装规则。</span></p>
+</div></div>
+</div></div>
+<div class="compare manual"><div><p id="dense-input" data-points="input"><strong>Session 输入</strong>必须用来源齐全的 Context-Event，禁止伪造用户消息。必须声明忙时策略，排队意图在准入前持久保存。必须给稳定回执，重试不增 Turn。</p>
+</div><div class="matrix-wrap"><div class="entries"><span class="label">两类保护</span><div class="group"><p id="dense-budget" data-points="budget" class="entry"><b>防循环</b><span>规则和 Turn 互相触发容易成环。必须逐插件限制准入轮数与衍生深度，连续失败隔离。Stop 和 Cancel 始终优先。</span></p>
+<p id="dense-capacity" data-points="capacity" class="entry"><b>防误判</b><span>Runtime 解码 Provider 的结构化错误，额度耗尽在 Journal 中标为 blocked_on_capacity，区别于普通错误，插件不负责分类。Work Intent 持久保存未完成工作。估计重置点只复查，不代表恢复。</span></p>
+</div></div>
+</div></div></div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s5"><a href="https://x.com/i/article/2120433632309596160">通用基底</a></span><span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s6"><a href="https://x.com/i/article/2120433632309596160">记录</a></span><span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s7"><a href="https://x.com/i/article/2120433632309596160">触发器</a></span><span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s8"><a href="https://x.com/i/article/2120433632309596160">重水合</a></span><span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s9"><a href="https://x.com/i/article/2120433632309596160">输入</a></span><span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s10"><a href="https://x.com/i/article/2120433632309596160">预算</a></span><span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s11"><a href="https://x.com/i/article/2120433632309596160">容量</a></span></div>
 </section>
-<section class="sec" data-toc="用 JS 写等什么" id="s6" data-source-section="s13">
-  <header class="doc-head"><span class="kicker">第 1 层 · 原代码 1 · 原表 1</span><h2>「等什么」用一段 JS 写：它只回答该不该醒，只读 Host 授权的数据，每次检查有硬预算</h2></header>
-  <div class="doc-body">
-    <p data-points="p20" id="p20">等待条件写成一个函数，语言是 CodeMode 支持的那部分 JavaScript。原文例子：</p>
-    <figure class="figure code" data-asset="code-1" data-points="p20" id="c1"><pre><code data-language="typescript">async ({ ctx }) =&gt; {
-  const { value } = await ctx.read('github.workflowRuns');
-  if (value.status !== 'observed') return false;
-  const failed = value.pullRequests.flatMap((pr) =&gt;
-    pr.runs.filter((run) =&gt; run.status === 'completed' &amp;&amp; run.conclusion === 'failure')
-  );
-  if (!failed.length) return false;
-  return { resumeText: 'CI 失败了，查看结果并继续修复。', payload: failed };
-};</code></pre><figcaption><b>原代码 1 · 等 CI 失败的条件函数</b> <span class="source-anchor" data-source-section="s13">出处：wibus.松 X 长文 · <a href="https://x.com/wibus_wee/status/2120716116733706749">用一段 JS 描述“等什么”</a></span></figcaption></figure>
-    <p data-points="p20" id="p20b">这段代码读 github.workflowRuns：状态还不是 observed，返回 false 接着等；然后在各 PR 的 run 里找已完成、结论为 failure 的；找不到也接着等；找到了就返回续跑文本，失败的 run 放进 payload。</p>
-    <p data-points="p21" id="p21">返回值只分两种：false 是继续等；{ resumeText, payload? } 是等待结束——在登记它的 Session 里排进一条续跑，resumeText 是输入文本，payload 作为参考数据带上。</p>
-    <p data-points="p22" id="p22">登记可以用 CLI（lody automation register，加 --file condition.js），也可以用 MCP 工具 lody_automation，所以 Agent 能自己给自己「设闹钟」。</p>
-    <p data-points="p23" id="p23">一登记就开始检查，条件早已成立的话不必等下次状态变化。检查间隔默认 30 秒（最小 1 秒），可以设一个绝对过期时间，过了期就不再产生续跑；同一 Session 中重复的活跃登记会被自动合并去重。</p>
-    <p data-points="p24" id="p24">条件程序手里只有一个 ctx，含 sessionId、now 和 read(resource)；能读到的是 Host 授权给它的观察数据，读不到任意系统状态。资源清单见原表 1：</p>
-    <table class="data" data-asset="tbl-1" data-points="p24" id="t1"><caption>原表 1 · ctx.read 能读的资源 <span class="source-anchor" data-source-section="s13">出处：wibus.松 X 长文 · <a href="https://x.com/wibus_wee/status/2120716116733706749">JS 能做什么、不能做什么</a></span></caption><thead><tr><th>资源</th><th>读到什么</th></tr></thead><tbody>
-      <tr><td data-label="资源">session</td><td data-label="读到什么">当前 Session 的输入标识、是否已 Stop / 归档</td></tr>
-      <tr><td data-label="资源">session.group</td><td data-label="读到什么">Session 组是否已稳定（yes / no / unknown）</td></tr>
-      <tr><td data-label="资源">github.pullRequests</td><td data-label="读到什么">关联 PR 的生命周期与带时间戳的轮询观察</td></tr>
-      <tr><td data-label="资源">github.workflowRuns</td><td data-label="读到什么">当前 PR HEAD 上可信的 CI Run / Attempt，或 unknown</td></tr>
-      <tr><td data-label="资源">provider.capacity</td><td data-label="读到什么">当前绑定的额度窗口与可用性（不主动查询 Provider）</td></tr>
-      <tr><td data-label="资源">events</td><td data-label="读到什么">该 Session 已持久化的事实，可按时间和条数过滤</td></tr>
-    </tbody></table>
-    <p data-points="p25" id="p25">还有两个收紧了的出口。ctx.fetch <b>只能</b>发 HTTP(S) 的 GET / HEAD，响应体最大 64 KiB，URL 里带凭据或遇到重定向一律拒绝。ctx.exec 在 Session 的工作目录里直接调用本地可执行文件，不过 shell，环境变量只给 Host 明确提供的那些。</p>
-    <p data-points="p26" id="p26">每次检查的硬预算：超时 30 秒；读取、请求、命令调用加起来<b>最多</b> 32 次；4 路并发；每次操作上限 128 KiB。检查连着出错 5 次，这个等待就以 failed 收场；其间成功一次，出错计数归零。Session 或等待被取消，解释器连同进行中的操作一并中断，并等它们收尾。</p>
-    <p data-points="p27" id="p27">JS 也不能选择动作、授权或目标：条件程序只回答「该不该醒」，醒来后干什么由 Lody 原生代码决定。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s13"><a href="https://x.com/wibus_wee/status/2120716116733706749">用一段 JS 描述“等什么”</a></span></div>
+<section class="sec" id="s5" data-toc="从登记到续跑" data-source-section="s12">
+<header class="doc-head"><span class="kicker">05　/　从登记到续跑</span><h2>宿主在本机<span style="white-space:nowrap">判断</span>，续跑仍走<span style="white-space:nowrap">原会话</span>的<span style="white-space:nowrap">队列</span></h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p17" data-points="route">Lody 把前述 6 种能力中与续跑有关的部分接到已有的会话机制上。</p>
+</div><div><p id="p18" data-points="route">Session 把 JavaScript 条件交给 Host（宿主）。Host 在本地反复判断。条件成立，宿主只向原会话队列放一条续跑输入。由既有的 Session 和 Inbox 处理准入与执行。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-route" data-points="route"><strong>登记者也是接收者</strong>Lody 从 6 种需求中先做会话续跑。Session 登记 JavaScript，Host 在本地反复求值。命中时只向原会话队列放一条输入，沿用 Session 与 Inbox。</p>
+</div><div class="matrix-wrap"><div class="diagram"><span class="label">正常路径</span><div class="sequence"><div class="node">登记条件</div><div class="node">本地求值</div><div class="node">入原队列</div></div></div>
+<div class="diagram"><span class="label">谁负责哪一段</span><div class="relations"><div class="node">Host<br>判断</div><div class="node">Session<br>接续</div><div class="node">Inbox<br>排队</div></div></div>
+</div></div>
+</div>
+<figure class="figure orig" id="f2" data-points="diagram" data-asset="img-2"><img src="images/body.jpg" alt="Lody Automation 运作流程图"><figcaption><b>原图 2 · 等待与续跑的路径</b><span class="source-anchor">出处：wibus.松 · <a href="https://x.com/i/article/2120433632309596160">核心架构与运作流</a></span><p class="how">留意向上的 false 箭头和右侧策略的落点。前者回到账本等待，后者与匹配结果共用回执路径。</p></figcaption></figure>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p19" data-points="diagram"><b>图上方有两条来路。</b>CLI、MCP 或本地 Electron 的请求，经限定范围的本机控制写入账本。PR 与 Session 的观察也汇到这里。</p>
+</div><div><p id="f2x" data-points="diagram"><b>顺着菱形读。</b>Effect 托管运行，CodeMode 求值为 false 就回去等。命中或启用的策略产生续跑时，先存回执和身份，复核授权与证据，再交原会话准入。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><strong>同一账本，两种来路</strong><a href="#f2">对照原图 2</a></div><div class="matrix-wrap"><table role="table" id="dense-flow" data-points="diagram"><caption>沿着图中的分支读</caption><tbody><tr><th scope="row">写入</th><td>CLI、MCP、本机 Electron 经范围控制入账。账本也接收 PR 和会话观察。</td></tr>
+<tr><th scope="row">等待</th><td>Effect 托管 CodeMode 求值，false 回到账本。</td></tr>
+<tr><th scope="row">续跑</th><td>命中与可选策略汇合。存回执及身份，复核授权和证据，走原准入路径。</td></tr>
+</tbody></table>
+</div></div></div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s12"><a href="https://x.com/i/article/2120433632309596160">从登记到续跑</a></span></div>
 </section>
-<section class="sec" data-toc="状态全落本机账本" id="s7" data-source-section="s14">
-  <header class="doc-head"><span class="kicker">第 2 层 · 本地 SQLite Ledger</span><h2>一切状态落在本机账本：匹配即定局，先落映射再动手，副作用不当步骤</h2></header>
-  <div class="doc-body">
-    <p data-points="p28" id="p28">等待、结果、动作回执、源证据快照，还有定下来的续跑身份，都存在这台机器的 SQLite Ledger 里，不往外传。韧性靠下面几条规则。</p>
-    <ul>
-      <li data-points="p29" id="p29"><b>匹配即定局</b>（Match is final）：条件一旦为真，Host 把匹配结果、自己抓的证据、续跑身份放在一次原子提交里写下，之后这段程序不再跑。原因：如果每次恢复都重新求值，事件<b>可能</b>已经掉出读取窗口，本已匹配的等待会一直卡在 blocked。重启后就按这张回执接着送达。</li>
-      <li data-points="p30" id="p30"><b>先落映射、后产生副作用</b>：动作、Session、Turn 三者的稳定对应关系，先写盘再执行。提交后的确认丢了，就拿同一个 Turn 去对账，prompt 不会再发第二遍；<b>只有</b>能确认根本没提交过的输入，才拿原来那组 id 再生成一次。</li>
-      <li data-points="p31" id="p31"><b>未决状态持久保留</b>：动作截止时间记在回执上，重启不失效，到点只记一条去重过的 timer.due 事实。Turn 的结果先暂存，之后才释放 Inbox；恢复时只看这些暂存身份，不会翻历史记录去猜哪些活<b>可能</b>还没干完。没确认的释放、失败的观察，会一直留到某次检查成功为止。</li>
-      <li data-points="p32" id="p32"><b>检查可重试，副作用不能当步骤</b>：检查被打断会再跑，而工具产生的副作用不能被当成持久化步骤，因此 ctx.exec 只适合那种重复执行也安全的检查。</li>
-    </ul>
-    <p data-points="p33" id="p33">调度循环、解释器由原生 Effect 托管；准入、排队、取消、最终执行依旧归 Session 与 Inbox 管。Automation 没有另开一条执行通道。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s14"><a href="https://x.com/wibus_wee/status/2120716116733706749">本地 SQLite Ledger：一切状态都落盘</a></span></div>
+<section class="sec" id="s6" data-toc="条件与检查预算" data-source-section="s13">
+<header class="doc-head"><span class="kicker">06　/　条件与检查预算</span><h2>JS <span style="white-space:nowrap">判断</span>何时醒，<span style="white-space:nowrap">原生代码</span>决定能做什么</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p20" data-points="predicate">条件函数使用 CodeMode 支持的 JavaScript 子集。以等 CI 失败为例，先读 github.workflowRuns。没有 observed 观察结果就返回 false。</p>
+<p id="p20b" data-points="predicate">有观察再筛选。运行既要结束（completed），结论又要是失败（failure）。没有这样的运行也返回 false。</p>
+</div><div><p id="p21" data-points="result"><b>返回值决定等待是否结束。</b>false 表示继续等待。有匹配则返回对象，resumeText 用作原 Session 的续跑文本，可选的 payload 附上失败记录供参考。</p>
+<p id="p22" data-points="register">Agent 可以自行登记。CLI 用 lody automation register --file condition.js，也可以调用 MCP 工具 lody_automation。</p>
+<p id="p23" data-points="timing">登记时马上查，所以已成立的条件不用再等一次变化。注册后默认每 30 秒查一次，最小间隔 1 秒。可设绝对过期时间，过期不续跑。同一 Session 内相同的活跃注册会去重。</p>
+</div></div>
+<p id="p24" data-points="read">程序只得到 ctx。它提供 now、sessionId 和 read(resource)。它只能读 Host 授权的观察，不能翻看任意系统状态。表中 unknown 表示缺少可信答案。</p>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-predicate" data-points="predicate"><strong>以 CI 失败为例</strong>CodeMode 的 JavaScript 子集读 github.workflowRuns。未获 observed 或找不到同时符合 completed 和 failure 的运行，都返回 false。</p>
+<p id="dense-read" data-points="read">只给 ctx，可用 now、sessionId 和 read(resource)。限 Host 授权观察，不能读任意状态。<a href="#t1">查原表 1</a></p>
+</div><div class="matrix-wrap"><table role="table" id="dense-result" data-points="result"><caption>条件函数的两种出口</caption><tbody><tr><th scope="row">false</th><td>继续等待</td></tr>
+<tr><th scope="row">对象</th><td>结束等待。原 Session 收到 resumeText，可选 payload 附失败记录。</td></tr>
+</tbody></table>
+<div class="entries"><span class="label">登记和检查</span><div class="group"><p id="dense-register" data-points="register" class="entry"><b>Agent 自助登记</b><span>CLI 用 lody automation register --file condition.js，或用 MCP 工具 lody_automation。</span></p>
+<p id="dense-timing" data-points="timing" class="entry"><b>时钟</b><span>注册即查，默认间隔 30 秒，最小 1 秒。可设绝对期限，过期不续跑。同一 Session 相同的活跃等待去重。</span></p>
+</div></div>
+</div></div>
+</div>
+<figure id="c1" class="figure code" data-asset="code-1"><blockquote class="quote"><code>  if (!failed.length) return false;</code><cite><span class="source-anchor">出处：wibus.松 · <a href="https://x.com/i/article/2120433632309596160">等待条件</a></span></cite></blockquote><figcaption>原代码 1 · 等待条件节选</figcaption></figure>
+<table class="data" id="t1" data-points="read" data-asset="tbl-1" style="word-break:keep-all;overflow-wrap:normal"><caption>原表 1 · 观察范围　<span class="source-anchor">出处：wibus.松 · <a href="https://x.com/i/article/2120433632309596160">条件函数可读的资源</a></span></caption><thead><tr><th scope="col">资源</th><th scope="col">读到什么</th></tr></thead><tbody><tr><td data-label="资源">session</td><td data-label="读到什么">当前 Session 的输入标识、是否已 Stop / 归档</td></tr>
+<tr><td data-label="资源">session.group</td><td data-label="读到什么">Session 组是否已稳定（yes / no / unknown）</td></tr>
+<tr><td data-label="资源">github.pullRequests</td><td data-label="读到什么">关联 PR 的生命周期与带时间戳的轮询观察</td></tr>
+<tr><td data-label="资源">github.workflowRuns</td><td data-label="读到什么">当前 PR HEAD 上可信的 CI Run / Attempt，或 unknown</td></tr>
+<tr><td data-label="资源">provider.capacity</td><td data-label="读到什么">当前绑定的额度窗口与可用性（不主动查询 Provider）</td></tr>
+<tr><td data-label="资源">events</td><td data-label="读到什么">该 Session 已持久化的事实，可按时间和条数过滤</td></tr>
+</tbody></table><div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p27" data-points="authority"><b>JS 只能判断该不该醒。</b>动作、授权或目标都不由它选择。Lody 的原生代码决定怎样续跑。</p>
+</div><div><p id="p25" data-points="io"><b>两个出口也受约束。</b>ctx.fetch 只能发 HTTP(S) GET 或 HEAD。响应体至多 64 KiB，拒绝 URL 凭据和重定向。ctx.exec 在 Session 工作目录直接启动本地程序，不经 shell，环境变量由 Host 明确提供。</p>
+</div></div>
+<p id="p26" data-points="limits">一轮共用一个预算。读取、请求和命令调用合计最多 32 次，最多 4 路并发。30 秒超时，单次操作至多 128 KiB。网络响应体仍须遵守更小的上限。</p>
+<div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" data-unit="秒" data-source-lines="137"><b>30 秒</b><span>默认检查间隔，注册当下就开始查</span></div><div class="stat" style="flex-wrap:wrap;min-width:0" data-unit="秒" data-source-lines="152"><b>30 秒</b><span>单轮超时时间，限制一次检查能执行多久</span></div></div><p id="checks" data-points="limits">连续 5 次检查出错才以 failed 结束。中间成功一次就清零。取消等待或 Session 时，宿主会中断解释器和在途操作，等它们收尾。</p>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-authority" data-points="authority"><strong>判断与执行分权</strong>JS 无权选择动作、授权或目标。Lody 原生代码接管后续。</p>
+<div class="stats"><div class="stat" style="flex-wrap:wrap;min-width:0" data-unit="KiB" data-source-lines="150"><b>64 KiB</b><span>网络响应体上限</span></div></div></div><div class="matrix-wrap"><table role="table" id="dense-io" data-points="io"><caption>出口与限制</caption><tbody><tr><th scope="row">ctx.fetch</th><td>HTTP(S) 只能 GET / HEAD。响应体上限 64 KiB。禁 URL 凭据与重定向。</td></tr>
+<tr><th scope="row">ctx.exec</th><td>在 Session 工作目录直启本地程序。不经 shell。Host 要明确给出环境变量。</td></tr>
+</tbody></table>
+<div class="entries"><span class="label">每次求值的边界</span><div class="group"><p id="dense-limits" data-points="limits" class="entry"><b>整轮</b><span>30 秒超时。读、请求、命令合计最多 32 次，4 路并发。单次操作至多 128 KiB。</span></p>
+<p id="dense-failures" data-points="limits" class="entry"><b>终止</b><span>连续出错 5 次记 failed，成功一次清零。取消 Session 或等待时中断解释器及其操作，等收尾。</span></p>
+</div></div>
+</div></div>
+</div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s13"><a href="https://x.com/i/article/2120433632309596160">条件与检查预算</a></span></div>
 </section>
-<section class="sec" data-toc="唤醒前再复核" id="s8" data-source-section="s15">
-  <header class="doc-head"><span class="kicker">第 3 层 · 唤醒前的重新校验</span><h2>条件匹配和真正投递之间，还隔着一道复核</h2></header>
-  <div class="doc-body">
-    <p data-points="p34" id="p34">等的这段时间里情况会变：PR <b>可能</b>被重新 push，CI 重新跑了，授权被撤销，用户 Stop 了 Session。所以「条件匹配」和「真正投递」中间还有一道检查：</p>
-    <ul>
-      <li data-points="p35" id="p35"><b>证据由 Host 抓，不由 JS 自报。</b>CI 的 Run、Attempt、源码 Revision 都由 Host 记录，冻结进回执，来源无法伪造。证据来自 fork、缺失、过期或被截断，一律标 unknown，不按「没问题」处理。</li>
-      <li data-points="p36" id="p36"><b>投递之前再查一遍。</b>准入时重新核对当前授权（与冻结那时的授权取交集）、Session 状态、源证据；HEAD 一变或 CI 一重跑，旧证据就作废。CI 类续跑发 prompt 前的那一刻，还会核对它引用的 checkout。</li>
-      <li data-points="p37" id="p37"><b>接受了的续跑会让数据源一直「有需求」。</b>只要还有活跃的 CI 等待或尚未投递的续跑，PR 轮询器就继续轮询这个 PR，哪怕 PR 已经结束；同时仍守原有的配额和公平性限制。</li>
-    </ul>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s15"><a href="https://x.com/wibus_wee/status/2120716116733706749">唤醒前的重新校验</a></span></div>
+<section class="sec" id="s7" data-toc="本机账本与对账" data-source-section="s14">
+<header class="doc-head"><span class="kicker">07　/　本机账本与对账</span><h2><span style="white-space:nowrap">匹配</span>后不再求值，<span style="white-space:nowrap">重启</span>凭<span style="white-space:nowrap">回执</span><span style="white-space:nowrap">继续</span></h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p28" data-points="local">SQLite Ledger 留在本机。里面存着等待、结果和动作回执，也保存源证据快照与固定的续跑身份。</p>
+</div><div><p id="p29" data-points="final"><b>为什么不再查一遍？</b>事件可能已滑出读取窗口，重查会让已命中的等待永远卡在 blocked。Host 把匹配结果、自己抓取的证据和续跑身份原子提交。之后不再运行条件，重启沿用原回执投递。</p>
+<p id="p30" data-points="identity"><b>怎样防止重复动手？</b>先保存动作到 Session、Turn 的映射，再产生副作用。确认丢失就按原 Turn 对账，不能再发 prompt。只有证实从未提交，才用原 ID 重建输入。</p>
+</div></div>
+<div class="compare close"><div><p id="p31" data-points="pending"><b>定时与释放也要可恢复。</b>回执记录截止时间，重启后仍算数。到期仅记 timer.due 事实，去重后只留一条。</p>
+<p id="p31b" data-points="pending">先暂存 Turn 结果再释放 Inbox。恢复只处理暂存身份，不翻历史猜哪些可能没做完。释放未确认或观察失败就保留，直到检查成功。</p>
+</div><div><p id="p32" data-points="retry"><b>检查中途被打断会重试。</b>工具副作用不能算持久化步骤。ctx.exec 只适合安全重复的检查，例如读任务状态。</p>
+<p id="p33" data-points="owners">原生 Effect 管调度和解释器。Session 与 Inbox 仍管准入、排队、取消和最终执行。Automation 不开第二条通道。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-local" data-points="local"><strong>把身份留在本机</strong>SQLite Ledger 保存等待与结果、动作回执、源证据快照和续跑身份。</p>
+<p id="dense-retry" data-points="retry">检查被打断会重试，副作用不算持久化步骤。ctx.exec 限安全重复的检查。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-ledger" data-points="final identity"><caption>按中断位置判断</caption><tbody><tr><th scope="row">已匹配</th><td>Host 原子提交匹配结果、自行采集的证据和续跑身份。重启按回执投递，不再求值。事件可能滑出窗口，重查反会卡在 blocked。</td></tr>
+<tr><th scope="row">确认丢失</th><td>动作与 Session、Turn 的映射早于副作用。对账同一 Turn，不重发 prompt。只有确认从未提交才用原 ID 重建。</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">先固定，再执行</span><div class="sequence"><div class="node">存映射</div><div class="node">做动作</div><div class="node">核回执</div></div></div>
+</div></div>
+<div class="compare manual"><div><p id="dense-owners" data-points="owners"><strong>执行归属不变</strong>Effect 管调度与解释器。准入、排队、取消和最终执行归 Session 与 Inbox，Automation 不另开执行通道。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-pending" data-points="pending"><caption>未决项如何保留</caption><tbody><tr><th scope="row">到期</th><td>回执的截止时间跨重启有效。只记去重的 timer.due 事实。</td></tr>
+<tr><th scope="row">释放</th><td>暂存 Turn 结果再释放 Inbox。只恢复暂存身份，不扫历史猜可能遗漏的工作。释放未确认或观察失败，保留至检查成功。</td></tr>
+</tbody></table>
+</div></div>
+</div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s14"><a href="https://x.com/i/article/2120433632309596160">本机账本与对账</a></span></div>
 </section>
-<section class="sec" data-toc="Stop 永远优先" id="s9" data-source-section="s16">
-  <header class="doc-head"><span class="kicker">第 4 层 · 模拟器</span><h2>用户的 Stop 永远压过自动续跑；Session 忙时续跑排队，不丢</h2></header>
-  <div class="doc-body">
-    <p data-points="p38" id="p38">Session 被 Stop 后，检查照做，续跑却进不了准入。已经匹配的续跑转为 blocked，原因 target_stopped；这不计为检查错误，也不会偷偷改投一个新 Session。<b>只有</b>用户通过协作控制明确「恢复」才解开；解除后系统重新检查授权、Session 和证据，再把原来那条续跑提交上去。</p>
-    <p data-points="p39" id="p39">取消（Cancel）的顺序：先撤销未来的准入，再中断正在进行的检查，然后经所属机制把已经生成的那条输入也取消；做完的工作不回滚。Session 正忙时，续跑会入队等候，不会被丢掉。</p>
-    <div class="sim"><script type="application/json">
-{"layout":"wide","label":"CI 失败后续跑（教学示例）","note":"教学示例：按第 6–9 节的规则串起来的一条轨迹，不是原文给的真实运行记录。","predict":"条件已经匹配，但用户刚刚 Stop 了这个 Session。续跑会怎样？","flow":{"pad":16,"nodes":[{"id":"reg","x":80,"y":60,"t":"注册条件","s":"CLI / lody_automation","w":170},{"id":"wait","x":280,"y":60,"t":"按间隔求值","s":"false → 继续等","w":150},{"id":"match","x":470,"y":60,"t":"匹配即定局","s":"原子提交回执","w":150},{"id":"check","x":660,"y":60,"t":"投递前复核","s":"授权 / Session / 证据","w":170},{"id":"admit","x":860,"y":60,"t":"准入 → 原 Session","s":"Session / Inbox","w":170},{"id":"blocked","x":660,"y":190,"t":"blocked","s":"target_stopped","w":150},{"id":"queue","x":860,"y":190,"t":"入队","s":"Session 繁忙","w":130}],"edges":[{"f":"reg","t":"wait"},{"f":"wait","t":"match","l":"为真"},{"f":"match","t":"check"},{"f":"check","t":"admit"},{"f":"check","t":"blocked","l":"已 Stop"},{"f":"check","t":"queue","l":"正忙"},{"f":"queue","t":"admit"},{"f":"blocked","t":"check","l":"用户显式恢复","route":"bottom"}]},
-"steps":[{"act":"reg","msg":{"r":"asst","n":"Agent","t":"注册原代码 1 的条件"},"say":"Agent 推完代码，给自己设一个等 CI 失败的闹钟，然后闲下来。"},{"act":"wait","edge":"reg>wait","msg":{"r":"tool","n":"Host","t":"读 github.workflowRuns → false"},"say":"注册时就开始查；没有失败的 run，返回 false，按间隔接着等。"},{"act":"match","edge":"wait>match","msg":{"r":"tool","n":"Host","t":"返回 resumeText 与 payload"},"say":"CI 报 failure，条件为真。结果、证据、续跑身份一起提交，此后不再执行这段程序。"},{"act":"check","edge":"match>check","msg":{"r":"sys","n":"Host","t":"复核授权、Session 状态、源证据"},"say":"HEAD 没变、CI 没重跑、授权仍在，证据有效。"},{"act":"admit","edge":"check>admit","msg":{"r":"user","n":"续跑输入","t":"CI 失败了，查看结果并继续修复。"},"say":"续跑进入原 Session 的队列，由 Session 与 Inbox 准入执行。"}],
-"alts":[{"label":"分支：用户已 Stop","steps":[{"act":"match","msg":{"r":"tool","n":"Host","t":"条件为真，回执已提交"},"say":"匹配照常发生。"},{"act":"check","edge":"match>check","msg":{"r":"sys","n":"Host","t":"Session 已 Stop"},"say":"复核发现目标已被用户停止。"},{"act":"blocked","edge":"check>blocked","msg":{"r":"err","n":"Host","t":"blocked: target_stopped"},"say":"不算检查错误，不换新 Session，等用户。"},{"act":"check","edge":"blocked>check","msg":{"r":"user","n":"用户","t":"显式恢复"},"say":"重查授权、Session 和证据后，提交同一条续跑。"}]},{"label":"分支：Session 正忙","steps":[{"act":"check","msg":{"r":"sys","n":"Host","t":"复核通过，Session 正在跑别的 Turn"},"say":"目标忙。"},{"act":"queue","edge":"check>queue","msg":{"r":"sys","n":"Inbox","t":"续跑入队"},"say":"不丢弃，排队。"},{"act":"admit","edge":"queue>admit","msg":{"r":"user","n":"续跑输入","t":"轮到后准入"},"say":"按原有的准入路径执行。"}]}]}
-</script></div>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s16"><a href="https://x.com/wibus_wee/status/2120716116733706749">用户的 Stop 永远优先</a></span></div>
+<section class="sec" id="s8" data-toc="投递前复核" data-source-section="s15">
+<header class="doc-head"><span class="kicker">08　/　投递前复核</span><h2><span style="white-space:nowrap">匹配</span>时留下<span style="white-space:nowrap">证据</span>，<span style="white-space:nowrap">投递前</span>还要查它是否<span style="white-space:nowrap">有效</span></h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p34" data-points="change">等待期间，PR 可能收到新提交，CI 重新运行，授权被撤销，或 Session 被用户 Stop。匹配回答的是当时发生过什么。准入还要问现在能否执行。</p>
+</div><div><p id="p35" data-points="proof"><b>先冻结来源。</b>Host 捕获 CI 的 Run、Attempt 和代码 Revision，写入回执。JS 不能自报来源。遇到 fork 或证据缺失、过期、被截断，一概记 unknown，不算通过。</p>
+<p id="p36" data-points="verify"><b>再看现在。</b>准入时取当前授权和冻结授权的交集，重看 Session 状态及源证据。HEAD 改变或 CI 重跑，旧证据即失效。CI 续跑发 prompt 前还要核对所引用的 checkout。</p>
+</div></div>
+<p id="p37" data-points="poll">为什么此时还要轮询？活跃的 CI 等待和尚未投递的续跑都需要当前 PR 的观察。即便 PR 已终结也保留轮询需求，仍受配额与公平性约束。</p>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-change" data-points="change"><strong>过去命中，现在还有效吗？</strong>PR 可能更新、CI 重新运行、授权被撤销、Session 被用户 Stop。</p>
+<p id="dense-poll" data-points="poll">活跃 CI 等待及尚未投递的续跑，保留当前 PR 的轮询，即使已终结也如此。配额、公平限制照旧。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-proof" data-points="proof verify"><caption>三个检查时点</caption><tbody><tr><th scope="row">匹配时</th><td>Host 冻结 Run、Attempt、Revision 到回执，JS 无权声明。fork、缺失、过期、被截断都算 unknown，不能放行。</td></tr>
+<tr><th scope="row">准入时</th><td>当前授权与冻结授权取交集，复查 Session 状态和源证据。HEAD 变化或 CI 重跑都会使旧证据失效。</td></tr>
+<tr><th scope="row">发出前</th><td>CI 续跑发 prompt 前再核 checkout。</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">CI 续跑</span><div class="sequence"><div class="node">冻结来源</div><div class="node">准入复核</div><div class="node">核对检出</div></div></div>
+</div></div>
+</div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s15"><a href="https://x.com/i/article/2120433632309596160">投递前复核</a></span></div>
 </section>
-<section class="sec" data-toc="内置策略" id="s10" data-source-section="s17">
-  <header class="doc-head"><span class="kicker">第 5 层 · 原代码 2</span><h2>事件到动作的映射写死在原生代码里，内置策略只是开关，全部默认关闭</h2></header>
-  <div class="doc-body">
-    <p data-points="p40" id="p40">哪个事件触发哪个动作，写在 Lody 的原生代码里，用户不能像画规则图那样自己编排。用户<b>只能</b>用 lody automation configure 把下面这些开关打开：</p>
-    <figure class="figure code" data-asset="code-2" data-points="p40" id="c2"><pre><code data-language="json">{
-  "recoverCapacity": true,
-  "archiveAfterMerge": true,
-  "compactWhenIdle": { "contextTokens": 300000, "cacheTtlMs": 600000, "leadTimeMs": 60000 }
-}</code></pre><figcaption><b>原代码 2 · 三个内置策略的开关配置</b> <span class="source-anchor" data-source-section="s17">出处：wibus.松 X 长文 · <a href="https://x.com/wibus_wee/status/2120716116733706749">内置的 Session 策略（全部默认关闭）</a></span></figcaption></figure>
-    <p class="extra" id="c2x">补充：三个键依次对应下面三项。文中没交代数值单位；仓库文档说时间按毫秒计。</p>
-    <ul>
-      <li data-points="p41" id="p41"><b>额度恢复</b>（Capacity Recovery）：结构化的额度耗尽、Codex 过载，都由这一个开关管。出错那一刻，原生会话、启动绑定、输入和工具边界会在释放执行之前存好；上报过的每个额度窗口都要参与判断。重置时间到了只是再查一次，不等于放行；缺失或过期的数据永远不算「有额度」，未知就等下一次观察。遇到过载<b>最多</b>重试 3 次，间隔逐次拉长（5 / 10 / 20 秒）。若还有没确认的释放、工具副作用，恢复就被挡住；来了新输入，旧的恢复任务就被替换。</li>
-      <li data-points="p42" id="p42"><b>合并后归档</b>（Archive after Merge）：状态变化和持久的「已合并」证据由 PR 轮询器记录。整组 Session 都稳定了才动手——包括子 Session、队列、Goal，以及原生和 Automation 两边没做完的工作；然后在准入屏障下再核一遍，最后才提交根 Session。</li>
-      <li data-points="p43" id="p43"><b>闲置压缩</b>（Idle Compact）：条件是上下文占用达到阈值、那个闲置的 Turn 仍是当前 Turn、原生适配器声明了支持 /compact；只要来了新输入或到了期限，这次压缩就作废。cacheTtlMs <b>只是</b>运营者自己的估计，并不证明 Provider 缓存真是这么久。</li>
-    </ul>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s17"><a href="https://x.com/wibus_wee/status/2120716116733706749">内置的 Session 策略（全部默认关闭）</a></span></div>
+<section class="sec" id="s9" data-toc="停止、取消与排队" data-source-section="s16">
+<header class="doc-head"><span class="kicker">09　/　停止、取消与排队</span><h2>Stop 挡住<span style="white-space:nowrap">准入</span>，忙碌<span style="white-space:nowrap">只让</span>续跑<span style="white-space:nowrap">排队</span></h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p38" data-points="stop">Session 被 Stop 后，宿主仍做条件检查，但不准入。命中就留在 blocked，原因记为 target_stopped。它不算检查错误，也不会另找 Session。</p>
+<p id="p38b" data-points="resume">只有用户在协作控制里显式恢复，系统才会重查授权、Session 和证据，提交同一条续跑。</p>
+</div><div><p id="p39" data-points="cancel"><b>Cancel 取消的是等待。</b>先撤销未来准入，接着中断在途检查，再由输入所属机制取消已经生成的输入。已完成的工作不会回滚。</p>
+<p id="p39b" data-points="busy"><b>忙只影响顺序。</b>Session 正忙就排队，不丢掉这条续跑。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-resume" data-points="resume"><strong>解除 Stop 有明确门槛</strong>只有用户通过协作控制显式恢复，才重查授权、Session 和证据，再交同一条续跑。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-stop" data-points="busy cancel stop"><caption>三个状态如何处理</caption><tbody><tr><th scope="row">Stop</th><td>继续检查，禁止准入。匹配记 blocked / target_stopped，不算错误，不换 Session。</td></tr>
+<tr><th scope="row">Cancel</th><td>撤销未来准入，中断在途检查，交原机制取消已生成的输入。已完成的不回滚。</td></tr>
+<tr><th scope="row">忙碌</th><td>Session 排队，不丢输入。</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">解除阻塞</span><div class="sequence"><div class="node">用户恢复</div><div class="node">复核</div><div class="node">原输入续跑</div></div></div>
+</div></div>
+</div>
+<div class="sim"><script type="application/json">{"layout":"wide","label":"CI 失败后续跑（教学示例）","note":"教学示例：按第 6–9 节的规则串起来的一条轨迹，不是原文给的真实运行记录。","predict":"条件已经匹配，但用户刚刚 Stop 了这个 Session。续跑会怎样？","flow":{"pad":16,"nodes":[{"id":"reg","x":80,"y":60,"t":"注册条件","s":"CLI / lody_automation","w":170},{"id":"wait","x":280,"y":60,"t":"按间隔求值","s":"false → 继续等","w":150},{"id":"match","x":470,"y":60,"t":"匹配即定局","s":"原子提交回执","w":150},{"id":"check","x":660,"y":60,"t":"投递前复核","s":"授权 / Session / 证据","w":170},{"id":"admit","x":860,"y":60,"t":"准入 → 原 Session","s":"Session / Inbox","w":170},{"id":"blocked","x":660,"y":190,"t":"blocked","s":"target_stopped","w":150},{"id":"queue","x":860,"y":190,"t":"入队","s":"Session 繁忙","w":130}],"edges":[{"f":"reg","t":"wait"},{"f":"wait","t":"match","l":"为真"},{"f":"match","t":"check"},{"f":"check","t":"admit"},{"f":"check","t":"blocked","l":"已 Stop"},{"f":"check","t":"queue","l":"正忙"},{"f":"queue","t":"admit"},{"f":"blocked","t":"check","l":"用户显式恢复","route":"bottom"}]},"steps":[{"act":"reg","msg":{"r":"asst","n":"Agent","t":"登记等待 CI 失败的条件"},"say":"Agent 推完代码，给自己设一个等 CI 失败的闹钟，然后闲下来。"},{"act":"wait","edge":"reg>wait","msg":{"r":"tool","n":"Host","t":"读 github.workflowRuns → false"},"say":"注册时就开始查；没有失败的 run，返回 false，按间隔接着等。"},{"act":"match","edge":"wait>match","msg":{"r":"tool","n":"Host","t":"返回 resumeText 与 payload"},"say":"CI 报 failure，条件为真。结果、证据、续跑身份一起提交，此后不再执行这段程序。"},{"act":"check","edge":"match>check","msg":{"r":"sys","n":"Host","t":"复核授权、Session 状态、源证据"},"say":"HEAD 未变，CI 没重跑。授权、会话和源证据通过复核，发出前再核对 checkout。"},{"act":"admit","edge":"check>admit","msg":{"r":"sys","n":"续跑输入","t":"CI 已失败，请按这次运行的日志修复。"},"say":"续跑进入原 Session 的队列，由 Session 与 Inbox 准入执行。"}],"alts":[{"label":"分支：用户已 Stop","steps":[{"act":"match","msg":{"r":"tool","n":"Host","t":"条件为真，回执已提交"},"say":"匹配照常发生。"},{"act":"check","edge":"match>check","msg":{"r":"sys","n":"Host","t":"Session 已 Stop"},"say":"复核发现目标已被用户停止。"},{"act":"blocked","edge":"check>blocked","msg":{"r":"err","n":"Host","t":"blocked: target_stopped"},"say":"不算检查错误，不换新 Session，等用户。"},{"act":"check","edge":"blocked>check","msg":{"r":"user","n":"用户","t":"显式恢复"},"say":"重查授权、Session 和证据后，提交同一条续跑。"}]},{"label":"分支：Session 正忙","steps":[{"act":"check","msg":{"r":"sys","n":"Host","t":"复核通过，Session 正在跑别的 Turn"},"say":"目标忙。"},{"act":"queue","edge":"check>queue","msg":{"r":"sys","n":"Inbox","t":"续跑入队"},"say":"不丢弃，排队。"},{"act":"admit","edge":"queue>admit","msg":{"r":"sys","n":"续跑输入","t":"轮到后准入"},"say":"按原有的准入路径执行。"}]}]}</script></div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s16"><a href="https://x.com/i/article/2120433632309596160">停止、取消与排队</a></span></div>
 </section>
-<section class="sec" data-toc="不退让的红线" id="s11" data-source-section="s18">
-  <header class="doc-head"><span class="kicker">系统设计的红线</span><h2>几条原则不退让：Journal 是唯一真相，数据不扩权，不伪造用户输入，未知不等于失败，不搞第二个 LLM Loop</h2></header>
-  <div class="doc-body">
-    <p data-points="p44" id="p44">引入这层持久化时，作者坚持几条不能让步的架构原则：</p>
-    <ul>
-      <li data-points="p44" id="p44b">Journal 永远是执行层唯一的真相。插件记录只拿来记意图、记账，<b>绝不能</b>变成第二个真相来源（Truth Source）。</li>
-      <li data-points="p45" id="p45">数据不能扩大权限。Webhook Payload（CI 日志、PR 标题）只是 Data，运行中不许借它把 Agent 的权限边界（Authority）撑大。</li>
-      <li data-points="p46" id="p46">严禁伪造用户输入。由事件驱动的 Turn，在 Projection 里<b>必须</b>一眼能看出是事件触发的。</li>
-      <li data-points="p47" id="p47">Unknown ≠ Failed。结果已 Commit 却等不到 Confirmation，Receipt 就标 unknown，重启后去 Reconcile，不会盲目地再放一遍。</li>
-      <li data-points="p48" id="p48">不搞第二个 LLM Loop。Harness 仍归 Host，底层执行机制仍归 Runtime；Durable Trigger 的职责只是把工作重新挂回常规的 Admission 路径。</li>
-    </ul>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s18"><a href="https://x.com/wibus_wee/status/2120716116733706749">在我们系统设计中所坚守的红线</a></span></div>
+<section class="sec" id="s10" data-toc="三项策略" data-source-section="s17">
+<header class="doc-head"><span class="kicker">10　/　三项策略</span><h2>三项<span style="white-space:nowrap">内置策略</span><span style="white-space:nowrap">默认关闭</span>，打开后仍要<span style="white-space:nowrap">逐项核验</span></h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p40" data-points="switch">Lody 用原生代码把事件映射到动作。三项策略默认关闭，用户只能用 lody automation configure 启用，不能自编规则图。</p>
+</div><div><p id="c2x" data-points="switch">示例把 recoverCapacity 和 archiveAfterMerge 打开。示例也配置了 compactWhenIdle。contextTokens 为 300000 词元。cacheTtlMs 为 600000 毫秒。leadTimeMs 为 60000 毫秒。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-switch" data-points="switch"><strong>只能开关，不能编规则图</strong>Lody 的原生映射默认关闭。用户用 lody automation configure 设置。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-config" data-points="switch"><caption>示例值，不是默认值</caption><tbody><tr><th scope="row">recoverCapacity</th><td>true</td></tr>
+<tr><th scope="row">archiveAfterMerge</th><td>true</td></tr>
+<tr><th scope="row">compactWhenIdle</th><td>contextTokens 为 300000 词元。cacheTtlMs 为 600000 毫秒。leadTimeMs 为 60000 毫秒。</td></tr>
+</tbody></table>
+</div></div>
+</div>
+<figure id="c2" class="figure code" data-asset="code-2"><blockquote class="quote"><code>  "recoverCapacity": true,</code><cite><span class="source-anchor">出处：wibus.松 · <a href="https://x.com/i/article/2120433632309596160">内置策略</a></span></cite></blockquote><figcaption>原代码 2 · 内置策略节选</figcaption></figure>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p41" data-points="recover"><b>额度恢复。</b>结构化的额度耗尽和 Codex 过载共用开关。发生失败后，在释放前保存启动绑定、原生会话、输入和工具边界。</p>
+</div><div><p id="p41b" data-points="recover">全部上报的窗口都要纳入判断。到重置时间，系统只重新查询一次。数据缺失或过期都算未知，等新观察，不能当作有额度。</p>
+<p id="p41c" data-points="recover">只有过载才按 5、10、20 秒递增间隔重试，最多 3 次。释放或工具副作用仍未确认就阻断恢复。有新输入，旧恢复任务就被取代。</p>
+</div></div>
+<div class="compare close"><div><p id="p42" data-points="archive"><b>合并后归档。</b>PR 轮询器记录状态变化，持久保存合并证据。先确认整组稳定。查子 Session、队列、Goal，也查原生和 Automation 的未完成工作。再过准入屏障复核，才提交根 Session 归档。</p>
+</div><div><p id="p43" data-points="compact"><b>闲置压缩。</b>上下文达到阈值、闲置的 Turn 仍是当前轮、原生适配器支持 /compact，三者缺一不可。新输入或到期使计划作废。cacheTtlMs 是运营者的估计，不能证明 Provider 真的还有缓存。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-recovery" data-points="recover"><strong>同一开关，两种等待</strong>结构化额度耗尽或 Codex 过载，释放前先存启动绑定、原生会话、输入和工具边界。释放或副作用未确认就阻断恢复。新输入替换旧任务。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-overload" data-points="recover"><caption>恢复条件不能互换</caption><tbody><tr><th scope="row">额度</th><td>核对全部上报窗口。重置只触发一次重新查询。缺失、过期都算未知，等新观察。</td></tr>
+<tr><th scope="row">过载</th><td>最多重试 3 次，依次等 5、10、20 秒。</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">过载重试间隔</span><div class="sequence"><div class="node">5 秒</div><div class="node">10 秒</div><div class="node">20 秒</div></div></div>
+</div></div>
+<div class="compare manual"><div><strong>归档看整组，压缩看当前轮</strong></div><div class="matrix-wrap"><table role="table" id="dense-policies" data-points="archive compact"><caption>还有哪些条件要同时满足</caption><tbody><tr><th scope="row">归档</th><td>PR 轮询记录变化，持久存合并证据。子 Session、队列、Goal、原生和 Automation 未完工作都稳定，过准入屏障复核，再提交根 Session。</td></tr>
+<tr><th scope="row">压缩</th><td>上下文达阈值，闲置 Turn 仍是当前轮，原生适配器支持 /compact。新输入或到期即作废。cacheTtlMs 是运营者估计，不能证明 Provider 缓存。</td></tr>
+</tbody></table>
+</div></div></div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s17"><a href="https://x.com/i/article/2120433632309596160">三项策略</a></span></div>
 </section>
-<section class="sec" data-toc="目标是状态感知" id="s12" data-source-section="s19">
-  <header class="doc-head"><span class="kicker">恢复只是第一个用例</span><h2>额度恢复、CI 闭环、合并归档是同一模式的三次实例；目标其实是状态感知</h2></header>
-  <div class="doc-body">
-    <p data-points="p49" id="p49">额度恢复、CI 闭环、合并后归档，表面是三个功能。作者认为它们是一个模式的三次套用：先从现有的所有者处观察事实，再由一段条件决定是否唤醒，最后经常规准入把 Agent 叫回来。照此推下去，可接入的事实远多于这三类；他说这正是 Lody Automation 往后能玩出更多自由编排的原因。</p>
-    <p class="extra" id="p50">补充：下面三条是他盘点的现有能力。</p>
-    <ul>
-      <li data-points="p50" id="p50a">条件用 JS 写，数据源是能扩展的资源。ctx.read 目前共 6 种资源：session、session.group、github.*、provider.capacity、events。想接一个新数据源，在对应所有者旁边补一个适配器（说明它的范围、新鲜度与准入证据）就行，调度和账本不用动。</li>
-      <li data-points="p50" id="p50b">ctx.fetch、ctx.exec 已经算通用出口：比如查部署状态页、用本地命令看长任务完了没有，今天就能写成等待条件，只是它们还不是一等资源。</li>
-      <li data-points="p50" id="p50c">events 是这个 Session 落盘过的事实流，顺带也是 Agent 自身行为的记录。</li>
-    </ul>
-    <p data-points="p51" id="p51">他说最基础的原语已经具备，剩下的是方向问题，<b>可能</b>有这几条：</p>
-    <ol class="steps">
-      <li data-points="p52" id="p52"><b>更多外部状态源？</b>部署完成没有、监控告警、Code Review 评论、Issue 状态变化、长时间跑的本地任务……只要是 Agent 眼下不必盯、出了结果又得回来处理的事，都能做成一种资源。Agent 不用轮询，也不用占着一个 Turn 干等，等待这件事交给 Lody。</li>
-      <li data-points="p53" id="p53"><b>多 Session 的状态感知。</b>session.group 已经能判断一整组 Session（子 Session、队列、Goal、原生工作都算在内）是否真正稳定。他用问句提出下一步：让牵头的 Session 等它分出去的子任务都收尾后醒来做汇总？又或者，让共用同一个 PR、同一份 CI 结果的几个 Session 彼此知情，免得重复劳动？</li>
-      <li data-points="p54" id="p54"><b>感知 Agent 自己。</b>events 里存的是 Agent 的行为轨迹：在哪卡住、同一件事失败几次、上下文压力多大、空闲多久。这些信号可以驱动闲置压缩一类的策略，也给人研究 Agent 行为提供材料；他说这也是自己当初写这个模块的一个动机。</li>
-      <li data-points="p55" id="p55"><b>从「出事了再救」到「出事前先知道」。</b>眼下额度恢复要等失败发生才介入。若持续观察 provider.capacity，下一步就能在窗口快耗尽时提前察觉，交给用户或策略定夺，比如缩小任务、改为排队，不必真撞上了再处理。</li>
-      <li data-points="p56" id="p56"><b>把这层能力还给插件。</b>第二节那 6 种能力，Lody 今天<b>只</b>实现了与 Session 续跑直接相关的部分，用户是内置策略。长远看，他希望持久化记录、持久化触发器、激活时重水合变成插件平台人人可用的基底，第三方在不改 Core 的<b>前提</b>下，也能做出「会睡觉、会被唤醒」的功能。</li>
-    </ol>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s19"><a href="https://x.com/wibus_wee/status/2120716116733706749">恢复只是第一个用例，真正的目标是状态感知</a></span><span class="source-anchor" data-source-section="s20"></span><span class="source-anchor" data-source-section="s21"></span><span class="source-anchor" data-source-section="s22"></span><span class="source-anchor" data-source-section="s23"></span><span class="source-anchor" data-source-section="s24"></span></div>
+<section class="sec" id="s11" data-toc="执行与权限边界" data-source-section="s18">
+<header class="doc-head"><span class="kicker">11　/　执行与权限边界</span><h2><span style="white-space:nowrap">执行</span>只认 Journal，<span style="white-space:nowrap">事件</span>不能冒充<span style="white-space:nowrap">用户</span></h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p44" data-points="truth">一次唤醒要留下记录。可谁有资格断言工作已经执行？</p>
+<p id="p44b" data-points="truth">Journal 是执行的唯一依据。插件可以记录意图和记账，不能另立一份执行事实。</p>
+</div><div><p id="p45" data-points="data"><b>载荷不授予权限。</b>Webhook 送来的 CI 日志和 PR 标题只是数据，不能扩大 Agent 的权限。</p>
+<p id="p46" data-points="source"><b>界面要能认出事件。</b>Projection 必须标明 Turn 由事件触发，禁止冒充用户发言。</p>
+<p id="p47" data-points="unknown"><b>确认丢失时保留疑问。</b>已提交却收不到确认，回执记 unknown，不能判成失败。重启后对账，禁止盲目重放。</p>
+</div></div>
+<p id="p48" data-points="loop">宿主 Host 管 Harness，Runtime 管底层执行。持久触发器把工作送回常规准入路径即可，不能再起一套 LLM 循环。</p>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-unknown" data-points="unknown"><strong>unknown 不等于失败</strong>提交后缺确认，回执标 unknown。重启后对账，不盲目重放。</p>
+<p id="dense-loop" data-points="loop">触发器只送回准入。Host 管 Harness，Runtime 管执行，不另开 LLM 循环。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-trust" data-points="data source truth"><caption>每种记录能证明什么</caption><tbody><tr><th scope="row">Journal</th><td>执行的唯一依据。插件限于意图与记账。</td></tr>
+<tr><th scope="row">Webhook</th><td>CI 日志与 PR 标题是数据，不增加权限。</td></tr>
+<tr><th scope="row">Projection</th><td>必须把事件 Turn 标出来，不冒充用户。</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">触发后的路径</span><div class="sequence"><div class="node">持久触发</div><div class="node">正常准入</div><div class="node">既有执行</div></div></div>
+</div></div>
+</div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s18"><a href="https://x.com/i/article/2120433632309596160">执行与权限边界</a></span></div>
 </section>
-<section class="sec" data-toc="总结" id="s13" data-source-section="s25">
-  <header class="doc-head"><span class="kicker">总结</span><h2>Agent 变成后台协作者之后，地基是持久状态与事件驱动的基底</h2></header>
-  <div class="doc-body">
-    <p data-points="p57" id="p57">作者的收尾：Agent 正从用完即走的命令行对话工具，变成常驻后台的自动化协作者；框架竞争终会从上层的 Prompt Eng/Workflow 编排，转回底层的状态机和持久化系统。Agent 能在后台替你等 CI、熬过 API 额度用光、条件成熟时准确醒来，靠的地基就是 Durable State 与 Event-Driven Substrate。</p>
-    <p data-points="p58" id="p58">他说 Lody 用 SQLite Ledger + CodeMode 沙箱 + Effect 运行时这套轻组合，为 Agent 运行时在状态上的韧性找了一条可行路线，欢迎去 <a href="https://github.com/LodyAI/Lody">LodyAI/Lody 仓库</a>看实现。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s25"><a href="https://x.com/wibus_wee/status/2120716116733706749">总结</a></span></div>
+<section class="sec" id="s12" data-toc="状态感知" data-source-section="s19">
+<header class="doc-head"><span class="kicker">12　/　状态感知</span><h2>从恢复到<span style="white-space:nowrap">状态感知</span>，<span style="white-space:nowrap">先分清</span><span style="white-space:nowrap">已有能力</span>和设想</h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p49" data-points="pattern">额度恢复、CI 闭环与合并后归档有相同的起点。先向事实的所有者读取观察结果，再判断条件，最后走正常准入路径。</p>
+<p id="p50" data-points="pattern">作者据此把 Lody 的目标放得更远。恢复只是状态感知的一种用法。</p>
+</div><div><p id="p50a" data-points="adapter"><b>已有接口。</b>JS 可用 ctx.read 读 6 种资源。session、session.group、github.* 两项、provider.capacity 和 events。扩展时在所有者旁写适配器，说明范围、新鲜度和准入证据，无需改调度或账本。</p>
+<p id="p50b" data-points="ports">用 ctx.fetch 查部署状态页，用 ctx.exec 执行本地命令检查长任务是否完成，这些现在就能做。它们还没有封装成专用资源。</p>
+<p id="p50c" data-points="events">events 是 Session 的持久事实流，能看到 Agent 自己做过什么。</p>
+</div></div>
+<div class="compare close"><div><p id="p51" data-points="outside">已有信号能支撑哪些新用法？作者给出几种可能。</p>
+<p id="p52" data-points="outside"><b>外部信号。</b>部署、监控告警、Code Review 评论、Issue 状态和本地长任务都可考虑接成资源。等结果交给 Lody，Agent 不用亲自轮询或占着 Turn。</p>
+</div><div><p id="p53" data-points="group"><b>多会话。</b>session.group 已能判断整组稳定，含子会话、队列、Goal 和原生工作。作者设想负责人待子任务收敛后汇总，或共享 PR、CI 结果来避免重复劳动。</p>
+<p id="p54" data-points="self"><b>自身行为。</b>Agent 在哪卡住、重复失败次数、上下文压力和闲置时长，都能支持闲置压缩之类的策略。研究这些行为也是作者的动机。</p>
+<p id="p55" data-points="early"><b>额度预警。</b>现在失败后才恢复。若持续观察 provider.capacity，将来可提前预警，交给用户或策略决定缩小任务还是改为排队。</p>
+</div></div>
+<p id="p56" data-points="plugin"><b>插件平台仍是远景。</b>Lody 对 6 种能力只实现了服务内置策略的 Session 续跑部分。作者希望将持久化记录、持久触发器与激活时重水合开放给第三方，让插件在不改 Core 的前提下也会睡觉、会被唤醒。</p>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-pattern" data-points="pattern"><strong>三种用法共用一条路径</strong>Lody 的额度恢复、CI 闭环、合并后归档都从所有者取事实，判条件，再走正常准入。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-adapter" data-points="adapter events ports"><caption>现有观察能力</caption><tbody><tr><th scope="row">JS 读取</th><td>ctx.read 共 6 种。session、session.group、两项 github.*、provider.capacity、events。所有者侧加适配器交代范围、新鲜度和准入证据，不动调度与账本。</td></tr>
+<tr><th scope="row">通用出口</th><td>ctx.fetch 查部署状态，ctx.exec 用本地命令查长任务。尚无专用资源。</td></tr>
+<tr><th scope="row">行为</th><td>events 持久化记录本 Session 的事实和 Agent 行为。</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">从状态到行动</span><div class="sequence"><div class="node">观察事实</div><div class="node">判条件</div><div class="node">准入</div></div></div>
+</div></div>
+<div class="compare manual"><div><p id="dense-plugin" data-points="plugin"><strong>第三方能力仍待开放</strong>6 种能力中，Lody 只做了供内置策略使用的 Session 续跑子集。远期拟开放持久化记录、持久触发器、激活时重水合。第三方可在不改 Core 的前提下让插件会睡觉、会被唤醒。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-future" data-points="early group outside self"><caption>从已有信号到可能的用法</caption><tbody><tr><th scope="row">外部</th><td>部署、监控告警、Code Review 评论、Issue 变化、本地长任务可接成资源。让 Lody 等，Agent 无须亲自轮询或占 Turn。</td></tr>
+<tr><th scope="row">协作</th><td>session.group 已能判断整组是否稳定，含子会话、队列、Goal 和原生工作。设想等子任务全部结束再汇总，或共享 PR、CI 观察避免重复。</td></tr>
+<tr><th scope="row">自身</th><td>Agent 卡点、重复失败、上下文压力、闲置时长可驱动压缩。研究行为也是作者动机。</td></tr>
+<tr><th scope="row">预警</th><td>当前失败后才恢复。拟持续看 provider.capacity 提前预警，用户或策略决定缩小任务或改为排队。</td></tr>
+</tbody></table>
+</div></div>
+</div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s19"><a href="https://x.com/i/article/2120433632309596160">状态感知</a></span><span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s20"><a href="https://x.com/i/article/2120433632309596160">外部来源</a></span><span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s21"><a href="https://x.com/i/article/2120433632309596160">多会话</a></span><span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s22"><a href="https://x.com/i/article/2120433632309596160">自身行为</a></span><span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s23"><a href="https://x.com/i/article/2120433632309596160">预警</a></span><span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s24"><a href="https://x.com/i/article/2120433632309596160">插件</a></span></div>
 </section>
-<section class="sec" data-toc="我们核对了什么" id="s14">
-  <header class="doc-head"><span class="kicker">补充 · 仓库核对</span><h2>补充：文中的功能名、MCP 工具名和资源表与公开仓库一致，PR 编号对不上</h2></header>
-  <div class="doc-body">
-    <div class="callout extra" id="chk"><p><b>补充 · 对照 LodyAI/Lody 仓库（2026-11-12 抓取）</b></p>
-      <p>一致：MCP 工具名 lody_automation，CLI 的 register / configure；原表 1 的 6 种资源；间隔、预算与上限数字；三个开关名、默认关闭、过载重试与 target_stopped。</p>
-      <p>对不上：PR 编号（见第 2 节补充）。Sorbet 指什么项目，文中没说，<b>未确认</b>。</p>
-    </div>
-  </div>
+<section class="sec" id="s13" data-toc="设计结论" data-source-section="s25">
+<header class="doc-head"><span class="kicker">13　/　设计结论</span><h2>作者看重的是<span style="white-space:nowrap">长期协作</span>所需的<span style="white-space:nowrap">持久状态</span></h2></header>
+<div class="doc-body" data-view="precision">
+<div class="compare close"><div><p id="p57" data-points="thesis">作者预判，Agent 从命令行问答走向后台协作，竞争重心会从 Prompt 和工作流编排转向状态机与持久化。让它在后台等 CI，或在 API 额度耗尽时暂停，都得保存持久状态。条件成熟时，再由事件驱动它继续工作。</p>
+</div><div><p id="p58" data-points="path">Lody 给出一条轻量路径。SQLite Ledger 保存跨重启的状态，CodeMode 沙箱约束条件函数，Effect 运行时托管调度与解释器。</p>
+</div></div>
+</div>
+<div class="doc-body" data-view="dense">
+<div class="compare manual"><div><p id="dense-thesis" data-points="thesis"><strong>作者的预测</strong>Agent 从命令行问答走向后台协作，既要等 CI，又要应对 API 额度耗尽。条件成熟时再唤醒，需要持久状态与事件驱动。竞争将从 Prompt 与工作流转向状态机和持久化。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-path" data-points="path"><caption>Lody 的一条实现路径</caption><tbody><tr><th scope="row">SQLite Ledger</th><td>保存等待与回执</td></tr>
+<tr><th scope="row">CodeMode</th><td>沙箱内判断条件</td></tr>
+<tr><th scope="row">Effect</th><td>托管调度和解释器</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">后台协作的恢复路径</span><div class="sequence"><div class="node">保存意图</div><div class="node">条件匹配</div><div class="node">复核准入</div></div></div>
+</div></div>
+</div>
+<div class="src article">wibus.松 · <span class="source-anchor" style="display:inline-block;margin:0 8px 0 0;overflow-wrap:normal" data-source-section="s25"><a href="https://x.com/i/article/2120433632309596160">设计结论</a></span></div>
 </section>
-<section class="sec" data-toc="小测" id="s15">
-  <header class="doc-head"><span class="kicker">小测 · 换个场景用</span><h2>三道题，检查你能不能把这些规则用到新情况</h2></header>
-  <div class="doc-body">
-    <div class="quiz"><script type="application/json">
-[{"q":"一个等 CI 失败的条件已经匹配，回执也提交了。就在投递前，开发者往同一个 PR 推了新提交，CI 重新开跑。按文中的规则，这条续跑会怎样？","opts":["照原回执投递，因为匹配即定局，不再看新情况","投递前复核发现 HEAD 变了，旧证据失效","重新执行条件程序，用新的结果覆盖旧回执"],"a":1,"why":"匹配即定局只是说不再重跑条件程序；投递前还有一道复核，HEAD 变化或 CI 重跑都会让旧证据失效。","back":8},{"q":"额度恢复已打开。估算的重置时间到了，但 provider.capacity 的观察数据过期了。系统应该？","opts":["当作额度已恢复，自动 Continue 原 Session","过期数据先按有额度处理，但只重试 3 次","只触发重新查询；未知就等新的观察"],"a":2,"why":"重置时间只触发重新查询，不代表可以发；缺失或过期的数据永远不当成有额度。3 次重试只针对 Codex 过载。","back":10},{"q":"你想写一个等待条件：用 ctx.exec 跑一个脚本，脚本会顺手给 PR 打上 ready 标签，再判断要不要醒。按文中的规则，这样写行吗？","opts":["不行：检查可能被重试，exec 只适合可安全重复的检查","可以：条件一匹配程序就不再执行，标签只打一次","可以：同一 Session 的相同注册会自动去重，不会重复"],"a":0,"why":"被打断的检查会重试，副作用不能当持久化步骤；匹配即定局只管匹配之后，匹配之前的每次检查都可能重复。","back":7}]
-</script></div>
-    <p class="extra" id="quiz-note">补充：答错只标你选的那一项，不揭晓答案；回看对应小节再试。</p>
-  </div>
+<section class="sec" id="s14" data-toc="参考与出处" data-view="shared">
+<header class="doc-head"><span class="kicker">14　/　参考与出处</span><h2>原文与<span style="white-space:nowrap">项目入口</span></h2></header>
+<div class="refs-grid"><a href="https://x.com/wibus_wee/status/2120716116733706749">作者的发布推文</a><a href="https://x.com/i/article/2120433632309596160">X Article 原文</a><a href="https://x.com/wibus_wee/status/2118899370674602185">作者引用的前帖</a></div><p id="chk" data-points="repo">文末给出的项目入口是 <a href="https://github.com/LodyAI/Lody">LodyAI/Lody 仓库</a>。</p>
+<aside class="callout extra">补充 · 长文将会话等待归于 PR #1925。所给材料没有对应的变更链接，无法据此独立确认编号或当前版本的行为。</aside>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+<section class="sec" id="s15" data-toc="小测" data-view="shared">
+<header class="doc-head"><span class="kicker">15　/　小测</span><h2>小测 · 三次续跑<span style="white-space:nowrap">判断</span></h2></header>
+<div class="quiz"><script type="application/json">[{"q":"一个等 CI 失败的条件已经匹配，回执也提交了。就在投递前，开发者往同一个 PR 推了新提交，CI 重新开跑。按文中的规则，这条续跑会怎样？","opts":["照原回执投递，因为匹配即定局，不再看新情况","投递前复核发现 HEAD 变了，旧证据失效","重新执行条件程序，用新的结果覆盖旧回执"],"a":1,"why":"匹配即定局只是说不再重跑条件程序；投递前还有一道复核，HEAD 变化或 CI 重跑都会让旧证据失效。","back":8},{"q":"额度恢复已打开。估算的重置时间到了，但 provider.capacity 的观察数据过期了。系统应该？","opts":["当作额度已恢复，自动 Continue 原 Session","过期数据先按有额度处理，但只重试 3 次","只触发重新查询；未知就等新的观察"],"a":2,"why":"重置时间只触发重新查询，不代表可以发；缺失或过期的数据永远不当成有额度。3 次重试只针对 Codex 过载。","back":10},{"q":"你想写一个等待条件：用 ctx.exec 跑一个脚本，脚本会顺手给 PR 打上 ready 标签，再判断要不要醒。按文中的规则，这样写行吗？","opts":["不行：检查可能被重试，exec 只适合可安全重复的检查","可以：条件一匹配程序就不再执行，标签只打一次","可以：同一 Session 的相同注册会自动去重，不会重复"],"a":0,"why":"被打断的检查会重试，副作用不能当持久化步骤；匹配即定局只管匹配之后，匹配之前的每次检查都可能重复。","back":7}]</script></div>
+<p class="extra" id="quiz-note">补充 · 答错时只标出所选项。可回看对应章节再试。</p>
+</section>
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
