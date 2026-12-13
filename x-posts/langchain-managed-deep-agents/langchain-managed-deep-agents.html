@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>Managed Deep Agents v0.10：浏览器与后台子 Agent</title><style>
+<title>Managed Deep Agents v0.10：给 Agent 一个浏览器，把长任务放到后台</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,256 +84,718 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">Managed Deep Agents v0.10：浏览器与后台子 Agent</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" data-toc="开篇：这篇讲什么" id="s1" data-source-section="s1">
-  <header class="doc-head"><span class="kicker">LangChain 博客 · Nathan Drezner、Sydney Runkle · 2026-10-29 · 收录起因：Smartpig 的 X 帖（2026-11-09 北京 17:46）</span><h1>Managed Deep Agents v0.10：给 Agent 一个浏览器，把长任务放到后台</h1>
-  <p class="lede" data-points="a01" id="h-lede">这篇是 LangChain 的版本发布文：Managed Deep Agents v0.10 加了两样东西。一是 browser use，让 agent 能在没有 API 的网站上干活；二是 async subagents，把长任务放到后台跑，agent 同时继续和你说话。文章先讲每样东西为什么需要、怎么打开，再列这一版的其他改动。</p>
-  <p class="links extra"><a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">LangChain 原文 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://x.com/Smartpigai/status/2119728200771424435">Smartpig 的 X 帖 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="../langchain-agents-async/langchain-agents-async.html">已学：Agents Are Going Async <svg class="i i-book-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></svg></a><a href="langchain-managed-deep-agents-close.html">精读版（加密，全文对照） <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span>全文讲解约 20 分钟</span></p></header>
-  <div class="doc-body">
-    <ul class="tldr extra" id="tldr">
-      <li><a href="#s2">第 2 节 · Smartpig 的判断：Agent 正走向「协调任务」的第三阶段</a></li>
-      <li><a href="#s4">第 4、5 节 · 浏览器工具，以及登录时把窗口交给人</a></li>
-      <li><a href="#s6">第 6 节 · 后台子 Agent 怎么启动、怎么通知、和主 Agent 共用什么</a></li>
-      <li><a href="#s7">第 7、8 节 · v0.10 的其他改动、破坏性变更和起步命令</a></li>
-    </ul>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s1"><a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">文章标题</a></span></div>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">Managed Deep Agents v0.10：给 Agent 一个浏览器，把长任务放到后台</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="s1" data-source-section="s1" data-toc="开篇" data-view="shared">
+<header class="doc-head"><span class="kicker">LANGCHAIN　/　版本导读</span><h1>Managed Deep Agents v0.10：给 Agent 一个浏览器，把长任务放到后台</h1></header>
+<p id="h-lede" class="lede extra">订机票遇到登录页，谁来输密码？后台研究还没做完，谁来接新要求？一件要把窗口交给人，一件要让主 Agent 腾出手。</p>
+<p id="credits" data-points="credits" class="byline"><a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">LangChain 发布文</a> · Nathan Drezner、Sydney Runkle。<br>2026-10-29 · 16:54 UTC</p>
+<p id="post-date" data-points="credits" class="byline"><a href="https://x.com/Smartpigai/status/2119728200771424435">Smartpig 的 X 帖</a> · @Smartpigai。<br>2026-11-09 · 09:46 UTC（北京 17:46）</p>
+<nav class="lenses" id="tldr"><p><a href="#s2"><b>读评论</b>长任务中途能改要求吗？</a><a href="#s4"><b>看浏览器</b>谁在什么范围内保持登录？</a><a href="#s6"><b>看后台</b>完成时遇上审批怎么办？</a></p></nav></section>
+<section class="sec" id="s2" data-source-section="s2" data-toc="异步与人的控制权">
+<header class="doc-head"><span class="kicker">观点　/　Smartpig 的 X 帖</span><h2>Smartpig 认为，长任务进行时，人也要能改主意</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="sp1" data-points="thesis">Smartpig 转述了 LangChain 对未来的判断。强大的 AI Agent 必须能异步工作。他认为这可能是个转折点。要让人能中途改主意，主 Agent 必须能接到新要求。</p>
+</div><div><p id="sp-intro" class="extra">补充 · 以下是帖子的解读和设想。后面再看版本发布文明确说明的行为。</p>
+<p id="sp2" data-points="wait">设想 AI 读 100 份报告，可能要 20 分钟。中途想加一项竞品分析，往往得等。同步执行时，耗时的工具调用或子 Agent 可能阻塞主 Agent。新请求只能排队。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-why" data-points="thesis"><small>Smartpig 转述 LangChain</small><strong>未来强大的 AI Agent 必须能异步工作</strong>主 Agent 必须能在长任务中响应新要求。帖子认为这可能是关键转折。</p>
+</div><div class="matrix-wrap"><p id="dense-wait" data-points="wait" class="tools"><b>同步的代价</b>　AI 看 100 份报告可能用 20 分钟。耗时的工具调用或子 Agent 可能阻塞主线程，追加竞品分析往往只能等。</p>
+<div class="diagram"><span class="label">同步设例</span><div class="sequence"><div class="node">交任务</div><div class="node">等待返回</div><div class="node">再提要求</div></div></div></div></div>
+</div>
+<figure class="figure orig" id="f-sp" data-asset="img1"><img src="img/smartpig-post.jpg" width="902" height="519" alt="同步等待期间新消息排队，异步委派后主线程先回复新消息再报告结果"><figcaption><b>原图 1 · </b>看新消息到达后的蓝线。左侧要等紫线结束，右侧主线程先答新消息，稍后再交结果。<cite class="source-anchor">出处：Smartpig · <a href="https://x.com/Smartpigai/status/2119728200771424435">X 帖时序图</a></cite></figcaption></figure>
+<div data-view="precision">
+<div class="compare close"><div><p id="sp3" data-points="split">帖子引用 LangChain 的 Agents Are Going Async。在 Deep Agents 中，主 Agent 留下来交流、接受新指令，也能再派活。子 Agent 在后台各做一项，主 Agent 不用等齐结果。</p>
+</div><div><p id="sp3b" data-points="split">以软件开发为例，调研、后端、前端和测试可分给不同的子 Agent。条件合适才并行。主 Agent 还可回答问题，查执行状态，随需求调整。</p>
+</div></div>
+<div class="compare close"><div><p id="sp4" data-points="manage">Smartpig 列出 LangChain 的五个操作。查某一项和看全局，用的是不同工具。</p>
+<p id="sp5" data-points="revise">需求经常会变，他尤其看重 update_async_task。比如从 MySQL 换成 PostgreSQL。传统流程可能要等完或整体重启，现在主 Agent 能在运行中发修改要求。</p>
+</div><div><ul><li id="sp4a" data-points="manage"><code>start_async_task</code> 派发新的后台任务。</li>
+<li id="sp4b" data-points="manage"><code>check_async_task</code> 查指定任务的状态和结果。</li>
+<li id="sp4c" data-points="manage"><code>update_async_task</code> 把新指令送给运行中的子 Agent。</li>
+<li id="sp4d" data-points="manage"><code>cancel_async_task</code> 取消仍在执行的工作。</li>
+<li id="sp4e" data-points="manage"><code>list_async_tasks</code> 列出全部任务及其状态。</li>
+</ul><p id="sp-policy" data-points="revise">据帖子，Interrupt 会中断当前执行，按新要求重开。Enqueue 让它先完成当前工作，再处理追加的指令。</p>
+</div></div>
+<div class="compare close"><div><p id="sp6" data-points="notify">过去许多系统靠反复轮询获知进度。帖子说 LangChain 让子 Agent 完工后主动通知。主 Agent 的状态决定何时接收。</p>
+<p id="sp6d" data-points="fit">Smartpig 认为这适合耗时且依赖多的工作。深度研究、代码开发、数据分析与多步业务流程都是例子。</p>
+</div><div><ul><li id="sp6a" data-points="notify">主 Agent 忙时，在后续步骤中收结果。</li>
+<li id="sp6b" data-points="notify">主 Agent 空闲时，通知可让它重新运行。</li>
+<li id="sp6c" data-points="notify">遇到人工审批，保留当前等待状态，先让人处理。</li>
+</ul></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-split" data-points="split"><small>LangChain · Agents Are Going Async</small><strong>分工后仍能交流</strong>主 Agent 回答问题、接受新指令，查执行状态，调整或加派工作。子 Agent 在后台独立做事。</p>
+<p id="dense-team" data-points="split" class="tools">以 Deep Agents 分派软件开发工作为例，调研、前端、后端、测试分开派，条件允许才并行。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-manage" data-points="manage"><caption>帖子列出的五个操作</caption><tbody><tr><th scope="row">start_async_task</th><td>启动后台任务</td></tr><tr><th scope="row">check_async_task</th><td>查单项状态与结果</td></tr><tr><th scope="row">list_async_tasks</th><td>看全部任务状态</td></tr><tr><th scope="row">update_async_task</th><td>运行中发新指令</td></tr><tr><th scope="row">cancel_async_task</th><td>取消在跑的任务</td></tr></tbody></table>
+</div></div>
+<div class="compare manual"><div><p id="dense-change" data-points="revise"><strong>中途换数据库</strong>要求经常变。MySQL 换 PostgreSQL，过去可能要等或重启全流程。用 update_async_task 可边跑边改派。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-policy" data-points="revise"><caption>Smartpig 介绍的两种策略</caption><tbody><tr><th scope="row">Interrupt</th><td>中断当前执行，按新要求重开</td></tr><tr><th scope="row">Enqueue</th><td>先完成现有工作，再处理修改</td></tr></tbody></table>
+</div></div>
+<div class="compare manual"><div><p id="dense-notify" data-points="notify"><strong>完工主动通知</strong>据帖，许多旧系统靠轮询。现在子 Agent 报信，主 Agent 分状态接收。</p>
+<p id="dense-fit" data-points="fit" class="tools">帖子认为适合长耗时、多依赖工作，如深度研究、代码开发、数据分析和多步业务流程。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-states" data-points="notify"><caption>主 Agent 此刻在做什么</caption><tbody><tr><th scope="row">忙</th><td>后续步骤接结果</td></tr><tr><th scope="row">空闲</th><td>可唤起继续运行</td></tr><tr><th scope="row">等审批</th><td>保留审批，先等人答复</td></tr></tbody></table>
+</div></div>
+</div>
+<div data-view="precision">
+<div class="compare close"><div><p id="sp7" data-points="control">Smartpig 问，这可能比模型能力升级更重要吗？他觉得过去太看重单个 Agent 能处理多复杂的任务。能同时做多少事且让人保有控制权，可能同样重要。</p>
+</div><div><p id="sp7b" data-points="control">他设想 AI 从分析市场起步，在后台写报告、编写代码并运行测试。人可随时看进度、改要求或取消。每个阶段由 AI 汇报，等人确认再继续。</p>
+</div></div>
+<p id="sp8" data-points="risk" class="callout limit">异步缓解了阻塞，做不到无限并行，也没解决全部可靠性问题。多 Agent 可能出现资源竞争或权限冲突，还要面对任务依赖、上下文不一致和成本上升。运行越久，越需要状态管理和可观测性，也越依赖任务恢复与人工审批。</p>
+<div class="compare close"><div><p id="sp9" data-points="stages">Smartpig 把 AI Agent 的发展分成三个阶段。他把 LangChain 的异步委派看作第三阶段的一种实现。</p>
+<p id="sp10" data-points="peers">按他观察，探索者不限于 LangChain。Claude Code 等产品也在探索后台任务与多 Agent 协作。AI 可能从被动应答转向持续工作。</p>
+<p id="sp10x" class="extra">补充 · 这里的产品比较来自帖子，发布文没有比较各家的表现。</p>
+</div><div><ol><li id="sp9a" data-points="stages">回答问题。用户提出问题，AI 生成答案。</li>
+<li id="sp9b" data-points="stages">执行任务。AI 调用工具来修改代码、搜索资料。</li>
+<li id="sp9c" data-points="stages">协调工作。主 Agent 理解目标后分配工作，跟踪进度并处理异常。多个子 Agent 可并行推进。</li>
+</ol></div></div>
+<div class="compare close"><div><p id="sp11" data-points="values">在 Smartpig 看来，未来最有用的 Agent 未必靠单次回答取胜。它可能更需要以下本领。</p>
+<p id="sp12" data-points="outlook">以前问 AI 能否办成一件事。将来可能会问，它能否统筹十件事，只把关键决策留给人？这个数字是设问。</p>
+</div><div><ul><li id="sp11a" data-points="values">围绕复杂目标，持续推进后续工作。</li>
+<li id="sp11b" data-points="values">让彼此无关的独立任务同时向前走。</li>
+<li id="sp11c" data-points="values">人随时改变方向，系统能跟着调整。</li>
+<li id="sp11d" data-points="values">能向人清楚说明各项工作的状态。</li>
+<li id="sp11e" data-points="values">遇到问题能安全暂停，之后恢复或向人交还控制权。</li>
+</ul></div></div>
+<p id="sp12q" data-points="outlook">从同步到异步看起来只换了架构，却可能改变协作。AI 可能从接活交差的执行者，变成拆解目标、协调人手、跟踪任务并请人决策的负责人。</p>
+<p id="sp12b" data-points="outlook">他看重的是持续协作、动态调整和可靠交付。多开几个工具并不能说明 Agent 有这些能力。</p>
+<p id="sp-diff" class="callout extra">补充 · 发布文确认可以更新任务。五个工具的完整名称和两种改派策略来自帖子。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-control" data-points="control"><strong>Smartpig 的衡量标准</strong>过去太看重单个 Agent 的任务复杂度。同时推进多少事且人有控制权，可能同样重要，甚至可能比模型能力升级更值得关注。</p>
+<p id="dense-day" data-points="control" class="tools">设想 AI 分析市场，写报告、编写代码、运行测试。人可查进度、改要求或取消，AI 分段汇报等确认。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-risk" data-points="risk"><caption>异步能减轻阻塞，可靠性仍有缺口</caption><tbody><tr><th scope="row">并发有限</th><td>不能无限并行，可能有资源竞争、任务依赖、权限冲突、上下文不一致和成本上升</td></tr><tr><th scope="row">时间越长</th><td>越依赖状态管理、可观测性、任务恢复和人工审批</td></tr></tbody></table>
+</div></div>
+<div class="compare manual"><div><p id="dense-peers" data-points="peers"><strong>从被动应答到持续工作</strong>据 Smartpig，LangChain 以外，Claude Code 也在探索后台任务和多 Agent 协作。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-stages" data-points="stages"><caption>Smartpig 的 AI Agent 三阶段判断</caption><tbody><tr><th scope="row">回答</th><td>AI 根据问题给答案</td></tr><tr><th scope="row">执行</th><td>调用工具，修改代码或搜索资料</td></tr><tr><th scope="row">协调</th><td>理解目标，分配工作，跟踪进度、处理异常。LangChain 的主 Agent 可协调多个并行的子 Agent</td></tr></tbody></table>
+</div></div>
+<div class="compare manual"><div><p id="dense-future" data-points="outlook"><strong>从执行者到负责人？</strong>同步变异步，看起来只改了架构，却可能改变协作。过去 AI 接单办一件事，未来可能像负责人。人可能只做决策，由它拆解目标、协调并跟踪十件事。这是设问。要能持续协作、动态调整、可靠交付，光靠工具多不够。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-values" data-points="values"><caption>帖子的预测 · 单次聪明未必胜出</caption><tbody><tr><th scope="row">推进</th><td>可能更看重持续推进复杂目标，同时做多项独立任务</td></tr><tr><th scope="row">人可介入</th><td>随时调整方向，清楚报告状态</td></tr><tr><th scope="row">异常</th><td>安全暂停，能恢复或交还控制权</td></tr></tbody></table>
+</div></div>
+<div class="callout extra">补充 · 五个操作名与两种改派策略出自帖子。发布文说明可更新任务。</div></div>
+<nav id="sp13" class="links"><a href="https://t.co/3x9RFhB4lq">帖子所附官方文章</a><a href="https://t.co/GkW7wNZNFq">帖子所附异步介绍</a></nav></section>
+<section class="sec" id="s3" data-source-section="s3" data-toc="发布概览">
+<header class="doc-head"><span class="kicker">LANGCHAIN　/　版本概览</span><h2>v0.10 支持网页操作和后台委派，回复仍回原线程</h2></header>
+<figure class="figure orig" data-source-section="s4" id="f-cover" data-asset="img2"><img src="img/cover.png" width="3840" height="2160" alt="登录窗口右上角可交还控制权，下方研究任务显示后台运行"><figcaption><b>原图 2 · </b>上方的登录窗口可以交还，下方的 researcher 正在后台运行。<cite class="source-anchor">出处：LangChain · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">版本封面</a></cite></figcaption></figure>
+<div data-view="precision">
+<div class="compare close"><div><p id="a1" data-points="release">LangChain 发布了 Managed Deep Agents v0.10。浏览器让 Agent 能点网页，后台委派让长任务不耽误对话。</p>
+</div><div><ul><li id="a3" data-points="web">没有 API 的网站也能订行程或提交理赔。网站要求登录时人接管窗口，密码不进入模型消息或追踪记录。</li>
+<li id="a4" data-points="background">异步子 Agent（Async subagents）在后台接长活。对话中仍能问进度、改方向，完成后结果送回对话。</li>
+<li id="a5" data-points="route">Slack 请求的回复会回到原线程。定时运行的消息、晚些完成的子 Agent 回复也一样。点 Stop 可取消该线程的运行。</li>
+</ul></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-release" data-points="release"><small>LangChain 发布文</small><strong>Managed Deep Agents v0.10</strong>浏览器负责网页交互，后台子 Agent 承接耗时工作。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-web" data-points="web"><caption>网页没有 API 也能办事</caption><tbody><tr><th scope="row">可操作</th><td>订行程、提交理赔</td></tr><tr><th scope="row">要登录</th><td>交人操作，密码不进模型消息和追踪记录</td></tr></tbody></table>
+<p id="dense-job" data-points="background" class="tools"><b>Async 子 Agent</b>　后台做长任务，主对话能查进度、改方向。完成后结果回对话。</p>
+<div class="diagram"><span class="label">结果回到哪里</span><div class="sequence"><div class="node">Slack 请求</div><div class="node">稍后完成</div><div class="node">回复原处</div></div></div><p id="dense-route" data-points="route" class="tools">Slack 定时运行和稍后完成的子 Agent 回复都回原线程。Stop 可取消该线程的运行。</p>
+</div></div>
+</div>
 </section>
-<section class="sec" data-toc="Smartpig：Agent 要学会异步" id="s2" data-source-section="s2">
-  <header class="doc-head"><span class="kicker">收录起因 · Smartpig 的 X 帖</span><h2>Smartpig：下一代 Agent 拼的是能不能同时推进多件事、让人一直握着控制权</h2></header>
-  <div class="doc-body">
-    <p class="extra" id="sp-intro">这一节只讲 Smartpig 帖子里说了什么。他是在转述和评论两篇 LangChain 文章；帖中的五个工具名和两种改道策略出自《Agents Are Going Async》，不在本文（v0.10 发布文）里，本站已有那一页。</p>
-    <p data-points="sp01" id="sp1">他开篇转述 LangChain 的观点：将来真正强的 AI Agent，<b>必须</b>学会异步工作。他认为这<b>可能</b>是 Agent 发展里一个被低估的拐点。</p>
-    <p data-points="sp02" id="sp2">他先描述过去的用法：提一个任务，AI 开始干，你等结果，再提下一个。模型再聪明，这种方式也有个明显的问题：AI 在跑复杂任务时，<b>往往</b>没法及时回应你的新需求。他举的例子：让 Agent 读完 100 份行业报告做分析，<b>可能</b>要 20 分钟。这 20 分钟里你想加一个要求，或者想让它顺手把竞品数据也理一理，该怎么办？他说，按传统的同步执行架构，主 Agent <b>可能</b>被跑得很久的工具调用或子 Agent 卡住，新任务<b>只能</b>排队等。他的评价是：这显然不是理想的智能助手。</p>
-    <figure class="figure orig" data-asset="img-sp" data-points="sp-img" id="f-sp"><img src="images/smartpig-post.jpg" alt="Smartpig 帖配图：Sync vs async subagents 时序对比，左边同步子 Agent 让 Agent 线程忙等，右边异步子 Agent 启动后 Agent 空闲、可回复新消息，子 Agent 完成后回报"><figcaption><b>原图 1 · Smartpig 帖配图：同步子 Agent 与异步子 Agent 的时序对比</b> <span class="source-anchor" data-source-section="s2">出处：Smartpig · <a href="https://x.com/Smartpigai/status/2119728200771424435">X 帖配图</a></span><span class="how">左半边：Agent 把 task 交给子 Agent 后，整段时间标成 Busy，用户的新消息要等这一轮跑完。右半边：Agent 调 start_async_task 后马上回一句 Started，线程变成 Free，新消息能立刻得到 Reply；子 Agent 跑完后 Reports back，Agent 再带着结果回复。这张图与《Agents Are Going Async》文中的时序图内容一致。</span></figcaption></figure>
-    <h3>01：主 Agent 负责沟通，子 Agent 在后台干活</h3>
-    <p data-points="sp03" id="sp3">他说 LangChain 正在改这种方式，并点名《Agents Are Going Async》介绍的 Deep Agents 异步子 Agent 架构。思路很简单：一个主 Agent 管沟通和协调，几个子 Agent 在后台各自执行。主 Agent 不用等每个子任务做完，就可以继续与你交流、接受新指令，甚至再开新任务。</p>
-    <p data-points="sp03" id="sp3b">他的例子是一个软件开发项目拆给四个子 Agent：Agent A 研究技术方案，Agent B 写后端，Agent C 设计前端界面，Agent D 跑测试查问题。这几件事在适当条件下可以并行；同一时间，主 Agent 还能回答你的问题、看执行状态、按新要求调整任务。他说这和「接了任务就一路跑到出结果」很不一样，主 Agent 更像协调多个专业成员的项目经理。</p>
-    <h3>02：跑起来的任务还能被管理，重点是 update_async_task</h3>
-    <p data-points="sp04" id="sp4">他列了 LangChain 这次给的五个关键操作：</p>
-    <ul>
-      <li data-points="sp04" id="sp4a"><b>start_async_task</b>：开一个后台任务。</li>
-      <li data-points="sp04" id="sp4b"><b>check_async_task</b>：看任务状态和结果。</li>
-      <li data-points="sp04" id="sp4c"><b>update_async_task</b>：给正在跑的 Agent 发新指令。</li>
-      <li data-points="sp04" id="sp4d"><b>cancel_async_task</b>：把跑着的任务撤掉。</li>
-      <li data-points="sp04" id="sp4e"><b>list_async_tasks</b>：列出全部任务和状态。</li>
-    </ul>
-    <p data-points="sp05" id="sp5">他认为最值得看的是 update_async_task，因为现实里需求<b>经常</b>在做的过程中变。比如你本来让 Agent 用 MySQL 开发，做到一半改主意要用 PostgreSQL。他说传统工作流<b>可能</b>得等当前任务结束，或者整个流程重来；异步 Agent 则让主 Agent 在任务跑着的时候就能下发修改。LangChain 给了两种处理办法：<b>Interrupt</b> 停掉当前执行，按新要求重来；<b>Enqueue</b> 先把当前这轮做完，再处理新指令。他的结论是，Agent 不只是能接任务，还开始能被持续管理和调整。</p>
-    <h3>03：后台任务做完会主动通知，按主 Agent 的状态分三种处理</h3>
-    <p data-points="sp06" id="sp6">他说的另一个变化是通知机制。过去很多 Agent 系统要反复轮询任务状态，才知道活干完没有；LangChain 的方案让后台子 Agent 做完后主动告诉主 Agent，再看主 Agent 当时在干什么：</p>
-    <ol class="steps">
-      <li data-points="sp06" id="sp6a">主 Agent 正忙别的：结果在后面的步骤里收进来。</li>
-      <li data-points="sp06" id="sp6b">主 Agent 闲着：后台任务做完会触发它继续跑。</li>
-      <li data-points="sp06" id="sp6c">流程正等人审批：审批状态保留不动，后台结果不会打乱当前交互。</li>
-    </ol>
-    <p data-points="sp06" id="sp6d">他认为这样 Agent 更适合做耗时长、依赖多的复杂工作，比如深度研究、代码开发、数据分析、多步骤的业务流程。三种情形与本文第 6 节的原表 2 对得上。</p>
-    <h3>04：比模型变聪明更要紧的，是同时推进多少件事、人还管不管得住</h3>
-    <p data-points="sp07" id="sp7">他的看法是：过去几年大家过度盯着一个指标，单个 Agent 能做多复杂的任务。他在小标题里就问：这件事为什么<b>可能</b>比模型能力升级更重要？他的回答是，放到真实工作里，另一个指标<b>可能</b>一样重要：一套 AI 系统能并行推进几件事，同时让用户一直握着控制权。</p>
-    <p data-points="sp07" id="sp7b">他描绘的场景：早上让 AI 开始分析市场数据，之后它在后台整理报告、编写代码、运行测试；你随时看进度、加要求、取消没必要的任务；某个阶段完成后，AI 主动汇报，等你确认下一步。他说这已经不是传统意义上的聊天机器人，而是一套能不停协调工作的智能系统。</p>
-    <p class="callout limit" data-points="sp08" id="sp8">Smartpig 自己的限定：能异步，不等于能无限并行。几个 Agent 之间<b>可能</b>还会有这些麻烦：资源竞争、上下文不一致、任务依赖、权限冲突、成本增加。后台跑的时间越长，状态管理、可观测性、任务恢复、人工审批这几件事就越要做好。他的原话是异步架构「解决的是任务阻塞问题」，可靠性的问题并没有因此全部解决。</p>
-    <h3>05：Agent 正在经历三个阶段，异步子 Agent 是第三阶段的一种实现</h3>
-    <ol class="ladder">
-      <li data-points="sp09" id="sp9a"><b>第一阶段：AI 回答问题</b>。用户提问，模型给答案。</li>
-      <li data-points="sp09" id="sp9b"><b>第二阶段：AI 执行任务</b>。模型会调用工具、修改代码、搜索资料，把交代的活干完。</li>
-      <li data-points="sp09" id="sp9c"><b>第三阶段：AI 协调任务</b>。主 Agent 负责弄清目标、分配工作、跟踪进度、处理异常；几个子 Agent 同时各干一摊。</li>
-    </ol>
-    <p data-points="sp09" id="sp9">他认为 LangChain 的异步子 Agent 架构，就是实现第三阶段的一种办法。</p>
-    <p data-points="sp10" id="sp10">他还说，走这条路的不止 LangChain，Claude Code 等 Agent 产品也在试后台任务和多 Agent 协作。他看到的共同趋势：AI 从等人下指令才动的工具，慢慢变成能一直干下去的任务执行系统。</p>
-    <p class="callout extra" id="sp10x"><b>未确认：</b>「Claude Code 等也在探索」是 Smartpig 的说法。《Agents Are Going Async》原文也写了 Claude Code 默认在后台跑子 Agent，但这仍是 LangChain 的转述，本页没有去 Claude Code 官方文档独立核实。</p>
-    <h3>06：最有价值的 Agent 未必最聪明，而是更会工作</h3>
-    <p data-points="sp11" id="sp11">他的判断：将来最值钱的 Agent，<b>未必</b>是回答一次最聪明的那个，而<b>可能</b>是能做到下面五件事的那个：</p>
-    <ol class="steps">
-      <li data-points="sp11" id="sp11a">一个复杂目标能一直往前推。</li>
-      <li data-points="sp11" id="sp11b">几个互不相干的任务能同时处理。</li>
-      <li data-points="sp11" id="sp11c">人随时改方向，它能接住。</li>
-      <li data-points="sp11" id="sp11d">做到哪一步、卡在哪里，能清楚地讲给人听。</li>
-      <li data-points="sp11" id="sp11e">出问题时安全地暂停、恢复或交还控制权。</li>
-    </ol>
-    <p data-points="sp12" id="sp12">他对比过去和未来：过去我们关心 AI 能不能替我们办成一件事；未来<b>可能</b>更关心它能不能同时管十件事，而我们只负责关键决策。从 Synchronous Agent 到 Asynchronous Agent，看起来只是执行架构变了，但他认为这<b>可能</b>正在改变人和 AI 一起干活的基本方式。过去的 AI 像执行者，给任务、交结果；未来的 AI <b>可能</b>更像项目负责人，能拆解复杂目标、协调几个执行者、跟踪任务进展，必要时主动请人拍板。</p>
-    <blockquote class="quote"><p data-points="sp12" id="sp12q">AI Agent 的下一阶段，不只是更聪明，而是更会工作。</p><cite>Smartpig X 帖结尾</cite><span class="source-anchor" data-source-section="s2">出处：Smartpig · <a href="https://x.com/Smartpigai/status/2119728200771424435">X 帖最后一句</a></span></blockquote>
-    <p data-points="sp12" id="sp12b">他强调，要紧的不是让一个 Agent 同时开更多工具，而是让整个 AI 系统能持续协作、随时调整、交付靠得住。</p>
-    <p data-points="sp13" id="sp13">帖子最后附了两篇 LangChain 原文的链接：一篇是 <a href="https://www.langchain.com/blog/agents-are-going-async">Agents Are Going Async</a>（本站已有学习页），另一篇他称作 Deep Agents 的异步功能说明，就是本页讲的 <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">v0.10 发布文</a>。</p>
-    <p class="callout extra" id="sp-diff"><b>补充：帖子和原文的出入。</b>Smartpig 说的「这次更新」把两篇文章合在一起讲了。本文（v0.10）只说主 Agent 用一组 async task tools 启动、查看、更新和取消任务，没有列五个工具名，也没讲 Interrupt / Enqueue；这些在《Agents Are Going Async》里，那篇还写明 interrupt 是默认策略。帖子没讲本文的另一半：浏览器和登录交接（第 4、5 节）。</p>
-  </div>
-  <div class="src article">X 帖 <span class="source-anchor" data-source-section="s2"><a href="https://x.com/Smartpigai/status/2119728200771424435">Smartpig 整条帖子</a></span></div>
+<section class="sec" id="s4" data-source-section="s5" data-toc="浏览器与登录范围">
+<header class="doc-head"><span class="kicker">浏览器　/　操作与隔离</span><h2>没有 API 时，浏览器让 Agent 能操作网页</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="a6" data-points="need">订行程、退订和理赔往往要在网页上逐步点击。没有 API 又没有浏览器，Agent 即使知道步骤也无法操作。curl 只取到 JavaScript 渲染前的 HTML，还不能点击。</p>
+</div><div><p id="a7" data-points="traffic">Instinct 和 Meta 的 Muse 用浏览器拓展了个人助手能做的事。编程 Agent 也需要在改完应用后，检查页面能否渲染、功能是否正常。</p>
+<div class="stats"><div class="stat" data-unit="浏览器请求量倍数" data-source-lines="234" id="traffic" data-points="traffic"><b>4.7x</b><span>发布文援引 DataDome 报告的 9 月 Agent 浏览器请求量增长倍数，未说明比较基期。</span></div></div>
+</div></div>
+<div class="compare close"><div><p id="a8" data-points="config">在项目根目录的 browser.py 中声明浏览器。示例从 managed_deepagents 导入 define_browser。</p>
+<p id="a8b" data-points="config">调用 define_browser 时设 scope="thread"。空闲时限 idle_ttl_seconds 为 600 秒。这是文中的配置示例。</p>
+</div><div><p id="a9" data-points="config">Managed Deep Agents 为浏览器单独开一个 LangSmith 沙箱。平台自动给 Agent 加上原表中的四个工具。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-need" data-points="need"><strong>能读网页，未必能点网页</strong>订票、退订或理赔往往缺 API。光能推理无法操作。curl 取得 JavaScript 渲染前的 HTML，无法点击。</p>
+<p id="dense-use" data-points="traffic" class="tools">个人助手 Instinct 和 Meta 的 Muse 借此扩展用途。编程 Agent 改完应用后检查渲染效果和功能。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" data-unit="浏览器请求量倍数" data-source-lines="234" id="dense-traffic" data-points="traffic"><b>4.7x</b><span>DataDome 所报的 9 月 Agent 浏览器请求量增长倍数，未列比较基期。</span></div></div>
+<table role="table" id="dense-config" data-points="config"><caption>如何启用浏览器</caption><tbody><tr><th scope="row">项目根目录</th><td>browser.py 调用 define_browser</td></tr><tr><th scope="row">示例参数</th><td>scope="thread"，idle_ttl_seconds 为 600 秒</td></tr><tr><th scope="row">运行环境</th><td>独立 LangSmith 沙箱，自动配工具</td></tr></tbody></table>
+</div></div>
+</div>
+<figure class="figure code" id="c1" data-asset="code1"><figcaption>代码节选 · browser.py 里引入声明函数<cite class="source-anchor">出处：LangChain · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">v0.10 发布文</a></cite></figcaption><pre><code>from managed_deepagents import define_browser</code></pre></figure>
+<div data-view="precision">
+<p id="a9b" data-points="tools">browser_snapshot 读取无障碍树，为元素分配 ID。browser_run 用 JavaScript，或按这些 ID 批量导航和操作。browser_screenshot 截图，可存入沙箱。browser_handoff 交人控制。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="extra"><strong>快照用于选元素，截图用于看画面</strong>需要人操作时，可把同一个窗口交出去。</p></div><div class="matrix-wrap"><table role="table" id="dense-tools" data-points="tools"><caption>四个工具各管什么</caption><tbody><tr><th scope="row">browser_snapshot</th><td>读无障碍树，标元素 ID</td></tr><tr><th scope="row">browser_run</th><td>用 JavaScript 或按 ID 批量导航、交互</td></tr><tr><th scope="row">browser_screenshot</th><td>截图，可选存入沙箱</td></tr><tr><th scope="row">browser_handoff</th><td>让人接管窗口</td></tr></tbody></table>
+</div></div>
+</div>
+<table class="data" id="t1" data-asset="table1"><caption>原表 1 · 浏览器自动配备的工具<cite class="source-anchor">出处：LangChain · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">浏览器工具</a></cite></caption><thead><tr><th scope="col">Tool</th><th scope="col">What it does</th></tr></thead><tbody><tr><td data-label="Tool">browser_snapshot</td><td data-label="What it does">Reads the page's accessibility tree and assigns element IDs</td></tr><tr><td data-label="Tool">browser_run</td><td data-label="What it does">Navigates and interacts, through JavaScript or batches of actions against snapshot IDs</td></tr><tr><td data-label="Tool">browser_screenshot</td><td data-label="What it does">Captures the page, optionally saving the image to the sandbox</td></tr><tr><td data-label="Tool">browser_handoff</td><td data-label="What it does">Gives a person control of the window</td></tr></tbody></table>
+<div data-view="precision">
+<p id="a10" data-points="scope">默认的 thread 在同一对话内跨轮复用浏览器。新对话不带其他线程的 Cookie 或登录。改用 scope="user"，每位已登录用户的全部对话共用自己的浏览器。同一网站仅需登录一次。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p class="extra"><strong>登录能沿用到哪里？</strong>边界由浏览器的 scope 决定。</p></div><div class="matrix-wrap"><table role="table" id="dense-scope" data-points="scope"><caption>浏览器复用范围</caption><tbody><tr><th scope="row">thread · 默认</th><td>对话内跨轮复用，初始不带其他线程的 Cookie 和登录</td></tr><tr><th scope="row">user</th><td>同一已登录用户跨全部对话共用，同一站点仅需登录一次。配置 scope="user"</td></tr></tbody></table>
+</div></div>
+</div>
 </section>
-<section class="sec" data-toc="v0.10 一页看完" id="s3" data-source-section="s4">
-  <header class="doc-head"><span class="kicker">发布概览</span><h2>v0.10 加了浏览器和后台子 Agent，回复还会回到请求发起的 Slack 线程</h2></header>
-  <div class="doc-body">
-    <figure class="figure orig" data-asset="img-cover" data-points="a02" id="f-cover"><img src="images/cover.png" alt="Managed Deep Agents v0.10 封面：Browser Use and Async Subagents，右侧是带 Hand back 按钮的登录窗口和 researcher async 后台运行卡片"><figcaption><b>原图 2 · 文章封面：Browser Use and Async Subagents</b> <span class="source-anchor" data-source-section="s3">出处：LangChain 博客 · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">文章头图</a></span><span class="how">右上是一个登录窗口，地址栏 app.example.com/login，右边一个 Hand back 按钮，对应浏览器交接；右下卡片写着 researcher、async、Running in the background，对应后台子 Agent。</span></figcaption></figure>
-    <p data-points="a01" id="a1">Managed Deep Agents 是 LangChain 在 LangSmith 上托管运行 Deep Agents 的产品，本文宣布 v0.10 当天发布。文章开头的 Key takeaways 有三条：</p>
-    <ul>
-      <li data-points="a03" id="a3"><b>Browser use</b>：agent 能在没有 API 的网站上订行程、提交理赔。网站要求登录时，agent 把浏览器窗口交给你，你的密码不会进模型的消息和 trace。</li>
-      <li data-points="a04" id="a4"><b>Async subagents</b>：长任务交给一个后台跑的 subagent，你的 agent 同时继续和你说话。你可以让 agent 去查这个任务、改它的方向；subagent 做完后，结果回到对话里。</li>
-      <li data-points="a05" id="a5"><b>Thread origins and stopping runs</b>：回复回到请求发起的那个 Slack 线程，包括定时运行和稍后才做完的 subagent 发出的回复。线程里有一个 Stop 按钮，可以取消这个线程的运行。</li>
-    </ul>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s3"><a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">文章头图</a></span> · <span class="source-anchor" data-source-section="s4"><a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Key takeaways 与开头两段</a></span></div>
+<section class="sec" id="s5" data-source-section="s6" data-toc="登录交接">
+<header class="doc-head"><span class="kicker">浏览器　/　人工接管</span><h2>登录时由人接管，密码不会进入模型消息或追踪记录</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="a11" data-points="login">多数浏览器 Agent 遇到登录或双重验证就停住。browser_handoff 让人直接操作远程窗口。密码不会写进模型的消息或追踪记录。</p>
+<div class="stats"><div class="stat" data-unit="交接链接有效期" data-source-lines="260" id="expiry" data-points="transfer"><b>15 分钟</b><span>交接链接到期失效。调用本身立即返回，Agent 在等人时仍能做别的事。</span></div></div>
+</div><div><p id="a12" data-points="transfer">Agent 调用 browser_handoff(reason) 说明缘由。Slack 和 Studio 会显示链接。自定义客户端也可自行呈现交接卡。</p>
+<p id="flow" data-points="transfer">打开链接后，你在远程浏览器里完成登录，按 Hand back 交还窗口。Agent 再检查页面，确认登录是否成功，接着工作。</p>
+<p id="a12x" class="extra">补充 · 交接调用返回和人交回窗口是两个时刻。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-login" data-points="login"><strong>密码留在登录页</strong>登录或双重验证常让 Agent 停住。browser_handoff 让人接手，Agent 看不到凭据，密码不进模型消息和追踪记录。</p>
+</div><div class="matrix-wrap"><div class="stats"><div class="stat" data-unit="交接链接有效期" data-source-lines="260" id="dense-ttl" data-points="transfer"><b>15 分钟</b><span>到期的是交接链接。调用立即返回，等待时仍可做其他工作。</span></div></div>
+<table role="table" id="dense-transfer" data-points="transfer"><caption>远程窗口的交接</caption><tbody><tr><th scope="row">发起</th><td>browser_handoff(reason) 说明原因</td></tr><tr><th scope="row">入口</th><td>Slack、Studio 显示链接，自定义客户端可自行呈现</td></tr><tr><th scope="row">交还</th><td>在远程窗口登录，按 Hand back，Agent 检查是否成功再继续</td></tr></tbody></table>
+<div class="diagram"><span class="label">控制权转移</span><div class="sequence"><div class="node">Agent</div><div class="node">人登录</div><div class="node">Agent 核验</div></div></div></div></div>
+</div>
+<figure class="figure orig" id="f-handoff" data-asset="img3"><img src="img/handoff.png" width="1314" height="1284" alt="Studio 的交接卡显示登录页、控制权提示和 Hand back 按钮"><figcaption><b>原图 3 · </b>Studio 的卡片同时显示登录页和 Hand back 按钮。操作权在用户手里。<cite class="source-anchor">出处：LangChain · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">浏览器交接</a></cite></figcaption></figure>
+<div data-view="precision">
+<div class="compare close"><div><p id="a13" data-points="return">在 Studio 的示例里，填完表单后仍由你控制页面。直到按下 Hand back，控制权才交还。</p>
+</div><div><p id="a14" data-points="login" class="callout key">这样，Agent 可以代你操作网站，全程无需看到你的登录凭据。</p>
+<p id="a15" data-points="return">浏览器文档还说明作用范围、按次运行的配置和完整交接过程。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<p id="dense-return" data-points="return" class="tools">Studio 中，按下 Hand back 之前始终由你控制。浏览器文档另列作用范围、按次运行配置及交接流程。</p>
+</div>
 </section>
-<section class="sec" data-toc="给 Agent 一个浏览器" id="s4" data-source-section="s5">
-  <header class="doc-head"><span class="kicker">浏览器</span><h2>很多事只能在给人点的网页上办，agent 需要一个真浏览器</h2></header>
-  <div class="doc-body">
-    <p data-points="a06" id="a6">订行程、退订阅、提交理赔，都发生在给人一页页点的网站上，<b>往往</b>没有 agent 能调的 API。agent 能推理出该怎么办，却没法在没有 API 的网站上动手。用 <code>curl</code> 抓页面也走不远：它拿到的是 JavaScript 渲染之前的 HTML，agent 也点不了任何东西。</p>
-    <p data-points="a07" id="a7">文章给的佐证：Instinct 和 Meta 的 Muse 这类个人 agent 能浏览网站，打开了更多用法；DataDome 观察到 agent 浏览器请求<b>仅</b>在九月就涨了 4.7x。编程 agent 也需要浏览器，用来确认对应用的改动真的能渲染、能用。</p>
-    <p data-points="a08" id="a8">浏览器在哪些地方有用、底层怎么实现，作者放在另一篇《Browser use in Managed Deep Agents》里。打开方式是在 project root 声明一个浏览器：</p>
-    <figure class="figure code" data-asset="code-1" data-points="a08" id="c1"><pre><code data-language="python"># browser.py
-from managed_deepagents import define_browser
-
-browser = define_browser(scope="thread", idle_ttl_seconds=600)</code></pre><figcaption><b>原代码 1 · browser.py：声明浏览器</b> <span class="source-anchor" data-source-section="s5">出处：LangChain 博客 · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Give your agent a browser</a></span></figcaption></figure>
-    <p data-points="a08" id="a8b">怎么读：文件名是 <code>browser.py</code>，引入 <code>define_browser</code>；<code>scope="thread"</code> 表示按对话分配浏览器，另一个参数从名字看是空闲多少秒后回收，这里写的是 600 秒，原文没有解释它。</p>
-    <p data-points="a09" id="a9">Managed Deep Agents 把浏览器放在它自己的 LangSmith sandbox 里运行，并自动给 agent 加上四个浏览器工具：</p>
-    <table class="data" data-asset="tbl-1" data-points="a09" id="t1"><caption>原表 1 · 自动加上的 browser tools <span class="source-anchor" data-source-section="s5">出处：LangChain 博客 · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Give your agent a browser</a></span></caption><thead><tr><th>Tool</th><th>What it does</th></tr></thead><tbody>
-      <tr><td data-label="Tool">browser_snapshot</td><td data-label="What it does">Reads the page's accessibility tree and assigns element IDs</td></tr>
-      <tr><td data-label="Tool">browser_run</td><td data-label="What it does">Navigates and interacts, through JavaScript or batches of actions against snapshot IDs</td></tr>
-      <tr><td data-label="Tool">browser_screenshot</td><td data-label="What it does">Captures the page, optionally saving the image to the sandbox</td></tr>
-      <tr><td data-label="Tool">browser_handoff</td><td data-label="What it does">Gives a person control of the window</td></tr>
-    </tbody></table>
-    <p data-points="a09" id="a9b">四个工具的分工：browser_snapshot 读页面的无障碍树，给元素编号；browser_run 负责跳转和操作，可以跑 JavaScript，也可以按 snapshot 的编号批量执行动作；browser_screenshot 截图，可选存进 sandbox；browser_handoff 把窗口控制权交给人。</p>
-    <p data-points="a10" id="a10">默认每个对话有自己的浏览器，跨轮次复用，开局没有其他线程留下的 cookie 和登录。改用 <code>scope="user"</code> 后，每个已登录的人拥有一个浏览器，登录状态跨他所有对话保留，所以 agent 对同一个网站<b>只</b>需要请他登录一次。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s5"><a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Give your agent a browser</a></span></div>
+<section class="sec" id="s6" data-source-section="s7" data-toc="后台委派与审批">
+<header class="doc-head"><span class="kicker">异步子 Agent　/　等待与唤醒</span><h2>子 Agent 在独立线程工作，主 Agent 仍能对话</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="a16" data-points="inline">子 Agent（Subagents）接下一件具体工作，有独立的上下文窗口。平台仍支持同步内联，短查询就适用。长任务或同时派出多项时，等待返回会阻塞主 Agent，用户也只好等。</p>
+</div><div><p id="a17" data-points="flag">v0.10 允许在子 Agent 定义上开启 async。这样派出长任务也不阻塞负责协调的主 Agent。</p>
+<p id="a17b" data-points="flag">示例用 define_deep_agent 创建研究助手。在 subagents 列表中找到 researcher，把它的 async 设为 True。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-inline" data-points="inline"><small>Subagents</small><strong>子 Agent 有独立上下文</strong>每个助手专注一项工作。同步内联仍支持短查询，但长任务或多路派发时，等待会阻塞后续交互。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-flag" data-points="flag"><caption>v0.10 的异步配置</caption><tbody><tr><th scope="row">定义入口</th><td>define_deep_agent</td></tr><tr><th scope="row">开关位置</th><td>subagents 中的 researcher</td></tr><tr><th scope="row">async 设为 True</th><td>委派不阻塞主 Agent</td></tr></tbody></table>
+</div></div>
+</div>
+<figure class="figure code" id="c2" data-asset="code2"><figcaption>代码节选 · researcher 定义中的一个字段<cite class="source-anchor">出处：LangChain · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">v0.10 发布文</a></cite></figcaption><pre><code>            "async": True,</code></pre></figure>
+<div data-view="precision">
+<div class="compare close"><div><p id="a18" data-points="runtime">异步助手在自己的线程上运行。主 Agent 继续对话，能用任务工具启动、检查、更新或取消后台任务。</p>
+<p id="general" data-points="runtime">每个上线的 Agent 都有通用助手（general-purpose）的后台副本。因此可在运行时选择把委派工作放在前台或后台。</p>
+</div><div><p id="a19" data-points="delivery">异步子 Agent（Async）完成时会主动通知主 Agent。主 Agent 无须循环轮询。通知何时进入对话，取决于它此刻在做什么。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-runtime" data-points="runtime"><strong>线程各自运行</strong>子 Agent 在自己的线程工作。主 Agent 继续对话，可启动、检查、更新或取消任务。</p>
+<p id="dense-general" data-points="runtime" class="tools">每个已上线的 Agent 都有通用助手（general-purpose）的后台副本，运行时可选前台或后台。</p>
+</div><div class="matrix-wrap"><p id="dense-notify-run" data-points="delivery" class="tools"><b>Async 完工主动通知</b>　无需循环轮询。</p>
+<table role="table" id="dense-delivery" data-points="delivery"><caption>接收时机取决于主 Agent</caption><tbody><tr><th scope="row">忙</th><td>每次调用模型前查未完成任务，运行中收结果</td></tr><tr><th scope="row">空闲</th><td>唤醒主 Agent，开启新运行</td></tr><tr><th scope="row">等待审批</th><td>保留审批，等用户回答后再送结果</td></tr></tbody></table>
+</div></div>
+</div>
+<table class="data" id="t2" data-asset="table2"><caption>原表 2 · 任务完成时，主 Agent 如何接收结果<cite class="source-anchor">出处：LangChain · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">后台完成通知</a></cite></caption><thead><tr><th scope="col">When the subagent finishes, the agent is</th><th scope="col">What happens</th></tr></thead><tbody><tr><td data-label="When the subagent finishes, the agent is">Busy</td><td data-label="What happens">It checks unfinished tasks before each model call, so the result arrives mid-run</td></tr><tr><td data-label="When the subagent finishes, the agent is">Idle</td><td data-label="What happens">The subagent wakes it with a new run</td></tr><tr><td data-label="When the subagent finishes, the agent is">Paused on an approval</td><td data-label="What happens">The approval is left alone; the result arrives once the user answers</td></tr></tbody></table>
+<div data-view="precision">
+<div class="compare close"><div><p id="a19b" data-points="delivery">主 Agent 忙时，每次调用模型前都检查未完成任务，结果可中途到达。空闲时，子 Agent 唤醒它发起新运行。若在等审批，则保留审批，等用户回答后才送达结果。</p>
+<p id="t2x" class="extra">补充 · 忙时的检查跟随已有的模型调用，不需要专门停下来反复查询。</p>
+</div><div><p id="a20" data-points="resources">独立线程仍与主 Agent 共享沙箱，因此能读到主 Agent 已写的文件。LangSmith 将子运行显示为主运行的下级。</p>
+<p id="trace" data-points="resources">若子 Agent 自己要获批，审批会发回 Slack 原线程。人在那里答复，就能恢复子 Agent 的工作。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-files" data-points="resources"><strong>独立线程也共享沙箱</strong>子 Agent 能用主 Agent 已写的文件。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-trace" data-points="resources"><caption>去哪里查、在哪里批</caption><tbody><tr><th scope="row">LangSmith</th><td>子运行列为主运行的下级</td></tr><tr><th scope="row">Slack</th><td>子 Agent 的审批回原线程，在那里回答就恢复该子 Agent</td></tr></tbody></table>
+<div class="diagram"><span class="label">子任务需审批</span><div class="sequence"><div class="node">原线程申请</div><div class="node">人答复</div><div class="node">恢复子任务</div></div></div></div></div>
+</div>
 </section>
-<section class="sec" data-toc="登录交给人" id="s5" data-source-section="s6">
-  <header class="doc-head"><span class="kicker">登录交接</span><h2>遇到登录墙，agent 把窗口交给你，凭据不进模型</h2></header>
-  <div class="doc-body">
-    <p data-points="a11" id="a11">大多数浏览器 agent 碰到登录墙或两步验证就停了。用 <code>browser_handoff</code>，agent 改为把窗口交给你，于是你的密码不会出现在模型的消息或 trace 里。</p>
-    <p data-points="a12" id="a12">流程：agent 调 <code>browser_handoff(reason)</code>，说明为什么需要你。Slack、Studio 这些 agent 渠道会给出一个链接，打开就能操作远程浏览器，旁边有 <b>Hand back</b> 按钮；自建客户端可以自己把这个交接内容画出来。你登录完、把控制权交回后，agent 会查看页面确认登录成功，再接着干。handoff 调用会立刻返回，agent 等你的时候可以做别的事。交接链接 15 分钟后失效。</p>
-    <p class="extra" id="a12x">原文这一句多打了一个 have，意思是渠道里会出现一个交接链接。</p>
-    <figure class="figure orig" data-asset="img-handoff" data-points="a13" id="f-handoff"><img src="images/handoff.png" alt="Studio 中的浏览器交接：对话里写着 I handed the browser to you，下方卡片 The agent needs you in the browser，内嵌登录页和 Hand back 按钮"><figcaption><b>原图 3 · Studio 里的浏览器交接</b> <span class="source-anchor" data-source-section="s6">出处：LangChain 博客 · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Hand the browser to a person</a></span><span class="how">上面是 agent 的话：我把浏览器交给你了，请用浏览器卡片登录，完成后交回。卡片标题 The agent needs you in the browser，工具栏有地址栏、Zoom、Hand back 和 You have control.，下面是一个示例登录页。</span></figcaption></figure>
-    <p data-points="a13" id="a13">原文图注：agent 请你帮忙登录一个网站，在你点 Hand back 之前，页面由你控制。</p>
-    <p class="callout key" data-points="a14" id="a14">作者的总结：handoff 让 agent 替你使用网页，却看不到你的凭据。</p>
-    <p data-points="a15" id="a15">scope、按运行配置和完整的交接流程，见 browser use 文档。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s6"><a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Hand the browser to a person</a></span></div>
+<section class="sec" id="s7" data-source-section="s8" data-toc="Slack 与兼容性">
+<header class="doc-head"><span class="kicker">运行环境　/　消息与迁移</span><h2>Slack 回复能找到原线程，MCP 声明也换了位置</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="a21" data-points="origin">v0.10 的 runtime.thread 记录线程来源和参与者。工具在任何运行中都能读取。这让回复能送回 Slack 原线程。从 Studio 恢复、定时执行或由子 Agent 唤醒都适用。</p>
+<p id="a22" data-points="stop">Slack 自带 Stop，可取消所在线程的运行。也能从 Studio 取消 Slack 线程上的运行。</p>
+</div><div><p id="a23" data-points="handler">Slack 的渠道处理器仍属实验性。onEvent 决定提及、私信、其他消息和按钮点击分别触发什么。status 设置运行时的显示内容。reply: "none" 让 Agent 自行回复。</p>
+<p id="a24" data-points="app">新增 Slack 渠道时，mda deploy 会询问选哪个应用。可由 LangSmith 创建并托管，也能按清单新建，或接入已有应用。</p>
+</div></div>
+<div class="compare close"><div><p id="a25" data-points="identity">Slack 等渠道收到消息后，平台先验证发送者。resolveUser 再将其映射到你系统中的用户，工具据此查账户和权限。</p>
+<p id="id-scope" data-points="identity">映射可以写成函数，也可指定供平台调用的端点。设在 identity 声明上覆盖全部渠道，或只配置单个渠道。</p>
+</div><div><p id="a26" data-points="breaks">已移除 connectors.mcp() 和 connectors/ 布局。MCP 服务必须在 tools/mcp.ts 或 tools/mcp.py 声明。沙箱 scope 也已移除。LANGSMITH_* 变量以 shell 为优先，覆盖项目 .env。</p>
+<p id="a26x" class="callout extra">补充 · 浏览器的 scope 仍决定登录复用范围，和本次移除的沙箱选项分属两处。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-origin" data-points="origin"><strong>回复按线程找回起点</strong>工具在任何运行都能读 runtime.thread 中的来源和参与者。Studio 恢复、定时执行、子 Agent 唤醒，均能回 Slack 原线程。</p>
+<p id="dense-stop" data-points="stop" class="tools">Slack 线程上的 Stop 或 Studio 都可取消该线程的运行。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-handler" data-points="handler"><caption>Slack 处理器 · 实验性</caption><tbody><tr><th scope="row">onEvent</th><td>指定提及、私信、其他消息、按钮点击各自触发什么</td></tr><tr><th scope="row">status</th><td>设置运行中的显示内容</td></tr><tr><th scope="row">reply: "none"</th><td>由 Agent 自行回复</td></tr></tbody></table>
+<p id="dense-app" data-points="app" class="tools"><b>新 Slack 渠道</b>　mda deploy 可选由 LangSmith 创建并托管、按清单新建或用已有应用。</p>
+</div></div>
+<div class="compare manual"><div><p id="dense-identity" data-points="identity"><strong>resolveUser 连接渠道和账户</strong>平台先验证 Slack 等渠道的发送者。resolveUser 将其映射到自家用户，工具据此查账户和权限。可写函数或给出端点，在 identity 上覆盖全部渠道，或只设单个渠道。</p>
+<div class="diagram"><span class="label">身份处理</span><div class="sequence"><div class="node">验证</div><div class="node">映射</div><div class="node">查权限</div></div></div></div><div class="matrix-wrap"><table role="table" id="dense-breaks" data-points="breaks"><caption>迁移到 v0.10</caption><tbody><tr><th scope="row">MCP</th><td>移除 connectors.mcp() 和 connectors/，必须改在 tools/mcp.ts 或 tools/mcp.py 声明</td></tr><tr><th scope="row">沙箱</th><td>移除 scope，浏览器仍有自己的 scope</td></tr><tr><th scope="row">LANGSMITH_*</th><td>shell 优先于项目 .env</td></tr></tbody></table>
+</div></div>
+</div>
 </section>
-<section class="sec" data-toc="后台子 Agent" id="s6" data-source-section="s7">
-  <header class="doc-head"><span class="kicker">后台子 Agent</span><h2>长任务交给后台子 Agent，编排的 agent 不再被堵住</h2></header>
-  <div class="doc-body">
-    <p data-points="a16" id="a16">subagent（子 Agent）指 agent 把一项聚焦的任务交给一个有自己上下文窗口的帮手。之前在 Managed Deep Agents 里，subagent 是内联跑的：agent 调一个就等它回答。查点小东西这样没问题，现在也<b>仍</b>支持。但如果是一个背后是同步 agent 的长任务，或者要同时分派给多个 agent，和 agent 说话的人也得一起等，和编排 agent 的其他交互也被堵住。</p>
-    <p data-points="a17" id="a17">v0.10 可以异步跑 subagent，不堵编排 agent。做法是在 subagent 定义里加上 <code>async</code>：</p>
-    <figure class="figure code" data-asset="code-2" data-points="a17" id="c2"><pre><code data-language="python">from managed_deepagents import define_deep_agent
-
-agent = define_deep_agent(
-    name="research-assistant",
-    model="openai:gpt-5.5",
-    subagents=[
-        {
-            "name": "researcher",
-            "description": "Researches a topic in the background.",
-            "system_prompt": "Research the topic and report your findings.",
-            "async": True,
-        },
-    ],
-)</code></pre><figcaption><b>原代码 2 · 把 researcher 定义成异步 subagent</b> <span class="source-anchor" data-source-section="s7">出处：LangChain 博客 · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Run subagents in the background</a></span></figcaption></figure>
-    <p data-points="a17" id="a17b">怎么读：<code>define_deep_agent</code> 定义一个叫 research-assistant 的 agent，模型写的是 <code>openai:gpt-5.5</code>；<code>subagents</code> 里只有一个 researcher，description 说它在后台研究一个主题，它自己的系统提示词要求研究并汇报。和普通 subagent 的差别<b>只</b>在最后一行 <code>"async": True</code>。</p>
-    <p data-points="a18" id="a18">agent 会在 subagent 自己的线程上启动它，subagent 跑着的时候 agent 继续和用户说话。编排 agent 用一组 async task tools 启动、查看、更新和取消这些任务。每个被托管的 agent 还自带一份 general-purpose subagent 的后台副本，所以它能在运行时自己决定，委派出去的活放前台还是后台。</p>
-    <p data-points="a19" id="a19">async subagent 会自己通知 agent，agent 不用一直轮询。接下来怎么处理，取决于 subagent 做完那一刻 agent 在干什么：</p>
-    <table class="data" data-asset="tbl-2" data-points="a19" id="t2"><caption>原表 2 · subagent 做完时，agent 的三种状态 <span class="source-anchor" data-source-section="s7">出处：LangChain 博客 · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Run subagents in the background</a></span></caption><thead><tr><th>When the subagent finishes, the agent is</th><th>What happens</th></tr></thead><tbody>
-      <tr><td data-label="When the subagent finishes, the agent is">Busy</td><td data-label="What happens">It checks unfinished tasks before each model call, so the result arrives mid-run</td></tr>
-      <tr><td data-label="When the subagent finishes, the agent is">Idle</td><td data-label="What happens">The subagent wakes it with a new run</td></tr>
-      <tr><td data-label="When the subagent finishes, the agent is">Paused on an approval</td><td data-label="What happens">The approval is left alone; the result arrives once the user answers</td></tr>
-    </tbody></table>
-    <p class="extra" id="t2x">原网页上这张表被压成了一段连续文字（表头和三行挤在一起）；这里按表头两列、三行还原，单元格文字未改。</p>
-    <p data-points="a19" id="a19b">三行的意思：agent 忙着时，它在每次调用模型前检查未完成任务，所以结果在这一轮中途就到；agent 闲着时，subagent 用一次新的运行把它叫醒；agent 停在一个审批上时，审批不动，等用户回答后结果才到。</p>
-    <p data-points="a20" id="a20">async subagent 和 agent 共用同一个 sandbox，所以能拿到 agent 已经写好的文件。它的运行记录挂在 agent 那次运行下面，在 LangSmith 里看得到。在 Slack 里，它要的审批会发回原线程，在那里回答就能让 subagent 继续。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s7"><a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Run subagents in the background</a></span></div>
-</section>
-<section class="sec" data-toc="v0.10 的其他改动" id="s7" data-source-section="s8">
-  <header class="doc-head"><span class="kicker">其他改动</span><h2>线程记住自己从哪来，Slack 可以停、可以自带应用，旧的连接器写法被移除</h2></header>
-  <div class="doc-body">
-    <ul>
-      <li data-points="a21" id="a21"><b><code>runtime.thread</code></b>：每个线程都记录自己从哪开始（比如某个 Slack 线程）、有谁在里面。工具在任何一次运行里都能读 <code>runtime.thread</code>；Studio 里恢复的运行、定时运行、async subagent 的唤醒运行，正是靠它回复到原来的 Slack 线程。工具能读哪些托管字段，见 runtime 文档。</li>
-      <li data-points="a22" id="a22"><b>Stopping runs</b>：Slack 线程有原生 Stop 按钮，取消这个线程的运行；Studio 也能取消 Slack 线程上的运行。</li>
-      <li data-points="a23" id="a23"><b>Slack channel handlers（experimental，实验性）</b>：<code>onEvent</code> 决定每个 Slack 事件启动什么，包括提及、私信、其他消息和按钮点击；<code>status</code> 设定运行期间 Slack 显示什么；<code>reply: "none"</code> 把回复交给 agent 自己处理。</li>
-      <li data-points="a24" id="a24"><b>Bring your own Slack app</b>：<code>mda deploy</code> 会问新的 Slack 渠道用哪个应用。可以选 LangSmith 创建并管理的，也可以按 manifest 新建一个，或者用你已有的。</li>
-      <li data-points="a25" id="a25"><b><code>resolveUser</code></b>：有人在 Slack 这类渠道给你的 agent 发消息时，Managed Deep Agents 会核实发送者是谁；<code>resolveUser</code> 把这个发送者对应到你自己系统里的用户，工具就能查到这个人的账号和权限。它可以写成函数，也可以指向一个由他们调用的 endpoint；设在 identity 声明上覆盖所有渠道，或者只设在单个渠道上。</li>
-      <li data-points="a26" id="a26"><b>Breaking changes（破坏性变更）</b>：<code>connectors.mcp()</code> 和 <code>connectors/</code> 目录结构被移除，MCP server <b>必须</b>声明在 <code>tools/mcp.ts</code> 或 <code>tools/mcp.py</code> 里；sandbox 的 <code>scope</code> 选项也被移除；<code>LANGSMITH_*</code> 变量现在以 shell 环境变量为准，压过项目里的 <code>.env</code>。</li>
-    </ul>
-    <p class="extra" id="a26x">注意区分：被移除的是 sandbox 的 scope 选项；第 4 节浏览器的 scope（thread / user）不受影响。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s8"><a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Also in v0.10</a></span></div>
-</section>
-<section class="sec" data-toc="起步" id="s8" data-source-section="s9">
-  <header class="doc-head"><span class="kicker">起步</span><h2>v0.10 今天进入公开测试，三条命令起一个项目</h2></header>
-  <div class="doc-body">
-    <p data-points="a27" id="a27">Managed Deep Agents v0.10 当天以 public beta（公开测试版）发布。可以从文档开始，或者新建一个项目：</p>
-    <figure class="figure code" data-asset="code-3" data-points="a27" id="c3"><pre><code data-language="bash">uvx --from managed-deepagents mda init my-agent
-cd my-agent
-uv run mda deploy</code></pre><figcaption><b>原代码 3 · 新建并部署项目</b> <span class="source-anchor" data-source-section="s9">出处：LangChain 博客 · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Getting started</a></span></figcaption></figure>
-    <p data-points="a27" id="a27b">三步：先用 <code>uvx</code> 临时运行包里的 <code>mda init my-agent</code> 生成项目，进入目录，再部署。</p>
-    <p data-points="a28" id="a28">结尾作者说很期待听大家用它做了什么，并顺带提了上一版：v0.9 加了 agent 自己创建的定时任务、按运行配置和 Slack 表情回应，附了 v0.9 的文章链接。</p>
-    <p class="extra" id="refs-h">原文里的全部链接（按出现顺序）：</p>
-    <ul class="refs extra">
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents">Managed Deep Agents</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-browser-use">browser use</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-subagents#async-subagents">async subagents</a></li>
-      <li><a href="https://instinct.com/">Instinct</a></li>
-      <li><a href="https://ai.meta.com/muse/">Muse</a></li>
-      <li><a href="https://finance.yahoo.com/technology/ai/articles/datadome-report-agentic-browser-traffic-130000558.html">DataDome</a></li>
-      <li><a href="https://www.langchain.com/blog/browser-use-in-managed-deep-agents">Browser use in Managed Deep Agents</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-project-structure">project root</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/sandboxes">LangSmith sandbox</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-browser-use#browser-tools">browser tools</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-browser-use#choose-a-scope">scope="user"</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-identity">signed-in person</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-browser-use#hand-off-the-browser">browser_handoff</a></li>
-      <li><a href="https://docs.langchain.com/oss/python/deepagents/subagents">Subagents</a></li>
-      <li><a href="https://www.langchain.com/blog/agents-are-going-async">run subagents asynchronously</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-subagents#how-async-subagents-run">async task tools</a></li>
-      <li><a href="https://docs.langchain.com/oss/python/deepagents/subagents#the-general-purpose-subagent">general-purpose subagent</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-subagents#get-notified-when-a-subagent-finishes">notify the agent</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-sandboxes">sandbox</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/observability">LangSmith</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-subagents#answer-approvals-in-channels">approvals</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-runtime">runtime docs</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-channels-slack">Slack channel docs</a></li>
-      <li><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-overview">docs</a></li>
-      <li><a href="https://www.langchain.com/blog/managed-deep-agents-schedules-per-run-configuration-slack">Read the v0.9 post</a></li>
-      <li><a href="https://t.co/3x9RFhB4lq">Smartpig 帖中短链 1（指向 Agents Are Going Async）</a></li>
-      <li><a href="https://t.co/GkW7wNZNFq">Smartpig 帖中短链 2（指向本文）</a></li>
-    </ul>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s9"><a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">Getting started</a></span></div>
-</section>
-<section class="sec" data-toc="小测" id="s9" data-source-section="extra">
-  <header class="doc-head"><span class="kicker">对照原文，不记分</span><h2>三道题，专打容易混的地方</h2></header>
-  <div class="doc-body">
-    <div class="quiz"><script type="application/json">
+<section class="sec" id="s8" data-source-section="s9" data-toc="起步与参考">
+<header class="doc-head"><span class="kicker">起步　/　版本边界</span><h2>v0.10 公开测试时，可以从新项目开始部署</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="a27" data-points="start">发布当天，Managed Deep Agents v0.10 进入公开测试。可从概览文档入手，也可按示例创建新项目。</p>
+<p id="a27b" data-points="start">先用 uvx 从 managed-deepagents 运行 mda init。它会生成 my-agent 项目。然后执行 cd my-agent 进入目录。最后用 uv run mda deploy 部署。</p>
+</div><div><p id="a28" data-points="previous">在更早的 v0.9，Agent 就能创建定时任务了。按次运行配置和 Slack 表情回应也来自那个版本。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-start" data-points="start"><strong>v0.10 发布时为公开测试</strong>可读概览文档，也可直接建项目。</p>
+<table role="table" id="dense-previous" data-points="previous"><caption>哪些功能更早就有</caption><tbody><tr><th scope="row">v0.9</th><td>Agent 建定时任务、按次运行配置、Slack 表情回应</td></tr></tbody></table>
+</div><div class="matrix-wrap"><div class="diagram"><span class="label">新项目的三步操作</span><div class="sequence"><div class="node">初始化</div><div class="node">进入目录</div><div class="node">部署</div></div></div><p id="dense-commands" data-points="start" class="tools"><b>起步</b>　用 uvx 从 managed-deepagents 调用 mda init my-agent。<br><b>切换目录</b>　cd my-agent<br><b>部署</b>　uv run mda deploy</p>
+</div></div>
+</div>
+<figure class="figure code" id="c3" data-asset="code3"><figcaption>代码节选 · 新建项目的第一条命令<cite class="source-anchor">出处：LangChain · <a href="https://www.langchain.com/blog/managed-deep-agents-browser-use-and-asynchronous-subagents">v0.10 发布文</a></cite></figcaption><pre><code>uvx --from managed-deepagents mda init my-agent</code></pre></figure>
+<nav aria-label="原文参考" class="src"><h3 id="refs-h">发布文中的延伸阅读</h3><div class="refs-grid"><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents">产品文档</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-browser-use">浏览器文档</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-subagents#async-subagents">异步子 Agent</a><a href="https://instinct.com/">Instinct</a><a href="https://ai.meta.com/muse/">Meta Muse</a><a href="https://finance.yahoo.com/technology/ai/articles/datadome-report-agentic-browser-traffic-130000558.html">DataDome 报道</a><a href="https://www.langchain.com/blog/browser-use-in-managed-deep-agents">浏览器原理</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-project-structure">项目结构</a><a href="https://docs.langchain.com/langsmith/sandboxes">LangSmith 沙箱</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-browser-use#browser-tools">四个浏览器工具</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-browser-use#choose-a-scope">选择登录范围</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-identity">用户身份</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-browser-use#hand-off-the-browser">窗口交接</a><a href="https://docs.langchain.com/oss/python/deepagents/subagents">子 Agent 定义</a><a href="https://www.langchain.com/blog/agents-are-going-async">异步架构</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-subagents#how-async-subagents-run">后台任务工具</a><a href="https://docs.langchain.com/oss/python/deepagents/subagents#the-general-purpose-subagent">通用助手</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-subagents#get-notified-when-a-subagent-finishes">完成通知</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-sandboxes">共享沙箱</a><a href="https://docs.langchain.com/langsmith/observability">运行追踪</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-subagents#answer-approvals-in-channels">渠道审批</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-runtime">运行时字段</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-channels-slack">Slack 渠道</a><a href="https://docs.langchain.com/langsmith/python/managed-deep-agents-overview">入门概览</a><a href="https://www.langchain.com/blog/managed-deep-agents-schedules-per-run-configuration-slack">v0.9 发布文</a></div></nav></section>
+<section class="sec" id="s9" data-source-section="extra" data-toc="小测" data-view="shared">
+<header class="doc-head"><span class="kicker">自测　/　三道场景题</span><h2>小测 · 登录、审批与登录状态</h2></header>
+<div class="quiz"><script type="application/json">
 [{"q":"agent 订机票时遇到航空公司的登录页和短信验证码。按本文的做法，接下来该怎样？","opts":["让用户把账号密码发进对话，由 agent 替他填进登录框","agent 调 browser_handoff，用户在远程浏览器里登录后交回","agent 改用 curl 直接去抓登录之后的那个页面"],"a":1,"why":"handoff 把窗口交给人，密码不进模型的消息和 trace；curl 拿不到 JavaScript 渲染后的页面，也点不了按钮。","back":5},{"q":"后台 researcher 做完时，主 agent 正停在一个等用户批准的操作上。按原表 2，会怎样？","opts":["审批不动，等用户回答后结果才到","结果立刻插进来，审批自动取消","researcher 一直等，直到主 agent 来轮询"],"a":0,"why":"Paused on an approval 这一行：审批保持原样，用户回答之后结果才到；而且原文说 agent 不用轮询。","back":6},{"q":"你想让同一个用户在不同对话里只登录一次某网站，应该改哪里？","opts":["把 sandbox 的 scope 设成 user","在 subagent 定义里加 async","把浏览器声明成 scope=\"user\""],"a":2,"why":"浏览器默认 scope 是 thread，每个对话一个浏览器；scope=\"user\" 让登录跨这个人的所有对话保留。sandbox 的 scope 选项在 v0.10 已被移除。","back":4}]
-</script></div>
-    <p class="extra" id="quiz-note">答错只标你选的那一项，不揭晓答案；回看对应小节再试。</p>
-  </div>
-  <div class="src extra">教学小测，回看第 4、5、6 节。没有做运行模拟器：原文没有给出可逐步执行的轨迹。</div>
+</script></div><p id="quiz-note" class="extra">答错后可以回看相应章节再试。总结会分开列出首次得分和重试答对的题数。</p>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
