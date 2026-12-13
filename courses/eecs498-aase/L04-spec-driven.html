@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>L04 Spec-Driven Development</title><style>
+<title>L04 · Spec-Driven Development：把提示词写成规格，再交给 Architect Mode</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,237 +84,768 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">L04 Spec-Driven Development</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" data-toc="开篇：今天讲提示词这根杠杆" id="s1" data-source-section="s2">
-  <header class="doc-head"><span class="kicker">公开课 · EECS 498 AASE · Lecture 04 · 2026-09-10 · Marcus Darden</span><h1>L04 · Spec-Driven Development：把提示词写成规格，再交给 Architect Mode</h1>
-  <p class="lede" id="h-lede">L03 留下一句「写具体」，L04 把它变成一套做法：用 IDK（Information Dense Keywords）把动作和位置写死；在中层（mid-level）表达意图；改动跨三个以上文件时写一份五段式 spec——spec 本身就是提示词；最后用 Aider 的 Architect Mode 把「出计划」和「改代码」分成两次调用。</p>
-  <p class="links"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">课件 slides.md <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.pdf">slides.pdf <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span>本页导读约 25 分钟</span></p></header>
-  <div class="doc-body">
-<p data-points="p0003" id="e1">讲者备注定位：这是动手 build 之前的最后一项技巧，今天讲 IDK、spec 和 Architect Mode；讲完，学生就具备了 Lab01 和 build 需要的全部东西。</p>
-<p data-points="p0006 p0007 p0008" id="e2">承接 L03：上次给了三根杠杆和一条指令——写具体（be concrete）；占主导的失败仍然是缺上下文（missing context）；而一个结构良好的提示词，也会改变你管理上下文的方式。</p>
-<p data-points="p0009 p0010" id="e3">「写具体」上次是一条指令，今天变成一门功夫（discipline）。备注提醒不要重讲 Big Three，一句带过；值得讲透的是第三点：spec 会写明自己的文件边界，所以写 spec 本身就是在做上下文管理，不管你叫不叫它这个名字。</p>
-<p data-points="p0013 p0014 p0015 p0016" id="e4">今天带走四样东西：精确提示词的词汇（vocabulary）；让它扩展到不止一次请求的结构（structure）；什么时候值得写 spec、什么时候不值得（worth writing）；以及一次跑完一份 spec 的 Architect Mode。</p>
-<p data-points="p0017 p0018" id="e5">这些全部指向 Lab01 和之后的 build。备注：四样东西各点一下不展开，后面各有一节；这页的作用是让学生在讲到转折处时知道自己在哪。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s2"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Lecture 04 开场</a></span> · <span class="source-anchor" data-source-section="s1"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Spec-Driven Development</a></span> · <span class="source-anchor" data-source-section="s3"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Today: the Prompt lever</a></span> · <span class="source-anchor" data-source-section="s4"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">What you leave with today</a></span></div>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">L04 · Spec-Driven Development：把提示词写成规格，再交给 Architect Mode</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" data-view="shared" id="s1" data-toc="从提示词到规格" data-source-section="s1">
+<span class="kicker">EECS 498-016　/　AASE</span>
+<h1>L04 · Spec-Driven Development：<br><span style="font-size:82%">把提示词写成规格，再交给 Architect Mode</span></h1><p id="h-lede" data-points="intro" class="byline" data-source-section="s2">Marcus Darden · L04 · 2026年9月10日</p>
+<div class="links"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">讲义与讲者备注</a><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.pdf">幻灯片 PDF</a></div><p id="e1" data-points="intro" class="lede">给命令行程序加一种输出格式，你会让模型自己决定改哪些文件吗？这讲用 IDK 写出改动，把多步任务组织成规格，再交给 Architect Mode。Lab01 和随后的课程项目都会用到这套方法。</p>
+<div class="compare close"><div><p id="e2" data-points="context" data-source-section="s3">L03 提到三种调节手段。这次聚焦提示词（Prompt）。最常见的失败原因仍是缺少上下文（context）。</p>
+</div><div><p id="e3" data-points="context">把 prompt 写具体时，先圈定文件范围。写明模型能读什么、能改什么，也就管理了它的上下文。</p>
+<p id="e4" data-points="route" data-source-section="s4">从准确用词（precise）到组织多步请求（structure）。哪些任务值得写规格（spec）？Architect Mode 如何在一轮流程里执行它？</p>
+</div></div>
+<p id="e5" data-points="route">从一次小改动开始。文件还不存在时用 CREATE 新建，已有文件里添一个函数用 ADD。</p>
+<nav class="lenses" aria-label="讲解入口"><a href="#s2">选动作词</a><a href="#s6">写出规格</a><a href="#s7">审查计划</a></nav></section>
+<section class="sec" id="s2" data-toc="IDK 与动作词" data-source-section="s5">
+<header class="doc-head"><span class="kicker">02　IDK 与动作词</span><h2>把动作和位置写清楚，模型要猜的就少了</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e6" data-points="idk" data-source-section="s6">IDK 是 Information Dense Keywords 的缩写。一个词就能告诉模型，是要创建新对象，还是沿用手头的对象。</p>
+<p id="e7" data-points="guess" data-source-section="s7">假如只提“再添一种数据输出方式”，格式、接口和入口都留给模型猜。</p>
+</div><div><p id="e8" data-points="guess html" data-source-section="s8">要的是 HTML，就用 CREATE 新建 <code>output_format.py</code>。指定 <code>format_as_html</code> 返回 <code>str</code>。再用 UPDATE 修改 <code>main.py</code>。用 ADD 把 <code>html</code> 放进 <code>--output-format</code> 的可选值。</p>
+<p id="e9" data-points="guess html">固定代码库和上下文，同一任务下，含糊的说法可能得到文本文件。模型也可能漏改命令行界面（CLI），或只用 <code>print</code> 打印。讲者说，明确约束后通常首轮就能做对。</p>
+</div></div>
+<h3 data-source-section="s9">动词成对看，先判断要改的对象</h3><div class="roles"><div><p id="e10" data-points="create"><b>CREATE 与 ADD</b>前者新建原先没有的对象，后者往已有对象里追加。</p>
+<p id="e11" data-points="replace"><b>UPDATE 与 REPLACE</b>前者原地修改，后者换掉原来的实现。</p>
+</div><div><p id="e12" data-points="remove"><b>DELETE 与 REMOVE</b>前者删除整体，后者移除其中一行或一个参数。</p>
+<p id="e13" data-points="move"><b>MOVE 与 MIRROR</b>前者把代码迁移到别处，后者在新文件中沿用已有模式。</p>
+</div></div><p id="e14" data-points="create" class="callout key">要给现有格式化模块添函数，选 ADD。误写成 CREATE，模型就可能把一次追加当成新建。</p>
+<h3 data-source-section="s10">把一次改动写成短指令</h3><p id="e15" data-points="syntax">ACTION 给出动作，LOCATION 指到文件或函数，DETAIL 写清要求。位置还可以细到“紧接在哪个函数后面”。</p>
+<p id="e16" data-points="syntax">新建 <code>main.py</code> 和函数 <code>analyze_transcript</code>。参数 <code>filepath</code> 为 <code>str</code>，返回 <code>TranscriptAnalysis</code>。更新 <code>output_format.py</code>。在 <code>format_as_json</code> 后加 <code>format_as_yaml</code>。</p>
+<p id="e17" data-points="syntax">讲义把 DELETE 和 REMOVE 连用。看完细节才能确定，只移除 <code>main.py</code> 里闲置的 <code>print_debug</code>，保留文件。讲者拿反复改写三轮作对照。短指令比一段话更省字，通常首轮就能奏效。</p>
+<h3 data-source-section="s11">为什么少写几个词也能更准确</h3><div class="compare close"><div><p id="e20" data-points="sample">讲者用 L02 的自回归采样解释这些关键词（IDKs）为什么有效。关键在于候选分布，与英语流利程度无关。</p>
+</div><div><p id="e18" data-points="sample">含糊的请求（Vague）留下很多合理续写。分布较宽，模型容易沿用训练中最常见的写法。</p>
+<p id="e19" data-points="sample">精确的请求（Precise）给出了约束。分布收窄，满足这些约束的续写更可能被选中。</p>
+<p id="e21" data-points="sample">这里起作用的是对下一步选择的限制。仅仅把英语润色得更顺，并没有指定目标文件和返回值。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-idk" data-points="idk"><small>IDK · Information Dense Keywords</small><strong>选定动作，指明位置。</strong></p>
+<p id="dense-guess" data-points="guess">同一任务、代码和上下文，只说加输出，模型只能猜。可能用文本代替 HTML、漏改命令行（CLI），或只用 print 打印。</p>
+<p id="dense-html" data-points="html"><b>明确两处改动</b><br>CREATE output_format.py，format_as_html 返回 str。<br>UPDATE main.py。<br>给 --output-format 用 ADD 追加 html。通常首轮就能做对。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-verbs" data-points="create replace remove move"><caption>对象变了，动词也要换</caption><tbody><tr><th scope="row">CREATE / ADD</th><td>新建不存在的对象 / 给已有对象追加。选错会做错。</td></tr>
+<tr><th scope="row">UPDATE / REPLACE</th><td>原地改 / 换实现</td></tr>
+<tr><th scope="row">DELETE / REMOVE</th><td>删整体 / 去一行或一个参数</td></tr>
+<tr><th scope="row">MOVE / MIRROR</th><td>迁移代码 / 在新文件复用模式</td></tr>
+</tbody></table>
+<p id="dense-pattern" data-points="syntax" class="tools"><b>ACTION → LOCATION → DETAIL</b><br>动作、位置、细节。比长段落短。讲者以反复三轮作对照，短指令通常首轮奏效。</p>
+<p id="dense-example" data-points="syntax" class="tools">新建 main.py 时写清 analyze_transcript 的入参 filepath 为 str，返回 TranscriptAnalysis。在 output_format.py 追加时让 format_as_yaml 紧跟 format_as_json。例中 DELETE 配合 REMOVE，只去掉 main.py 里的闲置函数 print_debug，保留文件。</p>
+</div></div>
+<p id="dense-sample" data-points="sample" class="callout"><b>L02 · 自回归采样</b>　Vague 留下宽分布，训练里的常见续写占优。Precise 用约束收窄分布，更易命中要求。IDKs 靠采样机制起作用，与英语水平无关。</p>
+</div>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md#idks">IDKs · 动作词与采样</a></div></section>
+<section class="sec" id="s3" data-toc="提示词的粒度" data-source-section="s12">
+<header class="doc-head"><span class="kicker">03　提示词的粒度</span><h2>先试中层，再按模型调整提示词的粒度</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e22" data-points="levels" data-source-section="s13">提示词的层级取决于你替模型做了多少决定。讲者把高层、中层和低层放在一起比较。</p>
+<p id="e26" data-points="calibrate" class="callout limit">中层适合起步。前沿模型往往能接住更高层的要求，4B 模型需要更多细节。换了模型，就得重新找合适的位置。</p>
+</div><div><h3 data-source-section="s14">从给方向到指定行号</h3><p id="e23" data-points="levels"><b>高层只给方向。</b>让模型把图做得更好，说着自然，却把判断好坏的标准也交了出去。</p>
+<p id="e24" data-points="levels"><b>中层指定结果。</b>更新 <code>chart.py</code> 的 <code>word_count_bar_chart</code>，按降序排列，把前四分之一标成绿色。怎么实现仍由模型决定。</p>
+<p id="e25" data-points="levels"><b>低层逐行指挥。</b>要求把第 47 行的 X 换成 Y。指令越来越长，模型能做的接近照着打字。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-tune" data-points="calibrate"><strong>先试中层，观察首轮结果。</strong>同一条提示词，换了模型，合适的层级也可能改变。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-levels" data-points="levels"><caption>交给模型多少决定权</caption><tbody><tr><th scope="row">高层</th><td>只求改好。说法自然，标准悬空，风险高。</td></tr>
+<tr><th scope="row">中层</th><td>点名 chart.py 中的 word_count_bar_chart。降序，前四分之一用绿色。实现留给模型。</td></tr>
+<tr><th scope="row">低层</th><td>第 47 行，X 换成 Y。指令冗长，模型只需照打。</td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">按模型调整</span></div><p id="dense-models" data-points="calibrate" class="tools">前沿模型通常能理解更高层的要求。4B 往往要补细节。</p>
+</div></div>
+</div>
+<div class="links"><a href="#s4">下一节 · 从多文件改动判断是否需要写规格</a></div><div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md#prompt-levels">Prompt Levels · 层级选择</a></div></section>
+<section class="sec" id="s4" data-toc="何时值得写规格" data-source-section="s15">
+<header class="doc-head"><span class="kicker">04　何时值得写规格</span><h2>规格就是指令，计划决定输出的上限</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e27" data-points="shift" data-source-section="s16">Darden 用两个年份概括他看到的规划瓶颈。</p>
+<p id="e28" data-points="shift" data-source-section="s17">2024 年的问题是 AI 能否理解人的意图。</p>
+<p id="e29" data-points="shift">到 2026 年，他更关心人能否说清自己究竟要什么。</p>
+</div><div><p id="e30" data-points="plan">计划（plan）的质量给输出设了上限。一旦目标含糊，执行得再快也可能走偏。</p>
+<p id="e31" data-points="plan">人是架构师，负责做取舍、排步骤。AI 负责执行。讲者把这部分规划看作工程工作本身。</p>
+<p id="e32" data-points="ambiguity">承包人收到含糊要求会追问。按讲者的说法，大语言模型（LLM）会猜。</p>
+<p id="e33" data-points="ambiguity">猜错以后才纠正，就要重做。同样一句含糊的话，交给模型的返工成本更高。</p>
+</div></div>
+<p id="e34" data-points="instruction" class="callout key">把这些决定写进规格（spec），就得到了提示词。模型直接执行这份指令，无须再写一段话去解释规格。</p>
+<h3 data-source-section="s18">要不要为这次改动写规格</h3><div class="compare close"><div><p id="e37" data-points="worth">换成请人来做，你会专门写一份设计文档吗？如果会，就值得写规格。</p>
+</div><div><p id="e35" data-points="worth">要让至少 3 个文件协同改动，或多步之间有依赖，写清顺序就有价值。需要复现、从零搭建或归档时也值得写。</p>
+<p id="e36" data-points="worth">只修一个 bug、做单函数重构或顺手改一处小问题，通常用一条准确指令就够了。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-plan" data-points="plan instruction"><strong>人当架构师，AI 执行。</strong>计划（plan）的质量限制输出上限。规格（spec）本身就是给模型的提示词，直接作指令。</p>
+<p id="dense-ambiguity" data-points="ambiguity">碰到歧义，承包人会追问，LLM 会猜。猜错要返工，歧义成本更高。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-years" data-points="shift"><caption>Darden 对瓶颈的判断</caption><tbody><tr><th scope="row">2024</th><td>AI 能懂人的需求吗？</td></tr>
+<tr><th scope="row">2026</th><td>人能把需求说明白吗？</td></tr>
+</tbody></table>
+<table role="table" id="dense-worth" data-points="worth"><caption>什么时候值得写</caption><tbody><tr><th scope="row">写</th><td>至少 3 个文件协同，步骤有依赖，要求复现，从零开发，或需要归档。</td></tr>
+<tr><th scope="row">通常省去</th><td>单个 bug、单函数重构、顺手小改。</td></tr>
+</tbody></table>
+<p id="dense-rule" data-points="worth" class="tools"><b>判断法</b>　交给人做时会写设计文档，就给模型写规格。</p>
+</div></div>
+</div>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md#when-to-use-a-spec">Plan = Prompt · 规格的适用条件</a></div></section>
+<section class="sec" id="s5" data-toc="用 taskr 校准" data-source-section="s19">
+<header class="doc-head"><span class="kicker">05　用 taskr 校准</span><h2>用 taskr 找到首轮就能做对的最高层级</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e38" data-points="taskr">taskr 目前只有 add 和 list 两条命令。任务记录在 task.py，store.py 把 JSON 存到磁盘，cli.py 负责命令。</p>
+<p id="e44" data-points="choices">从这些改动里选一个，或自拟需求。无论选什么，都要写出文件和函数。</p>
+</div><div><p id="e39" data-points="choices"><code>taskr done 3</code> 把编号为 3 的任务标成完成。</p>
+<p id="e40" data-points="choices"><code>taskr rm 3</code> 删除这条任务记录。</p>
+<p id="e41" data-points="choices"><code>taskr list --tag work</code> 只列工作标签的任务。</p>
+<p id="e42" data-points="choices">用 <code>add</code> 的 <code>--due fri</code> 设置周五到期，并在列表里显示到期日。</p>
+<p id="e43" data-points="choices">给 list 加 <code>--json</code>，让程序也能读取输出。</p>
+</div></div>
+<p id="e45" data-points="reuse" class="callout key">记录里还没有 done 字段，新增完成状态要动三个文件，高层要求容易失效。相反，<code>list --json</code> 只改一个函数，已有 <code>to_dict()</code> 可用，指令可以更抽象。</p>
+<ol class="steps"><li><p id="e46" data-points="exercise">学生已用 taskr 练了两周，熟悉代码，5 分钟能直接用来写两个版本。先写 ACTION、LOCATION、DETAIL，明确动作、位置与细节。</p>
+</li><li><p id="e47" data-points="exercise">再用熟悉的 taskr 和 Aider 找到首轮就能做对的最高层级。别停在最保守的版本。要看能复用多少代码，更要看模型。讲者说，几乎每次都是模型改变了这条界线。</p>
+</li></ol><div class="further"><h3 data-source-section="s20">课堂投票引出上下文</h3><p id="e48" data-points="poll">PollEv 入口的路径区分大小写，改成全大写会换掉地址。</p>
+<p id="e49" data-points="poll">这次课堂投票限时约 60 秒，四个选项，计入考勤。L01 那次只是试投。</p>
+<p id="e50" data-points="poll">讲者用 L02 的“大海捞针”问题引出 Context。题目与答案另存，讲义没有给出具体选项。</p>
+</div></div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-base" data-points="taskr"><strong>先看任务已有多少基础。</strong>taskr 只有 add 和 list。task.py 管记录，store.py 存 JSON，cli.py 接命令。</p>
+<p id="dense-select" data-points="choices">任选或自拟一项，都要点名文件和函数。</p>
+<p id="dense-reuse" data-points="reuse"><b>抽象上限</b><br>done 缺字段，跨三个文件，高层说法容易失效。list --json 可用现成 to_dict，只动一个函数，可以说得更抽象。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-choices" data-points="choices"><caption>五个候选改动</caption><tbody><tr><th scope="row">done 3</th><td>标记任务 3 完成</td></tr>
+<tr><th scope="row">rm 3</th><td>删除任务 3</td></tr>
+<tr><th scope="row">list --tag work</th><td>按工作标签筛选</td></tr>
+<tr><th scope="row">add … --due fri</th><td>设为周五到期，列表显示日期</td></tr>
+<tr><th scope="row">list --json</th><td>输出机器可读的数据</td></tr>
+</tbody></table>
+<p id="dense-exercise" data-points="exercise" class="tools"><b>5 分钟练习</b><br>① 用练过两周的熟悉项目，省去读新代码的时间。写 ACTION、LOCATION、DETAIL。<br>② 提高抽象程度，找首轮能成功的最高层级，别求最保守。可用 Aider 试，讲者说，几乎每次都是模型改变了界线。</p>
+</div></div>
+<p id="dense-poll" data-points="poll" class="callout"><b>PollEv</b>　路径区分大小写。四个选项，约 60 秒，计考勤，L01 仅试投。L02“大海捞针”引向 Context。题目、答案另存，讲义未列。</p>
+</div>
+<div class="links"><a href="https://PollEv.com/marcusdarden365">原课堂 PollEv 入口</a></div><div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md#taskr">taskr · 课堂练习</a></div></section>
+<section class="sec" id="s6" data-toc="规格的五段结构" data-source-section="s21">
+<header class="doc-head"><span class="kicker">06　规格的五段结构</span><h2>规格分五段，从目标写到有序任务</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e51" data-points="anatomy" data-source-section="s22">五段规格用普通 Markdown 文件就能写。任何编辑器都行，无需专用工具或表单。</p>
+<p id="e57" data-points="anatomy" data-source-section="s23">以讲义中的转录分析工具为例。先让人看得出怎样算完成，再限定文件，最后安排实现顺序。</p>
+</div><div><p id="e52" data-points="anatomy"><b>High-Level Objective</b> 用一句话说要做什么、为什么做。</p>
+<p id="e53" data-points="anatomy"><b>Mid-Level Objectives</b> 列 3 到 5 项可独立验证的结果。</p>
+<p id="e54" data-points="anatomy"><b>Implementation Notes</b> 写明依赖、编码标准和约束。</p>
+<p id="e55" data-points="anatomy"><b>Context</b> 分别列出开始时和完成时的文件。</p>
+<p id="e56" data-points="anatomy"><b>Ordered Low-Level Tasks</b> 用 IDK 写低层任务，按依赖顺序排。</p>
+</div></div>
+<h3 data-source-section="s24">第 1 到 3 段把验收结果与工程要求分开</h3><div class="compare close"><div><p id="e58" data-points="objectives">第 1 到 3 段从一句目标开始。让转录分析 CLI 能展示词频，并把结果保存成结构化文件。</p>
+<p id="e59" data-points="objectives">把目标拆开，图表函数、格式化函数和两个新增命令行选项都应当能独立验证。</p>
+</div><div><p id="e60" data-points="notes">实现说明里写清沿用项目已有的 matplotlib，遵循项目惯例，给每个新函数加简短注释。</p>
+<p id="e61" data-points="notes">如果你会在评审时要求这样改，就提前写进规格。目标说明交付什么，工程标准必须写明，不能让模型猜。</p>
+</div></div>
+<h3 data-source-section="s25">第 4 段里的两份文件清单</h3><div class="compare close"><div><p id="e64" data-points="scope">只列想要的结果，模型仍可能打开无关文件。规定起点和终点，才能把工作范围说清楚。</p>
+<p id="e65" data-points="scope" class="callout key">讲者认为这是最重要也最容易漏掉的一段。标出只读文件，模型就知道哪些可以参考、哪些不该误改。</p>
+</div><div><p id="e62" data-points="begin" data-source-section="s26"><b>开始时</b>　第 4 段允许读写 <code>src/main.py</code>。另有只读的 <code>src/data_types.py</code> 与 <code>pyproject.toml</code>。</p>
+<p id="e63" data-points="end" data-source-section="s27"><b>结束时</b>　应更新 <code>src/main.py</code>，新建 <code>src/chart.py</code> 和 <code>src/output_format.py</code>。</p>
+</div></div>
+<h3 data-source-section="s28">第 5 段让调用者排在被调用者后面</h3><ol class="steps"><li><p id="e66" data-points="jobs">第 5 段先用 CREATE 新建 <code>output_format.py</code>。提供 text、json、md、yaml 四种格式化函数，函数名以 <code>format_as_</code> 开头。</p>
+</li><li><p id="e67" data-points="jobs">再建 <code>chart.py</code>，提供柱状图、饼图和折线图。排名靠前用绿，靠后用红。</p>
+</li><li><p id="e68" data-points="jobs">最后用 UPDATE 修改 <code>main.py</code>。加入 <code>--chart</code> 和 <code>--output-format</code> 两个选项，调用新函数。</p>
+</li></ol><p id="e69" data-points="dependency" class="callout key">任务 3 能直接调用 <code>format_as_json()</code>，因为任务 1 已经创建它。把依赖写进顺序，模型就不用猜。先定义类型，再写使用它的函数，最后写调用点，也是同一道理。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-frame" data-points="anatomy"><strong>一份 Markdown，五段约定。</strong>任意编辑器即可，无需专用表单。目标可验收，约束可检查，任务按依赖执行。</p>
+<p id="dense-scope" data-points="scope">Context 最容易漏。讲者认为它最重要。文件范围决定模型该看什么，减少误开、误改。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-parts" data-points="anatomy objectives notes"><caption>转录分析 CLI · 第 1 到 3 段</caption><tbody><tr><th scope="row">High-Level Objective</th><td>一句交代做什么、为什么。让词频可视化，输出结构化文件。</td></tr>
+<tr><th scope="row">Mid-Level Objectives</th><td>3 到 5 项独立可验结果。图表函数、格式化函数、两个新选项。</td></tr>
+<tr><th scope="row">Implementation Notes</th><td>依赖用已有 matplotlib，按项目惯例写，每个新函数都要加短注释。评审标准必须明写，不能让模型猜。</td></tr>
+</tbody></table>
+<table role="table" id="dense-files" data-points="anatomy begin end"><caption>第 4 段 · Context</caption><tbody><tr><th scope="row">开始</th><td>src/main.py 可读写。src/data_types.py 和 pyproject.toml 只读。</td></tr>
+<tr><th scope="row">结束</th><td>更新 src/main.py。新建 src/chart.py 和 src/output_format.py。</td></tr>
+</tbody></table>
+</div></div>
+<div class="compare manual"><div><p id="dense-dep" data-points="dependency"><strong>类型 → 函数 → 调用点</strong>任务 3 调用 format_as_json 的前提是任务 1 已创建它。顺序表达依赖，模型无需推断。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-jobs" data-points="anatomy jobs"><caption>第 5 段 · Ordered Low-Level Tasks，用 IDK 排序</caption><tbody><tr><th scope="row">1 · CREATE</th><td>output_format.py 提供 text、json、md、yaml 格式化函数，前缀 format_as_。</td></tr>
+<tr><th scope="row">2 · CREATE</th><td>chart.py 画柱状图、饼图和折线图。排名靠前用绿，靠后用红。</td></tr>
+<tr><th scope="row">3 · UPDATE</th><td>main.py 新增 --chart、--output-format，接入新函数。</td></tr>
+</tbody></table>
+</div></div>
+</div>
+<div class="links"><a href="#s7">接下来，在写盘前审查计划</a></div><div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md#spec-anatomy">Spec Anatomy · 目标、上下文与任务</a></div></section>
+<section class="sec" id="s7" data-toc="Architect Mode" data-source-section="s29">
+<header class="doc-head"><span class="kicker">07　Architect Mode</span><h2>关闭自动接受，先审计划再改文件</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e70" data-points="roles" data-source-section="s30">讲者在笔记本上用 Aider 跑一份五段规格。Architect Mode 把规划和编辑拆开，每次调用只做一件事。</p>
+<p id="e72" data-points="roles">Architect 读规格，用自然语言起草计划。</p>
+<p id="e73" data-points="roles">Editor 把通过的计划变成文件编辑。</p>
+</div><div><h3 data-source-section="s31">两种角色可以由同一模型担任</h3><p id="e71" data-points="roles">用 <code>--architect</code> 启动这个模式。<code>--model</code> 选规划模型，<code>--editor-model</code> 选编辑模型。</p>
+<p id="e75" data-points="roles">演示里两处都配 <code>ollama_chat/qwen3.5:9b</code>。这些选项已在配置中，现场启动时只需带上文件名。</p>
+<p id="e76" data-points="roles">讲者观察到小模型分开做两件事时表现更好。笔记本上常用同一模型。让 9B 规划、4B 编辑只是可选实验。</p>
+</div></div>
+<p id="e74" data-points="pause" class="callout key">把 <code>auto-accept-architect</code> 设为 <code>false</code>，计划就会停下来等人确认，此时未写盘。</p>
+<p id="e77" data-points="pause">这正是 aider-practice 第 6 课的设置。计划、执行、检查形成一个循环，学生会在第 5 周自己写。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-roles" data-points="roles"><strong>Aider 分角色，每次只做一件事。</strong>Architect 用文字写计划，Editor 按计划编辑。讲者观察到小模型分开做表现更好，笔记本常用同一模型。</p>
+<p id="dense-stop" data-points="pause"><b>auto-accept-architect 设为 false</b><br>计划停下等确认，未写盘。aider-practice 第 6 课如此设置。第 5 周实现计划 → 执行 → 检查的循环。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-model" data-points="roles"><caption>讲者的笔记本配置</caption><tbody><tr><th scope="row">模式</th><td>--architect</td></tr>
+<tr><th scope="row">规划 / 编辑</th><td>--model 和 --editor-model 都指定 ollama_chat/qwen3.5:9b。</td></tr>
+<tr><th scope="row">可选实验</th><td>9B 规划，4B 编辑。无须配两种模型。</td></tr>
+</tbody></table>
+<p id="dense-launch" data-points="launch" class="tools"><b>1–3 · 启动</b><br>读 spec.md 五段 → 用已有配置启动 aider src/main.py src/arg_parse.py → 对照规格核对横幅，再贴规格，生成文字计划。Aider 实施权限，现场清单与上节不同，两个文件可编辑、五个只读。</p>
+</div></div>
+</div>
+<blockquote class="quote"><code data-asset="a0167">      --editor-model ollama_chat/qwen3.5:9b</code><cite><span class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md#architect-mode-in-aider">演示命令中的编辑模型参数</a></span></cite></blockquote><div data-view="precision">
+<h3 data-source-section="s32">现场演示先看文件权限，再看计划</h3><p id="e84" data-points="launch">现场的文件清单与前节示例不同。横幅显示两个文件可编辑、五个只读。Aider 会落实只读权限，启动时应对照规格检查。</p>
+<ol class="steps"><li><p id="e78" data-points="launch">打开 <code>spec.md</code>，先逐段读完五段，明确本轮应交付什么。</p>
+</li><li><p id="e79" data-points="launch">用 <code>aider src/main.py src/arg_parse.py</code> 启动。配置已指定模式和模型，核对横幅。</p>
+</li><li><p id="e80" data-points="launch">粘贴规格，让 Architect 把准备怎样修改写成计划。</p>
+</li><li><p id="e81" data-points="approve">第 4 步先读出计划（plan），确认无误才按 <code>y</code>。此时未写盘，发现误解只需一次按键。改完再反悔，演示中要用 <code>/undo</code>，再花四分钟等模型。</p>
+</li><li><p id="e82" data-points="result">核对四个文件。新建 <code>output_format.py</code> 和 <code>chart.py</code>，更新 <code>arg_parse.py</code> 和 <code>main.py</code>。</p>
+</li><li><p id="e83" data-points="result">检查柱状图和 JSON 输出。运行 <code>uv run main transcript.txt --chart bar --output-format json</code>。</p>
+</li></ol><p id="e85" data-points="rerun" class="callout limit"><b>遇到加文件的询问时，先保住计划。</b>若演示询问是否把文件加入对话，选 S。默认 Yes 会重跑 Architect，原计划会丢失。若演示卡住，讲者改放录像，不在课堂上调试 Python。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-approve" data-points="approve"><strong>4 · 读出计划（plan），确认无误才按 y</strong>未写盘时纠错只需一次按键。演示里事后要 /undo，另花四分钟模型时间。</p>
+<p id="dense-rerun" data-points="rerun">若询问是否把文件加入对话，选 S。默认 Yes 会重跑 Architect，丢失原计划。演示卡住则放录像，不现场调试 Python。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-result" data-points="result"><caption>5–6 · 看改动，再运行</caption><tbody><tr><th scope="row">新建</th><td>output_format.py、chart.py</td></tr>
+<tr><th scope="row">更新</th><td>arg_parse.py、main.py</td></tr>
+<tr><th scope="row">验证</th><td>uv run main transcript.txt --chart bar --output-format json</td></tr>
+</tbody></table>
+</div></div>
+</div>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md#watch-it-run">Architect Mode · 演示步骤</a></div></section>
+<section class="sec" id="s8" data-toc="常见错误" data-source-section="s33">
+<header class="doc-head"><span class="kicker">08　常见错误</span><h2>规格写得好不好，看别人能否照着执行</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e86" data-points="mistakes" data-source-section="s34">评分者在规格里反复看到四种问题。最常见的是把已经写好的代码塞进任务。</p>
+<p id="e91" data-points="execute" class="callout key">规格是沟通工具。把它交给别人，对方能否照着执行，判断什么时候做完？</p>
+</div><div><h3 data-source-section="s35">从读者卡住的地方查起</h3><p id="e87" data-points="mistakes"><b>结果无法验收。</b>中层目标（MLO）只要求改好一点，读者无法判断怎样才算通过。</p>
+<p id="e88" data-points="mistakes"><b>文件范围缺失。</b>漏写 Context，模型可能改到不该碰的文件。</p>
+<p id="e89" data-points="mistakes"><b>依赖写反（Out-of-order tasks）。</b>任务 1 用到了任务 3 才会产生的东西，执行者只能先猜。</p>
+<p id="e90" data-points="mistakes"><b>把任务写成代码（Code in tasks）。</b>这里需要的是描述改动的指令。任务要让读者明白该实现什么。</p>
+</div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-test" data-points="execute"><strong>沟通检验</strong>别人能按文档执行吗？</p>
+<p id="dense-frequent" data-points="mistakes">评分者最常见到的错误，是拿实现代码代替任务指令。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-faults" data-points="mistakes"><caption>读者会卡在哪里</caption><tbody><tr><th scope="row">中层目标 MLO 含糊</th><td>只求更好，无法验收。</td></tr>
+<tr><th scope="row">漏 Context</th><td>可能误碰范围外的文件。</td></tr>
+<tr><th scope="row">顺序颠倒 · Out-of-order tasks</th><td>任务 1 依赖任务 3，输入还不存在。</td></tr>
+<tr><th scope="row">只贴代码 · Code in tasks</th><td>给了实现，缺少要做什么的指令。</td></tr>
+</tbody></table>
+</div></div>
+</div>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md#what-graders-see">Common Mistakes · 评分观察</a></div></section>
+<section class="sec" id="s9" data-toc="项目与评分" data-source-section="s36">
+<header class="doc-head"><span class="kicker">09　项目与评分</span><h2>项目规格和 F4 的编辑指令都计分</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="e94" data-points="recap"><b>Plan = Prompt</b>。把决定写成 spec，这份规格就能直接拿来下指令。</p>
+<p id="e97" data-points="recap">三个或更多文件需要协同改动时，写规格（Specs）的成本就值得付。</p>
+<p id="e98" data-points="recap">从一条指令扩大到一个项目，始终要说清结果、文件和先后顺序。</p>
+</div><div><p id="e92" data-points="recap">IDK 点名动作和位置，收窄采样分布。</p>
+<p id="e93" data-points="recap">从中层（Mid-level）开始，按模型表现调节粒度。</p>
+<p id="e95" data-points="recap">有序任务（Ordered tasks）按依赖排列，后一步可以取用前一步的产物。</p>
+<p id="e96" data-points="recap">Architect Mode 分开规划和编辑，每次调用各管一件事。</p>
+</div></div>
+<h3 data-source-section="s37">三个问题检验一份规格</h3><p id="e99" data-points="questions">一份 spec 和一条很长的提示词差在哪？字数说明不了可执行性，试看能否找出目标、边界和依赖。</p>
+<p id="e100" data-points="questions">修一个 bug 也写完整规格吗？只改一处通常太重，要协调多个文件时再看。</p>
+<p id="e101" data-points="questions">为什么要明写每个函数都需注释？若只在评审时才提出，模型收到的任务里就没有这条标准。</p>
+<p id="e102" data-points="questions" class="callout key">讲者最想让学生答出第 3 题。心里默认的标准，得写出来才是交付要求。</p>
+<h3 data-source-section="s38">原课安排 · 2026 年秋季</h3><div class="compare close"><div><p id="e106" data-points="dates">先做完 aider-practice，Lab01 之后才开始课程项目（build）。</p>
+<p id="e107" data-points="dates">周一班和周二班分别上实验课，交项目的时间相同。</p>
+</div><div><p id="e103" data-points="dates">9 月 11 日周五是截止日。须通过 Aider 设置检查并完成 16 课练习。</p>
+<p id="e104" data-points="dates">Lab01 按班分在 9 月 14 日周一和 15 日周二。</p>
+<p id="e105" data-points="dates">项目截止到 10 月 6 日周二 11:59 PM。</p>
+</div></div>
+<h3 data-source-section="s39">用七项行为验收终端编程助手</h3><p id="e108" data-points="build">学生要做一个终端助手。它能围绕上下文文件对话，把模型建议的差异（diff）展示给用户，等用户批准后再应用。</p>
+<p id="features" data-points="features"><b>F1–F3</b> 对话要管预算、流式回复，能增删、列出或清空上下文，一致呈现文件现况。<br><b>F4–F5</b> 测过编辑格式提示词，能解析并指出具体错误。<br><b>F6–F7</b> 精确编辑前给完整预览，明确批准后应用。每组获准改动提交一次，撤销要有保护。</p>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-recap" data-points="recap"><strong>Plan = Prompt，spec 直接作指令。</strong>IDK 写动作与位置，收窄采样分布。中层（Mid-level）起步，随模型调整。三个或更多文件协同，值得写规格（Specs）。任务按依赖排先后（Ordered tasks）。Architect Mode 分规划与编辑，每次调用一项工作。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-dates" data-points="dates"><caption>原课时间 · 2026 年</caption><tbody><tr><th scope="row">9 月 11 日周五</th><td>Aider 设置验收，aider-practice 共 16 课到期。</td></tr>
+<tr><th scope="row">9 月 14 日 / 15 日</th><td>Lab01，周一班 / 周二班。</td></tr>
+<tr><th scope="row">10 月 6 日周二</th><td>项目截止 11:59 PM。</td></tr>
+</tbody></table>
+<p id="dense-order" data-points="dates" class="tools"><b>开工条件</b>　先结束练习，Lab01 之后才启动项目。</p>
+<p id="dense-ask" data-points="questions" class="tools"><b>三个自测问题</b><br>① spec 和长提示词差在哪？看结构和边界。<br>② 只修一个 bug 呢？通常用短指令即可。<br>③ 为何要明写每个函数都需注释？第 3 题的关键是，标准不写，模型就没收到。</p>
+</div></div>
+<div class="compare manual"><div><p id="dense-build" data-points="build"><strong>终端助手复现 Aider 骨架。</strong>全班同做七项，无需复刻全部功能。对话带上文件，改动先看差异（diff）。F2 承接 L03 的 /add 与 /drop，F4 面向小模型。下表同 Lab01，详查 packet 验收项。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-features" data-points="features"><caption>按验收行为读原表</caption><tbody><tr><th scope="row">F1</th><td>对话、预算、流式回复。</td></tr>
+<tr><th scope="row">F2 / F3</th><td>增删、列出、清空上下文。一致呈现最新文件。</td></tr>
+<tr><th scope="row">F4 / F5</th><td>测试编辑提示词。解析失败给有用报错。</td></tr>
+<tr><th scope="row">F6 / F7</th><td>精确编辑，完整预览，明确批准。每组获准改动提交一次，撤销有保护。</td></tr>
+</tbody></table>
+<div class="dense-links"><a href="#ta0229">核对原表 1</a></div></div></div>
+</div>
+<table class="data" id="ta0229" data-points="features" data-asset="a0229"><caption>原表 1 · 课程项目的七项功能<span class="source-anchor">出处：Marcus Darden · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md#the-seven-features">The seven features</a></span></caption><thead><tr><th></th><th>Required behavior</th></tr></thead><tbody><tr><td data-label="编号">F1</td><td data-label="Required behavior">Conversation, budget handling, streamed replies</td></tr><tr><td data-label="编号">F2</td><td data-label="Required behavior">Add, drop, list and clear context</td></tr><tr><td data-label="编号">F3</td><td data-label="Required behavior">Current file contents, rendered consistently</td></tr><tr><td data-label="编号">F4</td><td data-label="Required behavior">An edit-format prompt you have tested</td></tr><tr><td data-label="编号">F5</td><td data-label="Required behavior">Parsing with useful errors</td></tr><tr><td data-label="编号">F6</td><td data-label="Required behavior">Exact edits, complete preview, explicit approval</td></tr><tr><td data-label="编号">F7</td><td data-label="Required behavior">One commit per accepted edit set, guarded undo</td></tr></tbody></table>
+<div data-view="precision">
+<p id="e109" data-points="build">全班都做这七项，复现的是 Aider 的基本结构，无须复制它的全部功能。</p>
+<p id="e110" data-points="build">F2 对应 L03 的 <code>/add</code> 与 <code>/drop</code>，F4 面向一个小模型。原表与 Lab01 相同，完整验收项在项目材料仓库 packet 里。</p>
+<h3 data-source-section="s40">两项计分作业，读者不同</h3><div class="compare close"><div><p id="e111" data-points="grade"><b>项目规格必交。</b>七项功能从零开始，涉及至少三个文件协同。</p>
+<p id="e113" data-points="grade">项目材料不提供应用代码、模块布局或测试。你要把这些设计决定写清，这份规格和 F4 都计分。</p>
+</div><div><p id="e112" data-points="format"><b>F4 是给一个小模型的规格。</b>编辑块提示词要让模型按约定格式输出。格式含糊，解析器就会拒绝结果，改动无法写盘。</p>
+<p id="e114" data-points="format">F4 也计分。讲者称它是整学期容错最小的规格。他欢迎学生当周带着规格草稿去答疑，第一版可以继续改。</p>
+</div></div>
+<div class="further"><h3 data-source-section="s41">下讲 · Modern Agentic CLIs</h3><p id="e115" data-points="next">周二会把同一份规格分别交给 Claude Code 与 Codex。</p>
+<p id="e116" data-points="next">这是一场讲台演示（demo）。学生无需账号，也不必购买任何东西。</p>
+<p id="e117" data-points="next">工具的自主性更高，行为也不同，分析它们仍可用原来的三要素（Big Three）。</p>
+<p id="e118" data-points="next">学生即将动手搭建终端助手，下讲看到的是这类工具更成熟的形态。</p>
+</div></div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-office" data-points="format"><strong>两项都计分。</strong>讲者邀请学生当周带草稿去答疑，第一版允许不完美。</p>
+<p id="dense-next" data-points="next"><b>周二讲台演示（demo）</b><br>同一份规格交给 Claude Code 和 Codex。成熟工具自主性更高、行为不同，Big Three 仍适用。学生无需账号，无需购买。</p>
+</div><div class="matrix-wrap"><table role="table" id="dense-graded" data-points="grade format"><caption>两份规格交给谁</caption><tbody><tr><th scope="row">项目规格</th><td>七项功能，至少三个文件协同。无应用代码、模块布局和测试，从零开始，必交且计分。</td></tr>
+<tr><th scope="row">F4 编辑块</th><td>给一个小模型的输出格式指令，计分。讲者认为它是整学期容错最小的规格。格式含糊会让解析器拒绝输出，不能写盘。</td></tr>
+</tbody></table>
+</div></div>
+</div>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md#what-this-feeds">Lab01 · 课程项目与评分</a></div></section>
+<section class="sec" id="s10" data-view="shared" data-toc="三道小测" data-source-section="extra">
+<header><span class="kicker">10　小测</span><h2>用三道题检查理解</h2></header>
+<div class="stage"><div class="quiz"><script type="application/json">[{"q": "想在已有的 output_format.py 里再加一个 format_as_yaml()，应该用哪个动作词？", "opts": ["CREATE", "ADD", "REPLACE"], "a": 1, "why": "ADD 往已存在的东西里追加；CREATE 只用于生成原本不存在的东西。讲者强调 ADD ≠ CREATE，选错模型就做错事。", "back": 1}, {"q": "按本讲的判断规则，哪种情况值得写 spec？", "opts": ["修一个 bug", "重构一个函数", "从零搭一个要协调 3 个以上文件的功能"], "a": 2, "why": "3+ files coordinated、从零搭建属于 Yes；单个 bug、一个函数的重构属于 No。规则：会给人类承包商写设计文档的，就写 spec。", "back": 3}, {"q": "Architect Mode 里把 auto-accept-architect 设为 false，最大的好处是什么？", "opts": ["模型跑得更快", "计划停下来等你读，此时磁盘上什么都还没有，误解的代价最低", "可以用两个不同的模型"], "a": 1, "why": "计划停住时还没写盘，发现误解只要一次按键；改完再发现要 /undo 加几分钟模型时间。两个角色可以用同一个模型。", "back": 6}]</script></div></div>
+<div class="src article"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Marcus Darden · Spec-Driven Development</a></div>
 </section>
-<section class="sec" data-toc="一、IDK：信息密集关键词" id="s2" data-source-section="s5">
-  <header class="doc-head"><span class="kicker">第 4–9 页 · IDKs</span><h2>同一个任务，含糊的提示词让模型猜每个细节，IDK 写法什么都不用猜</h2></header>
-  <div class="doc-body">
-<p data-points="p0021" id="e6">讲者备注：IDK 是 Information Dense Keywords 的缩写，要大声说一次——学生没见过这个词，而它马上会出现在每一页上。</p>
-<h3>含糊的写法</h3><span class="source-anchor heading-source" data-source-section="s7">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Vague</a></span>
-<p data-points="p0023 p0024" id="e7">含糊版：「再加一种输出数据的方式」。结果是模型要猜每一个细节。</p>
-<h3>IDK 写法</h3><span class="source-anchor heading-source" data-source-section="s8">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">IDK-rich</a></span>
-<p data-points="p0026 p0027" id="e8">IDK 版：<code>CREATE output_format.py with format_as_html(...) -&gt; str</code>；<code>UPDATE main.py: ADD html to --output-format choices</code>。没有留下要猜的东西，通常一次就对。</p>
-<p data-points="p0028 p0029 p0030 p0031" id="e9">讲者备注：同一个代码库、同一份上下文、同一个任务的两种提示词。先读含糊的那个，列出模型要猜什么——可能输出文本文件而不是 HTML、可能不改 CLI、可能在该写函数的地方写一个 <code>print()</code>，任何一个猜测都可能错。再看右边什么都不用猜的那个。要讲透的一句：这就是「换着词反复重跑的提示词」和「第一次就命中的提示词」之间的差别。</p>
-<h3>动作词汇：四对八个动词</h3><span class="source-anchor heading-source" data-source-section="s9">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">The vocabulary</a></span>
-<p data-points="p0034 p0035" id="e10"><b>CREATE · ADD</b>：CREATE 生成原本不存在的东西，ADD 往已有的东西里追加。</p>
-<p data-points="p0036 p0037" id="e11"><b>UPDATE · REPLACE</b>：UPDATE 原地修改，REPLACE 整个换掉实现。</p>
-<p data-points="p0038 p0039" id="e12"><b>DELETE · REMOVE</b>：DELETE 删掉整个东西，REMOVE 只删一行或一个参数。</p>
-<p data-points="p0040 p0041" id="e13"><b>MOVE · MIRROR</b>：MOVE 把代码挪位置，MIRROR 把一个模式照搬到新文件。</p>
-<p class="callout key" data-points="p0042 p0043 p0044" id="e14"><b>成对才是重点：ADD ≠ CREATE。</b>备注：四对八个动词，读成对的，不逐个下定义。CREATE 和 ADD 是最要紧的一对（所以幻灯片上它是琥珀色卡片）：ADD 追加到已存在的东西上，CREATE 新生成；选错一个，模型就做错事。</p>
-<p data-points="p0045 p0046" id="e15">写法模板：<code>[ACTION] [LOCATION]: [DETAIL]</code>——动作、位置、细节。备注三个词：可重复、紧凑、可预测。</p>
-<h3>模板用起来</h3><span class="source-anchor heading-source" data-source-section="s10">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Pattern in practice</a></span>
-<p data-points="p0049" id="e16">三个例子：<code>CREATE main.py</code>，内含 <code>analyze_transcript(filepath: str) -&gt; TranscriptAnalysis</code>；<code>UPDATE output_format.py: ADD format_as_yaml()</code>，放在 <code>format_as_json()</code> 之后；<code>DELETE main.py: REMOVE</code> 没再用到的 <code>print_debug()</code> 函数。</p>
-<p data-points="p0050 p0051" id="e17">讲者备注：把三个例子当指令读，而不是当幻灯片上的文字。重点是成本——这种写法比写一段话更短而不是更长，而且通常一次命中，省掉三轮来回。</p>
-<h3>为什么 IDK 管用：回到 L02</h3><span class="source-anchor heading-source" data-source-section="s11">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Narrow the sampling distribution</a></span>
-<p data-points="p0054" id="e18">含糊的提示词 → 分布宽 → 模型挑训练数据里的先验（training-prior）。</p>
-<p data-points="p0055" id="e19">精确的提示词 → 分布窄 → 模型挑你说的那个（narrow）。</p>
-<p data-points="p0056" id="e20">IDK 管用靠的是机制，不是英语流利度（not English fluency）。</p>
-<p data-points="p0057 p0058" id="e21">备注：这页呼应 L02，防止 IDK 听起来像一种文风偏好。自回归采样下，含糊的提示词让分布很宽，模型就挑训练数据里最常见的补全；精确的提示词把分布收窄，模型挑的是符合你约束的那个。最后一条要直说：IDK 起作用是因为机制，不是因为模型更懂英语。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s5"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">IDKs</a></span> · <span class="source-anchor" data-source-section="s6"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Information Dense Keywords</a></span> · <span class="source-anchor" data-source-section="s7"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Vague</a></span> · <span class="source-anchor" data-source-section="s8"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">IDK-rich</a></span></div>
-</section>
-<section class="sec" data-toc="二、提示词的三个层级" id="s3" data-source-section="s12">
-  <header class="doc-head"><span class="kicker">第 10–11 页 · Prompt Levels</span><h2>中层是甜区，而甜区跟着模型移动</h2></header>
-  <div class="doc-body">
-<p data-points="p0061" id="e22">讲者备注：分隔页，说出 high、mid、low 就往下翻。</p>
-<h3>在哪一层下指令</h3><span class="source-anchor heading-source" data-source-section="s14">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Where to operate</a></span>
-<p data-points="p0064" id="e23"><b>High</b>：「Make it better.」自然，但有风险。</p>
-<p data-points="p0065" id="e24"><b>Mid · 甜区（sweet spot）</b>：「<code>UPDATE chart.py: word_count_bar_chart()</code>」，再加上效果：前四分之一标绿（top quartile green）、降序排列。点名文件和函数，说清要的效果。</p>
-<p data-points="p0066" id="e25"><b>Low</b>：「Line 47, replace X with Y.」啰嗦，人变成了打字员（typist）。</p>
-<p class="callout key" data-points="p0067 p0068 p0069" id="e26"><b>甜区随模型移动：前沿模型容忍更高的层级，4B 需要更多细节。</b>备注：甜区那格用琥珀色，是这页的重点；图注就是校准点——不给学生一个固定层级，而是让他们养成习惯，留意今天手上的模型需要哪一层。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s12"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Prompt Levels</a></span> · <span class="source-anchor" data-source-section="s13"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">High · Mid · Low</a></span> · <span class="source-anchor" data-source-section="s14"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Where to operate</a></span></div>
-</section>
-<section class="sec" data-toc="三、Plan = Prompt" id="s4" data-source-section="s15">
-  <header class="doc-head"><span class="kicker">第 12–15 页 · Plan = Prompt</span><h2>瓶颈已经从「AI 懂不懂我」移到「我能不能说清楚」</h2></header>
-  <div class="doc-body">
-<p data-points="p0072" id="e27">讲者备注：分隔页，点名就翻，论证在下一页，不要在这里开讲。</p>
-<h3>瓶颈移动了</h3><span class="source-anchor heading-source" data-source-section="s17">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">The bottleneck has shifted</a></span>
-<p data-points="p0075" id="e28"><b>2024</b>：AI 能不能理解我想要什么？</p>
-<p data-points="p0076" id="e29"><b>2026</b>：我能不能说清楚我想要什么（can I specify）？</p>
-<p data-points="p0077" id="e30">输出质量的上限是计划（plan）的质量。</p>
-<p data-points="p0078" id="e31">AI 是执行者（executor），你是架构师（architect）。</p>
-<p data-points="p0079" id="e32">规格含糊时，人类承包商会提问；LLM 只会猜。</p>
-<p data-points="p0080 p0081 p0082 p0083" id="e33">讲者备注：整个论证分五次点击——2024 年问的是 AI 能不能理解你，2026 年问的是你能不能说清自己要什么。第四条是主张：AI 是执行者，你是架构师，做计划才是工程工作。第五条是给它定价的不对称：人类承包商拿到含糊的规格会问澄清问题，LLM 不会，它直接猜——所以含糊在这里的代价比和人合作时更高，写一份精确的 spec 不是额外工作，<b>它就是工作本身</b>。下一页的结论句留到下一页说。</p>
-<p class="callout key" data-points="p0084 p0085 p0086" id="e34"><b>The spec IS the prompt.</b> spec 不是你在写提示词之前先产出的一份文档，spec 就是那条指令。备注：说完就停，让这句话停留一会儿。</p>
-<h3>什么时候写 spec</h3><span class="source-anchor heading-source" data-source-section="s18">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">When to use a spec</a></span>
-<p data-points="p0089" id="e35"><b>写（Yes）</b>：协调改动 3 个以上文件、步骤相互依赖、需要可复现、从零搭建（from scratch）、要存档。</p>
-<p data-points="p0090" id="e36"><b>不写（No）</b>：单个 bug 修复、一个函数的重构、「顺手也把 X 改了」这类附带改动。</p>
-<p class="callout key" data-points="p0091 p0092 p0093" id="e37"><b>判断规则：如果你会给人类承包商写一份设计文档，就写 spec。</b>备注：这页用了两种语义色——翠绿表示适用、玫红表示不适用，是全讲唯一值得用色的一页；图注就是规则，说完让学生在课间去用。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s15"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Plan = Prompt</a></span> · <span class="source-anchor" data-source-section="s16"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">The planning bottleneck</a></span> · <span class="source-anchor" data-source-section="s17"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">The bottleneck has shifted</a></span></div>
-</section>
-<section class="sec" data-toc="四、课间练习：用 taskr 校准" id="s5" data-source-section="s19">
-  <header class="doc-head"><span class="kicker">第 16–18 页 · taskr</span><h2>挑一个改动，写成 ACTION LOCATION: DETAIL，再找它能命中的最高层级</h2></header>
-  <div class="doc-body">
-<p data-points="p0096" id="e38">taskr 是学生一直在用的任务管理器：<code>task.py</code> 是记录，<code>store.py</code> 是磁盘上的 JSON，<code>cli.py</code> 是命令；目前只能 add 和 list。</p>
-<p data-points="p0097" id="e39"><code>taskr done 3</code>——把任务标为完成。</p>
-<p data-points="p0098" id="e40"><code>taskr rm 3</code>——删除一个任务。</p>
-<p data-points="p0099" id="e41"><code>taskr list --tag work</code>——按标签筛选。</p>
-<p data-points="p0100" id="e42"><code>taskr add "..." --due fri</code>——加截止日期，并在列表里显示。</p>
-<p data-points="p0101" id="e43"><code>taskr list --json</code>——机器可读的输出。</p>
-<p data-points="p0102" id="e44">挑一个，或者自带一个；不管哪种，都要点名文件和函数。</p>
-<p data-points="p0103 p0104 p0105" id="e45">讲者备注：给五个选项是因为「想一个改动」是冷启动，而课间只有五分钟，不能让人花两分钟选题。五个选项故意大小不一，这正是校准点：<code>done</code> 要动全部三个文件，因为任务还没有 done 字段，高层级提示词在这里会失效；<code>list --json</code> 只是一个函数，而且 <code>to_dict()</code> 已经存在，所以更高的层级也能成功。需要时直说：「我能写多高」取决于这次改动有多少已经躺在代码库里。</p>
-<p data-points="p0106 p0107" id="e46"><b>Chat break · 5 min</b>：拿一个你想对 taskr 做的改动，写成 <code>ACTION LOCATION: DETAIL</code>，再找出仍能一次命中的最高层级。</p>
-<p data-points="p0108 p0109 p0110 p0111" id="e47">讲者备注：0:35 是固定休息点，完整题目在 <code>overview.md</code> 的 <code>chat_break</code> 字段。特意选 taskr：做了两周 aider-practice，每个人都熟悉 <code>cli.py</code>、<code>store.py</code>、<code>task.py</code>，也已经拿模型在它们上面校准过，没人会卡在陌生代码上——五分钟的课间消化不了这个。推学生去找仍然有效的最高层级，而不是最保险的；0:39 时值得公开追问「是什么让你的线移动了」，答案几乎总是模型。今晚就能在 Aider 里跑，这正是用 taskr 而不是虚构例子的原因。</p>
-<h3>课堂投票</h3><span class="source-anchor heading-source" data-source-section="s20">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">PollEv</a></span>
-<p data-points="p0113 p0114" id="e48">投票链接 <a href="https://PollEv.com/marcusdarden365">PollEv 投票页</a>。备注：网址放在幻灯片上，后排不用问就能加入，作答期间一直留着。</p>
-<p data-points="p0116 p0117" id="e49">讲者备注：切到放着投票活动的浏览器标签页，设为进行中，把问题和四个选项都念出来，给大约 60 秒，展示结果，再回到幻灯片。这次投票计入出勤，和 L01 的试投不同，要说明。</p>
-<p data-points="p0118" id="e50">题目、选项、答案和公布结果后要说的话在 <code>assets/poll-everywhere.md</code>（本页未收录题面，未确认）。备注说这题是 L02 的大海捞针，答案就是接下来要讲的 Context 一节的论据。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s19"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">taskr</a></span></div>
-</section>
-<section class="sec" data-toc="五、spec 的五个部分" id="s6" data-source-section="s21">
-  <header class="doc-head"><span class="kicker">第 19–23 页 · Spec Anatomy</span><h2>一个 Markdown 文件，五段：两层目标、实现说明、首尾上下文、有序任务</h2></header>
-  <div class="doc-body">
-<p data-points="p0121" id="e51">讲者备注：分隔页，五个部分，翻页。</p>
-<h3>spec 文档的结构</h3><span class="source-anchor heading-source" data-source-section="s23">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Spec document</a></span>
-<p data-points="p0124" id="e52"><b>High-Level Objective</b>：概括地说「做什么」和「为什么」。</p>
-<p data-points="p0125" id="e53"><b>Mid-Level Objectives</b>：3–5 个可衡量的结果。</p>
-<p data-points="p0126" id="e54"><b>Implementation Notes</b>：依赖、规范、约束。</p>
-<p data-points="p0127" id="e55"><b>Context</b>：开始时和结束时的文件。</p>
-<p data-points="p0128" id="e56"><b>Ordered Low-Level Tasks</b>：用 IDK 写、按依赖排序的任务。</p>
-<p data-points="p0129 p0130" id="e57">讲者备注：这是地图，一次点一节，点名就走，后面三页展开。值得大声说：这是一个 Markdown 文件，不是工具也不是表单，今天用任何编辑器都能写。</p>
-<h3>第 1–3 节：目标与说明</h3><span class="source-anchor heading-source" data-source-section="s24">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Objectives and notes</a></span>
-<p data-points="p0133" id="e58"><b>High-level</b>：一句话讲为什么。例：「给文字稿分析命令行工具加上词频可视化和结构化文件输出」。</p>
-<p data-points="p0134" id="e59"><b>Mid-level</b>：三到五个结果，每个都能独立验证。例：图表函数、输出格式化函数、两个新的 CLI 参数。</p>
-<p data-points="p0135" id="e60"><b>Notes</b>：用 matplotlib（已经是依赖）；遵循项目里的既有模式；每个新函数写简短注释。</p>
-<p class="callout key" data-points="p0136 p0137" id="e61"><b>目标说「做完长什么样」，说明写「模型不许猜的东西」。</b>备注：Notes 是放工程判断的地方——任何你会在 code review 里纠正的东西，提前写在这里，省掉一轮评审。</p>
-<h3>第 4 节：上下文（最常被跳过的一节）</h3><span class="source-anchor heading-source" data-source-section="s25">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Context: beginning + ending</a></span>
-<p data-points="p0141 p0142 p0143" id="e62"><b>Beginning context</b>：<code>src/main.py</code>；<code>src/data_types.py (read-only)</code>；<code>pyproject.toml (read-only)</code>。</p>
-<p data-points="p0145 p0146 p0147" id="e63"><b>Ending context</b>：<code>src/main.py (updated)</code>；<code>src/chart.py (new file)</code>；<code>src/output_format.py (new file)</code>。</p>
-<p data-points="p0148" id="e64">作用：消除歧义，模型确切知道范围（in scope）是什么。</p>
-<p class="callout key" data-points="p0149 p0150 p0151" id="e65">讲者备注：这是最常被省略、也最重要的一节。开始上下文是模型可以读和改的文件，结束上下文是完成后应该存在的文件；新文件标 <code>(new file)</code>，不许动的标 <code>(read-only)</code>。<b>这一节阻止模型闯进你从没打算让它打开的文件</b>——这就是它存在的理由。</p>
-<h3>第 5 节：有序任务会叠加</h3><span class="source-anchor heading-source" data-source-section="s28">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Compounding sequence</a></span>
-<p data-points="p0154" id="e66">Task 1：<code>CREATE output_format.py</code>，含 <code>format_as_text/json/md/yaml</code>。</p>
-<p data-points="p0155" id="e67">Task 2：<code>CREATE chart.py</code>，含 <code>create_bar/pie/line_chart</code>，颜色规则 top green、bottom red。</p>
-<p data-points="p0156" id="e68">Task 3：<code>UPDATE main.py: ADD --chart, --output-format</code>，并调用新函数（call new fns）。</p>
-<p data-points="p0157 p0158 p0159 p0160" id="e69">Task 3 能引用 Task 1 的产出，因为 Task 1 先跑。讲者备注：按顺序读三个任务再读图注——Task 3 可以引用 <code>format_as_json()</code>，是因为 Task 1 已经跑过；顺序承载了依赖，模型就不用自己推断。这一点只在这页讲，没有单独一页。收尾类比学生已有的习惯：先写类型，再写用它们的函数，最后写调用点。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s21"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Spec Anatomy</a></span> · <span class="source-anchor" data-source-section="s22"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Five sections</a></span> · <span class="source-anchor" data-source-section="s23"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Spec document</a></span> · <span class="source-anchor" data-source-section="s26"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Beginning context</a></span> · <span class="source-anchor" data-source-section="s27"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Ending context</a></span></div>
-</section>
-<section class="sec" data-toc="六、Architect Mode" id="s7" data-source-section="s29">
-  <header class="doc-head"><span class="kicker">第 24–26 页 · Architect Mode</span><h2>一个角色出计划、一个角色改代码，计划停下来等你读</h2></header>
-  <div class="doc-body">
-<p data-points="p0163 p0164" id="e70">讲者备注过渡：五个部分讲完了，现在看一份五部分齐全的 spec 在笔记本上的模型里从头跑到尾；常见错误放在演示之后讲，这里不预告。</p>
-<h3>Aider 的 Architect Mode</h3><span class="source-anchor heading-source" data-source-section="s31">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Architect Mode in Aider</a></span>
-<pre class="code" data-asset="a0167"><code data-language="bash">aider --architect \
-      --model ollama_chat/qwen3.5:9b \</code></pre>
-<p data-points="p0167" id="e71">上面摘的是幻灯片启动命令的前两行（第三行是 <code>--editor-model</code>，完整命令见课件）：<code>--architect</code> 打开 Architect Mode，<code>--model</code> 和 <code>--editor-model</code> 分别指定两个角色用的模型，这里都是 <code>qwen3.5:9b</code>。</p>
-<p data-points="p0168" id="e72"><b>Architect</b>：用文字起草计划。</p>
-<p data-points="p0169" id="e73"><b>Editor</b>：把计划变成编辑。</p>
-<p data-points="p0170" id="e74"><code>auto-accept-architect: false</code>：计划会停下来，读它。</p>
-<p data-points="p0171" id="e75">两个位置用同一个模型。演示的配置文件已把三项都设好，所以屏幕上只会看到 <code>aider src/main.py src/arg_parse.py</code>。</p>
-<p data-points="p0172" id="e76">讲者备注：在学生形成误解之前纠正——是两个角色，不是两个模型。两个位置用同一个模型没问题，在笔记本上通常正是你想要的；小模型做一件事明显比同时做两件好，这就是全部收益。9B 当 architect、4B 当 editor 值得试一次，但不是必需。</p>
-<p class="callout key" data-points="p0173 p0174" id="e77">备注要讲透第三条：aider-practice 第 6 节故意把它设为 false，计划停下来等你。<b>此时磁盘上还什么都没有，这是整个流程里发现「模型误解了你」最便宜的地方。</b>顺带提一句：计划、执行、检查是一个循环，学生第 5 周会写一个。</p>
-<h3>现场演示：看它跑</h3><span class="source-anchor heading-source" data-source-section="s32">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Watch it run</a></span>
-<p data-points="p0177" id="e78">① 屏幕上打开 <code>spec.md</code>，逐一过五个部分。</p>
-<p data-points="p0178" id="e79">② <code>aider src/main.py src/arg_parse.py</code>——Architect Mode，不带参数（no flags）。</p>
-<p data-points="p0179" id="e80">③ 粘贴 spec，architect 用文字写出计划。</p>
-<p data-points="p0180" id="e81">④ 把计划（plan）念出来，然后按 <code>y</code>。此时磁盘上还什么都没有。</p>
-<p data-points="p0181" id="e82">⑤ 四个文件：<code>output_format.py</code>、<code>chart.py</code> 新建；<code>arg_parse.py</code>、<code>main.py</code> 更新。</p>
-<p data-points="p0182" id="e83">⑥ 运行 <code>uv run main transcript.txt --chart bar --output-format json</code>。</p>
-<p data-points="p0183 p0184 p0185" id="e84">讲者备注：六次点击，第 4 步是关键节拍，不能删。启动任何东西之前先展示 spec、过一遍五部分，否则全场只是看输出滚动、不知道要求了什么。把 Aider 的横幅和另一块屏幕上的 spec 对照着读：两个文件可编辑、五个只读，这正是学生想跳过的 Context 一节；Aider 会照着执行 <code>(read-only)</code>，它不是写给自己看的备忘。</p>
-<p data-points="p0186 p0187 p0188" id="e85">第 4 步时磁盘上什么都没有：如果它误解了你，代价是一次按键；改完之后再发现，代价是一次 <code>/undo</code> 加四分钟模型时间。如果 Aider 问「Add file to the chat?」，回答 <code>S</code>——默认是 Yes，而 Yes 会重跑 architect、计划就丢了。卡住就切到录屏，不要当着全场调 Python；完整流程见 <code>assets/demo-runbook.md</code>。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s29"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Architect Mode</a></span> · <span class="source-anchor" data-source-section="s30"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Spec in action</a></span> · <span class="source-anchor" data-source-section="s31"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Architect Mode in Aider</a></span></div>
-</section>
-<section class="sec" data-toc="七、评分时最常见的错误" id="s8" data-source-section="s33">
-  <header class="doc-head"><span class="kicker">第 27–28 页 · Common Mistakes</span><h2>spec 是沟通用的产物，标准是别人能不能照着执行</h2></header>
-  <div class="doc-body">
-<p data-points="p0191" id="e86">讲者备注过渡：你看过一份干净的 spec 跑起来了；在你自己写之前，先看评分者反复看到的四种错误。</p>
-<h3>评分者看到什么</h3><span class="source-anchor heading-source" data-source-section="s35">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">What graders see</a></span>
-<p data-points="p0194" id="e87"><b>Vague MLOs</b>：中层目标含糊，「make it better」混了进来。</p>
-<p data-points="p0195" id="e88"><b>Missing context section</b>：没写上下文一节，模型去动了不该动的文件。</p>
-<p data-points="p0196" id="e89"><b>Out-of-order tasks</b>：任务顺序错了，Task 1 引用了 Task 3。</p>
-<p data-points="p0197" id="e90"><b>Code in tasks</b>：任务里写的是实现代码，而不是指令。</p>
-<p class="callout key" data-points="p0198 p0199 p0200 p0201" id="e91"><b>spec 是沟通用的产物，要当沟通来对待。</b>备注：四次点击，直说你们四种都会看到；最常见的是该写指令的地方写了代码——把实现写进任务，而不是描述它。图注是框架：检验标准是另一个人能不能照着执行。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s33"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Common Mistakes</a></span> · <span class="source-anchor" data-source-section="s34"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Before you write your own</a></span> · <span class="source-anchor" data-source-section="s35"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">What graders see</a></span></div>
-</section>
-<section class="sec" data-toc="八、带走什么" id="s9" data-source-section="s36">
-  <header class="doc-head"><span class="kicker">第 29–34 页 · Recap</span><h2>六条结论，以及它们怎样变成你要交的代码</h2></header>
-  <div class="doc-body">
-<p data-points="p0204" id="e92"><b>IDKs</b> 点名动作和位置，从而收窄采样分布。</p>
-<p data-points="p0205" id="e93"><b>Mid-level</b> 是甜区，而甜区跟着模型移动。</p>
-<p data-points="p0206" id="e94"><b>Plan = Prompt</b>：spec 就是指令，不是关于指令的文档。</p>
-<p data-points="p0207" id="e95"><b>Ordered tasks</b> 会叠加，后面的步骤依靠前面的步骤。</p>
-<p data-points="p0208" id="e96"><b>Architect Mode</b> 把计划和编辑分开，每次调用只做一件事（One job per call）。</p>
-<p data-points="p0209" id="e97">spec 在协调三个以上文件（files）时才值回成本。</p>
-<p data-points="p0210 p0211" id="e98">讲者备注：六次点击，每条一行不展开，学生都听过一遍，这是他们记下来的版本；时间紧就快速点过，只讲透第三条：spec 是指令，不是关于指令的文档。</p>
-<h3>留给全场的三个问题</h3><span class="source-anchor heading-source" data-source-section="s37">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Three questions</a></span>
-<p data-points="p0214" id="e99">spec 和一条很长的提示词有什么不同？</p>
-<p data-points="p0215" id="e100">修一个 bug 会写 spec 吗？从哪里开始算杀鸡用牛刀（overkill）？</p>
-<p data-points="p0216" id="e101">为什么要把「每个函数都写注释」写进 spec，而不是指望模型自己做？</p>
-<p class="callout key" data-points="p0217" id="e102">讲者备注：时间允许就公开讨论其中两题；第 3 题最值得讲透——<b>你没写下来的标准，模型从来就没有过。</b></p>
-<h3>本周安排：Lab01 与 build</h3><span class="source-anchor heading-source" data-source-section="s38">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Lab01 + the build</a></span>
-<p data-points="p0220" id="e103"><b>Tomorrow (Fri Sep 11)</b>：Aider 环境关卡，加上全部十六节练习。</p>
-<p data-points="p0221" id="e104"><b>Mon Sep 14 / Tue Sep 15</b>：Lab01，转折实验课（the pivot lab）。</p>
-<p data-points="p0222" id="e105"><b>Tue Oct 6</b>：build 截止，11:59 PM。</p>
-<p data-points="p0223" id="e106"><b>Not yet</b>：aider-practice 本周结束；build 在 Lab01 之后才开始。</p>
-<p data-points="p0224 p0225" id="e107">讲者备注：日期清楚地说一遍——环境关卡和全部十六节 aider-practice 明天（9 月 11 日周五）截止；Lab01 周一班是 9 月 14 日、周二班是 9 月 15 日；build 截止 10 月 6 日周二 11:59 PM。最后一条防止一周的混乱：学生还没开始 build。</p>
-<h3>build：七个功能</h3><span class="source-anchor heading-source" data-source-section="s39">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">The seven features</a></span>
-<p data-points="p0228" id="e108">build 要做一个终端编码助手：有对话、有放进上下文的文件、模型写的编辑经 diff 预览后应用。</p>
-<div class="table"><table class="data" data-asset="a0229" data-points="p0229" id="ta0229"><caption>原表 1 · build 的七个功能（F1–F7）及要求的行为</caption><thead><tr><th></th><th>Required behavior</th></tr></thead><tbody><tr><td data-label="编号">F1</td><td data-label="Required behavior">Conversation, budget handling, streamed replies</td></tr><tr><td data-label="编号">F2</td><td data-label="Required behavior">Add, drop, list and clear context</td></tr><tr><td data-label="编号">F3</td><td data-label="Required behavior">Current file contents, rendered consistently</td></tr><tr><td data-label="编号">F4</td><td data-label="Required behavior">An edit-format prompt you have tested</td></tr><tr><td data-label="编号">F5</td><td data-label="Required behavior">Parsing with useful errors</td></tr><tr><td data-label="编号">F6</td><td data-label="Required behavior">Exact edits, complete preview, explicit approval</td></tr><tr><td data-label="编号">F7</td><td data-label="Required behavior">One commit per accepted edit set, guarded undo</td></tr></tbody></table><span class="source-anchor" data-source-section="s39">出处：EECS 498 AASE L04 课件 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">幻灯片第 32 页 · The seven features</a></span></div>
-<p data-points="p0230 p0231" id="e109">讲者备注：补一句幻灯片放不下的话——这是 Aider 的脊柱，不是它的功能清单，每个人做同样的七个。多数人没见过这张表：它昨天随 Lab01 幻灯片公开，但没人提醒他们，所以要把七条全念出来；下一页说今天的内容直接喂给其中哪两个。</p>
-<p data-points="p0232 p0233" id="e110">描述是他们最先需要的：他们要做的，就是自己开了两周的那个东西。F2 就是 <code>/add</code> 和 <code>/drop</code>，即 L03 的演示；F4 是为一个小模型写的 spec，见下一页。这张表与 Lab01 的完全一致；带检查项的完整规格在他们 clone 的 packet 仓库里。</p>
-<h3>今天的内容喂给什么</h3><span class="source-anchor heading-source" data-source-section="s40">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">What this feeds</a></span>
-<p data-points="p0236" id="e111"><b>你的 build 的 spec 文档</b>：七个功能、没有起始代码，正是「三个以上文件、从零开始」的情形，spec 是必交的产出。</p>
-<p data-points="p0237" id="e112"><b>Feature F4，edit-block 提示词</b>：一份写给一个小模型的 spec。写含糊了，解析器会拒绝输出，什么都落不到磁盘上。</p>
-<p data-points="p0238 p0239 p0240" id="e113">今天的一切马上会变成你要交的代码。备注：两张卡片都计分，先说这点。左卡：七个功能、没有起始代码，正好是判断规则里「三个以上文件、从零搭建」的情形，所以 spec 是必交产出；要直说 packet 不带任何应用代码、模块布局或测试。</p>
-<p data-points="p0241 p0242" id="e114">右卡最值得花时间：F4 是告诉模型如何输出一次编辑的指令，是写给「一个小模型」这位读者的 spec，也是整学期最不宽容的一份——写含糊，解析器就拒收，磁盘上什么都不会有。然后提议：本周带着 spec 草稿来 office hours，第一份不会完美，这没关系。</p>
-<h3>下一讲：Modern Agentic CLIs</h3><span class="source-anchor heading-source" data-source-section="s41">原文 · <a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">Modern Agentic CLIs</a></span>
-<p data-points="p0245" id="e115">把今天写的同一份 spec 交给 Claude Code 和 Codex。</p>
-<p data-points="p0246" id="e116">讲台上演示（demo），不需要账号，不要求任何人买东西。</p>
-<p data-points="p0247" id="e117">自主性更高、行为不同，Big Three 依然适用（still applies）。</p>
-<p data-points="p0248 p0249 p0250" id="e118">这是你们马上要做的东西的成熟版本，周二讲。备注：「不需要账号」要早说、直说，已经有人在担心是不是得花钱；同一份 spec、更自主的工具、不同的行为，Big Three 依然适用。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s36"><a href="https://github.com/eecs498-aase/materials/blob/main/lectures/L04/slides.md">What to take away</a></span></div>
-</section>
-<section class="sec" data-toc="小测：3 道题" id="s10" data-source-section="extra">
-  <div class="head-full"><span class="kicker">小测</span><h2>用三道题检查理解</h2></div>
-  <div class="stage"><div class="quiz"><script type="application/json">[{"q": "想在已有的 output_format.py 里再加一个 format_as_yaml()，应该用哪个动作词？", "opts": ["CREATE", "ADD", "REPLACE"], "a": 1, "why": "ADD 往已存在的东西里追加；CREATE 只用于生成原本不存在的东西。讲者强调 ADD ≠ CREATE，选错模型就做错事。", "back": 1}, {"q": "按本讲的判断规则，哪种情况值得写 spec？", "opts": ["修一个 bug", "重构一个函数", "从零搭一个要协调 3 个以上文件的功能"], "a": 2, "why": "3+ files coordinated、从零搭建属于 Yes；单个 bug、一个函数的重构属于 No。规则：会给人类承包商写设计文档的，就写 spec。", "back": 3}, {"q": "Architect Mode 里把 auto-accept-architect 设为 false，最大的好处是什么？", "opts": ["模型跑得更快", "计划停下来等你读，此时磁盘上什么都还没有，误解的代价最低", "可以用两个不同的模型"], "a": 1, "why": "计划停住时还没写盘，发现误解只要一次按键；改完再发现要 /undo 加几分钟模型时间。两个角色可以用同一个模型。", "back": 6}]</script></div></div>
-</section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
