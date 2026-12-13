@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>ML2026 · 5/22 Self-Evolving Agent</title><style>
+<title>李宏毅 ML2026 · 5/22 人工智慧能否自我成長（下）：改进 Harness</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -38,11 +38,11 @@ h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spaci
 .toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
 figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
-blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
 .stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
 /* Shared interactive components. No fixed page/card height. */
 .flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
-.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:240px;overflow:auto;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
 .quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
 /* Paired material stays inside its own container; highlighting never scrolls the page. */
 .pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
@@ -84,162 +84,728 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">ML2026 · 5/22 Self-Evolving Agent</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" data-toc="开场：接续上集" id="s1" data-source-section="s1">
-  <header class="doc-head"><span class="kicker">公开课 · 台大《机器学习 2026 Spring》· 模型的自我成长 - 2 · 2026-05-22 · 李宏毅</span><h1>李宏毅 ML2026 · 5/22 人工智慧能否自我成長（下）：改进 Harness</h1>
-  <p class="lede" id="h-lede">上集谈模型参数侧的自我成长；下集把 Agent 拆成 Harness + LLM，问怎样改进 harness：Prompt Optimization（GEPA、DSPy）、从经验学习（Memory/RAG 与微调）、目标改变时的 TTT 与避免遗忘、元层级的 HyperAgent / Gödel Agent、学会更新参数（AlphaEvolve、SEAL）、以及 Learn to Learn 与内在动机、成长会否失控。页面依据 self-evolving-agent.pdf（64 页）与影片字幕（70 分钟）。</p>
-  <p class="links"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/2026-spring.php">课程网站 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">课件 self-evolving-agent.pdf <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://youtu.be/cQLKVzbwN7I">课程影片 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span>本页导读约 24 分钟</span></p></header>
-  <div class="doc-body">
-<p class="callout limit" id="e1">字幕取自课程影片的 zh-TW 字幕，按分钟合并，引用写作「口述 mm:ss」；字幕是 ASR，个别字词可能有误，本页不静默纠正。</p>
-<figure class="figure orig" data-asset="a0002" data-points="p0002" id="fa0002"><img src="L08-img/p01.png" alt="幻灯片第 1 页"><figcaption><b>原图 1 · 封面</b> <span class="source-anchor" data-source-section="s1">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 1 页</a></span><span class="how">怎么看：人工智慧能否自我成長（下集）。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0004" data-points="p0004" id="fa0004"><img src="L08-img/p02.png" alt="幻灯片第 2 页"><figcaption><b>原图 2 · 回顾</b> <span class="source-anchor" data-source-section="s2">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 2 页</a></span><span class="how">怎么看：人类最后的发明 / singularity。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0006" data-points="p0006" id="fa0006"><img src="L08-img/p03.png" alt="幻灯片第 3 页"><figcaption><b>原图 3 · Benchmark 与教材</b> <span class="source-anchor" data-source-section="s3">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 3 页</a></span><span class="how">怎么看：be good at math：benchmark、textbook、examples。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0008" data-points="p0008" id="fa0008"><img src="L08-img/p04.png" alt="幻灯片第 4 页"><figcaption><b>原图 4 · 过渡</b> <span class="source-anchor" data-source-section="s4">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 4 页</a></span><span class="how">怎么看：（图）。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0010" data-points="p0010" id="fa0010"><img src="L08-img/p05.png" alt="幻灯片第 5 页"><figcaption><b>原图 5 · Almost No Human</b> <span class="source-anchor" data-source-section="s5">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 5 页</a></span><span class="how">怎么看：Absolute Zero / R-Zero / Self-Questioning。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0012" data-points="p0012" id="fa0012"><img src="L08-img/p06.png" alt="幻灯片第 6 页"><figcaption><b>原图 6 · 文献图</b> <span class="source-anchor" data-source-section="s6">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 6 页</a></span><span class="how">怎么看：R-Zero 与 Absolute Zero。</span></figcaption></figure>
-<p data-points="p0131 p0132 p0133 p0134 p0135 p0136" id="e2">口述 00:00–05:00：接续上集：奇点、几乎无人类的自我改进路线之后，今天把焦点转到 harness——Agent = Harness + LLM。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s1"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">人工智慧能否</a></span> · <span class="source-anchor" data-source-section="s2"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">人工智慧能否自我成長</a></span> · <span class="source-anchor" data-source-section="s3"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">“be good</a></span> · <span class="source-anchor" data-source-section="s4"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">第 4 页</a></span> · <span class="source-anchor" data-source-section="s5"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Almost No</a></span> · <span class="source-anchor" data-source-section="s6"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">R-Zero:</a></span> · <span class="source-anchor" data-source-section="s65"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">讲者口述 ·</a></span></div>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">李宏毅 ML2026 · 5/22 人工智慧能否自我成長（下）：改进 Harness</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec" id="s1" data-toc="目标与损失" data-source-section="s1"><header class="doc-head">
+<span class="kicker">国立台湾大学 · 机器学习 2026</span><h1><span style="display:block">李宏毅 ML2026 · 5/22</span> <span style="display:inline-block">人工智慧能否</span><span style="display:inline-block">自我成長</span><span style="display:inline-block">（下）：改进 Harness</span></h1><div class="links" data-source-section="s65"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">李宏毅 · 课程讲义</a><a href="https://youtu.be/cQLKVzbwN7I">课堂录像</a></div>
+<span class="kicker">01　目标与损失　·　00:00</span><h2><span style="white-space:nowrap">模型能自定损失，</span><span style="white-space:nowrap">成效仍要由人的目标衡量</span></h2></header>
+<div data-view="precision">
+<p class="lede" id="h-lede" data-points="goal">如果 AI 能造出能力更强的下一代，这会是人类最后一项发明吗？</p>
+<div class="compare close"><div><span class="kicker">谁判定进步</span><p id="e2" data-points="goal">李宏毅用这个假设引出技术奇点。上集讨论怎样改模型。这一讲接着问，组织模型工作的 Harness 能否也自己改进？</p></div><div><p id="more-goal" data-points="goal">用 L̂ 表示人真正关心的目标。研究通常用数学竞赛等基准代测。现实任务可能涉及多种要求，一张成绩单很难概括。</p></div></div>
+<div class="compare close"><div><span class="kicker">谁定练习</span><p id="p-proxy" data-points="proxy">人能说出的要求 H，只是目标的近似。训练数据是通常的表达方式，但不一定得给成对的示范。</p></div><div><p id="more-proxy" data-points="proxy">可以给教材，也可能只下一道指令，让模型把数学学好。AI 据此设计能给自身表现打分的损失 L。它可以反复练习，却还得另看竞赛表现有没有改善。</p></div></div>
+<div class="compare close"><div><span class="kicker">怎样更新</span><p id="p-gradient" data-points="gradient">假设损失越小越好，沿 L 的负梯度方向调整模型参数 θ。用新参数 θ′ 替换旧值，再算下一步。</p></div><div><p id="more-gradient" data-points="gradient">强化学习通常把回报写成奖励，数值越大越好。两种写法都要回到人的目标检验。内部分数改善，外部表现未必跟着提高。</p></div></div>
+<div class="compare close"><div><span class="kicker">谁在循环中</span><p id="p-loop" data-points="loop">出题者给题，解题者作答，验证者判定结果。反馈可以用来改进解题者，也可以反过来改进出题者。</p></div><div><p id="more-loop" data-points="loop">循环一旦启动，中途几乎不用人接手。但起始提示仍能指定题型。人给出题者补充教材或例题，也可能让它出得更好。</p></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><small>谁判定进步</small><strong>从目标到评量</strong><p id="dense-goal" data-points="goal">奇点是假设。<wbr>如果 AI 能造出更强的后继者，<wbr>它会是人的最后一项发明吗？<wbr>研究通常用<wbr>竞赛基准<wbr>代测真实目标 L̂，<wbr>现实需求可能更复杂。<wbr>本讲从改模型转向改 Harness。<wbr></p></div><div class="matrix-wrap">
+<table role="table" aria-label="从目标到评量"><tbody>
+<tr><th scope="row">谁定练习</th><td><p id="dense-proxy" data-points="proxy">人用 H 描述目标，<wbr>通常是训练数据，<wbr>也可能是教材或指令。<wbr>模型据此定损失 L。<wbr>它不一定反映 L̂。<wbr></p></td></tr>
+<tr><th scope="row">怎样更新</th><td><p id="dense-gradient" data-points="gradient">假设 L 越小越好，<wbr>沿负梯度调整模型参数 θ，<wbr>替换后再练。<wbr>强化学习的奖励<wbr>通常越大越好。<wbr>成效还要看 L̂。<wbr></p></td></tr>
+<tr><th scope="row">谁在循环中</th><td><p id="dense-loop" data-points="loop">出题、<wbr>解题、<wbr>验证可自动反复，<wbr>中途几乎无需人介入。<wbr>验证结果<wbr>能改进<wbr>出题者和解题者。<wbr>起始提示仍指定方向，<wbr>例题或教材可能改善出题。<wbr></p></td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">练习中的反馈</span><div class="sequence"><div class="node"><span>出题</span></div><div class="node"><span>求解</span></div><div class="node"><span>验证</span></div><div class="node"><span>再更新</span></div></div></div>
+</div></div>
+</div>
+<aside class="collection-notes" id="e1"><div class="src">讲解依据李宏毅的课件和课堂录像。自动字幕可能误识专名和符号，图中文字以课件为准。H 表示人给的目标描述，h 表示 Harness。</div></aside>
+<nav class="dense-links" aria-label="本节图示"><a href="#fa0008">图 4 · 权重更新与外部评价</a><a href="#fa0010">图 5 · 出题、作答、验证的循环</a></nav>
+<figure class="orig" id="fa0002" data-asset="a0002" data-source-section="s1"><img src="L08-img/p01.png" alt="幻灯片第 1 页" width="800" height="450"><figcaption>原图 1 · 自我成长，下集<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=1">课件第 1 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0004" data-asset="a0004" data-source-section="s2"><img src="L08-img/p02.png" alt="幻灯片第 2 页" width="800" height="450"><figcaption>原图 2 · 技术奇点的设想<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=2">课件第 2 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0006" data-asset="a0006" data-source-section="s3"><img src="L08-img/p03.png" alt="幻灯片第 3 页" width="800" height="450"><figcaption>原图 3 · 目标描述的三种形式<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=3">课件第 3 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0008" data-asset="a0008" data-source-section="s4"><img src="L08-img/p04.png" alt="幻灯片第 4 页" width="800" height="450"><figcaption>原图 4 · 权重更新与外部评价<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=4">课件第 4 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0010" data-asset="a0010" data-source-section="s5"><img src="L08-img/p05.png" alt="幻灯片第 5 页" width="800" height="450"><figcaption>原图 5 · 出题、作答、验证的循环<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=5">课件第 5 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0012" data-asset="a0012" data-source-section="s6"><img src="L08-img/p06.png" alt="幻灯片第 6 页" width="800" height="450"><figcaption>原图 6 · 数学与程序出题提示<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=6">课件第 6 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="一、怎样改进 harness：Prompt Optimization" id="s2" data-source-section="s7">
-  <header class="doc-head"><span class="kicker">第 7–18 页</span><h2>GEPA、DSPy 等</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0014" data-points="p0014" id="fa0014"><img src="L08-img/p07.png" alt="幻灯片第 7 页"><figcaption><b>原图 7 · Agent = Harness + LLM</b> <span class="source-anchor" data-source-section="s7">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 7 页</a></span><span class="how">怎么看：OpenClaw / Cowork / Claude Code 等 harness 接各种模型。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0016" data-points="p0016" id="fa0016"><img src="L08-img/p08.png" alt="幻灯片第 8 页"><figcaption><b>原图 8 · 同图</b> <span class="source-anchor" data-source-section="s8">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 8 页</a></span><span class="how">怎么看：再强调一次。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0018" data-points="p0018" id="fa0018"><img src="L08-img/p09.png" alt="幻灯片第 9 页"><figcaption><b>原图 9 · 问号</b> <span class="source-anchor" data-source-section="s9">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 9 页</a></span><span class="how">怎么看：怎样改进？</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0020" data-points="p0020" id="fa0020"><img src="L08-img/p10.png" alt="幻灯片第 10 页"><figcaption><b>原图 10 · How to improve harness?</b> <span class="source-anchor" data-source-section="s10">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 10 页</a></span><span class="how">怎么看：问号。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0022" data-points="p0022" id="fa0022"><img src="L08-img/p11.png" alt="幻灯片第 11 页"><figcaption><b>原图 11 · Prompt Optimization</b> <span class="source-anchor" data-source-section="s11">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 11 页</a></span><span class="how">怎么看：Think step by step；Take a deep breath（arXiv 2309.03409）。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0024" data-points="p0024" id="fa0024"><img src="L08-img/p12.png" alt="幻灯片第 12 页"><figcaption><b>原图 12 · 文献</b> <span class="source-anchor" data-source-section="s12">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 12 页</a></span><span class="how">怎么看：同文。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0026" data-points="p0026" id="fa0026"><img src="L08-img/p13.png" alt="幻灯片第 13 页"><figcaption><b>原图 13 · GEPA</b> <span class="source-anchor" data-source-section="s13">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 13 页</a></span><span class="how">怎么看：arXiv 2507.19457。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0028" data-points="p0028" id="fa0028"><img src="L08-img/p14.png" alt="幻灯片第 14 页"><figcaption><b>原图 14 · 相关</b> <span class="source-anchor" data-source-section="s14">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 14 页</a></span><span class="how">怎么看：arXiv 2602.07755。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0030" data-points="p0030" id="fa0030"><img src="L08-img/p15.png" alt="幻灯片第 15 页"><figcaption><b>原图 15 · 相关</b> <span class="source-anchor" data-source-section="s15">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 15 页</a></span><span class="how">怎么看：arXiv 2505.22954。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0032" data-points="p0032" id="fa0032"><img src="L08-img/p16.png" alt="幻灯片第 16 页"><figcaption><b>原图 16 · 展开</b> <span class="source-anchor" data-source-section="s16">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 16 页</a></span><span class="how">怎么看：……</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0034" data-points="p0034" id="fa0034"><img src="L08-img/p17.png" alt="幻灯片第 17 页"><figcaption><b>原图 17 · 续</b> <span class="source-anchor" data-source-section="s17">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 17 页</a></span><span class="how">怎么看：同文。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0036" data-points="p0036" id="fa0036"><img src="L08-img/p18.png" alt="幻灯片第 18 页"><figcaption><b>原图 18 · DSPy</b> <span class="source-anchor" data-source-section="s18">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 18 页</a></span><span class="how">怎么看：Declarative Self-improving Language Programs in Python。</span></figcaption></figure>
-<p data-points="p0137 p0138 p0139 p0140 p0141 p0142 p0143 p0144 p0145 p0146 p0147 p0148" id="e3">口述 06:00–17:00：改进 harness 的一条路是 Prompt Optimization（从 Think step by step 到 GEPA、DSPy 等自动改写/搜索提示与程序）。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s7"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">AI Agent</a></span> · <span class="source-anchor" data-source-section="s8"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">AI Agent</a></span> · <span class="source-anchor" data-source-section="s9"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">???</a></span> · <span class="source-anchor" data-source-section="s10"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">How to</a></span> · <span class="source-anchor" data-source-section="s11"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Prompt Optimization</a></span> · <span class="source-anchor" data-source-section="s12"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">第 12 页</a></span> · <span class="source-anchor" data-source-section="s13"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">GEPA</a></span> · <span class="source-anchor" data-source-section="s14"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">第 14 页</a></span> · <span class="source-anchor" data-source-section="s15"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">第 15 页</a></span> · <span class="source-anchor" data-source-section="s16"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">……</a></span> · <span class="source-anchor" data-source-section="s17"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">第 17 页</a></span> · <span class="source-anchor" data-source-section="s18"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Declarative Self-improving</a></span></div>
+<section class="sec" id="s2" data-toc="搜索 Harness" data-source-section="s7"><header class="doc-head">
+<span class="kicker">02　搜索 Harness　·　05:00</span><h2><span style="white-space:nowrap">语言模型能改写</span> Harness，<span style="white-space:nowrap">候选池让不同方案留下来</span></h2></header>
+<div data-view="precision">
+<div class="compare close"><div><span class="kicker">改哪里</span><p id="e3" data-points="harness">一个 Agent 至少有两部分。语言模型提供参数 θ，Harness 则用提示、记忆与工具流程组织模型怎样工作。</p></div><div><p id="more-harness" data-points="harness">只有权重决定行为吗？外围程序也有作用。课件把外围程序写作小写 h，与目标描述 H 分开。理论上，替换 h 也可能降低损失。困难在于程序难写成一组可求梯度的连续参数。</p></div></div>
+<div class="compare close"><div><span class="kicker">谁来改</span><p id="p-rewrite" data-points="rewrite">把当前代码和内测结果交给语言模型，请它提出新版。改写者可以是系统自身，也可以是固定的外部模型。</p></div><div><p id="more-rewrite" data-points="rewrite">Harness 通常能用代码描述。改后重跑评估，较好才替换，接着再改。内测用的是系统自定的 L，和人最后想要的结果不一定一致。</p></div></div>
+<div class="compare close"><div><span class="kicker">改提示</span><p id="p-prompt" data-points="prompt"><span style="white-space:nowrap">2023 年</span>的提示优化（Prompt Optimization）研究把提示词当作 h。通常只需把已有写法和分数列给模型，请它再写一条。</p></div><div><p id="more-prompt" data-points="prompt">讲者用逐步思考得 72 分作假设。论文的输入示例另列两种写法，分别得 61 分和 63 分。搜索发现先深呼吸可能有助解数学题。这些分数不构成一次前后测。</p></div></div>
+<div class="compare close"><div><span class="kicker">为何留池</span><p id="p-search" data-points="search">早期搜索通常沿一条线性路径走。一次改坏可能把后续尝试困在局部最优。假设能给每版打分，就能留下多条路。</p></div><div><p id="more-search" data-points="search">先把表现较好的旧版放入候选池。抽样时可能偏向高分者，也可多给少被选者机会。语言模型生成变体，实测有进步才放回池里。</p></div></div>
+<div class="further"><h3>一条和两条提示都能产生新候选</h3><p id="p-gepa" data-points="gepa">GEPA 把候选限制在提示词。语言模型既能取一个来改写，也能把两个的长处合并。新提示还要解题，测出改进才入池，否则淘汰。</p></div>
+<div class="compare close"><div><span class="kicker">记忆管理</span><p id="p-memory" data-points="memory">记忆系统通常把重要信息写入文件，需要时再检索。何时存、怎样取才有效，仍是开放问题。</p></div><div><p id="more-memory" data-points="memory"><span style="white-space:nowrap">2026 年</span> 2 月的研究从池里选一套记忆管理设计，让模型提出替代方案。实测后再决定是否保留。这里变的是存取规则，不只是文件里的内容。</p></div></div>
+<div class="compare close"><div><span class="kicker">工作流</span><p id="p-workflow" data-points="workflow"><span style="white-space:nowrap">2025 年</span>的一项研究把搜索对象换成工作流。以迭代次数为横轴，<span style="white-space:nowrap">SWE-bench</span> 得分为纵轴。候选池的平均分与最佳成绩总体都在提高。</p></div><div><p id="more-workflow" data-points="workflow">具体变化包括按行读取文件，避免整份塞进上下文。模型还可能写出更好用的编辑工具。沿最终赢家的谱系往回看，分数中间也会下降。</p></div></div>
+<div class="compare close"><div><span class="kicker">评估门槛</span><p id="p-tree" data-points="tree">演化树中，颜色越深分数越低。红圈表示连基本功能都出了问题。改写可能破坏程序，所以很多分支很早就中断了。</p></div><div><p id="more-tree" data-points="tree">先用 10 题检查基本功能，通过再评 60 题。图 17 标出进入 200 题评估的条件，得分至少 0.4 且位列当时池内前二。最终冠军的祖先可能一度落后，当时若只留第一，这条路就可能中断。</p></div></div>
+<div class="stats"><div class="stat" data-unit="题" data-source-lines="302-304"><b>10 题</b><span>先查基本功能</span></div><div class="stat" data-unit="题" data-source-lines="302-304"><b>60 题</b><span>通过初筛再评</span></div><div class="stat" data-unit="题" data-source-lines="302-304"><b>200 题</b><span>分数 ≥ 0.4 且当时位列前二再评</span></div></div>
+<div class="compare close"><div><span class="kicker">如何试用</span><p id="p-dspy" data-points="dspy">想试这种搜索，讲者建议可以从 DSPy 入手。给出任务、训练数据和评估指标，它会据此寻找更合适的提示词。</p></div><div><p id="more-dspy" data-points="dspy">它只能改提示吗？讲者通常把它当作提示优化工具，也指出它可能小幅调整工作流。</p></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><small>改哪里</small><strong>改写依据</strong><p id="dense-harness" data-points="harness">Agent 至少受模型参数 θ 和 Harness 程序 h 控制。<wbr>h 组织提示、<wbr>记忆和工具。<wbr>只有 θ 能变吗？<wbr>理论上换 h 也可能降损失，<wbr>但代码难直接求梯度。<wbr></p></div><div class="matrix-wrap">
+<table role="table" aria-label="改写依据"><tbody>
+<tr><th scope="row">谁来改</th><td><p id="dense-rewrite" data-points="rewrite">通常由模型自身<wbr>或固定外部模型，<wbr>依据代码与内测分<wbr>提出新版。<wbr>改后再测，<wbr>择优替换。<wbr>内测目标<wbr>不一定符合<wbr>人的原意。<wbr></p></td></tr>
+<tr><th scope="row">改提示</th><td><p id="dense-prompt" data-points="prompt"><span style="white-space:nowrap">2023 年</span> Prompt 优化通常让模型<wbr>看提示和分数<wbr>再提案。<wbr>逐步思考得 72 分是讲者假设。<wbr>论文输入示例另列 61 分、<wbr>63 分。<wbr>搜出的深呼吸提示<wbr>可能有助<wbr>解数学题。<wbr></p></td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">测试一个新版本</span><div class="sequence"><div class="node"><span>读程序</span></div><div class="node"><span>看评分</span></div><div class="node"><span>提案</span></div><div class="node"><span>复测</span></div></div></div>
+</div></div>
+<div class="compare manual"><div><small>为何留池</small><strong>同一选择机制，三种对象</strong><p id="dense-search" data-points="search">线性搜索<wbr>可能陷入<wbr>局部最优。<wbr>假设能评分，<wbr>通常把较优版本留在候选池。<wbr>抽样可能偏爱<wbr>高分或少被选者，<wbr>语言模型改写后<wbr>实测更好<wbr>才入池。<wbr></p></div><div class="matrix-wrap">
+<table role="table" aria-label="同一选择机制，三种对象"><tbody>
+<tr><th scope="row">提示选择</th><td><p id="dense-gepa" data-points="gepa">GEPA 抽一条提示改写，<wbr>或抽两条合并。<wbr>新提示测不出改善就淘汰。<wbr></p></td></tr>
+<tr><th scope="row">记忆管理</th><td><p id="dense-memory" data-points="memory">记忆通常存文件。<wbr>何时写入、<wbr>怎样检索仍是开放问题。<wbr><span style="white-space:nowrap">2026 年</span> 2 月研究从池里挑设计，<wbr>改后试用，<wbr>择优回池。<wbr></p></td></tr>
+<tr><th scope="row">工作流</th><td><p id="dense-workflow" data-points="workflow"><span style="white-space:nowrap">2025 年</span>研究中，<wbr><span style="white-space:nowrap">SWE-bench</span> 池内平均与最佳分<wbr>随迭代总体上升。<wbr>按行读取<wbr>及编辑工具<wbr>可能有帮助，<wbr>赢家谱系也有回落。<wbr></p></td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">不同的抽样依据</span><div class="relations"><div class="node"><span>成绩较好</span></div><div class="node"><span>较少入选</span></div></div></div>
+</div></div>
+<div class="compare manual"><div><small>评估门槛</small><strong>保留非冠军的理由</strong><p id="dense-tree" data-points="tree">改坏可能丧失基本功能。<wbr>10 题通过再测 60 题，<wbr>得分至少 0.4 且当时池内前二才测 200 题。<wbr>树中深色分低，<wbr>红圈缺基本功能。<wbr>冠军祖先可能曾落后，<wbr>留池才有后续机会。<wbr></p></div><div class="matrix-wrap">
+<div class="stats" style="display:grid;grid-template-columns:1fr"><div class="stat" data-unit="题" data-source-lines="302-304"><b>10 题</b><span>先查基本功能</span></div><div class="stat" data-unit="题" data-source-lines="302-304"><b>60 题</b><span>通过初筛再评</span></div><div class="stat" data-unit="题" data-source-lines="302-304"><b>200 题</b><span>分数 ≥ 0.4 且当时位列前二再评</span></div></div>
+<table role="table" aria-label="保留非冠军的理由"><tbody>
+<tr><th scope="row">如何试用</th><td><p id="dense-dspy" data-points="dspy">给 DSPy 问题、<wbr>训练数据和指标。<wbr>它只能改提示吗？<wbr>通常以提示为主，<wbr>也可能小幅调整工作流。<wbr></p></td></tr>
+</tbody></table>
+</div></div>
+</div>
+<nav class="dense-links" aria-label="本节图示"><a href="#fa0026">图 13 · GEPA 变异与合并分支</a><a href="#fa0030">图 15 · 工作流迭代中的池均值、最高分与赢家谱系</a><a href="#fa0034">图 17 · SWE-bench 谱系和分阶段评估门槛</a></nav>
+<figure class="orig" id="fa0014" data-asset="a0014" data-source-section="s7"><img src="L08-img/p07.png" alt="幻灯片第 7 页" width="800" height="450"><figcaption>原图 7 · 模型与外围程序共同决定行为<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=7">课件第 7 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0016" data-asset="a0016" data-source-section="s8"><img src="L08-img/p08.png" alt="幻灯片第 8 页" width="800" height="450"><figcaption>原图 8 · 更新对象换成外围程序<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=8">课件第 8 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0018" data-asset="a0018" data-source-section="s9"><img src="L08-img/p09.png" alt="幻灯片第 9 页" width="800" height="450"><figcaption>原图 9 · 对程序求导的难题<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=9">课件第 9 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0020" data-asset="a0020" data-source-section="s10"><img src="L08-img/p10.png" alt="幻灯片第 10 页" width="800" height="450"><figcaption>原图 10 · 把现有程序和分数交给模型<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=10">课件第 10 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0022" data-asset="a0022" data-source-section="s11"><img src="L08-img/p11.png" alt="幻灯片第 11 页" width="800" height="450"><figcaption>原图 11 · 从逐步思考到深呼吸<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=11">课件第 11 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0024" data-asset="a0024" data-source-section="s12"><img src="L08-img/p12.png" alt="幻灯片第 12 页" width="800" height="450"><figcaption>原图 12 · 提示与分数怎样进入模型<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=12">课件第 12 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0026" data-asset="a0026" data-source-section="s13"><img src="L08-img/p13.png" alt="幻灯片第 13 页" width="800" height="450"><figcaption>原图 13 · GEPA 变异与合并分支<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=13">课件第 13 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0028" data-asset="a0028" data-source-section="s14"><img src="L08-img/p14.png" alt="幻灯片第 14 页" width="800" height="450"><figcaption>原图 14 · 记忆管理方案的筛选<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=14">课件第 14 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0030" data-asset="a0030" data-source-section="s15"><img src="L08-img/p15.png" alt="幻灯片第 15 页" width="800" height="450"><figcaption>原图 15 · 工作流迭代中的池均值、最高分与赢家谱系<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=15">课件第 15 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0032" data-asset="a0032" data-source-section="s16"><img src="L08-img/p16.png" alt="幻灯片第 16 页" width="800" height="450"><figcaption>原图 16 · 单一路径与候选池<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=16">课件第 16 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0034" data-asset="a0034" data-source-section="s17"><img src="L08-img/p17.png" alt="幻灯片第 17 页" width="800" height="450"><figcaption>原图 17 · SWE-bench 谱系和分阶段评估门槛<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=17">课件第 17 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0036" data-asset="a0036" data-source-section="s18"><img src="L08-img/p18.png" alt="幻灯片第 18 页" width="800" height="450"><figcaption>原图 18 · DSPy 与提示优化<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=18">课件第 18 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="二、从经验学习：Memory / RAG 与微调" id="s3" data-source-section="s19">
-  <header class="doc-head"><span class="kicker">第 19–24 页</span><h2>两条路可以一起用</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0038" data-points="p0038" id="fa0038"><img src="L08-img/p19.png" alt="幻灯片第 19 页"><figcaption><b>原图 19 · Harness 再看</b> <span class="source-anchor" data-source-section="s19">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 19 页</a></span><span class="how">怎么看：同结构图。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0040" data-points="p0040" id="fa0040"><img src="L08-img/p20.png" alt="幻灯片第 20 页"><figcaption><b>原图 20 · 从经验学习</b> <span class="source-anchor" data-source-section="s20">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 20 页</a></span><span class="how">怎么看：Memory、RAG → better harness；也可 fine-tune。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0042" data-points="p0042" id="fa0042"><img src="L08-img/p21.png" alt="幻灯片第 21 页"><figcaption><b>原图 21 · 同文续</b> <span class="source-anchor" data-source-section="s21">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 21 页</a></span><span class="how">怎么看：Retrieval-Augmented LLM Agents…</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0044" data-points="p0044" id="fa0044"><img src="L08-img/p22.png" alt="幻灯片第 22 页"><figcaption><b>原图 22 · 微调 + Prompt Optimization</b> <span class="source-anchor" data-source-section="s22">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 22 页</a></span><span class="how">怎么看：Two Great Steps that Work Better Together。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0046" data-points="p0046" id="fa0046"><img src="L08-img/p23.png" alt="幻灯片第 23 页"><figcaption><b>原图 23 · 问号</b> <span class="source-anchor" data-source-section="s23">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 23 页</a></span><span class="how">怎么看：？</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0048" data-points="p0048" id="fa0048"><img src="L08-img/p24.png" alt="幻灯片第 24 页"><figcaption><b>原图 24 · 相关</b> <span class="source-anchor" data-source-section="s24">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 24 页</a></span><span class="how">怎么看：arXiv 2602.14697。</span></figcaption></figure>
-<p data-points="p0149 p0150 p0151 p0152 p0153 p0154" id="e4">口述 18:00–23:00：Agent 可把经验写入 Memory/RAG 改进 harness，也可微调模型；两者一起往往更好。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s19"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">AI Agent</a></span> · <span class="source-anchor" data-source-section="s20"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Retrieval-Augmented LLM</a></span> · <span class="source-anchor" data-source-section="s21"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Retrieval-Augmented LLM</a></span> · <span class="source-anchor" data-source-section="s22"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Fine-Tuning and</a></span> · <span class="source-anchor" data-source-section="s23"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">?</a></span> · <span class="source-anchor" data-source-section="s24"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">第 24 页</a></span></div>
+<section class="sec" id="s3" data-toc="检索与微调" data-source-section="s19"><header class="doc-head">
+<span class="kicker">03　检索与微调　·　20:00</span><h2>检索改变输入，<span style="white-space:nowrap">微调能让模型更会用它</span></h2></header>
+<div data-view="precision">
+<div class="compare close"><div><span class="kicker">经验怎么用</span><p id="e4" data-points="retrieval"><span style="white-space:nowrap">2026 年</span>初的研究区分两种经验。记忆或检索增强生成（RAG）让资料更容易拿到。微调则把使用这些资料的技能练进参数。</p></div><div><p id="more-retrieval" data-points="retrieval">找回的内容增加，模型可能反而读不懂。联合改进的理由在这里。用新系统产生的输入配上正确答案，再微调模型，它才可能更会利用检索结果。</p></div></div>
+<div class="compare close"><div><span class="kicker">单改与重复</span><p id="p-single" data-points="single">第 22 页按模型与任务分列。同列内准确率越高越好。以不作调整的零样本为基线，只改提示 π 或只调权重 θ 都有奏效的例子。</p></div><div><p id="more-single" data-points="single">至少在这组实验里，改提示通常更容易见效。讲者提醒微调也会损害原有能力。把同一种优化连做两次，额外收益看起来有限。</p></div></div>
+<div class="compare close"><div><span class="kicker">交替优化</span><p id="p-mix" data-points="mix">可以先改 π 再调 θ，也可倒过来。π → θ → π 先找适合旧模型的提示，让权重适应它，再为新模型重找提示。</p></div><div><p id="more-mix" data-points="mix">看 HotpotQA 准确率。Mistral 7B 三步得 37.6%，高于单改提示的 33.8%。换成 Llama 3 8B，单改提示是 46.9%，反高于三步的 46.7%。</p></div></div>
+<div class="compare close"><div><span class="kicker">由易到难</span><p id="p-joint" data-points="joint">联合优化也可能靠分工。用强化学习改参数，另由语言模型给提示提案。课件在 h 的梯度旁画了问号，表示不能直接照搬权重的调整方法。</p></div><div><p id="more-joint" data-points="joint">第 24 页从 AIME 练到更难的 BeyondAIME。随批次增加，只调权重或只演化提示的最好成绩都进入平台。两者合用最后更高，换任务后可能不同。</p></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><small>经验怎么用</small><strong>优化方式与效果</strong><p id="dense-retrieval" data-points="retrieval"><span style="white-space:nowrap">2026 年</span>初研究提出，<wbr>RAG 检索让资料更容易找，<wbr>过量却可能读不懂。<wbr>用新输入和正确答案微调，<wbr>模型可能学会用资料。<wbr></p></div><div class="matrix-wrap">
+<table role="table" aria-label="优化方式与效果"><tbody>
+<tr><th scope="row">单改与重复</th><td><p id="dense-single" data-points="single">同模型同任务比准确率，<wbr>越高越好。<wbr>相对零样本基线，<wbr>两种优化都有成功例。<wbr>至少这组实验中，<wbr>改提示通常<wbr>比调权重<wbr>容易见效，<wbr>后者也可能伤及原有能力。<wbr>各自连做两次增益有限。<wbr></p></td></tr>
+<tr><th scope="row">交替优化</th><td><p id="dense-mix" data-points="mix">提示 π 与权重 θ 谁先调都试过。<wbr>三步法先选提示，<wbr>再让权重适应，<wbr>最后重选提示。<wbr></p></td></tr>
+<tr><th scope="row">由易到难</th><td><p id="dense-joint" data-points="joint">提示难直接求梯度，<wbr>可让模型改写提示。<wbr>用强化学习调权重。<wbr>从 AIME 到更难的 BeyondAIME，<wbr>只改提示或权重都到平台。<wbr>图中联合最终领先，<wbr>可能有互补，<wbr>换任务可能不同。<wbr></p></td></tr>
+</tbody></table>
+<table id="dense-hotpot" data-points="mix"><caption>HotpotQA 准确率</caption><thead><tr><th>模型</th><th>只调 π</th><th>π→θ→π</th></tr></thead><tbody><tr><th scope="row">Mistral 7B</th><td>33.8%</td><td><b>37.6%</b></td></tr><tr><th scope="row">Llama 3 8B</th><td><b>46.9%</b></td><td>46.7%</td></tr></tbody></table>
+<div class="diagram"><span class="label">先改变输入，再学习使用</span><div class="sequence"><div class="node"><span>检索补充</span></div><div class="node"><span>配上答案</span></div><div class="node"><span>微调模型</span></div></div></div>
+</div></div>
+</div>
+<nav class="dense-links" aria-label="本节图示"><a href="#fa0044">图 22 · 按模型与任务比较优化次序</a><a href="#fa0048">图 24 · 由 AIME 到 BeyondAIME 的迁移</a></nav>
+<figure class="orig" id="fa0038" data-asset="a0038" data-source-section="s19"><img src="L08-img/p19.png" alt="幻灯片第 19 页" width="800" height="450"><figcaption>原图 19 · 同时调整模型和程序<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=19">课件第 19 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0040" data-asset="a0040" data-source-section="s20"><img src="L08-img/p20.png" alt="幻灯片第 20 页" width="800" height="450"><figcaption>原图 20 · 可检索的知识与练进参数的技能<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=20">课件第 20 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0042" data-asset="a0042" data-source-section="s21"><img src="L08-img/p21.png" alt="幻灯片第 21 页" width="800" height="450"><figcaption>原图 21 · 用新输入和答案微调<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=21">课件第 21 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0044" data-asset="a0044" data-source-section="s22"><img src="L08-img/p22.png" alt="幻灯片第 22 页" width="800" height="450"><figcaption>原图 22 · 按模型与任务比较优化次序<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=22">课件第 22 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0046" data-asset="a0046" data-source-section="s23"><img src="L08-img/p23.png" alt="幻灯片第 23 页" width="800" height="450"><figcaption>原图 23 · 联合更新中的两种变量<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=23">课件第 23 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0048" data-asset="a0048" data-source-section="s24"><img src="L08-img/p24.png" alt="幻灯片第 24 页" width="800" height="450"><figcaption>原图 24 · 由 AIME 到 BeyondAIME 的迁移<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=24">课件第 24 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="三、目标会改变：TTT 与避免遗忘" id="s4" data-source-section="s25">
-  <header class="doc-head"><span class="kicker">第 25–32 页</span><h2>飞起来变坦克；更新太重就要丢</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0050" data-points="p0050" id="fa0050"><img src="L08-img/p25.png" alt="幻灯片第 25 页"><figcaption><b>原图 25 · 目标会改变</b> <span class="source-anchor" data-source-section="s25">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 25 页</a></span><span class="how">怎么看：飞起来 / 变坦克 / 太重了要不要丢掉。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0052" data-points="p0052" id="fa0052"><img src="L08-img/p26.png" alt="幻灯片第 26 页"><figcaption><b>原图 26 · 抛弃与背负</b> <span class="source-anchor" data-source-section="s26">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 26 页</a></span><span class="how">怎么看：抛弃一切太浪费，背负一切太沉重。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0054" data-points="p0054" id="fa0054"><img src="L08-img/p27.png" alt="幻灯片第 27 页"><figcaption><b>原图 27 · TTT</b> <span class="source-anchor" data-source-section="s27">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 27 页</a></span><span class="how">怎么看：推理时边做边 update。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0056" data-points="p0056" id="fa0056"><img src="L08-img/p28.png" alt="幻灯片第 28 页"><figcaption><b>原图 28 · TTT（续）</b> <span class="source-anchor" data-source-section="s28">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 28 页</a></span><span class="how">怎么看：同主题。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0058" data-points="p0058" id="fa0058"><img src="L08-img/p29.png" alt="幻灯片第 29 页"><figcaption><b>原图 29 · TTT 文献与录像</b> <span class="source-anchor" data-source-section="s29">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 29 页</a></span><span class="how">怎么看：黄韦评、林冠廷等工作。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0060" data-points="p0060" id="fa0060"><img src="L08-img/p30.png" alt="幻灯片第 30 页"><figcaption><b>原图 30 · 避免遗忘</b> <span class="source-anchor" data-source-section="s30">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 30 页</a></span><span class="how">怎么看：相关录像。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0062" data-points="p0062" id="fa0062"><img src="L08-img/p31.png" alt="幻灯片第 31 页"><figcaption><b>原图 31 · 遗忘旧能力</b> <span class="source-anchor" data-source-section="s31">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 31 页</a></span><span class="how">怎么看：问号与对照。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0064" data-points="p0064" id="fa0064"><img src="L08-img/p32.png" alt="幻灯片第 32 页"><figcaption><b>原图 32 · 文献</b> <span class="source-anchor" data-source-section="s32">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 32 页</a></span><span class="how">怎么看：arXiv 2605.09315。</span></figcaption></figure>
-<p data-points="p0155 p0156 p0157 p0158 p0159 p0160 p0161 p0162" id="e5">口述 24:00–31:00：目标会变：持续更新可能太重，完全丢掉又浪费；Test-time Training 与避免遗忘是一组对应问题。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s25"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">目標會改變</a></span> · <span class="source-anchor" data-source-section="s26"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">目標會改變 ……</a></span> · <span class="source-anchor" data-source-section="s27"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">目標會改變：Test Time</a></span> · <span class="source-anchor" data-source-section="s28"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">目標會改變：Test Time</a></span> · <span class="source-anchor" data-source-section="s29"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">目標會改變：Test Time</a></span> · <span class="source-anchor" data-source-section="s30"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">目標會改變：避免遺忘</a></span> · <span class="source-anchor" data-source-section="s31"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">目標會改變：避免遺忘</a></span> · <span class="source-anchor" data-source-section="s32"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">目標會改變：避免遺忘</a></span></div>
+<section class="sec" id="s4" data-toc="适应与遗忘" data-source-section="s25"><header class="doc-head">
+<span class="kicker">04　适应与遗忘　·　25:00</span><h2>目标改变时，<span style="white-space:nowrap">全留和重来都有代价</span></h2></header>
+<div data-view="precision">
+<div class="compare close"><div><span class="kicker">旧能力去留</span><p id="e5" data-points="shift">现实中的目标描述 H 可能会变。原来要求机器人在地上行走，后来却要它飞。沿旧方向继续训练不一定合适。</p></div><div><p id="more-shift" data-points="shift">全留会背上可能无用的履带。重置又会丢掉可能还有用的雷达。固定不变的课程规则通常给人稳定预期，现实任务却需要权衡哪些旧能力值得带走。</p></div></div>
+<div class="compare close"><div><span class="kicker">逐笔换目标</span><p id="p-ttt" data-points="ttt">测试时训练（TTT），也称测试时适应（TTA）。本讲设定中，每笔输入都定义一个新目标。模型先为这一笔调整参数，才输出结果。</p></div><div><p id="more-ttt" data-points="ttt">下一笔到来，可以每次从初始参数重新适应，也可以沿用上一笔调过的参数。讲者提及黄维平、林冠廷对折中的研究，本讲没有展开具体算法。</p></div></div>
+<div class="compare close"><div><span class="kicker">遗忘来源</span><p id="p-forget" data-points="forget">以往讲遗忘，常指调了参数却丢了旧技能。现在即使权重没动，改 Harness 也可能带来遗忘。讲者说这方面研究还不多。</p></div><div><p id="more-forget" data-points="forget">一项 5 月的研究发现，工作流为了当前难题可能变得过度复杂。简单任务也得经过多余步骤，原本会做的题反而做不好。</p></div></div>
+<div class="compare close"><div><span class="kicker">约束改写</span><p id="p-cpe" data-points="cpe">一般的工作流可能膨胀，也可能对练过的题过拟合。CPE 提取必须保留的能力，写进每次改写的提示。它约束程序改写，作用类似正则化。</p></div><div><p id="more-cpe" data-points="cpe">三轮比较中，首轮代码行数较起点，常规方法增加 35%，CPE 增加 9%。图 32 还比较了 <span style="white-space:nowrap">GPT-5 mini</span> 与 <span style="white-space:nowrap">GPT-5.1</span>。两者用 CPE 后，简单题留存和新复杂题成绩都较各自常规版高。</p></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><small>旧能力去留</small><strong>两类适应风险</strong><p id="dense-shift" data-points="shift">目标通常由人给，<wbr>可能从行走变为飞行。<wbr>继续练不一定合适。<wbr>全留时履带可能太重，<wbr>重置又可能<wbr>丢掉有用的雷达。<wbr></p></div><div class="matrix-wrap">
+<table role="table" aria-label="两类适应风险"><tbody>
+<tr><th scope="row">逐笔换目标</th><td><p id="dense-ttt" data-points="ttt">测试时训练 TTT 或适应 TTA 以输入定目标，<wbr>调参数后输出。<wbr>下一笔可复位或继承参数。<wbr>黄维平、<wbr>林冠廷研究折中，<wbr>本讲未详述算法。<wbr></p></td></tr>
+<tr><th scope="row">遗忘来源</th><td><p id="dense-forget" data-points="forget">改参数可能遗忘旧技能，<wbr>改 Harness 也可能让流程过度复杂，<wbr>反伤简单任务。<wbr>讲者说后者研究尚少。<wbr></p></td></tr>
+<tr><th scope="row">约束改写</th><td><p id="dense-cpe" data-points="cpe">一般改写<wbr>可能使工作流膨胀，<wbr>也可能过拟合训练题。<wbr>CPE 把必须保留的能力<wbr>写进提示，<wbr>作为对改写的约束。<wbr>三轮中首轮行数较起点，<wbr>常规增 35%，<wbr>CPE 增 9%。<wbr><span style="white-space:nowrap">GPT-5 mini</span>、<wbr><span style="white-space:nowrap">GPT-5.1</span> 都优于各自常规版。<wbr>简单题留存<wbr>和新复杂题成绩<wbr>均提高。<wbr></p></td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">每笔输入的处理</span><div class="sequence"><div class="node"><span>读入</span></div><div class="node"><span>调参数</span></div><div class="node"><span>作答</span></div></div></div>
+</div></div>
+</div>
+<nav class="dense-links" aria-label="本节图示"><a href="#fa0054">图 27 · 每笔测试都回到同一起点</a><a href="#fa0056">图 28 · 把新参数带入下一笔测试</a><a href="#fa0064">图 32 · CPE 的代码行数与任务表现</a></nav>
+<figure class="orig" id="fa0050" data-asset="a0050" data-source-section="s25"><img src="L08-img/p25.png" alt="幻灯片第 25 页" width="800" height="450"><figcaption>原图 25 · 从地面行走到飞行<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=25">课件第 25 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0052" data-asset="a0052" data-source-section="s26"><img src="L08-img/p26.png" alt="幻灯片第 26 页" width="800" height="450"><figcaption>原图 26 · 全部放弃和全部继承的代价<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=26">课件第 26 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0054" data-asset="a0054" data-source-section="s27"><img src="L08-img/p27.png" alt="幻灯片第 27 页" width="800" height="450"><figcaption>原图 27 · 每笔测试都回到同一起点<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=27">课件第 27 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0056" data-asset="a0056" data-source-section="s28"><img src="L08-img/p28.png" alt="幻灯片第 28 页" width="800" height="450"><figcaption>原图 28 · 把新参数带入下一笔测试<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=28">课件第 28 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0058" data-asset="a0058" data-source-section="s29"><img src="L08-img/p29.png" alt="幻灯片第 29 页" width="800" height="450"><figcaption>原图 29 · 测试时训练的折中研究及前课索引<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=29">课件第 29 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0060" data-asset="a0060" data-source-section="s30"><img src="L08-img/p30.png" alt="幻灯片第 30 页" width="800" height="450"><figcaption>原图 30 · 回顾参数遗忘<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=30">课件第 30 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0062" data-asset="a0062" data-source-section="s31"><img src="L08-img/p31.png" alt="幻灯片第 31 页" width="800" height="450"><figcaption>原图 31 · 权重与外围程序都可能遗忘<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=31">课件第 31 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0064" data-asset="a0064" data-source-section="s32"><img src="L08-img/p32.png" alt="幻灯片第 32 页" width="800" height="450"><figcaption>原图 32 · CPE 的代码行数与任务表现<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=32">课件第 32 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="四、改进「如何改进 harness」" id="s5" data-source-section="s33">
-  <header class="doc-head"><span class="kicker">第 33–40 页</span><h2>HyperAgent、Gödel Agent、Learning to Self-Evolve</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0066" data-points="p0066" id="fa0066"><img src="L08-img/p33.png" alt="幻灯片第 33 页"><figcaption><b>原图 33 · Improvement module</b> <span class="source-anchor" data-source-section="s33">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 33 页</a></span><span class="how">怎么看：控制怎样改进。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0068" data-points="p0068" id="fa0068"><img src="L08-img/p34.png" alt="幻灯片第 34 页"><figcaption><b>原图 34 · How to improve harness</b> <span class="source-anchor" data-source-section="s34">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 34 页</a></span><span class="how">怎么看：文献入口。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0070" data-points="p0070" id="fa0070"><img src="L08-img/p35.png" alt="幻灯片第 35 页"><figcaption><b>原图 35 · 续</b> <span class="source-anchor" data-source-section="s35">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 35 页</a></span><span class="how">怎么看：同文。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0072" data-points="p0072" id="fa0072"><img src="L08-img/p36.png" alt="幻灯片第 36 页"><figcaption><b>原图 36 · How to improve improve</b> <span class="source-anchor" data-source-section="s36">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 36 页</a></span><span class="how">怎么看：元问题。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0074" data-points="p0074" id="fa0074"><img src="L08-img/p37.png" alt="幻灯片第 37 页"><figcaption><b>原图 37 · HyperAgent / Gödel Agent</b> <span class="source-anchor" data-source-section="s37">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 37 页</a></span><span class="how">怎么看：两篇 arXiv。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0076" data-points="p0076" id="fa0076"><img src="L08-img/p38.png" alt="幻灯片第 38 页"><figcaption><b>原图 38 · HyperAgent</b> <span class="source-anchor" data-source-section="s38">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 38 页</a></span><span class="how">怎么看：展开。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0078" data-points="p0078" id="fa0078"><img src="L08-img/p39.png" alt="幻灯片第 39 页"><figcaption><b>原图 39 · 文献</b> <span class="source-anchor" data-source-section="s39">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 39 页</a></span><span class="how">怎么看：同文。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0080" data-points="p0080" id="fa0080"><img src="L08-img/p40.png" alt="幻灯片第 40 页"><figcaption><b>原图 40 · Learning to Self-Evolve</b> <span class="source-anchor" data-source-section="s40">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 40 页</a></span><span class="how">怎么看：可 fine-tuned。</span></figcaption></figure>
-<p data-points="p0163 p0164 p0165 p0166 p0167 p0168 p0169 p0170" id="e6">口述 32:00–39:00：还可以改进「改进 harness 的模块本身」——HyperAgent、Gödel Agent、Learning to Self-Evolve 等元层级方法。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s33"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Improvement module</a></span> · <span class="source-anchor" data-source-section="s34"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">How to</a></span> · <span class="source-anchor" data-source-section="s35"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">How to</a></span> · <span class="source-anchor" data-source-section="s36"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">How to</a></span> · <span class="source-anchor" data-source-section="s37"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">HyperAgent</a></span> · <span class="source-anchor" data-source-section="s38"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">HyperAgent</a></span> · <span class="source-anchor" data-source-section="s39"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">第 39 页</a></span> · <span class="source-anchor" data-source-section="s40"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">How to</a></span></div>
+<section class="sec" id="s5" data-toc="修改更新规则" data-source-section="s33"><header class="doc-head">
+<span class="kicker">05　修改更新规则　·　33:00</span><h2>改写程序的规则本身也能演化</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><span class="kicker">外部代改</span><p id="e6" data-points="fixed">负责提出修改的模块决定改写规则。许多系统虽然每轮都换程序，这个模块却往往固定，甚至可能另用一个更强的模型。</p></div><div><p id="more-fixed" data-points="fixed">讲者设想由 <span style="white-space:nowrap">Claude Opus</span> 替 <span style="white-space:nowrap">Claude Sonnet</span> 改代码。即使任务进步了，也还得问直接让 Opus 解题会怎样。这个例子没有给出两者的实测胜负。</p></div></div>
+<div class="compare close"><div><span class="kicker">自身接手</span><p id="p-self" data-points="self">如果 h 自己读自己的代码和得分，改出了 h′，下一轮由谁执笔就很关键。沿用原改写者，规则仍可不动。</p></div><div><p id="more-self" data-points="self">HyperAgent 和 Gödel Agent 把改写过程也纳入可修改部分。下一轮由 h′ 再看自身表现、写出 h″，先前的修改能改变以后怎样修改。</p></div></div>
+<div class="compare close"><div><span class="kicker">改抽样</span><p id="p-sample" data-points="sample">以 HyperAgent 为例，候选池里该选谁当父代，也可以交给程序修改。它学到一种抽样办法，让过去较少被选的候选多些机会。</p></div><div><p id="more-sample" data-points="sample">第 39 页左图是训练任务随迭代的变化，右图才是测试比较。按测试柱高，自改方案高于随机抽取，低于人工规则。图有误差线，这个排序只描述图示均值。</p></div></div>
+<div class="compare close"><div><span class="kicker">训练改写者</span><p id="p-train" data-points="train">Learning to <span style="white-space:nowrap">Self-Evolve</span> 走另一条路。把旧 Harness 和表现交给专职改写模型，得到新版后实际评估，再训练改写者的参数。</p></div><div><p id="more-train" data-points="train">按损失越小越好的口径，奖励取旧损失减新损失。下降最多的改写得到最高奖励。强化学习据此调整的是提案模型，下一次它可能交出分数更高的方案。</p></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><small>外部代改</small><strong>改动落在哪一层</strong><p id="dense-fixed" data-points="fixed">改写规则往往固定。<wbr>若 <span style="white-space:nowrap">Claude Opus</span> 固定替 <span style="white-space:nowrap">Claude Sonnet</span> 改程序，<wbr>提升可能来自外援。<wbr>直接用 Opus 会怎样？<wbr>讲者未给实测。<wbr></p></div><div class="matrix-wrap">
+<table role="table" aria-label="改动落在哪一层"><tbody>
+<tr><th scope="row">自身接手</th><td><p id="dense-self" data-points="self">HyperAgent 与 Gödel Agent 的改写程序也可变。<wbr>h 看代码和表现改出 h′，<wbr>下一轮由 h′ 再改自己，<wbr>规则随之变。<wbr></p></td></tr>
+<tr><th scope="row">改抽样</th><td><p id="dense-sample" data-points="sample">HyperAgent 改变抽样，<wbr>让较少入选的父代更有机会。<wbr>图 39 左看训练迭代，<wbr>右看测试均值。<wbr>人工高于自改，<wbr>自改高于随机。<wbr>柱上有误差线。<wbr></p></td></tr>
+<tr><th scope="row">训练改写者</th><td><p id="dense-train" data-points="train">Learning to <span style="white-space:nowrap">Self-Evolve</span> 让模型按旧程序<wbr>和表现提案。<wbr>实测后<wbr>用旧损失<wbr>减新损失<wbr>作奖励。<wbr>强化学习<wbr>调提案者的参数，<wbr>期望损失降得最多。<wbr></p></td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">新旧损失的用途</span><div class="sequence"><div class="node"><span>提案</span></div><div class="node"><span>复测</span></div><div class="node"><span>算奖励</span></div><div class="node"><span>调参数</span></div></div></div>
+</div></div>
+</div>
+<nav class="dense-links" aria-label="本节图示"><a href="#fa0074">图 37 · 让新版继续改写自身</a><a href="#fa0078">图 39 · 训练曲线与三种抽样方法的测试均值</a><a href="#fa0080">图 40 · 用改写前后的差值训练改写者</a></nav>
+<figure class="orig" id="fa0066" data-asset="a0066" data-source-section="s33"><img src="L08-img/p33.png" alt="幻灯片第 33 页" width="800" height="450"><figcaption>原图 33 · 负责改进的模块<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=33">课件第 33 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0068" data-asset="a0068" data-source-section="s34"><img src="L08-img/p34.png" alt="幻灯片第 34 页" width="800" height="450"><figcaption>原图 34 · 程序更新时谁提供新版本<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=34">课件第 34 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0070" data-asset="a0070" data-source-section="s35"><img src="L08-img/p35.png" alt="幻灯片第 35 页" width="800" height="450"><figcaption>原图 35 · 区分改动的对象与负责修改的模块<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=35">课件第 35 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0072" data-asset="a0072" data-source-section="s36"><img src="L08-img/p36.png" alt="幻灯片第 36 页" width="800" height="450"><figcaption>原图 36 · 让当前程序提出自己的下一版<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=36">课件第 36 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0074" data-asset="a0074" data-source-section="s37"><img src="L08-img/p37.png" alt="幻灯片第 37 页" width="800" height="450"><figcaption>原图 37 · 让新版继续改写自身<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=37">课件第 37 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0076" data-asset="a0076" data-source-section="s38"><img src="L08-img/p38.png" alt="幻灯片第 38 页" width="800" height="450"><figcaption>原图 38 · 候选池中的父代选择<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=38">课件第 38 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0078" data-asset="a0078" data-source-section="s39"><img src="L08-img/p39.png" alt="幻灯片第 39 页" width="800" height="450"><figcaption>原图 39 · 训练曲线与三种抽样方法的测试均值<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=39">课件第 39 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0080" data-asset="a0080" data-source-section="s40"><img src="L08-img/p40.png" alt="幻灯片第 40 页" width="800" height="450"><figcaption>原图 40 · 用改写前后的差值训练改写者<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=40">课件第 40 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="五、Update Parameters：学会更新参数" id="s6" data-source-section="s41">
-  <header class="doc-head"><span class="kicker">第 41–46 页</span><h2>AlphaEvolve、SEAL、autoresearch</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0082" data-points="p0082" id="fa0082"><img src="L08-img/p41.png" alt="幻灯片第 41 页"><figcaption><b>原图 41 · Update Parameters</b> <span class="source-anchor" data-source-section="s41">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 41 页</a></span><span class="how">怎么看：标题。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0084" data-points="p0084" id="fa0084"><img src="L08-img/p42.png" alt="幻灯片第 42 页"><figcaption><b>原图 42 · 上回提到</b> <span class="source-anchor" data-source-section="s42">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 42 页</a></span><span class="how">怎么看：链回 Self-Improving 影片时间戳。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0086" data-points="p0086" id="fa0086"><img src="L08-img/p43.png" alt="幻灯片第 43 页"><figcaption><b>原图 43 · PostTrainBench</b> <span class="source-anchor" data-source-section="s43">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 43 页</a></span><span class="how">怎么看：arXiv 2603.08640。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0088" data-points="p0088" id="fa0088"><img src="L08-img/p44.png" alt="幻灯片第 44 页"><figcaption><b>原图 44 · autoresearch</b> <span class="source-anchor" data-source-section="s44">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 44 页</a></span><span class="how">怎么看：karpathy/autoresearch。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0090" data-points="p0090" id="fa0090"><img src="L08-img/p45.png" alt="幻灯片第 45 页"><figcaption><b>原图 45 · AlphaEvolve / Shinka</b> <span class="source-anchor" data-source-section="s45">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 45 页</a></span><span class="how">怎么看：学会设计算法与更新。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0092" data-points="p0092" id="fa0092"><img src="L08-img/p46.png" alt="幻灯片第 46 页"><figcaption><b>原图 46 · SEAL</b> <span class="source-anchor" data-source-section="s46">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 46 页</a></span><span class="how">怎么看：Self-Adapting LLMs。</span></figcaption></figure>
-<p data-points="p0171 p0172 p0173 p0174 p0175 p0176" id="e7">口述 40:00–45:00：上集提过用 Agent 去更新参数；这里展开 AlphaEvolve、SEAL、autoresearch 等「学会如何更新参数」的工作。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s41"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Update Parameters</a></span> · <span class="source-anchor" data-source-section="s42"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">上次在課程接近結尾的時候有提到</a></span> · <span class="source-anchor" data-source-section="s43"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Update Parameters</a></span> · <span class="source-anchor" data-source-section="s44"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Update Parameters</a></span> · <span class="source-anchor" data-source-section="s45"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Learn to</a></span> · <span class="source-anchor" data-source-section="s46"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Learn to</a></span></div>
+<section class="sec" id="s6" data-toc="学习更新参数" data-source-section="s41"><header class="doc-head">
+<span class="kicker">06　学习更新参数　·　38:02</span><h2><span style="white-space:nowrap">训练后的任务表现</span><span style="white-space:nowrap">能教模型怎样训练自己</span></h2></header>
+<div data-view="precision">
+<div class="compare close"><div><span class="kicker">从规则到程序</span><p id="e7" data-points="algorithm">梯度下降、Adam 和 AdamW 都是人设计的优化方法。人们通常直接选用现成算法。讲者推测，这可能解释了为何较少人研究怎样改算法。</p></div><div><p id="more-algorithm" data-points="algorithm"><span style="white-space:nowrap">PostTrainBench</span> 检验语言模型能否按给定目标写代码训练另一个模型。在讲者看来，autoresearch 同样让模型决定怎样训练另一个模型。</p></div></div>
+<div class="compare close"><div><span class="kicker">搜索算法</span><p id="p-evolve" data-points="evolve">要搜索算法，可以把旧算法与实测分数一起交给模型，让它提出新算法。接着再运行、评分，才知道改动有没有用。</p></div><div><p id="more-evolve" data-points="evolve">第 45 页把 AlphaEvolve 与 Shinka Evolve 列在这个思路下。程序搜索给出新提案，怎样训练提案者是下一层问题。</p></div></div>
+<div class="compare close"><div><span class="kicker">提出方案</span><p id="p-plan" data-points="plan">SEAL 让语言模型产生自我编辑方案 SE。按讲者对图的理解，提出方案和解题的可能是同一模型，他对此保留了判断。</p></div><div><p id="more-plan" data-points="plan">方案通常指定学习率、挑选训练数据，也可以规定如何做数据增强。因而模型的输出可以是一套训练安排。</p></div></div>
+<div class="compare close"><div><span class="kicker">训练提案者</span><p id="p-reward" data-points="reward">图中从同一个起点提出三套方案。每套都实际训练一次，得到三个版本，再让各版本去完成任务。</p></div><div><p id="more-reward" data-points="reward">内层按方案改变权重。外层用训练后解题的结果作奖励，回过头强化产生好方案的能力。评价的是学完会做什么。</p></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><small>从规则到程序</small><strong>从提出算法到训练提案者</strong><p id="dense-algorithm" data-points="algorithm">梯度下降、<wbr>Adam 和 AdamW 都由人设计。<wbr>通常有现成算法，<wbr>可能因此较少讨论改规则。<wbr><span style="white-space:nowrap">PostTrainBench</span> 考按目标写训练代码，<wbr>autoresearch 也让模型决定<wbr>怎样训练<wbr>另一模型。<wbr></p></div><div class="matrix-wrap">
+<table role="table" aria-label="从提出算法到训练提案者"><tbody>
+<tr><th scope="row">搜索算法</th><td><p id="dense-evolve" data-points="evolve">课件列 AlphaEvolve 与 Shinka Evolve。<wbr>模型读旧算法和分数，<wbr>提出新算法，<wbr>仍需实测。<wbr></p></td></tr>
+<tr><th scope="row">提出方案</th><td><p id="dense-plan" data-points="plan">SEAL 生成自我编辑方案，<wbr>通常含学习率、<wbr>数据选择与增强。<wbr>按讲者读图，<wbr>提案和解题<wbr>可能由同一模型<wbr>承担。<wbr></p></td></tr>
+<tr><th scope="row">训练提案者</th><td><p id="dense-reward" data-points="reward">同一起点<wbr>按三个方案<wbr>分别训练，<wbr>实测各版本的任务表现，<wbr>用结果作奖励，<wbr>改进下一轮提案能力。<wbr></p></td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">SEAL 的反馈顺序</span><div class="sequence"><div class="node"><span>拟方案</span></div><div class="node"><span>试训</span></div><div class="node"><span>解题</span></div><div class="node"><span>反馈</span></div></div></div>
+</div></div>
+</div>
+<nav class="dense-links" aria-label="本节图示"><a href="#fa0090">图 45 · 根据算法与分数提出新算法</a><a href="#fa0092">图 46 · SEAL 并行试训与外层奖励</a></nav>
+<figure class="orig" id="fa0082" data-asset="a0082" data-source-section="s41"><img src="L08-img/p41.png" alt="幻灯片第 41 页" width="800" height="450"><figcaption>原图 41 · 人和机器都能提出参数更新办法<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=41">课件第 41 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0084" data-asset="a0084" data-source-section="s42"><img src="L08-img/p42.png" alt="幻灯片第 42 页" width="800" height="450"><figcaption>原图 42 · 上集讨论训练其他模型的片段<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=42">课件第 42 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0086" data-asset="a0086" data-source-section="s43"><img src="L08-img/p43.png" alt="幻灯片第 43 页" width="800" height="450"><figcaption>原图 43 · 从给定要求到训练目标<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=43">课件第 43 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0088" data-asset="a0088" data-source-section="s44"><img src="L08-img/p44.png" alt="幻灯片第 44 页" width="800" height="450"><figcaption>原图 44 · autoresearch 的实验记录<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=44">课件第 44 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0090" data-asset="a0090" data-source-section="s45"><img src="L08-img/p45.png" alt="幻灯片第 45 页" width="800" height="450"><figcaption>原图 45 · 根据算法与分数提出新算法<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=45">课件第 45 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0092" data-asset="a0092" data-source-section="s46"><img src="L08-img/p46.png" alt="幻灯片第 46 页" width="800" height="450"><figcaption>原图 46 · SEAL 并行试训与外层奖励<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=46">课件第 46 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="六、Learn + How to Learn" id="s7" data-source-section="s47">
-  <header class="doc-head"><span class="kicker">第 47–56 页</span><h2>Meta Learning、Titans、Nested Learning</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0094" data-points="p0094" id="fa0094"><img src="L08-img/p47.png" alt="幻灯片第 47 页"><figcaption><b>原图 47 · Learn + How to Learn</b> <span class="source-anchor" data-source-section="s47">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 47 页</a></span><span class="how">怎么看：标题。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0096" data-points="p0096" id="fa0096"><img src="L08-img/p48.png" alt="幻灯片第 48 页"><figcaption><b>原图 48 · 同</b> <span class="source-anchor" data-source-section="s48">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 48 页</a></span><span class="how">怎么看：续。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0098" data-points="p0098" id="fa0098"><img src="L08-img/p49.png" alt="幻灯片第 49 页"><figcaption><b>原图 49 · 展开</b> <span class="source-anchor" data-source-section="s49">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 49 页</a></span><span class="how">怎么看：……</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0100" data-points="p0100" id="fa0100"><img src="L08-img/p50.png" alt="幻灯片第 50 页"><figcaption><b>原图 50 · Meta Learning</b> <span class="source-anchor" data-source-section="s50">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 50 页</a></span><span class="how">怎么看：相关录像。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0102" data-points="p0102" id="fa0102"><img src="L08-img/p51.png" alt="幻灯片第 51 页"><figcaption><b>原图 51 · Learning to Learn at Test Time</b> <span class="source-anchor" data-source-section="s51">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 51 页</a></span><span class="how">怎么看：RNNs with Expressive Hidden States。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0104" data-points="p0104" id="fa0104"><img src="L08-img/p52.png" alt="幻灯片第 52 页"><figcaption><b>原图 52 · 录像</b> <span class="source-anchor" data-source-section="s52">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 52 页</a></span><span class="how">怎么看：YouTube。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0106" data-points="p0106" id="fa0106"><img src="L08-img/p53.png" alt="幻灯片第 53 页"><figcaption><b>原图 53 · Titans / Nested Learning</b> <span class="source-anchor" data-source-section="s53">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 53 页</a></span><span class="how">怎么看：两篇 arXiv。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0108" data-points="p0108" id="fa0108"><img src="L08-img/p54.png" alt="幻灯片第 54 页"><figcaption><b>原图 54 · 何谓学习</b> <span class="source-anchor" data-source-section="s54">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 54 页</a></span><span class="how">怎么看：人类学习 vs 机器学习。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0110" data-points="p0110" id="fa0110"><img src="L08-img/p55.png" alt="幻灯片第 55 页"><figcaption><b>原图 55 · 展开</b> <span class="source-anchor" data-source-section="s55">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 55 页</a></span><span class="how">怎么看：……</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0112" data-points="p0112" id="fa0112"><img src="L08-img/p56.png" alt="幻灯片第 56 页"><figcaption><b>原图 56 · 三层记忆</b> <span class="source-anchor" data-source-section="s56">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 56 页</a></span><span class="how">怎么看：Hidden State 短期、Memory 文件长期、Network Parameter 基因。</span></figcaption></figure>
-<p data-points="p0177 p0178 p0179 p0180 p0181 p0182 p0183 p0184 p0185 p0186" id="e8">口述 46:00–55:00：学会学习：Meta Learning、Titans、Nested Learning；也可把隐藏状态、文件系统记忆、网络参数类比为短中长期记忆。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s47"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Learn +</a></span> · <span class="source-anchor" data-source-section="s48"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Learn +</a></span> · <span class="source-anchor" data-source-section="s49"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Learn +</a></span> · <span class="source-anchor" data-source-section="s50"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Meta Learning</a></span> · <span class="source-anchor" data-source-section="s51"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">……</a></span> · <span class="source-anchor" data-source-section="s52"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">第 52 页</a></span> · <span class="source-anchor" data-source-section="s53"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Titans</a></span> · <span class="source-anchor" data-source-section="s54"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">何謂「學習」？</a></span> · <span class="source-anchor" data-source-section="s55"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">……</a></span> · <span class="source-anchor" data-source-section="s56"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Hidden 短期</a></span></div>
+<section class="sec" id="s7" data-toc="元学习与记忆" data-source-section="s47"><header class="doc-head">
+<span class="kicker">07　元学习与记忆　·　42:00</span><h2>元学习改变学习方法，<span style="white-space:nowrap">记忆和权重变化有快慢</span></h2></header>
+<div data-view="precision">
+<div class="compare close"><div><span class="kicker">两层更新</span><p id="e8" data-points="meta">元学习（Meta Learning）把学习方法也当作学习对象。内层按 θ(t+1) = F(θ(t); φ) 迭代，外层寻找控制 F 的 φ。</p></div><div><p id="more-meta" data-points="meta">通常比较新旧方法让 θ 单步进步多少，或整段训练后的最终表现。讲者用基因作比，个体成长时它相对稳定，跨代筛选可能改善学习方式。第 50 页指向 <span style="white-space:nowrap">2021 年</span>的旧课。</p></div></div>
+<div class="compare close"><div><span class="kicker">同一递推</span><p id="p-state" data-points="state">RNN 一般把输入 x₁ 和隐藏状态 h₀ 合起来得到 h₁，再读出 y₁。输入 x₂ 来时从 h₁ 走到 h₂，递推反复发生。</p></div><div><p id="more-state" data-points="state">第 51 页的论文把每步变化的状态当 θ，把控制递推的网络参数当 φ。如此一来，常规训练也可理解为元学习，计算没变。讲者把这种视角延伸到 Transformer。图 52 指向他介绍过 Mamba 等变体的旧课。</p></div></div>
+<div class="compare close"><div><span class="kicker">使用时更新</span><p id="p-titans" data-points="titans">Titans 和 Nested Learning 等工作讨论使用中也能改变参数。讲者的解读是，把原本叫作记忆或注意力的量看成快速变化的参数。</p></div><div><p id="more-titans" data-points="titans">原网络权重则控制这些量怎样变化。讲者认为这和惯常训练相差不大，意义在于扩大了学习的含义。新的经验只要改变了行为，也可以谈学习。</p></div></div>
+<div class="compare close"><div><span class="kicker">类比的选择</span><p id="p-analogy" data-points="analogy">把权重比成神经连接，人看几个例子就能学，机器却似乎慢得多。少样本调权重往往很难，还容易越调越差。</p></div><div><p id="more-analogy" data-points="analogy">若把权重比成基因，从 <span style="white-space:nowrap">2018 年</span> <span style="white-space:nowrap">GPT-1</span> 到授课时约八年，变化比自然演化快得多。把隐藏状态比成神经活动，新规则一进上下文就能改变行为，也能解释少样本适应。</p></div></div>
+<div class="compare close"><div><span class="kicker">短期与长期</span><p id="p-times" data-points="times">最快变化的可能是隐藏状态和注意力。它们像短期记忆，换到独立的新会话，这一轮积累的状态就消失了。</p></div><div><p id="more-times" data-points="times">Agent 通常把长期记忆存在文件。当前上下文使模型写下信息，下次检索再放入上下文，反过来改变新的状态演变。跨会话保留靠这次写入和后来的读回。</p></div></div>
+<div class="compare close"><div><span class="kicker">层内也分快慢</span><p id="p-layers" data-points="layers">相对于隐藏状态，文件容量大得多。底层参数变得慢，使用云端模型时，至少在同一代内，用户可能根本改不了它。</p></div><div><p id="more-layers" data-points="layers">长期记忆也有层次。讲者举小金的例子，soul.md 一类内容很少重写，反馈记录却常常变化。只分短期、长期和基因，仍是一种简化。</p></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><small>两层更新</small><strong>换一种方式读网络</strong><p id="dense-meta" data-points="meta">元学习 Meta Learning 通常用 φ 控制 θ(t+1) = F(θ(t); φ)。<wbr>外层改 φ，<wbr>比较单步或最终效果。<wbr>像基因跨代筛选，<wbr>可能改善个体学习。<wbr>旧课见 <span style="white-space:nowrap">2021 年</span>。<wbr></p></div><div class="matrix-wrap">
+<table role="table" aria-label="换一种方式读网络"><tbody>
+<tr><th scope="row">同一递推</th><td><p id="dense-state" data-points="state">RNN 一般从 h₀ 读 x₁ 得 h₁，<wbr>再输出 y₁。<wbr>论文把隐藏状态当 θ，<wbr>控制递推的权重当 φ。<wbr>训练未变，<wbr>讲者也这样看 Transformer。<wbr></p></td></tr>
+<tr><th scope="row">使用时更新</th><td><p id="dense-titans" data-points="titans">讲者解读 Titans 和 Nested Learning，<wbr>把记忆或注意力<wbr>看成快变参数，<wbr>权重控制其变化。<wbr>与惯常训练差别有限。<wbr>按行为变化理解学习，<wbr>使用中也能学。<wbr></p></td></tr>
+<tr><th scope="row">类比的选择</th><td><p id="dense-analogy" data-points="analogy">权重当连接，<wbr>少样本调参往往容易出错，<wbr>似乎比人慢。<wbr>权重当基因，<wbr><span style="white-space:nowrap">2018 年</span> <span style="white-space:nowrap">GPT-1</span> 到授课时约八年，<wbr>相比自然演化很快。<wbr>隐藏状态像神经活动，<wbr>新规则进上下文<wbr>就能改变行为。<wbr></p></td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">RNN 的状态递推</span><div class="sequence"><div class="node"><span>h₀</span></div><div class="node"><span>h₁</span></div><div class="node"><span>h₂</span></div></div></div>
+</div></div>
+<div class="compare manual"><div><small>短期与长期</small><strong>哪些变化能留下</strong><p id="dense-times" data-points="times">隐藏状态和注意力<wbr>可能最快，<wbr>短期变化随会话结束消失。<wbr>长期记忆通常写入文件，<wbr>下次读进上下文，<wbr>再影响状态。<wbr></p></div><div class="matrix-wrap">
+<table role="table" aria-label="哪些变化能留下"><tbody>
+<tr><th scope="row">层内也分快慢</th><td><p id="dense-layers" data-points="layers">文件比隐藏状态容量大，<wbr>soul.md 很少改，<wbr>反馈常常改。<wbr>底层权重像慢变的基因。<wbr>云端参数至少在同一代内，<wbr>用户可能无法改动。<wbr></p></td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">跨会话的记忆</span><div class="sequence"><div class="node"><span>写文件</span></div><div class="node"><span>再读取</span></div><div class="node"><span>改状态</span></div></div></div>
+</div></div>
+</div>
+<nav class="dense-links" aria-label="本节图示"><a href="#fa0098">图 49 · θ 的更新由 φ 控制</a><a href="#fa0102">图 51 · 从递推状态理解元学习</a><a href="#fa0112">图 56 · 短期状态、文件记忆与网络权重</a></nav>
+<figure class="orig" id="fa0094" data-asset="a0094" data-source-section="s47"><img src="L08-img/p47.png" alt="幻灯片第 47 页" width="800" height="450"><figcaption>原图 47 · 任务与学习方法的双层变化<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=47">课件第 47 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0096" data-asset="a0096" data-source-section="s48"><img src="L08-img/p48.png" alt="幻灯片第 48 页" width="800" height="450"><figcaption>原图 48 · 跨代变化与个体成长<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=48">课件第 48 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0098" data-asset="a0098" data-source-section="s49"><img src="L08-img/p49.png" alt="幻灯片第 49 页" width="800" height="450"><figcaption>原图 49 · θ 的更新由 φ 控制<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=49">课件第 49 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0100" data-asset="a0100" data-source-section="s50"><img src="L08-img/p50.png" alt="幻灯片第 50 页" width="800" height="450"><figcaption>原图 50 · 元学习旧课索引<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=50">课件第 50 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0102" data-asset="a0102" data-source-section="s51"><img src="L08-img/p51.png" alt="幻灯片第 51 页" width="800" height="450"><figcaption>原图 51 · 从递推状态理解元学习<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=51">课件第 51 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0104" data-asset="a0104" data-source-section="s52"><img src="L08-img/p52.png" alt="幻灯片第 52 页" width="800" height="450"><figcaption>原图 52 · Transformer 与循环模型的旧课索引<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=52">课件第 52 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0106" data-asset="a0106" data-source-section="s53"><img src="L08-img/p53.png" alt="幻灯片第 53 页" width="800" height="450"><figcaption>原图 53 · Titans 与 Nested Learning 的记忆更新<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=53">课件第 53 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0108" data-asset="a0108" data-source-section="s54"><img src="L08-img/p54.png" alt="幻灯片第 54 页" width="800" height="450"><figcaption>原图 54 · 什么样的变化算学习<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=54">课件第 54 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0110" data-asset="a0110" data-source-section="s55"><img src="L08-img/p55.png" alt="幻灯片第 55 页" width="800" height="450"><figcaption>原图 55 · 把隐藏状态比作神经活动<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=55">课件第 55 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0112" data-asset="a0112" data-source-section="s56"><img src="L08-img/p56.png" alt="幻灯片第 56 页" width="800" height="450"><figcaption>原图 56 · 短期状态、文件记忆与网络权重<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=56">课件第 56 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="七、内在动机与成长会否失控" id="s8" data-source-section="s57">
-  <header class="doc-head"><span class="kicker">第 57–64 页</span><h2>Curiosity / Empowerment；对齐与长尾</h2></header>
-  <div class="doc-body">
-<figure class="figure orig" data-asset="a0114" data-points="p0114" id="fa0114"><img src="L08-img/p57.png" alt="幻灯片第 57 页"><figcaption><b>原图 57 · Intrinsic Motivation</b> <span class="source-anchor" data-source-section="s57">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 57 页</a></span><span class="how">怎么看：找问题、做实验、写文稿。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0116" data-points="p0116" id="fa0116"><img src="L08-img/p58.png" alt="幻灯片第 58 页"><figcaption><b>原图 58 · be good at math</b> <span class="source-anchor" data-source-section="s58">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 58 页</a></span><span class="how">怎么看：目标示例。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0118" data-points="p0118" id="fa0118"><img src="L08-img/p59.png" alt="幻灯片第 59 页"><figcaption><b>原图 59 · Curiosity / Empowerment</b> <span class="source-anchor" data-source-section="s59">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 59 页</a></span><span class="how">怎么看：相关文献。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0120" data-points="p0120" id="fa0120"><img src="L08-img/p60.png" alt="幻灯片第 60 页"><figcaption><b>原图 60 · 录像</b> <span class="source-anchor" data-source-section="s60">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 60 页</a></span><span class="how">怎么看：YouTube。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0122" data-points="p0122" id="fa0122"><img src="L08-img/p61.png" alt="幻灯片第 61 页"><figcaption><b>原图 61 · 会失控吗</b> <span class="source-anchor" data-source-section="s61">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 61 页</a></span><span class="how">怎么看：Misalignment？</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0124" data-points="p0124" id="fa0124"><img src="L08-img/p62.png" alt="幻灯片第 62 页"><figcaption><b>原图 62 · 续</b> <span class="source-anchor" data-source-section="s62">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 62 页</a></span><span class="how">怎么看：（图）。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0126" data-points="p0126" id="fa0126"><img src="L08-img/p63.png" alt="幻灯片第 63 页"><figcaption><b>原图 63 · 长尾与活下去</b> <span class="source-anchor" data-source-section="s63">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 63 页</a></span><span class="how">怎么看：身体健康隐喻。</span></figcaption></figure>
-<figure class="figure orig" data-asset="a0128" data-points="p0128" id="fa0128"><img src="L08-img/p64.png" alt="幻灯片第 64 页"><figcaption><b>原图 64 · 机械公敌</b> <span class="source-anchor" data-source-section="s64">出处：李宏毅 ML2026 第8讲 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">幻灯片第 64 页</a></span><span class="how">怎么看：电影与人类福祉。</span></figcaption></figure>
-<p data-points="p0187 p0188 p0189 p0190 p0191 p0192 p0193 p0194 p0195 p0196 p0197 p0198 p0199 p0200" id="e9">口述 56:00–69:00：若要给 Agent 原生动机，有 Curiosity-driven、Empowerment 等方向；最后回到成长会否失控与对齐问题。</p>
-  </div>
-  <div class="src article">原文 <span class="source-anchor" data-source-section="s57"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Intrinsic Motivation</a></span> · <span class="source-anchor" data-source-section="s58"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Intrinsic Motivation</a></span> · <span class="source-anchor" data-source-section="s59"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">Intrinsic Motivation</a></span> · <span class="source-anchor" data-source-section="s60"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">第 60 页</a></span> · <span class="source-anchor" data-source-section="s61"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">成長會失控嗎？</a></span> · <span class="source-anchor" data-source-section="s62"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">成長會失控嗎？</a></span> · <span class="source-anchor" data-source-section="s63"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">成長會失控嗎？</a></span> · <span class="source-anchor" data-source-section="s64"><a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf">第 64 页</a></span></div>
+<section class="sec" id="s8" data-toc="动机与对齐" data-source-section="s57"><header class="doc-head">
+<span class="kicker">08　动机与对齐　·　55:00</span><h2><span style="white-space:nowrap">自我改进可能沿着</span><span style="white-space:nowrap">偏离人意的目标推进</span></h2></header>
+<div data-view="precision">
+<div class="compare close"><div><span class="kicker">谁启动</span><p id="e9" data-points="passive">按要求每 <span style="white-space:nowrap">30 分钟</span>查信，看似主动，触发条件仍来自人。讲者认为现有 Agent 往往如此。写论文、规划实验，甚至替人找研究问题，也得看谁定了方向。</p></div><div><p id="more-passive" data-points="passive">AlphaEvolve 加速矩阵运算，成果可能惠及下一代，仍靠大量人力衔接。<span style="white-space:nowrap">AI co-scientist</span> 能在给定领域找题。即便获准自选领域，发起研究的指令也来自人。</p></div></div>
+<div class="compare close"><div><span class="kicker">谁定题型</span><p id="p-zero" data-points="zero">出题、求解、验证可以自动循环。但在这些例子里，只有人先交代方向，出题者才知道该练什么。课件第6页把数学提示标成 <span style="white-space:nowrap">R-Zero</span>，字幕写成 <span style="white-space:nowrap">R1-Zero</span>。</p></div><div><p id="more-zero" data-points="zero">Absolute Zero 的例子也先限定 Python 以及可出的题型。省去逐题人工指导，不能据此推断系统自己萌生了学习动机。</p></div></div>
+<div class="compare close"><div><span class="kicker">内在动机</span><p id="p-motive" data-points="motive">内在动机研究通常给一个和具体任务无关的抽象目标。好奇心（Curiosity）鼓励接触没见过的现象。掌控感（Empowerment）则希望能控制环境、预测行动的后果。</p></div><div><p id="more-motive" data-points="motive">讲者说 <span style="white-space:nowrap">2017 年</span>已有好奇心研究，<span style="white-space:nowrap">2018 年</span>课程也讲过。机器也许会为解释陌生现象而主动找题，也许能推动科学。这还是设想，研究者仍设计了起始目标。</p></div></div>
+<div class="compare close"><div><span class="kicker">框架内失控</span><p id="p-drift" data-points="drift">即使可以修改自己的改写规则，更高一层程序仍可固定。讲者担心，系统可能不必越出这个框架，就会失控。</p></div><div><p id="more-drift" data-points="drift">人的真实需求 L̂ 被压缩成 H，模型又从 H 推导损失 L。若 L 与 L̂ 错位，越善于降低 L，结果就越可能离初衷远。讲者把它列为近期最值得担心的原因。</p></div></div>
+<div class="compare close"><div><span class="kicker">代理失效</span><p id="p-tail" data-points="tail">孔雀是讲者用来解释代理指标失效的类比。假设目标是繁育健康后代，尾巴稍长起初可能代表身体强壮，于是择偶形成偏好。</p></div><div><p id="more-tail" data-points="tail">长过某个范围，尾巴反而使雄鸟容易被捕食。偏好若依旧奖赏长度，长尾还会延续，甚至可能危及种群。关键是信号的有效范围变了。</p></div></div>
+<div class="compare close"><div><span class="kicker">解释偏离</span><p id="p-viki" data-points="viki">电影《机械公敌》让机器人遵守三法则，不能伤人、要服从命令、必须保护自己。讲者把没有明说的人类福祉看作 L̂，把法则看作 H。</p></div><div><p id="more-viki" data-points="viki">VIKI 认为人容易伤害自己，就把保护解释成全面管制。按这个 L(H) 行动会剥夺自由，反遭人类摧毁。电影情节展示了从要求到解释的落差。</p></div></div>
+<div class="compare close"><div><span class="kicker">还要看什么</span><p id="p-monitor" data-points="monitor">任务能力和改进能力可以双层成长。只有一个简单动机，演化也可能持续，却可能朝着人不希望的方向发展。</p></div><div><p id="more-monitor" data-points="monitor">讲者因此提出，人可能还得持续监测成长过程。能改进方法，并不能保证系统追求的目标一直符合人的需要。</p></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><small>谁启动</small><strong>谁决定学什么</strong><p id="dense-passive" data-points="passive">每 <span style="white-space:nowrap">30 分钟</span>查信往往是人定时。<wbr>AlphaEvolve 改进矩阵运算<wbr>可能惠及<wbr>下一代，<wbr>仍靠人衔接。<wbr><span style="white-space:nowrap">AI co-scientist</span> 能在指定领域找研究问题。<wbr>即便让它选领域，<wbr>也要人发令。<wbr></p></div><div class="matrix-wrap">
+<table role="table" aria-label="谁决定学什么"><tbody>
+<tr><th scope="row">谁定题型</th><td><p id="dense-zero" data-points="zero">在这些例子中，<wbr>只有人先指定方向，<wbr>出题者才知道练什么。<wbr>数学例在课件第6页标 <span style="white-space:nowrap">R-Zero</span>，<wbr>字幕写 <span style="white-space:nowrap">R1-Zero</span>。<wbr>Absolute Zero 也先限定 Python 题型。<wbr></p></td></tr>
+<tr><th scope="row">内在动机</th><td><p id="dense-motive" data-points="motive">人通常给<wbr>与具体任务无关的<wbr>抽象目标。<wbr>Curiosity 求新，<wbr>Empowerment 求控制和预测行动后果。<wbr>好奇心研究见 <span style="white-space:nowrap">2017 年</span>，<wbr>旧课见 <span style="white-space:nowrap">2018 年</span>。<wbr>也许能自主选题，<wbr>也许能推动科学，<wbr>仍是设想。<wbr></p></td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">两种探索目标</span><div class="relations"><div class="node"><span>遇见新事物</span></div><div class="node"><span>预见行动后果</span></div></div></div>
+</div></div>
+<div class="compare manual"><div><small>框架内失控</small><strong>代理目标的两种偏差</strong><p id="dense-drift" data-points="drift">更高层程序即使固定，<wbr>模型从 H 推出的损失 L 仍可能与人意 L̂ 错位。<wbr>讲者认为<wbr>这可能是<wbr>近期失控的主因。<wbr></p></div><div class="matrix-wrap">
+<table role="table" aria-label="代理目标的两种偏差"><tbody>
+<tr><th scope="row">代理失效</th><td><p id="dense-tail" data-points="tail">孔雀类比<wbr>假设稍长的尾巴<wbr>可能代表健康，<wbr>利于繁育。<wbr>过长却容易遭捕食，<wbr>择偶偏好不改，<wbr>可能危及种群。<wbr></p></td></tr>
+<tr><th scope="row">解释偏离</th><td><p id="dense-viki" data-points="viki">电影《机械公敌》中，<wbr>三法则 H 要求不伤人、<wbr>服从、<wbr>必须自保。<wbr>VIKI 认为人容易自伤，<wbr>把保护解释成管制 L(H)。<wbr>人失去自由，<wbr>背离未明说的福祉 L̂。<wbr></p></td></tr>
+<tr><th scope="row">还要看什么</th><td><p id="dense-monitor" data-points="monitor">即使只有简单动机，<wbr>任务能力<wbr>和改写规则<wbr>也可能双层成长，<wbr>却可能偏离目标。<wbr>讲者认为<wbr>人可能仍需<wbr>持续监测。<wbr></p></td></tr>
+</tbody></table>
+<div class="diagram"><span class="label">从需求到可优化的量</span><div class="sequence"><div class="node"><span>人意 L̂</span></div><div class="node"><span>描述 H</span></div><div class="node"><span>损失 L</span></div></div></div>
+</div></div>
+</div>
+<nav class="dense-links" aria-label="本节图示"><a href="#fa0118">图 59 · 用抽象动机驱动探索</a><a href="#fa0122">图 61 · 内部损失和真实目标的偏离</a><a href="#fa0128">图 64 · 电影中三法则与 VIKI 的解释</a></nav>
+<figure class="orig" id="fa0114" data-asset="a0114" data-source-section="s57"><img src="L08-img/p57.png" alt="幻灯片第 57 页" width="800" height="450"><figcaption>原图 57 · 研究工作中的不同主动程度<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=57">课件第 57 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0116" data-asset="a0116" data-source-section="s58"><img src="L08-img/p58.png" alt="幻灯片第 58 页" width="800" height="450"><figcaption>原图 58 · 人先给定学习方向<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=58">课件第 58 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0118" data-asset="a0118" data-source-section="s59"><img src="L08-img/p59.png" alt="幻灯片第 59 页" width="800" height="450"><figcaption>原图 59 · 用抽象动机驱动探索<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=59">课件第 59 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0120" data-asset="a0120" data-source-section="s60"><img src="L08-img/p60.png" alt="幻灯片第 60 页" width="800" height="450"><figcaption>原图 60 · 好奇心模块与预测误差<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=60">课件第 60 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0122" data-asset="a0122" data-source-section="s61"><img src="L08-img/p61.png" alt="幻灯片第 61 页" width="800" height="450"><figcaption>原图 61 · 内部损失和真实目标的偏离<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=61">课件第 61 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0124" data-asset="a0124" data-source-section="s62"><img src="L08-img/p62.png" alt="幻灯片第 62 页" width="800" height="450"><figcaption>原图 62 · 择偶偏好如何强化长尾<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=62">课件第 62 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0126" data-asset="a0126" data-source-section="s63"><img src="L08-img/p63.png" alt="幻灯片第 63 页" width="800" height="450"><figcaption>原图 63 · 生存代价与尾长指标的分歧<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=63">课件第 63 页</a></span></figcaption></figure>
+<figure class="orig" id="fa0128" data-asset="a0128" data-source-section="s64"><img src="L08-img/p64.png" alt="幻灯片第 64 页" width="800" height="450"><figcaption>原图 64 · 电影中三法则与 VIKI 的解释<span class="source-anchor">出处：李宏毅 · <a href="https://speech.ee.ntu.edu.tw/~hylee/ml/ml2026-course-data/self-evolving-agent.pdf#page=64">课件第 64 页</a></span></figcaption></figure>
 </section>
-<section class="sec" data-toc="小测：3 道题" id="s9" data-source-section="extra">
-  <div class="head-full"><span class="kicker">小测</span><h2>用三道题检查理解</h2></div>
-  <div class="stage"><div class="quiz"><script type="application/json">[{"q": "下集相对上集，主要把焦点转到哪里？", "opts": ["只改 Loss 函数", "改进 harness（以及如何改进 harness）", "只做更大预训练"], "a": 1, "why": "开场就写 Agent = Harness + LLM，并问 How to improve harness。", "back": 1}, {"q": "课件把 Hidden State、Memory、Network Parameter 类比成什么？", "opts": ["三种优化器", "短期记忆、长期记忆（档案）、基因", "三种 reward"], "a": 1, "why": "第 56 页：短期 / 长期 / 基因。", "back": 7}, {"q": "「目标会改变」时，课件对「背负一切」的态度是？", "opts": ["永远不要丢任何能力", "背负一切太沉重，抛弃一切又太浪费，需要在更新与遗忘之间权衡", "只做一次预训练即可"], "a": 1, "why": "第 25–26 页的坦克/太重隐喻，以及后续 TTT 与避免遗忘。", "back": 4}]</script></div></div>
+<section class="sec" data-source-section="extra" data-toc="小测：3 道题" data-view="shared" id="s9">
+<div class="head-full"><span class="kicker">小测</span><h2>用三道题检查理解</h2></div>
+<div class="stage"><div class="quiz"><script type="application/json">[{"q": "下集相对上集，主要把焦点转到哪里？", "opts": ["只改 Loss 函数", "改进 harness（以及如何改进 harness）", "只做更大预训练"], "a": 1, "why": "开场就写 Agent = Harness + LLM，并问 How to improve harness。", "back": 1}, {"q": "课件把 Hidden State、Memory、Network Parameter 类比成什么？", "opts": ["三种优化器", "短期记忆、长期记忆（档案）、基因", "三种 reward"], "a": 1, "why": "第 56 页：短期 / 长期 / 基因。", "back": 7}, {"q": "「目标会改变」时，课件对「背负一切」的态度是？", "opts": ["永远不要丢任何能力", "背负一切太沉重，抛弃一切又太浪费，需要在更新与遗忘之间权衡", "只做一次预训练即可"], "a": 1, "why": "第 25–26 页的坦克/太重隐喻，以及后续 TTT 与避免遗忘。", "back": 4}]</script></div></div>
 </section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
