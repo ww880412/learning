@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
 (function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
 window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
-<title>Anthropic Agent Infra 阅读路线</title><style>
+<title>完整整理了Anthropic的Agent Infra 技术阅读路线：从 Always-on Agent 到生产级 Runtime</title><style>
 /* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
@@ -84,245 +84,629 @@ html body svg.i{width:18px;height:18px;max-height:none;flex:none}
  html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
  html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
 }
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
 </style></head><body>
-<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">Anthropic Agent Infra 阅读路线</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><main class="deck"><section class="sec hero" id="intro" data-source-section="s1">
-<h1>完整整理了Anthropic的Agent Infra 技术阅读路线：从 Always-on Agent 到生产级 Runtime</h1>
-<p class="src"><a href="https://x.com/SuSu698822/status/2127792615206846971">LofiSu（@SuSu698822）· 原帖</a> · 北京时间 2026-12-01 23:51:06 · 导读约 14 分钟</p>
-<p id="p02-1" data-points="p02"> <strong>作者（LofiSu）</strong> · LofiSu 当时在修改 LofiBot 和 Bridge Anything。阅读路线取材于 Anthropic 的 Engineering Blog、Research 和 Claude Cookbook。</p>
-<p id="p03-1" data-points="p03"> <strong>作者（LofiSu）</strong> · Durable Execution 关注任务中断后的恢复。Context &amp; Memory 关注信息如何跨 Session 延续。</p>
-<p id="p03-2" data-points="p03">Distributed Multi-Agent 关注 Agent 如何跨进程和机器协作。Tool &amp; Capability Infrastructure 关注如何动态、安全地调用外部能力。</p>
-<p id="p03-3" data-points="p03">Evaluation &amp; Observability 关注怎样验证 Agent 的执行过程是否可靠。</p>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">完整整理了Anthropic的Agent Infra 技术阅读路线：从 Always-on Agent 到生产级 Runtime</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="sec hero" id="intro" data-view="shared" data-source-section="s1" data-toc="阅读路线">
+<span class="kicker">从 Always-on Agent 到生产级 Runtime</span>
+<h1>Anthropic 的 Agent Infra 阅读路线</h1>
+<div class="links byline"><a href="https://x.com/SuSu698822/status/2127792615206846971">LofiSu · @SuSu698822 原帖</a><span>2026 年 12 月 1 日</span></div>
+<p id="p02-1" data-points="p02">LofiSu 在改进 LofiBot 和 Bridge Anything 时整理了这条路线。他重读了 Anthropic 的工程博客 Engineering Blog。路线还收录了 Research 与 Claude Cookbook 的材料。</p>
+<div class="lenses"><p id="p03-1" data-points="p03"><a href="#s1"><b>Durable Execution</b>任务中断后，怎样恢复进度？</a><a href="#s2"><b>Context &amp; Memory</b>哪些信息要跨 Session 保留？</a></p><p id="p03-2" data-points="p03"><a href="#s3"><b>Agent Memory</b>记忆有误和检索不准，分别怎么处理？</a><a href="#s4"><b>Distributed Multi-Agent</b>跨进程、跨机器怎样分工协作？</a></p><p id="p03-3" data-points="p03"><a href="#s5"><b>Tool &amp; Capability Infrastructure</b>动态调用外部能力安全吗？</a><a href="#s6"><b>Evaluation &amp; Observability</b>用什么证据判断执行过程可靠？</a></p></div>
+<nav class="launch"><a href="#runtime-sim">试一试任务恢复</a><a href="#quiz">应用小测</a><a href="#refs">查看书目与链接说明</a></nav></section>
+<section class="sec" id="s1" data-source-section="s2" data-toc="运行与恢复">
+<header class="doc-head"><span class="kicker">01　Agent Runtime</span><h2>任务可以跨多次运行继续</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="p08-2" data-points="p08">LofiSu 讲的 Always-on，指的是任务能跨多次 Run 接着做。两次运行之间，Agent 进程不必常驻。</p><p id="p08-3" data-points="p08">事件触发新一轮运行。上次持久保存的状态告诉它做到哪一步，任务才能从那里恢复。</p></div>
+<div><div class="dense-table"><table id="p08-1" data-points="p08"><caption>合读四篇文章，理解 Agent Runtime</caption><thead><tr><th scope="col">要解决的问题</th><th scope="col">对应部件</th></tr></thead><tbody>
+<tr><th scope="row">怎样接收任务</th><td>Event Inbox 接收事件，Scheduler 安排执行时机。</td></tr>
+<tr><th scope="row">如何接续</th><td>Memory 留下信息，Checkpoint 记录<wbr>可恢复的进度。</td></tr>
+<tr><th scope="row">如何组织执行</th><td>Session 组织会话，Harness 组织执行，Sandbox 提供隔离环境。</td></tr>
+</tbody></table></div></div></div>
+</div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s1-rule" data-points="p08"><small>LofiSu 对 Always-on 的解释</small><strong>任务跨 Run 延续，进程无需常驻。</strong>事件决定何时继续，持久状态决定从哪儿恢复。</p></div>
+<div class="matrix-wrap"><table id="dense-s1-parts" data-points="p08"><caption>Agent Runtime 的组成</caption><thead><tr><th scope="col">职责</th><th scope="col">部件</th></tr></thead><tbody>
+<tr><th scope="row">接收与调度</th><td>Event Inbox · Scheduler</td></tr>
+<tr><th scope="row">记忆与检查点</th><td>Memory · Checkpoint</td></tr>
+<tr><th scope="row">会话与执行框架</th><td>Session · Harness</td></tr>
+<tr><th scope="row">隔离环境</th><td>Sandbox</td></tr>
+</tbody></table><div class="diagram"><p id="dense-s1-runs" data-points="p08"><span class="label">两次运行如何衔接</span><span class="sequence"><span class="node">本轮状态<br>持久保存</span><span class="node">新事件<br>触发 Run</span><span class="node">读回进度<br>恢复任务</span></span></p></div></div></div></div>
+<div class="further extra"><h3>补充 · 订单缺了收货地址</h3><p>比较两条路径。用户补交地址后，下一次运行能否认出那笔未完成的订单？</p></div>
+<div class="sim" id="runtime-sim"><script type="application/json">{"flow": {"nodes": [{"id": "event", "x": 0, "y": 0, "t": "触发事件"}, {"id": "read", "x": 195, "y": 0, "t": "读回状态"}, {"id": "work", "x": 390, "y": 0, "t": "处理任务"}, {"id": "save", "x": 390, "y": 100, "t": "写回进度"}, {"id": "sleep", "x": 195, "y": 100, "t": "休眠"}], "edges": [{"f": "event", "t": "read"}, {"f": "read", "t": "work"}, {"f": "work", "t": "save"}, {"f": "save", "t": "sleep"}, {"f": "sleep", "t": "event"}, {"f": "work", "t": "sleep", "l": "未写回"}]}, "note": "补充 · 用建档任务演示原帖第一节的恢复机制。", "steps": [{"act": "event", "say": "教学示例 · Run 1 · 建档请求进入 Event Inbox。", "msg": {"r": "user", "t": "请为这张订单建档。"}}, {"act": "read", "say": "教学示例 · Run 1 · 读取已保存的任务状态。", "msg": {"r": "sys", "t": "当前是新任务。", "n": "运行状态"}}, {"act": "work", "say": "教学示例 · Run 1 · 发现收货地址缺失。", "msg": {"r": "asst", "t": "请补充收货地址。"}}, {"act": "save", "say": "教学示例 · Run 1 · 把待补字段写入进度。", "msg": {"r": "sys", "t": "状态为待补收货地址。", "n": "运行状态"}}, {"act": "sleep", "say": "教学示例 · Run 1 · 结束后等待下一事件。", "msg": {"r": "sys", "t": "Agent 循环已停止。", "n": "运行状态"}}, {"act": "event", "say": "教学示例 · Run 2 · 用户回复触发新的 Run。", "msg": {"r": "user", "t": "收货地址已补在订单中。"}}, {"act": "read", "say": "教学示例 · Run 2 · 读回待补字段和任务进度。", "msg": {"r": "sys", "t": "恢复上次建档任务。", "n": "运行状态"}}, {"act": "work", "say": "教学示例 · Run 2 · 检查补齐的字段并完成建档。", "msg": {"r": "asst", "t": "订单已建档。"}}, {"act": "save", "say": "教学示例 · Run 2 · 写回任务完成状态。", "msg": {"r": "sys", "t": "状态为已完成。", "n": "运行状态"}}, {"act": "sleep", "say": "教学示例 · Run 2 · 结束后再次休眠。", "msg": {"r": "sys", "t": "等待新的事件。", "n": "运行状态"}}], "label": "已写回进度", "alts": [{"label": "未写回进度", "steps": [{"act": "event", "say": "教学示例 · Run 1 · 建档请求进入 Event Inbox。", "msg": {"r": "user", "t": "请为这张订单建档。"}}, {"act": "read", "say": "教学示例 · Run 1 · 读取已保存的任务状态。", "msg": {"r": "sys", "t": "当前是新任务。", "n": "运行状态"}}, {"act": "work", "say": "教学示例 · Run 1 · 发现收货地址缺失。", "msg": {"r": "asst", "t": "请补充收货地址。"}}, {"act": "sleep", "say": "教学示例 · Run 1 · 跳过写回，直接进入休眠。", "msg": {"r": "sys", "t": "待补字段只留在这次 Run。", "n": "运行状态"}}, {"act": "event", "say": "教学示例 · Run 2 · 用户回复唤醒 Agent。", "msg": {"r": "user", "t": "资料已补上。"}}, {"act": "read", "say": "教学示例 · Run 2 · 读不到此前待补的字段。", "msg": {"r": "err", "t": "没有找到已保存的任务进度。"}}, {"act": "work", "say": "教学示例 · Run 2 · Agent 只能重新询问。", "msg": {"r": "asst", "t": "请问你补充的是哪个字段？"}}]}]}</script></div>
+<nav class="src refs" aria-label="运行与恢复推荐阅读"><b>LofiSu 推荐阅读</b>
+<div id="r01"><a href="https://claude.com/resources/articles/building-always-on-agents"><cite lang="en">Building Always-On Agents</cite></a></div>
+<div id="r02"><a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"><cite lang="en">Effective harnesses for long-running agents</cite></a></div>
+<div id="r03"><a href="https://www.anthropic.com/research/harness-design-long-running-apps"><cite lang="en">Harness design for long-running application development</cite></a></div>
+<div id="r04"><a href="https://www.anthropic.com/research/managed-agents"><cite lang="en">Scaling Managed Agents</cite></a></div>
+</nav>
 </section>
-<section class="sec" id="s1" data-source-section="s2" data-toc="Agent Runtime：让 Agent 长期运行">
-<h2>1. Agent Runtime：让 Agent 长期运行</h2>
-<p id="p08-1" data-points="p08"> <strong>作者（LofiSu）</strong> · 这四篇合起来看，基本能理解长期运行的 Agent Runtime 需要哪些部件。清单先列 Event Inbox 和 Scheduler，再列 Memory 与 Checkpoint，最后列 Session、Harness 和 Sandbox。</p>
-<p id="p08-2" data-points="p08">Always-on Agent 不是让 Agent 进程一直运行。它靠事件触发、状态持久化和任务恢复，让工作跨多次 Run 持续完成。</p>
-<div class="callout extra"><h3>补充 · 术语</h3><p>Event Inbox 保存待处理事件。Scheduler 把到期任务转为事件。Memory 保存后续 Run 需要的信息。Checkpoint 保存可恢复的任务进度。</p><p>Run 是一次工作过程。Session 记录消息和工具调用。Harness 驱动 Agent 执行。Sandbox 限制代码的执行权限。</p><p>这七项是 LofiSu 综合四篇文章后的清单。<a href="#r01">r01</a> 自己列出 Event inbox、Timers、Memory、Permissions、Outbox 五个部件。Session、Harness 和 Sandbox 的三层拆分见 <a href="#r04">r04</a>。</p></div>
-<div class="callout extra" id="r01"><p>Anthropic 原文 · <a href="https://claude.com/resources/articles/building-always-on-agents">《Building always-on agents》</a>（Anthropic（claude.com Resources）/ William Hu，2026-11-13）</p>
-<p>Always-on 的连续性来自 Run 之间保留的状态。每次 Run 由事件唤醒。Agent 在 Session 中执行任务，保存状态，再回到休眠。</p>
-<p>文章拆出五个部件。Event Inbox 保存待处理事件。Timers 管理到期提醒和周期计划。Memory 保存跨 Run 的指令、用户信息和进度。Permissions 约束操作。Outbox 管理发给用户的消息。</p>
-</div>
-<div class="callout extra" id="r02"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents">《Effective harnesses for long-running agents》</a>（Anthropic Engineering，2025-11-26）</p>
-<p>Initializer Agent 建立功能清单、启动脚本、进展文件和初始 Git 提交。后续 Coding Agent 先读进展，检查应用是否可用，再逐项实现和验证功能。</p>
-<p>每次会话结束前，Coding Agent 更新进展并提交代码。下一次会话可以从可运行的状态接手。</p>
-</div>
-<div class="callout extra" id="r03"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/harness-design-long-running-apps">《Harness design for long-running application development》</a>（Anthropic Engineering，2026-03-24）</p>
-<p>文章把开发拆给 Planner、Generator 和 Evaluator。Planner 把高层需求细化成规格。Generator 实现功能。Evaluator 用 Playwright MCP 操作运行中的应用，检查实际体验。</p>
-<p>初版用 sprint contract 事先约定验收条件。后续实验重新评估这套固定流程，探索取消 sprint 后的做法。</p>
-</div>
-<div class="callout extra" id="r04"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/managed-agents">《Scaling Managed Agents: Decoupling the brain from the hands》</a>（Anthropic Engineering，2026-04-08）</p>
-<p>文章把 Session、Harness 和 Sandbox 拆开。Session 持久保存事件记录。Harness 负责运行 Agent 循环。Sandbox 执行命令并承载工作文件。</p>
-<p>Harness 或 Sandbox 可以按需重建。模型实际收到的上下文由运行时从记录中组织。完整 Session 可以长于模型的上下文窗口。</p>
-</div>
-<div class="callout extra"><h3>补充 · Always-on 的连续性来自持久状态</h3>
-<p>LofiSu 用事件触发、保存状态和任务恢复解释 Always-on。r01 把 Always-on 定义为用户体验。Agent 在两次 Run 之间通常休眠。</p>
-<p>连续的是任务进度。定时器和收件箱仍可以由后台服务维护。</p>
-<p>教学示例。第一次 Run 收到建档任务，保存待补字段后休眠。用户后来补交字段，回复触发下一次 Run。新 Run 读回进度，再完成建档。</p>
-</div>
-<p class="src extra">模拟器依据帖子第 1 部分与 <a href="#r01">r01</a> 的 Memory / Task progress 段。切换路径，观察 Run 2 能读回什么。</p>
-<div class="sim" id="runtime-sim"><script type="application/json">{"flow": {"nodes": [{"id": "event", "x": 0, "y": 0, "t": "触发事件"}, {"id": "read", "x": 195, "y": 0, "t": "读回状态"}, {"id": "work", "x": 390, "y": 0, "t": "处理任务"}, {"id": "save", "x": 390, "y": 100, "t": "写回进度"}, {"id": "sleep", "x": 195, "y": 100, "t": "休眠"}], "edges": [{"f": "event", "t": "read"}, {"f": "read", "t": "work"}, {"f": "work", "t": "save"}, {"f": "save", "t": "sleep"}, {"f": "sleep", "t": "event"}, {"f": "work", "t": "sleep", "l": "未写回"}]}, "note": "教学示例 · 依据帖子第 1 部分与 r01 的 Memory / Task progress 段。", "steps": [{"act": "event", "say": "教学示例 · Run 1 · 建档请求进入 Event Inbox。", "msg": {"r": "user", "t": "请为这张订单建档。"}}, {"act": "read", "say": "教学示例 · Run 1 · 读取已保存的任务状态。", "msg": {"r": "sys", "t": "当前是新任务。", "n": "运行状态"}}, {"act": "work", "say": "教学示例 · Run 1 · 发现收货地址缺失。", "msg": {"r": "asst", "t": "请补充收货地址。"}}, {"act": "save", "say": "教学示例 · Run 1 · 把待补字段写入进度。", "msg": {"r": "sys", "t": "状态为待补收货地址。", "n": "运行状态"}}, {"act": "sleep", "say": "教学示例 · Run 1 · 结束后等待下一事件。", "msg": {"r": "sys", "t": "Agent 循环已停止。", "n": "运行状态"}}, {"act": "event", "say": "教学示例 · Run 2 · 用户回复触发新的 Run。", "msg": {"r": "user", "t": "收货地址已补在订单中。"}}, {"act": "read", "say": "教学示例 · Run 2 · 读回待补字段和任务进度。", "msg": {"r": "sys", "t": "恢复上次建档任务。", "n": "运行状态"}}, {"act": "work", "say": "教学示例 · Run 2 · 检查补齐的字段并完成建档。", "msg": {"r": "asst", "t": "订单已建档。"}}, {"act": "save", "say": "教学示例 · Run 2 · 写回任务完成状态。", "msg": {"r": "sys", "t": "状态为已完成。", "n": "运行状态"}}, {"act": "sleep", "say": "教学示例 · Run 2 · 结束后再次休眠。", "msg": {"r": "sys", "t": "等待新的事件。", "n": "运行状态"}}], "label": "已写回进度", "alts": [{"label": "未写回进度", "steps": [{"act": "event", "say": "教学示例 · Run 1 · 建档请求进入 Event Inbox。", "msg": {"r": "user", "t": "请为这张订单建档。"}}, {"act": "read", "say": "教学示例 · Run 1 · 读取已保存的任务状态。", "msg": {"r": "sys", "t": "当前是新任务。", "n": "运行状态"}}, {"act": "work", "say": "教学示例 · Run 1 · 发现收货地址缺失。", "msg": {"r": "asst", "t": "请补充收货地址。"}}, {"act": "sleep", "say": "教学示例 · Run 1 · 跳过写回，直接进入休眠。", "msg": {"r": "sys", "t": "待补字段只留在这次 Run。", "n": "运行状态"}}, {"act": "event", "say": "教学示例 · Run 2 · 用户回复唤醒 Agent。", "msg": {"r": "user", "t": "资料已补上。"}}, {"act": "read", "say": "教学示例 · Run 2 · 读不到此前待补的字段。", "msg": {"r": "err", "t": "没有找到已保存的任务进度。"}}, {"act": "work", "say": "教学示例 · Run 2 · Agent 只能重新询问。", "msg": {"r": "asst", "t": "请问你补充的是哪个字段？"}}]}]}</script></div>
-<p class="src extra">站内延伸 · <a href="../../research/always-on-agents/always-on-agents.html">常驻 agent</a> · <a href="../../video/managed-agents/managed-agents.html">Managed Agents 工作坊</a> · <a href="../../courses/ntu-ml2026/L05-harness-engineering.html">NTU Harness Engineering</a> · <a href="../../courses/cs146s/L06-always-on-agents.html">CS146S 常驻 Agent</a> · <a href="../../concepts/harness.html">Harness 概念卡</a> · <a href="../../concepts/session-log.html">Session Log 概念卡</a></p>
+<section class="sec" id="s2" data-source-section="s3" data-toc="上下文管理">
+<header class="doc-head"><span class="kicker">02　Context Engineering</span><h2>压缩、清理与跨会话保存各有分工</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="p15-2" data-points="p15">要继续眼前的推理，和要在下次会话记住一件事，很容易混淆。一个 Memory Store 能存信息，却不能替你缩短当前上下文或清掉过时的工具输出。</p></div>
+<div><div class="dense-table"><table id="p15-1" data-points="p15"><caption>按信息的去向选择操作</caption><thead><tr><th scope="col">操作</th><th scope="col">何时用</th></tr></thead><tbody>
+<tr><th scope="row">Compaction</th><td>要延续当前推理，把已有内容<wbr>压缩成要点。</td></tr>
+<tr><th scope="row">Tool-result Clearing</th><td>工具结果<wbr>不再需要时，从当前<wbr>上下文移除。</td></tr>
+<tr><th scope="row">Memory</th><td>后续会话<wbr>还要用的信息，跨 Session 保存。</td></tr>
+</tbody></table></div></div></div>
+<div class="further"><h3>还没调用工具，也会占用上下文</h3><p id="p16-1" data-points="p16">MCP Tool 数量增加，工具定义本身就要消耗更多 Token。动态发现工具能减少放进上下文的定义。这也是 Context Engineering 要处理的问题。</p></div></div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s2-scope" data-points="p15"><strong>先问哪些信息还要用。</strong>长期保存和释放空间容易混淆。Memory Store 不能包办压缩和清理。</p></div>
+<div class="matrix-wrap"><table id="dense-s2-actions" data-points="p15"><caption>按用途分流</caption><thead><tr><th scope="col">操作</th><th scope="col">处理对象</th></tr></thead><tbody>
+<tr><th scope="row">Compaction</th><td>压缩当前上下文</td></tr>
+<tr><th scope="row">Tool-result Clearing</th><td>移除无用的工具结果</td></tr>
+<tr><th scope="row">Memory</th><td>跨 Session 保存信息</td></tr>
+</tbody></table><div class="diagram entries"><p id="dense-s2-discovery" data-points="p16" class="group"><span class="label">Context Engineering 还管工具定义</span><span class="entry"><b>MCP Tool 增多</b><span>定义会占用更多 Token</span></span><span class="entry"><b>动态发现</b><span>按需引入定义，减少占用</span></span></p></div></div></div></div>
+<nav class="src refs" aria-label="上下文管理推荐阅读"><b>LofiSu 推荐阅读</b>
+<div id="r05"><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"><cite lang="en">Effective context engineering for AI agents</cite></a></div>
+<div id="r06"><a href="https://platform.claude.com/cookbook/tool-use-context-engineering-context-engineering-tools"><cite lang="en">Context engineering: memory, compaction, and tool clearing</cite></a></div>
+<div id="r07"><a href="https://www.anthropic.com/engineering/code-execution-with-mcp"><cite lang="en">Code execution with MCP</cite></a></div>
+</nav>
 </section>
-<section class="sec" id="s2" data-source-section="s3" data-toc="Context Engineering：解决上下文膨胀">
-<h2>2. Context Engineering：解决上下文膨胀</h2>
-<p id="p15-1" data-points="p15"> <strong>作者（LofiSu）</strong> · Compaction 压缩当前上下文。Tool-result Clearing 清理不再需要的工具结果。Memory 跨 Session 保存信息。</p>
-<p id="p15-2" data-points="p15">这三种机制各解决一类问题，不能简单用一个 Memory Store 全部替代。</p>
-<p id="p16-1" data-points="p16"> <strong>作者（LofiSu）</strong> · MCP Tool 越多，工具定义越占 Token。Context Engineering 也要考虑如何动态发现工具。</p>
-<div class="callout extra" id="r05"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents">《Effective context engineering for AI agents》</a>（Anthropic Engineering，2025-09-29）</p>
-<p>Context Engineering 管理每次推理时模型能看到的信息。文章建议保留有用信号，并允许 Agent 按需检索资料。</p>
-<p>Compaction 延续会话。Structured Note-taking 持久保存笔记。Sub-agent 可以在独立上下文中检索，然后交回摘要。</p>
-</div>
-<div class="callout extra" id="r06"><p>Anthropic 原文 · <a href="https://platform.claude.com/cookbook/tool-use-context-engineering-context-engineering-tools">《Context engineering: memory, compaction, and tool clearing》</a>（Claude Cookbook / Isabella He，2026-03-20）</p>
-<p>Compaction 在对话接近窗口上限时生成摘要。后续推理以这份摘要接续。低频细节可能从摘要中消失。</p>
-<p>Tool-result Clearing 用占位符替换旧的 tool_result 正文。原有 tool_use 记录仍可见。Agent 可以按需重新读取原资料。Memory 把笔记写入窗口外的存储。后续 Session 可以主动读取。</p>
-</div>
-<div class="callout extra" id="r07"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/code-execution-with-mcp">《Code execution with MCP: Building more efficient agents》</a>（Anthropic Engineering，2025-11-04）</p>
-<p>如果一开始就把所有 MCP 工具定义交给模型，定义会占用上下文。如果工具结果要经模型转给下一个工具，中间数据也会占用上下文。</p>
-<p>文章演示把工具组织成可查找的代码接口。Agent 按需读取工具定义，在执行环境里筛选中间结果，再把所需信息返回模型。</p>
-</div>
-<div class="callout extra"><h3>补充 · 摘要、清理和记忆各管一处</h3>
-<p>LofiSu 分别用这三种机制处理对话过长、工具结果过多、信息需要跨 Session 保留。</p>
-<p>r06 区分三种操作的范围。r05 的 Structured Note-taking 把信息写到窗口外。r08 的 Memory notes 也保存在窗口外。</p>
-<p>区别在于操作目标。Compaction 改写已有对话。Tool-result Clearing 让旧工具结果退出输入。Memory 决定以后从哪里读回信息。</p>
-<p>教学示例。核对合同期间，对话太长时压缩当前讨论。旧扫描件可重读时清掉它的工具输出。下次 Session 还要遵守的核对口径则写入 Memory。</p>
-</div>
-<p class="src extra">站内延伸 · <a href="../../courses/ntu-ml2026/L02-context-engineering.html">NTU Context Engineering</a> · <a href="../../concepts/context.html">Context 概念卡</a> · <a href="../../concepts/static-dynamic-context.html">静态与动态上下文</a> · <a href="../../x-posts/taowang-llm-memory-routes/taowang-llm-memory-routes.html">Tao Wang 记忆路线专题</a></p>
+<section class="sec" id="s3" data-source-section="s4" data-toc="记忆与检索">
+<header class="doc-head"><span class="kicker">03　Agent Memory</span><h2>记忆要能纠错，补足语境能改善长文档检索</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="p20-1" data-points="p20">Agent Memory 不只涉及向量数据库。要维护长期记忆，得解决几件事。新信息怎样形成记忆？同一件事的多条记录如何合并？记录有误要纠错，事实变了还得更新。</p></div>
+<div><p id="p21-1" data-points="p21">LofiSu 建议把几个概念放在一起看。记忆形成叫 Memory Formation，整合叫 Consolidation。还要一起读 Correction（纠错）与 Dreaming。</p><p id="p22-2" data-points="p22">另一类问题发生在长文档检索时。一段文字离开原来的章节，读者可能看不出它在谈什么。</p></div></div>
+<div class="further"><h3>让片段带上原来的语境</h3><p id="p22-1" data-points="p22">Contextual Retrieval 先给每个 Chunk 补上上下文。再结合 Embedding 的向量匹配与 BM25 的词项匹配。Reranking 对候选片段重排，帮助读者找到相关内容。</p></div></div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s3-upkeep" data-points="p20"><strong>找到记录，还要判断它是否仍然正确。</strong>Agent Memory 不止涉及向量数据库。长期记忆要持续维护。难点在记忆的形成与合并，以及后续纠错和更新。</p></div>
+<div class="matrix-wrap"><table id="dense-s3-concepts" data-points="p21"><caption>LofiSu 建议合读的记忆概念</caption><thead><tr><th scope="col">主题</th><th scope="col">术语</th></tr></thead><tbody>
+<tr><th scope="row">形成</th><td>Memory Formation</td></tr>
+<tr><th scope="row">合并</th><td>Consolidation</td></tr>
+<tr><th scope="row">纠错</th><td>Correction</td></tr>
+<tr><th scope="row">相关方向</th><td>Dreaming</td></tr>
+</tbody></table><div class="diagram"><p id="dense-s3-retrieval" data-points="p22"><span class="label">Contextual Retrieval 如何改善长文档检索</span><span class="sequence"><span class="node">给每个 Chunk<br>补上下文</span><span class="node">结合 Embedding、<br>BM25 与 Reranking</span></span></p></div></div></div></div>
+<nav class="src refs" aria-label="记忆与检索推荐阅读"><b>LofiSu 推荐阅读</b>
+<div id="r08"><cite lang="en">The components of agent memory</cite> · <a href="https://www.anthropic.com/engineering">仅到工程首页</a></div>
+<div id="r09"><a href="https://www.anthropic.com/engineering/contextual-retrieval"><cite lang="en">Introducing Contextual Retrieval</cite></a></div>
+</nav>
 </section>
-<section class="sec" id="s3" data-source-section="s4" data-toc="Agent Memory：不只是向量数据库">
-<h2>3. Agent Memory：不只是向量数据库</h2>
-<p id="p20-1" data-points="p20"> <strong>作者（LofiSu）</strong> · Agent Memory 的难点是形成、合并、纠错和更新记忆。</p>
-<p id="p21-1" data-points="p21"> <strong>作者（LofiSu）</strong> · 作者建议把 Memory Formation 和 Consolidation 与 Correction、Dreaming 放在一起理解。</p>
-<div class="callout extra"><h3>补充 · 术语</h3><p>Memory Formation 决定把什么写进记忆。Consolidation 合并分散记录。Correction 修正错误。Dreaming 在另起的 Session 中回看记录和整理记忆。</p></div>
-<p id="p22-1" data-points="p22"> <strong>作者（LofiSu）</strong> · Contextual Retrieval 为 Chunk 补上上下文，再结合 Embedding、BM25 和 Reranking。这样可以提高长文档检索效果。</p>
-<div class="callout extra"><h3>补充 · 术语</h3><p>Chunk 是切分后的文档片段。Embedding 用向量表示片段含义。BM25 按词项匹配给片段打分。Reranking 对候选结果重新排序。</p></div>
-<div class="callout extra" id="r08"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/components-of-agent-memory">《The components of agent memory》</a>（Anthropic，2026-11-06）</p>
-<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
-<p>Memory notes 是在工作 Session 中写下的笔记。Dreaming 在另起的 Session 中整理记忆。记忆笔记需要判断未来会用到哪些信息。Dreaming 可以纠错、填缺，并把零散笔记整理成维基。</p>
-<p>合同实验中，多名 Agent 写同一页，互相覆盖修改。共享表对条款的概括也不充分。据此生成的简报只包含 57 个评分事实中的 41 个（72%）。</p>
-<p>Claude 回看失败、改写指令，再重建维基。改进后的指令让每份合同由一名 Agent 单独成页，逐字抄录条款。新简报保留了 57/57 个评分事实。</p>
+<section class="sec" id="s4" data-source-section="s5" data-toc="多智能体协作">
+<header class="doc-head"><span class="kicker">04　Multi-Agent</span><h2>子任务可以并行，协作也有成本</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="p27-1" data-points="p27">子任务可以同时做，但拆解问题和汇总结果也要花时间。并行本身不保证效率更高。</p><p id="p26-1" data-points="p26">Anthropic 的案例是 Multi-Agent Research System。它采用 Orchestrator-Workers 架构。</p></div>
+<div><p id="p26-2" data-points="p26">主 Agent 先拆解问题，子 Agent 分头并行执行。各自交回的结果最后还要汇总，才能形成整体答复。</p><p id="p28-1" data-points="p28">拆分任务和上下文隔离都有成本。执行中，Agent 之间需要通信。结束时还要做结果聚合，遇到失败则要做错误处理。</p></div></div>
 </div>
-<div class="callout extra" id="r09"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/contextual-retrieval">《Introducing Contextual Retrieval》</a>（Anthropic Engineering，2024-09-19）</p>
-<p>建立索引前，先为每个 Chunk 补上一小段说明。说明交代片段在整篇文档中的位置与含义。补充说明同时用于 Embedding 和 BM25 索引。</p>
-<p>检索后还可以用 Reranking 重排候选片段。文章分别比较加上下文及加入重排后的检索失败率。</p>
-</div>
-<p class="src extra">如果问题是记忆内容过时，先回查并修正记录。如果问题是检索时找不到已经存在的内容，可以改索引与排序。</p>
-<p class="src extra">站内延伸 · <a href="../../research/agent-memory-components/agent-memory-components.html">Agent 记忆的部件</a> · <a href="../../concepts/agent-memory.html">Agent Memory 概念卡</a> · <a href="../../x-posts/taowang-llm-memory-routes/taowang-llm-memory-routes.html">Tao Wang 记忆路线专题</a></p>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s4-efficiency" data-points="p27"><strong>并行不一定提高整体效率。</strong>子任务节省的时间，还要和协作开销一起算。</p><p id="dense-s4-case" data-points="p26" class="tools">Anthropic 的 Multi-Agent Research System 采用 Orchestrator-Workers。</p></div>
+<div class="matrix-wrap"><div class="diagram"><p id="dense-s4-division" data-points="p26"><span class="label">研究系统的分工顺序</span><span class="sequence"><span class="node">主 Agent<br>拆分问题</span><span class="node">子 Agent<br>并行执行</span><span class="node">汇总结果<br>形成答复</span></span></p></div><table id="dense-s4-cost" data-points="p28"><caption>协作成本来自哪里</caption><thead><tr><th scope="col">环节</th><th scope="col">额外工作</th></tr></thead><tbody>
+<tr><th scope="row">分派</th><td>任务拆分、上下文隔离</td></tr>
+<tr><th scope="row">协调</th><td>Agent 之间通信</td></tr>
+<tr><th scope="row">收集</th><td>结果聚合</td></tr>
+<tr><th scope="row">出现异常</th><td>错误处理</td></tr>
+</tbody></table></div></div></div>
+<nav class="src refs" aria-label="多智能体协作推荐阅读"><b>LofiSu 推荐阅读</b>
+<div id="r10"><a href="https://www.anthropic.com/engineering/multi-agent-research-system"><cite lang="en">How we built our multi-agent research system</cite></a></div>
+<div id="r11"><a href="https://www.anthropic.com/engineering/building-effective-agents"><cite lang="en">Building effective agents</cite></a></div>
+<div id="r12"><cite lang="en">Building a C compiler with a team of parallel Claudes</cite> · <a href="https://www.anthropic.com/engineering">仅到工程首页</a></div>
+</nav>
 </section>
-<section class="sec" id="s4" data-source-section="s5" data-toc="Multi-Agent：从任务分解到协作">
-<h2>4. Multi-Agent：从任务分解到协作</h2>
-<p id="p26-1" data-points="p26"> <strong>作者（LofiSu）</strong> · Anthropic 的 Multi-Agent Research System 使用 Orchestrator-Workers。主 Agent 负责拆题和汇总。子 Agent 各自并行执行。</p>
-<p id="p27-1" data-points="p27"> <strong>作者（LofiSu）</strong> · 并行不等于效率一定更高。</p>
-<p id="p28-1" data-points="p28"> <strong>作者（LofiSu）</strong> · 额外成本来自任务拆分、上下文隔离、Agent 间通信、结果聚合和错误处理。</p>
-<div class="callout extra" id="r10"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/multi-agent-research-system">《How we built our multi-agent research system》</a>（Anthropic Engineering，2025-06-13）</p>
-<p>Research 的主 Agent 制订搜索策略。它把不同方向交给并行的 Sub-agent。Sub-agent 在自己的上下文里搜索并提炼证据。主 Agent 汇总结果。</p>
-<p>据文章的数据，普通 Agent 约用聊天的 4 倍 Token，多 Agent 系统约用 15 倍。同步等待同批 Sub-agent 会阻塞信息流。高度依赖共享上下文的任务也很难拆开。</p>
-</div>
-<div class="callout extra" id="r11"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/building-effective-agents">《Building effective agents》</a>（Anthropic Engineering，2024-12-19）</p>
-<p>文章区分 Workflow 和 Agent。Workflow 用预设代码路径编排模型和工具。Agent 根据中间结果决定下一步。</p>
-<p>Orchestrator-Workers 适合事前难以列清子任务的工作。主模型在运行时拆分任务，再汇总。文章建议从可行的最简单方案起步，衡量复杂度带来的收益。</p>
-</div>
-<div class="callout extra" id="r12"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/building-c-compiler">《Building a C compiler with a team of parallel Claudes》</a>（Anthropic Engineering，2026-02-05）</p>
-<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
-<p>实验让 16 个 Claude 实例用 Rust 开发 C 编译器。项目经过近 2,000 个 Claude Code Session。实际 API 成本略低于 20,000 美元。Opus 4.6 使用了 20 亿输入 Token。它生成了 1.4 亿输出 Token。</p>
-<p>各实例用 Git 中的任务锁领任务。合并冲突仍常出现。编译 Linux 内核时，16 个 Agent 卡在同一项大任务上。它们撞到同一缺陷，互相覆盖修改。增加并行实例没有帮助。</p>
-<p>新测试框架随机选出内核的大部分文件，用 GCC 编译。其余文件交给 Claude 的 C 编译器。如果内核能运行，问题就不在 Claude 负责的那部分。</p>
-<p>如果内核无法运行，框架逐步改用 GCC 重编一部分文件，以缩小排查范围。这样，各 Agent 可以并行修复不同文件里的不同缺陷。</p>
-</div>
-<div class="callout extra"><h3>补充 · 并行的收益取决于任务能否拆开</h3>
-<p>LofiSu 提醒，拆分和协调都要付成本。r10 报告更高的 Token 用量，也描述了同步等待的瓶颈。<a href="#r12">r12 的内核案例</a>中，16 个 Agent 反复修同一个缺陷，还覆盖了彼此的修改。测试能隔离到不同文件后，Agent 才能各修各的。</p>
-<p>可以分别看完成的速度、总成本和质量。缩短等待时间也可能消耗更多 Token。</p>
-<p>教学示例。若三个子题分别查独立资料，可以并行收集。若三名 Agent 必须等同一份口径确认才可开始，等待仍留在关键路径。</p>
-</div>
+<section class="sec" id="s5" data-source-section="s6" data-toc="工具与技能">
+<header class="doc-head"><span class="kicker">05　Tool Engineering · MCP · Skills</span><h2>工具执行动作，技能封装整套做法</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="p33-1" data-points="p33">调用外部能力时，一个 Tool 让 Agent 执行具体动作。要反复办好一类任务，还得知道按什么流程做、用哪些知识和资源。</p><p id="p33-2" data-points="p33">Skill 把这套做法封装起来。区分二者，可以分别问“能做哪件事”和“这类事怎么办”。</p></div>
+<div><p id="p34-2" data-points="p34">工具生态扩大后，LofiSu 提醒读者同时关注工具的管理和使用。</p><div class="dense-table"><table id="p34-1" data-points="p34"><caption>从登记到调用，分别要解决什么</caption><thead><tr><th scope="col">关注点</th><th scope="col">作用</th></tr></thead><tbody>
+<tr><th scope="row">Tool Registry</th><td>登记可用工具，形成可查的目录。</td></tr>
+<tr><th scope="row">Dynamic Discovery</th><td>根据当前需要<wbr>发现可用工具。</td></tr>
+<tr><th scope="row">Progressive Disclosure</th><td>逐步展示<wbr>工具信息。</td></tr>
+<tr><th scope="row">Programmatic Tool Calling</th><td>用程序<wbr>组织工具调用。</td></tr>
+</tbody></table></div></div></div>
+<div class="callout extra"><b>补充 · 用对账区分两种抽象</b><p>查一笔订单用 Tool。每周如何核对、按什么规则判断差异、用哪份模板出报告，可以一起放进对账 Skill。</p></div></div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s5-growth" data-points="p34"><strong>动作交给工具，做法封装成技能。</strong>外部工具增多时，LofiSu 建议关注工具如何被发现、展示和调用。</p></div>
+<div class="matrix-wrap"><table id="dense-s5-layers" data-points="p33"><caption>复用的内容有什么不同</caption><thead><tr><th scope="col">抽象</th><th scope="col">复用内容</th></tr></thead><tbody>
+<tr><th scope="row">Tool</th><td>执行具体动作的能力</td></tr>
+<tr><th scope="row">Skill</th><td>一类任务的流程、知识和资源</td></tr>
+</tbody></table><div class="diagram entries"><p id="dense-s5-tools" data-points="p34" class="group"><span class="label">工具增多后的关注点</span><span class="entry"><b>Tool Registry</b><span>登记工具</span></span><span class="entry"><b>Dynamic Discovery</b><span>按需发现</span></span><span class="entry"><b>Progressive Disclosure</b><span>逐步披露信息</span></span><span class="entry"><b>Programmatic Tool Calling</b><span>用程序调用工具</span></span></p></div></div></div></div>
+<nav class="src refs" aria-label="工具与技能推荐阅读"><b>LofiSu 推荐阅读</b>
+<div id="r13"><cite lang="en">Writing effective tools for agents</cite> · <a href="https://www.anthropic.com/engineering">仅到工程首页</a></div>
+<div id="r14"><cite lang="en">Equipping agents for the real world with Agent Skills</cite> · <a href="https://www.anthropic.com/engineering">仅到工程首页</a></div>
+<div id="r07-tool"><a href="https://www.anthropic.com/engineering/code-execution-with-mcp"><cite lang="en">Code execution with MCP</cite></a></div>
+</nav>
 </section>
-<section class="sec" id="s5" data-source-section="s6" data-toc="Tool Engineering、MCP 和 Skills">
-<h2>5. Tool Engineering、MCP 和 Skills</h2>
-<p id="p33-1" data-points="p33"> <strong>作者（LofiSu）</strong> · Tool 提供可调用的执行能力。Skill 把完成一类任务的流程、知识和资源封装起来。</p>
-<p id="p34-1" data-points="p34"> <strong>作者（LofiSu）</strong> · 工具生态越大，这些机制越重要。作者依次提到 Tool Registry 和 Dynamic Discovery，以及 Progressive Disclosure 和 Programmatic Tool Calling。</p>
-<div class="callout extra"><h3>补充 · 术语</h3><p>Tool Registry 登记可用工具。Dynamic Discovery 在执行时查找所需工具。Progressive Disclosure 先展示概要，再按需读取细节。Programmatic Tool Calling 用代码组织工具调用。</p></div>
-<div class="callout extra" id="r13"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/writing-tools-for-agents">《Writing effective tools for agents — with agents》</a>（Anthropic Engineering，2025-09-11）</p>
-<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
-<p>Tool 是给 Agent 调用的接口，内部可以组合多个 API 操作。文章建议以真实任务来做工具原型和评估，再检查轨迹，迭代工具。</p>
-<p>工具名要让 Agent 找到合适的操作。说明要把参数和用途写清楚。返回值应保留完成任务所需的信息，并限制无关的 Token。</p>
-</div>
-<div class="callout extra" id="r14"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills">《Equipping agents for the real world with Agent Skills》</a>（Anthropic Engineering，2025-10-16）</p>
-<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
-<p>Skill 是一个目录。SKILL.md 的 name 和 description 先进入上下文。需要用这个 Skill 时，Claude 再读取正文。正文可以链接更多资料，也可以指向脚本。</p>
-<p>原文把这种按需展开称为 Progressive Disclosure。脚本可以作为 Skill 的资源，由具备执行能力的环境运行。</p>
-</div>
-<div class="callout extra" id="r07-tool"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/code-execution-with-mcp">《Code execution with MCP: Building more efficient agents》</a>（Anthropic Engineering，2025-11-04）</p>
-<p>文章展示 Agent 如何用代码编排多个 MCP 调用。分支、过滤或循环在执行环境里完成。模型只接收任务需要的输出。代码和状态也可以写入文件，供后续工作复用。</p>
-<p><a href="#r07">回看第 2 节的上下文预算</a>。</p>
-</div>
-<div class="callout extra"><h3>补充 · Tool 是调用接口，Skill 是任务做法</h3>
-<p>LofiSu 按执行能力和任务做法区分二者。r13 讨论工具的调用约定。r14 用目录打包流程与资源。r07 展示代码如何调用现成的 MCP Tool。</p>
-<p>接口决定可以执行什么。Skill 指导何时调用、按什么顺序调用，以及怎样判断结果。一个 Tool 的内部也可以封装多步操作。</p>
-<p>教学示例。把查订单开放为 Tool。把每周对账的筛选口径、异常分类和报告格式放入 Skill。Skill 可以指引 Agent 使用同一个查询 Tool。</p>
-</div>
-<p class="src extra">站内延伸 · <a href="../../courses/cs146s/L05-skills.html">CS146S Agent Skills</a> · <a href="../../courses/cs146s/L04-mcp.html">CS146S MCP</a> · <a href="../../concepts/skill.html">Skill 概念卡</a> · <a href="../../concepts/tool-calling.html">Tool Calling 概念卡</a></p>
+<section class="sec" id="s6" data-source-section="s7" data-toc="评估与安全">
+<header class="doc-head"><span class="kicker">06　Evaluation · Security</span><h2>生产环境要检验执行过程并落实权限</h2></header>
+<div data-view="precision">
+<div class="compare close"><div><p id="p40-1" data-points="p40">Agent Eval 不能只给最终答案判对错。即使答复看起来正确，任务状态也可能没有按预期变化。</p><p id="p40-2" data-points="p40">沿执行轨迹核对它选择了什么工具，再查每步改变了什么。若任务中断，还要验证能否恢复。</p></div>
+<div><p id="p41-1" data-points="p41">Security 不能只靠 Prompt 提醒。要划清 Trust Boundary（信任边界），用 Permission 限定权限。Sandbox 隔离执行环境。Policy Enforcement 让系统实际执行策略。</p><p id="p41-2" data-points="p41">跨机器时容易混淆分工与通信。以 Anthropic 的 Multi-Agent Research System 为例。它演示了协作分工，并非通用的 A2A 通信协议。</p></div></div>
+<div class="further"><h3>分布式协作还缺什么</h3><p id="p41-3" data-points="p41">分布式 Agent 还要约定消息协议，安排 Mailbox 收取消息。身份认证则回答了对方是谁。</p><p id="p41-4" data-points="p41">即便知道任务交给了谁，仍要解决状态同步与可靠投递。各方看到的进度是否一致、消息能否送达，都需要单独处理。</p></div></div>
+<div data-view="dense">
+<div class="compare manual"><div><p id="dense-s6-boundary" data-points="p41"><strong>分工方式与通信协议容易混淆。</strong>Anthropic 的 Multi-Agent Research System 示范协作分工，不是通用 A2A 通信协议。</p><p id="dense-s6-delivery" data-points="p41" class="tools">分布式 Agent 仍需约定消息协议，设置 Mailbox 收信。身份认证、状态同步和可靠投递也要另行解决。</p></div>
+<div class="matrix-wrap"><table id="dense-s6-eval" data-points="p40"><caption>Agent Eval 不能只判答案对错</caption><thead><tr><th scope="col">检查对象</th><th scope="col">要验证什么</th></tr></thead><tbody>
+<tr><th scope="row">执行轨迹</th><td>选了什么工具</td></tr>
+<tr><th scope="row">任务状态</th><td>发生了哪些变化</td></tr>
+<tr><th scope="row">中断后</th><td>能否恢复执行</td></tr>
+</tbody></table><div class="diagram entries"><p id="dense-s6-safety" data-points="p41" class="group"><span class="label">Security 不能只靠 Prompt</span><span class="entry"><b>Permission</b><span>限定权限</span></span><span class="entry"><b>Sandbox</b><span>隔离执行环境</span></span><span class="entry"><b>Trust Boundary</b><span>划清信任边界</span></span><span class="entry"><b>Policy Enforcement</b><span>执行策略</span></span></p></div></div></div></div>
+<nav class="src refs" aria-label="评估与安全推荐阅读"><b>LofiSu 推荐阅读</b>
+<div id="r15"><cite lang="en">Demystifying evals for AI agents</cite> · <a href="https://www.anthropic.com/engineering">仅到工程首页</a></div>
+<div id="r16"><cite lang="en">Building strong safety evaluations</cite> · <a href="https://www.anthropic.com/engineering">仅到工程首页</a></div>
+<div id="r17"><cite lang="en">Beyond permission prompts</cite> · <a href="https://www.anthropic.com/engineering">仅到工程首页</a></div>
+</nav>
 </section>
-<section class="sec" id="s6" data-source-section="s7" data-toc="Evaluation 和 Security：生产环境绕不开的问题">
-<h2>6. Evaluation 和 Security：生产环境绕不开的问题</h2>
-<p id="p40-1" data-points="p40"> <strong>作者（LofiSu）</strong> · Agent Eval 不能只看最终答案是否正确。还要检查执行轨迹、工具选择和任务状态变化。也要验证中断后能否恢复。</p>
-<p id="p41-1" data-points="p41"> <strong>作者（LofiSu）</strong> · Security 也不能只靠 Prompt 里的几条规则。安全要求要落实到 Permission 与 Sandbox，还要落实到 Trust Boundary 和 Policy Enforcement。</p>
-<p id="p41-2" data-points="p41">容易混淆的一点是，Anthropic 的 Multi-Agent Research System 展示了多 Agent 分工协作的经验。它不是通用 A2A 通信协议。</p>
-<p id="p41-3" data-points="p41">真正要做分布式 Agent，还需要解决消息协议与 Mailbox。身份认证、状态同步和可靠投递也需要解决。</p>
-<div class="callout extra"><h3>补充 · 术语</h3><p>Prompt 给模型提供指令。Permission 规定执行者有权做什么。Sandbox 约束可访问的文件、网络或其他资源。</p><p>Trust Boundary 是信任假设发生变化的边界。Policy Enforcement 按规则放行或拦截操作。Mailbox 保存待收消息。</p></div>
-<div class="callout extra" id="r15"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">《Demystifying evals for AI agents》</a>（Anthropic Engineering，2026-01-09）</p>
-<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
-<p>文章区分 Transcript 与 Outcome。Transcript 记录一次试验中的交互、工具调用和结果。Outcome 是试验结束时环境中的实际状态。</p>
-<p>Grader 可以检查轨迹或实际结果。代码、模型和人工评分各有用途。多次 Trial 可以观察同一任务在随机性下的表现。</p>
-</div>
-<div class="callout extra" id="r16"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/building-strong-safety-evaluations">《Building strong safety evaluations》</a>（Anthropic，2026-11-13）</p>
-<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
-<p>安全评估先定义要测的行为，再设计匹配的场景。多轮模拟让后续回合依待测模型的回答变化。重复运行可以覆盖不同条件。</p>
-<p>文章建议用人工标注校准 Grader。评估报告应给出统计与运行配置。发现缺陷时，文章建议负责任地披露。</p>
-</div>
-<div class="callout extra" id="r17"><p>Anthropic 原文 · <a href="https://www.anthropic.com/research/claude-code-sandboxing">《Beyond permission prompts: making Claude Code more secure and autonomous》</a>（Anthropic Engineering，2025-10-20）</p>
-<p>帖中链接指向 Engineering 首页。此处为核实后的官方地址。</p>
-<p>Claude Code 的 Sandbox 限制文件系统与网络访问。沙箱内 Bash 使用操作系统隔离。网络代理按允许的域名范围控制访问。</p>
-<p>文章还介绍云端执行的隔离环境及 Git 凭证代理。访问控制由运行环境执行。</p>
-</div>
-<div class="callout extra"><h3>补充 · Eval 同时看轨迹和结果</h3>
-<p>LofiSu 要核对工具选择、状态变化和恢复。r15 区分 Transcript 和 Outcome。Grader 可以按任务目标检查轨迹或实际结果。</p>
-<p>结果验证回答是否达成目标。轨迹验证回答是否通过允许的操作达成目标，以及发生中断时如何继续。</p>
-<p>教学示例。订单 Agent 回复退款成功。检查账本才能知道是否真的退款。检查调用轨迹才能发现是否重复提交，或者恢复时跳过了确认。</p>
-</div>
-<div class="callout extra"><h3>补充 · Research 的工作分工和 A2A 的通信约定</h3>
-<p>LofiSu 把 Research 视为协作经验。r10 具体介绍了主 Agent 如何分派搜索方向、等待结果并汇总。</p>
-<p>工作分工回答谁去查什么。通用协议需要定义消息怎样送达、接收者怎样确认身份，以及怎样处理重试。</p>
-<p>教学示例。把三个资料方向分别派给三个 Worker，就是 r10 展示的任务分工。如果 Worker 改在其他机器上运行，消息确认、重投和去重仍需产品自行设计。</p>
-</div>
-<p class="src extra">站内延伸 · <a href="../../wechat/ai-coding-deepwater/t3-evals.html">AI Coding 深水区 · Evals</a> · <a href="../../concepts/credential-proxy.html">Credential Proxy 概念卡</a></p>
-</section>
-<section class="sec" id="quiz" data-source-section="s7" data-toc="应用小测">
-<h2>应用小测</h2>
-<div class="quiz"><script type="application/json">[{"q": "对话快到窗口上限。这轮还要基于已有推理继续核对，先处理什么？", "opts": ["把术语写进 Memory", "用 Compaction 保留推理要点", "改用 BM25 重建文档索引", "把历史对话逐条写进工具结果"], "a": 1, "why": "目标是让当前对话继续。Compaction 用摘要承接。跨 Session 存储应另外处理。", "back": 2}, {"q": "定时建档 Agent 重启后忘了上次等用户补哪一项。怎样改？", "opts": ["缩短任务的轮询间隔", "每次载入全部历史", "把工具定义延迟加载", "保存并读回待补字段"], "a": 3, "why": "事件只能唤醒 Agent。持久保存的进度告诉新 Run 应从哪里接手。", "back": 1}, {"q": "跨会话的合同笔记已经过期，但检索准确找到了它。先做什么？", "opts": ["核对合同并更正笔记", "增加 BM25 的召回数量并重排候选", "对当前对话做 Compaction", "加长每个 Chunk 的语境"], "a": 0, "why": "检索已找到笔记。出问题的是笔记内容，需要 Correction。", "back": 3}, {"q": "三名 Agent 必须同时改同一个文件，后续步骤依赖合并。估算并行收益时还要算什么？", "opts": ["比较各自的上下文上限", "按最快实例估算耗时", "计入等待、合并与返工", "取三名实例的平均耗时"], "a": 2, "why": "独立工作有限时，等待和冲突处理会占用节省的时间。", "back": 4}, {"q": "已经有一个查订单的 Tool。现在想复用每周对账规则和报告版式。放在哪里？", "opts": ["改写订单接口的响应", "打包为对账 Skill", "预先清除工具输出", "按报告版式新增 Tool"], "a": 1, "why": "查询是执行能力。规则、步骤和模板组成可复用的任务做法。", "back": 5}, {"q": "退款 Agent 给出了正确金额。评估员只核对最终答复，会漏掉什么？", "opts": ["评分题目是否使用固定顺序", "用户问题里的币种名称", "摘要是否完整保留用户的所有措辞", "账本是否更新及是否重复调用"], "a": 3, "why": "账本属于实际 Outcome。重复调用要查 Transcript。正确的答复文字无法证明这两点。", "back": 6}, {"q": "跨机器的 Worker 可能收到重复任务。直接照搬 Research 的拆题方法，还缺什么？", "opts": ["消息标识、确认和重投规则", "更长的主 Agent 搜索提示", "交给更多主 Agent 同时汇总", "让主 Agent 扩展搜索范围并重新拆题"], "a": 0, "why": "主从分工决定做哪件事。可靠投递需要可追踪的消息和独立的处理约定。", "back": 6}]</script></div>
-</section>
-<section class="sec" id="refs" data-source-section="s7" data-toc="原帖与阅读路线参考">
-<h2>原帖与阅读路线参考</h2>
-<div class="callout extra"><h3>来源链接校订</h3>
-<p>以下七篇在帖中共用一条 t.co 短链。短链指向 Anthropic Engineering 首页。点篇名可在正文找到核实后的官方地址。</p>
-<ul>
-<li><a href="#r08">Agent 记忆的部件</a></li>
-<li><a href="#r12">并行 Claude 构建 C 编译器</a></li>
-<li><a href="#r13">为 Agent 编写工具</a></li>
-<li><a href="#r14">Agent Skills 实践</a></li>
-<li><a href="#r15">解析 Agent 评估</a></li>
-<li><a href="#r16">构建可靠的安全评估</a></li>
-<li><a href="#r17">超越权限提示</a></li>
-</ul>
-<p>Anthropic 的旧 /engineering/ 文章地址会跳转到 /research/。正文采用收录时核实的最终地址。</p>
-<p class="src extra">校订依据 · <a href="https://x.com/SuSu698822/status/2127792615206846971">LofiSu 原帖</a></p>
-</div>
-<details class="extra"><summary>查看帖子中的短链和旧地址</summary><p>帖中标题以中文标识。点击标题可查看对应英文题名与官方链接。</p><ul>
-<li><a href="#r01">构建常驻 Agent</a><br>t.co 短链 <a href="https://t.co/OOHecuuCL8">OOHecuuCL8</a><br>展开 <a href="https://claude.com/resources/articles/building-always-on-agents">打开展开地址</a></li>
-<li><a href="#r02">长期运行 Agent 的 Harness</a><br>t.co 短链 <a href="https://t.co/MaGBNkVWXv">MaGBNkVWXv</a><br>展开 <a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents">打开展开地址</a></li>
-<li><a href="#r03">长时应用开发的 Harness 设计</a><br>t.co 短链 <a href="https://t.co/hZwYGylDHg">hZwYGylDHg</a><br>展开 <a href="https://www.anthropic.com/research/harness-design-long-running-apps">打开展开地址</a></li>
-<li><a href="#r04">扩展 Managed Agents</a><br>t.co 短链 <a href="https://t.co/mEPeoqqHMR">mEPeoqqHMR</a><br>展开 <a href="https://www.anthropic.com/research/managed-agents">打开展开地址</a></li>
-<li><a href="#r05">AI Agent 的上下文工程</a><br>t.co 短链 <a href="https://t.co/urSHNKe73V">urSHNKe73V</a><br>展开 <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">打开展开地址</a></li>
-<li><a href="#r06">记忆、压缩与工具结果清理</a><br>t.co 短链 <a href="https://t.co/ra1eeBu0zH">ra1eeBu0zH</a><br>展开 <a href="https://platform.claude.com/cookbook/tool-use-context-engineering-context-engineering-tools">打开展开地址</a></li>
-<li><a href="#r07">MCP 代码执行</a><br>t.co 短链 <a href="https://t.co/A6kLdnHb7c">A6kLdnHb7c</a><br>展开 <a href="https://www.anthropic.com/engineering/code-execution-with-mcp">打开展开地址</a></li>
-<li><a href="#r08">Agent 记忆的部件</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
-<li><a href="#r09">上下文检索</a><br>t.co 短链 <a href="https://t.co/HsUETgzopO">HsUETgzopO</a><br>展开 <a href="https://www.anthropic.com/engineering/contextual-retrieval">打开展开地址</a></li>
-<li><a href="#r10">多 Agent 研究系统的构建</a><br>t.co 短链 <a href="https://t.co/okb06yfJe8">okb06yfJe8</a><br>展开 <a href="https://www.anthropic.com/engineering/multi-agent-research-system">打开展开地址</a></li>
-<li><a href="#r11">构建高效 Agent</a><br>t.co 短链 <a href="https://t.co/uoSnhkLFNy">uoSnhkLFNy</a><br>展开 <a href="https://www.anthropic.com/engineering/building-effective-agents">打开展开地址</a></li>
-<li><a href="#r12">用并行 Claude 团队构建 C 编译器</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
-<li><a href="#r13">为 Agent 编写有效工具</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
-<li><a href="#r14">用 Agent Skills 执行实际任务</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
-<li><a href="#r07-tool">MCP 代码执行（工具篇）</a><br>t.co 短链 <a href="https://t.co/A6kLdnHb7c">A6kLdnHb7c</a><br>展开 <a href="https://www.anthropic.com/engineering/code-execution-with-mcp">打开展开地址</a></li>
-<li><a href="#r15">解析 AI Agent 评估</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
-<li><a href="#r16">构建可靠的安全评估</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
-<li><a href="#r17">超越权限提示</a><br>t.co 短链 <a href="https://t.co/y3IkcNl2iw">y3IkcNl2iw</a><br>展开 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>（错链）</li>
-</ul></details>
-</section>
-</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+<section class="sec" id="quiz" data-source-section="s7" data-view="shared" data-toc="应用小测"><header><span class="kicker">把判断用到新任务里</span><h2>应用小测</h2></header>
+<div class="quiz"><script type="application/json">[{"q": "对话快到窗口上限。这轮还要基于已有推理继续核对，先处理什么？", "opts": ["把术语写进 Memory", "用 Compaction 保留推理要点", "改用 BM25 重建文档索引", "把历史对话逐条写进工具结果"], "a": 1, "why": "目标是让当前对话继续。Compaction 用摘要承接。跨 Session 存储应另外处理。", "back": 2}, {"q": "定时建档 Agent 重启后忘了上次等用户补哪一项。怎样改？", "opts": ["缩短任务的轮询间隔", "每次载入全部历史", "把工具定义延迟加载", "保存并读回待补字段"], "a": 3, "why": "事件只能唤醒 Agent。持久保存的进度告诉新 Run 应从哪里接手。", "back": 1}, {"q": "跨会话的合同笔记已经过期，但检索准确找到了它。先做什么？", "opts": ["核对合同并更正笔记", "增加 BM25 的召回数量并重排候选", "对当前对话做 Compaction", "加长每个 Chunk 的语境"], "a": 0, "why": "检索已找到笔记。出问题的是笔记内容，需要 Correction。", "back": 3}, {"q": "三名 Agent 必须同时改同一个文件，后续步骤依赖合并。估算并行收益时还要算什么？", "opts": ["比较各自的上下文上限", "按最快实例估算耗时", "计入等待、合并与返工", "取三名实例的平均耗时"], "a": 2, "why": "独立工作有限时，等待和冲突处理会占用节省的时间。", "back": 4}, {"q": "已经有一个查订单的 Tool。现在想复用每周对账规则和报告版式。放在哪里？", "opts": ["改写订单接口的响应", "打包为对账 Skill", "预先清除工具输出", "按报告版式新增 Tool"], "a": 1, "why": "查询是执行能力。规则、步骤和模板组成可复用的任务做法。", "back": 5}, {"q": "退款 Agent 给出了正确金额。评估员只核对最终答复，会漏掉什么？", "opts": ["评分题目是否使用固定顺序", "用户问题里的币种名称", "摘要是否完整保留用户的所有措辞", "账本是否更新及是否重复调用"], "a": 3, "why": "账本属于实际 Outcome。重复调用要查 Transcript。正确的答复文字无法证明这两点。", "back": 6}, {"q": "跨机器的 Worker 可能收到重复任务。直接照搬 Research 的拆题方法，还缺什么？", "opts": ["消息标识、确认和重投规则", "更长的主 Agent 搜索提示", "交给更多主 Agent 同时汇总", "让主 Agent 扩展搜索范围并重新拆题"], "a": 0, "why": "主从分工决定做哪件事。可靠投递需要可追踪的消息和独立的处理约定。", "back": 6}]</script></div></section>
+<section class="sec" id="refs" data-source-section="s7" data-view="shared" data-toc="原帖与书目"><header><h2>原帖与阅读路线参考</h2></header>
+<div class="links"><a href="https://x.com/SuSu698822/status/2127792615206846971">LofiSu · X 原帖 · 2026 年 12 月 1 日</a></div>
+<aside class="collection-notes">原帖有七篇文章共用<a href="https://t.co/y3IkcNl2iw">同一条短链</a>，展开后只到 <a href="https://www.anthropic.com/engineering">Anthropic Engineering 首页</a>。各节已在这些篇名旁标明。MCP 代码执行一文在上下文和工具两节都出现。</aside>
+<h3>按主题查找推荐文章</h3>
+<nav class="refs" aria-label="按主题查找推荐文章">
+<div class="src"><b>运行与恢复</b></div>
+<div><a href="#r01">持续运行的 Agent</a>　<a href="https://t.co/OOHecuuCL8">原帖短链</a></div>
+<div><a href="#r02">长任务的执行框架</a>　<a href="https://t.co/MaGBNkVWXv">原帖短链</a></div>
+<div><a href="#r03">长期应用开发的框架设计</a>　<a href="https://t.co/hZwYGylDHg">原帖短链</a></div>
+<div><a href="#r04">托管 Agent 的扩展</a>　<a href="https://t.co/mEPeoqqHMR">原帖短链</a></div>
+<div class="src"><b>上下文管理</b></div>
+<div><a href="#r05">上下文工程</a>　<a href="https://t.co/urSHNKe73V">原帖短链</a></div>
+<div><a href="#r06">记忆、压缩与清理</a>　<a href="https://t.co/ra1eeBu0zH">原帖短链</a></div>
+<div><a href="#r07">用 MCP 执行代码</a>　<a href="https://t.co/A6kLdnHb7c">原帖短链</a></div>
+<div class="src"><b>记忆与检索</b></div>
+<div><a href="#r08">记忆的组成</a>　共用首页</div>
+<div><a href="#r09">上下文检索</a>　<a href="https://t.co/HsUETgzopO">原帖短链</a></div>
+<div class="src"><b>多智能体协作</b></div>
+<div><a href="#r10">多智能体研究系统</a>　<a href="https://t.co/okb06yfJe8">原帖短链</a></div>
+<div><a href="#r11">构建有效的 Agent</a>　<a href="https://t.co/uoSnhkLFNy">原帖短链</a></div>
+<div><a href="#r12">并行开发 C 编译器</a>　共用首页</div>
+<div class="src"><b>工具与技能</b></div>
+<div><a href="#r13">工具编写</a>　共用首页</div>
+<div><a href="#r14">Agent Skills</a>　共用首页</div>
+<div><a href="#r07-tool">用 MCP 执行代码</a>　<a href="https://t.co/A6kLdnHb7c">原帖短链</a></div>
+<div class="src"><b>评估与安全</b></div>
+<div><a href="#r15">Agent 评估</a>　共用首页</div>
+<div><a href="#r16">安全评估</a>　共用首页</div>
+<div><a href="#r17">权限提示之外</a>　共用首页</div>
+</nav></section>
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const H=document.documentElement, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
 if(!sections.length)return;
 const ids=new Set($$('[id]').map(n=>n.id));
 sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
 const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
 const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
 const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
-sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+'. '+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
 const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
 const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
 function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
 if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
-function locate(hash){let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
-function jump(target){if(!target)return;H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
-window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump};window.goCard=n=>window.lessonNav.go(n);
-toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
 const key='pos:'+location.pathname;let queued=false,restoring=true;
-function update(){queued=false;let current=sections[0];const line=H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
- count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
- if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:scrollY-(current.getBoundingClientRect().top+scrollY)}))}catch(e){}
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
 }
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
 addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
- if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
 });update();
 })();
 </script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
