@@ -1,0 +1,913 @@
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
+(function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
+window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
+<title>Harness Engineering：如何设计生产级 AI Agent</title><style>
+/* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
+:root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
+html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
+[data-theme=B]{--paper:#fbfbfc;--sheet:#fff;--card:#fff;--ink:#16171a;--ink2:#4a4c55;--meta:#6e707a;--hair:#ececf0;--hair2:#f2f2f5;--blue:#5e6ad2;--blue-soft:#eef0fb;--red:#d4483b;--red-soft:#fdf0ee;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=B]{--paper:#0e0f12;--sheet:#16171b;--card:#16171b;--ink:#e8e9ed;--ink2:#b3b5bd;--meta:#8b8d97;--hair:#26272d;--hair2:#1f2025;--blue:#8b93f0;--blue-soft:rgba(139,147,240,.14);--red:#f0776b}
+[data-theme=A]{--paper:#f7f4ee;--sheet:#fffdf9;--card:#fffdf9;--ink:#2b2722;--ink2:#5f574e;--meta:#8a8076;--hair:#e6dfd3;--hair2:#efe8dc;--blue:#b4532a;--blue-soft:#f6e1d6;--red:#a2461f;--red-soft:#f6e1d6;--green:#5f7a3a;--green-soft:#e7ecd9;--purple:#7a5a8c;--purple-soft:#eee4f1;--serif:"Noto Serif CJK SC","Noto Serif SC","Songti SC",serif;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=A]{--paper:#1b1814;--sheet:#23201b;--card:#23201b;--ink:#ede6da;--ink2:#c7bdaf;--meta:#9b9184;--hair:#3a342c;--hair2:#2d2923;--blue:#e08a5f;--blue-soft:rgba(224,138,95,.15);--red:#e8916a;--red-soft:rgba(232,145,106,.15)}
+[data-theme=C]{--paper:#f3f5fb;--sheet:#fff;--card:#fff;--ink:#1d2340;--ink2:#5a6185;--meta:#8a90ad;--hair:#e6e9f4;--hair2:#eef0f7;--blue:#3b5bfd;--blue-soft:#e8edff;--red:#d4483b;--red-soft:#ffe6e3;--green:#1f9d5c;--green-soft:#e3f7ec;--amber:#d9771e;--amber-soft:#fff1e0;--purple:#7a4bf5;--purple-soft:#f2eaff;--r-lg:20px;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;--sh:0 1px 2px rgba(30,40,90,.04),0 8px 24px rgba(30,40,90,.06)}
+html.dark[data-theme=C]{--paper:#0f1222;--sheet:#181c33;--card:#181c33;--ink:#e6e9fb;--ink2:#aab0d0;--meta:#7d84a8;--hair:#272c48;--hair2:#20253f;--blue:#7d93ff;--blue-soft:rgba(125,147,255,.15);--red:#ff8a7d;--red-soft:rgba(255,138,125,.15);--green-soft:rgba(31,157,92,.18);--amber-soft:rgba(217,119,30,.18);--purple-soft:rgba(122,75,245,.2);--sh:0 1px 2px rgba(0,0,0,.3)}
+:root{--acc2:#8b5cf6;--ease:cubic-bezier(.22,1,.36,1)}
+[data-theme=A]{--acc2:#c98a2b}
+html.dark[data-theme=A]{--paper:#181512;--sheet:#211d18;--card:#211d18;--meta:#a89d8f;--hair:#382f26;--acc2:#e3b15c}
+[data-theme=B]{--paper:#fafafb;--blue:#5b5bd6;--blue-soft:#efeffc;--acc2:#a855f7}
+html.dark[data-theme=B]{--paper:#0c0d10;--sheet:#14151a;--card:#14151a;--ink:#ececf1;--ink2:#babcc6;--meta:#9597a3;--hair:#262830;--hair2:#1c1d23;--blue:#9198ff;--blue-soft:rgba(145,152,255,.14);--acc2:#c084fc}
+[data-theme=C]{--acc2:#06b6d4}
+html.dark[data-theme=C]{--meta:#a3a9b8;--acc2:#22d3ee}
+html.dark{--meta:#a1a7b3}
+[data-theme=B]{--paper:#eef1f5;--hair:#dfe4ea;--hair2:#eef1f5;--green:#16a34a}
+html.dark[data-theme=B]{--paper:#0b0d12;--hair:#252a35;--hair2:#1a1e27}
+[data-theme=C]{--blue:#7b5cff;--blue-soft:#f0ecff;--acc2:#ff5e8a}
+html.dark[data-theme=C]{--paper:#0b0b0f;--sheet:#15151c;--card:#15151c;--ink:#f2f2f5;--ink2:#b8b8c6;--meta:#9a9aab;--hair:#26262f;--hair2:#1d1d25;--blue:#a08bff;--blue-soft:rgba(160,139,255,.14)}
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--fs-xs:12px;--fs-sm:13.5px;--fs-md:15px;--fs-lg:18px;--fs-xl:24px;--fs-2xl:32px;--r-xs:6px;--r-sm:8px;--r-md:10px;--r-lg:12px;--r-xl:18px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--sh-2:0 4px 16px -8px rgba(15,23,42,.22);--sh-3:0 14px 30px -12px rgba(15,23,42,.28);--dur-1:120ms;--dur-2:220ms;--dur-3:420ms;--ease:cubic-bezier(.22,1,.36,1);--ease-in-out:cubic-bezier(.65,0,.35,1);--spring:cubic-bezier(.34,1.3,.64,1);--icon-stroke:2}
+:root{--spring:linear(0,.0089,.0346,.0752,.1286,.1927,.2654,.3445,.4278,.5131,.5983,.6812,.7598,.8325,.8981,.9555,1.0042,1.0441,1.0753,1.0982,1.1134,1.1218,1.1243,1.1218,1.1155,1.1062,1.0949,1.0825,1.0697,1.0571,1.0451,1.034,1.0242,1.0157,1.0085,1.0027,.9982,.995,.9928,.9916,.9912,.9914,.9921,.9931,.9943,.9956,.9968,.998,.999,1)}
+html.dark{--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 4px 16px -8px rgba(0,0,0,.6);--sh-3:0 14px 30px -12px rgba(0,0,0,.7)}
+/* Five reading levels: title / section / subsection / body / note. */
+:root{--reading-width:680px;--toc-width:208px;--rail-width:180px;--reading-gap:28px;--top-height:56px;--body-size:18px;--body-leading:1.8;--finish-space:104px}
+*{box-sizing:border-box}html{scroll-padding-top:72px}html,body{margin:0;background:var(--paper);color:var(--ink);font:var(--body-size)/var(--body-leading) var(--font);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}a{color:var(--blue);text-underline-offset:3px;overflow-wrap:anywhere}a:hover{text-decoration-thickness:2px}button,input,textarea,select{font:inherit;color:inherit}button,a,summary{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}h1{font-size:var(--fs-2xl);margin:8px 0 16px}h2{font-size:var(--fs-xl);margin:8px 0 16px}h3{font-size:var(--fs-lg);margin:24px 0 8px}p{margin:0 0 12px}ul,ol{padding-left:24px}li{margin:4px 0}code{font:.88em var(--mono);background:var(--hair2);padding:1px 4px;border-radius:var(--r-xs)}pre{overflow:auto;white-space:pre;tab-size:4;font:14px/1.65 var(--mono);padding:16px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-md);margin:12px 0}pre code{font:inherit;white-space:inherit;background:none;padding:0}
+.i{display:inline-block;vertical-align:middle;flex:none;width:18px;height:18px;stroke-width:2}.btn,button.opt{min-height:44px;border:1px solid var(--hair);border-radius:var(--r-sm);background:var(--sheet);padding:8px 14px;font-size:var(--fs-md);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn:hover{border-color:var(--blue);background:var(--blue-soft)}.btn.main{background:var(--blue);color:var(--sheet)}.btn.sm{font-size:var(--fs-sm)}textarea{display:block;width:100%;padding:10px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm);resize:vertical}
+.top{position:fixed;inset:0 0 auto;height:var(--top-height);z-index:30;display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--paper);border-bottom:1px solid var(--hair)}.top .course{font-size:var(--fs-sm);font-weight:700;max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .track{flex:1;height:4px;background:var(--hair);border-radius:var(--r-pill);overflow:hidden}.top .track i{display:block;width:0;height:100%;background:var(--blue);transition:width var(--dur-2) var(--ease)}.top .count{font-size:var(--fs-sm);max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toc-toggle{min-width:44px}.top .theme-toggle{font-size:var(--fs-sm);min-height:44px}
+.layout-article .deck,.layout-pair .deck{padding:80px 20px calc(var(--finish-space) + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;min-width:0}.layout-article .sec{position:relative;margin:0 0 32px;padding-top:16px;border-top:1px solid var(--hair);scroll-margin-top:72px;min-width:0}.layout-article .hero{border:0;padding-top:0}.kicker,.meta,.src,.source-anchor,figcaption,caption,.aside{font-size:var(--fs-sm);line-height:1.65}.kicker{display:block;color:var(--blue);font-weight:700}.lede{font-size:var(--fs-lg);font-weight:600}.links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:var(--fs-sm)}.links a{display:inline-flex;align-items:center;min-height:44px}.src{margin:16px 0 0;padding-top:8px;border-top:1px solid var(--hair);color:var(--ink2)}.source-anchor{display:block;color:var(--ink2);margin-top:6px;overflow-wrap:anywhere}.source-anchor a{min-height:44px;display:inline-flex;align-items:center}.src.extra::before{content:'补充 · ';color:var(--amber)}.src.official::before{content:'官方 · ';color:var(--blue)}.src.article::before{content:'原文 · ';color:var(--blue)}
+.toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
+figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+.stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
+/* Shared interactive components. No fixed page/card height. */
+.flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
+/* Paired material stays inside its own container; highlighting never scrolls the page. */
+.pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
+/* A separate toolbar never shares the scrolling code viewport. */
+.heading-source{font-size:var(--fs-xs);margin:0 0 8px}
+.pair.codewalk{grid-template-columns:minmax(0,60%) minmax(0,1fr)}
+.code-panel{position:sticky;top:72px;display:flex;flex-direction:column;min-width:0;max-height:calc(100dvh - 160px);border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);overflow:hidden}
+.code-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex:none;border-bottom:1px solid var(--hair);font-size:var(--fs-xs);color:var(--ink2)}
+.code-panel .pair-source{position:static;max-height:none;min-height:0;flex:1 1 auto;border:0;border-radius:0;box-shadow:none;overflow:auto}
+.code-panel .pair-source pre{width:max-content;min-width:100%}
+dialog.image-dialog{width:calc(100vw - 24px);max-width:none;max-height:92dvh;padding:12px;border:1px solid var(--hair);background:var(--sheet);color:var(--ink);border-radius:var(--r-md);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.75)}.image-dialog img{max-width:none;width:max(100%,min(1400px,180vw));height:auto}.image-dialog .dialog-close{position:sticky;top:0;left:0}.image-open{min-height:44px;border:0;background:transparent;padding:0;display:block;cursor:zoom-in;max-width:100%}.image-open img{max-width:100%}
+/* Only CSS changes the unchanged finish.js button. High specificity beats injected styles. */
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px;z-index:35}html body #quiz-return{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:35;max-width:45vw}
+@media(min-width:1180px){.layout-article .deck{width:var(--reading-width);max-width:none;padding-left:0;padding-right:0;margin-left:max(260px,calc((100vw - 1192px)/2 + 236px));margin-right:0}.layout-article .sec>.doc-body>figure,.layout-article .sec>.doc-body>.table,.layout-article .sec>.codewalk{width:calc(100% + 120px);margin-left:0}.layout-article .aside{position:absolute;left:calc(100% + 28px);top:24px;width:var(--rail-width);margin:0}.layout-article .aside~figure{width:100%}html.layout-article body .fin-btn{left:max(20px,calc((100vw - 1192px)/2));right:auto;max-width:208px}.layout-pair .deck{max-width:1280px;margin-left:236px;margin-right:20px}.layout-pair .toc{width:188px;left:20px}html.layout-pair body .fin-btn{left:20px;right:auto;max-width:188px}}
+@media(max-width:1179px){.toc{display:none;visibility:hidden;left:0;top:var(--top-height);width:min(360px,90vw);max-height:calc(100dvh - 72px);background:var(--sheet);padding:16px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}html.toc-open .toc{display:block;visibility:visible}html.toc-open .toc-backdrop{display:block;position:fixed;inset:var(--top-height) 0 0;background:rgba(0,0,0,.3);z-index:24}}
+@media(max-width:820px){:root{--body-size:17px}.layout-article .deck,.layout-pair .deck{padding-left:18px;padding-right:18px}.top{gap:8px;padding:0 12px}.top .course{display:none}.top .count{max-width:44vw}.top .track{min-width:24px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stories,.compare,.roles{grid-template-columns:minmax(0,1fr)}.argmap ol{grid-template-columns:minmax(0,1fr)}table.data thead,.table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.data,table.data tbody,table.data tr,table.data td,.table table,.table tbody,.table tr,.table td{display:block;width:100%}table.data tr,.table tr{padding:8px 12px;margin-bottom:8px;border:1px solid var(--hair);background:var(--sheet);border-radius:var(--r-md)}table.data td,.table td{border:0;padding:4px 0}td[data-label]::before{content:attr(data-label)'：';font-size:var(--fs-sm);font-weight:700;color:var(--ink2)}.table caption,table.data caption{display:block;width:100%}.pair.codewalk,.pair.read-pair,.pair.material-pair{display:block}.pair-notes{margin-top:12px}.code-panel{top:var(--top-height);max-height:40dvh;z-index:15}.pair-source{top:var(--top-height);max-height:40dvh;z-index:15;box-shadow:var(--sh-1)}.pair-notes .step{scroll-margin-top:calc(40dvh + 80px)}.flow-scroll svg.flow{width:var(--flow-width);max-width:none;height:var(--flow-height)}.sim .flow-scroll svg.flow{width:100%;height:auto}.stack .row{grid-template-columns:22px 64px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.top,.toc,.fin-btn,#quiz-return,.toc-backdrop,.zoom-toggle,.code-toolbar{display:none!important}.layout-article .deck,.layout-pair .deck{margin:0;padding:0;max-width:100%;width:auto}.pair-source,.code-panel{position:static;max-height:none;overflow:visible}.sec{break-inside:auto}figure,.stat{break-inside:avoid}}
+/* Applies after legacy CSS too. Zoom is an intentional local viewport; non-zoom stays unnested. */
+html body .sim .flow-scroll.zoom{overflow:auto;max-height:40dvh;min-height:0;height:auto;overscroll-behavior:contain;scroll-padding:16px;padding:16px}
+html body .sim .flow-scroll.zoom svg.flow{width:var(--flow-width);min-width:var(--flow-width);height:var(--flow-height);max-height:none;flex:none}
+html body .sim .zoom-toggle{min-height:44px;justify-self:start}.layout-deck .sim .body{position:relative}.layout-deck .card{padding-bottom:8px}.layout-deck .deck{bottom:calc(92px + env(safe-area-inset-bottom))}
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px}html.layout-deck .bottom{padding-right:170px;padding-left:12px;height:76px}.layout-deck .btn,.layout-deck .sim .branches label{min-height:44px}.layout-deck details.more summary::before{content:none}.layout-deck .fl-edge.act{animation:none}
+@media(max-width:820px){html.layout-deck .bottom{padding-right:12px;gap:8px}.layout-deck .bottom .btn{padding:8px 10px;font-size:13px}html.layout-deck body .fin-btn{padding:8px 12px;font-size:13px}.layout-deck .card.full:has(.sim)>.head-full{position:sticky;top:0;z-index:4;background:var(--sheet);padding-top:12px;padding-bottom:12px}.layout-deck .sim .body{overflow:visible}.layout-deck .card .stage:has(.sim){overflow:visible}.layout-deck .sim .flow-scroll:not(.zoom){overflow:visible}}
+
+.layout-deck .card.doc.on{display:block;overflow:auto;padding:24px}.layout-deck .card.doc .doc-body{overflow:visible}.layout-deck .hero.card{height:auto}
+
+/* Legacy .stage svg also matches button icons: keep Lucide at its declared size. */
+html body svg.i{width:18px;height:18px;max-height:none;flex:none}
+
+/* Below the desktop sidebar breakpoint, finish lives in the opaque top bar.
+   Reserve its width before laying out the title; keep the deck footer for paging. */
+@media(max-width:1179px){
+ html body .top{gap:8px;padding:0 132px 0 12px;z-index:40;background:var(--paper)}
+ html body .top .course{display:none}
+ html body .top .count{flex:1;min-width:0;max-width:none;font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html body .top .track{position:absolute;left:12px;right:12px;bottom:0;height:2px;min-width:0}
+ html body .top .toc-toggle{width:44px;flex:none;padding:0}
+ html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
+ html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
+}
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
+</style></head><body>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">Harness Engineering：如何设计生产级 AI Agent</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="hero" id="intro"><header><div class="kicker">AI 工程 · 文章导读</div><h1>Harness Engineering：如何设计生产级 AI Agent</h1><div class="byline">Remy Li · 2026-12-10 · 导读约 8 分钟</div><p id="definition">智能体（Agent）第一步做对了，第二步却误读了工具结果。它再走十几步，系统能发现吗？这正是 Harness 要监督的事。</p><nav class="lenses"><a href="#s1">三个阶段</a><a href="#s2">六层架构</a><a href="#s6">上下文焦虑</a><a href="#s7">独立验收</a><a href="https://x.com/i/article/2130988534836453376">阅读原文 ↗</a></nav></header></section>
+<section class="sec" id="s1" data-source-section="s1"><header data-source-section="s2"><h2>有了正确的上下文，执行仍可能跑偏</h2></header>
+<div data-view="precision"><div class="compare close" data-source-section="s3"><div><p id="lead-s1-1" data-points="p01 p02 p03">提示词管表达，上下文管事实。多步任务还得有系统监督执行。</p></div><div><div class="stats"><div class="stat" data-unit="阶段" data-source-lines="27"><b>三个阶段</b><span>指令表达、事实供给与行动监督</span></div></div>
+<p id="note-p01" data-points="p01"><b>三个阶段</b>　大语言模型（LLM）应用大致经历三个阶段。许多团队还停在前两个阶段，难以解释执行中的问题。</p>
+<p id="note-p02" data-points="p02"><b>提示词</b>　大多数人从提示词入手。LLM 对概率分布敏感。角色说明、少量示例（few-shot）和格式约束可能显著改变回答。目标明确的单轮任务尤其需要好提示词。</p>
+<p id="note-p03" data-points="p03"><b>指令的极限</b>　提示词再复杂、再有条理也补不上缺失的事实，不能让模型记住先前的工具调用。信息不足或结果不佳时，模型仍会编造数据。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s3"><div><p id="dense-lead-s1-1" data-points="p01 p02 p03"><small>能力边界</small><strong>读懂要求、拿到事实，都不能保证下一步做对。</strong></p></div><div class="matrix-wrap"><div class="stats"><div class="stat" data-unit="阶段" data-source-lines="27"><b>三个阶段</b><span>指令表达、事实供给与行动监督</span></div></div><table role="table" id="dense-s1-1" data-points="p01 p02 p03"><caption>三个阶段各管什么</caption><tbody>
+<tr><th scope="row">三个阶段</th><td>大语言模型（LLM）应用大致从表达走向事实，再到执行监督。许多团队还停在前两阶段。</td></tr>
+<tr><th scope="row">提示词</th><td>大多数人从这里起步。LLM 对概率敏感，角色说明、few-shot 示例和格式约束可能改变输出，目标明确的单轮任务尤其需要它。</td></tr>
+<tr><th scope="row">指令的极限</th><td>提示词更复杂、更有条理也补不了实时事实。模型仍会忘记工具调用，信息不足或结果差时仍可能编造。</td></tr>
+</tbody></table></div></div></div>
+<figure class="orig" id="fig1" data-asset="fig1"><img src="images/fig1-three-paradigms.jpg" alt="AI 工程的三个阶段"><figcaption>原图 1 · 从左到右，关注点从理解指令转到掌握事实，再到监督行动。</figcaption><p class="source-anchor">出处：Remy Li · <a href="https://x.com/i/article/2130988534836453376">AI 工程的三个阶段</a></p></figure>
+<div data-view="precision"><div class="compare close" data-source-section="s4"><div><p id="lead-s1-2" data-points="p04 p05">计划和第一步都对，第二步却可能读错工具结果。</p></div><div>
+<p id="note-p04" data-points="p04"><b>上下文工程</b>　你可能先用检索增强生成（RAG）补充事实。上下文工程还包括动态检索、注入状态。传回工具输出时要总结工具响应，对话历史则按需选取或截断。及时准确的信息能提升智能体能力。</p>
+<p id="note-p05" data-points="p05"><b>执行漂移</b>　即使上下文正确，第二步也可能误读工具返回值，偏离任务主线。这种执行漂移（Execution Drift）可持续十几步而不被发现。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s4"><div><p id="dense-lead-s1-2" data-points="p04 p05"><small>失效位置</small><strong>信息到位，执行仍可能偏离计划。</strong></p></div><div class="matrix-wrap"><table role="table" id="dense-s1-2" data-points="p04 p05"><caption>从检索到行动</caption><tbody>
+<tr><th scope="row">上下文工程</th><td>可能从 RAG（检索增强生成）起步。动态检索、注入状态、传回工具输出并概括工具响应、选取或截断历史，及时补足事实，提升智能体能力。</td></tr>
+<tr><th scope="row">执行漂移</th><td>Execution Drift 指行动偏离目标。第一步正确，第二步可能误读工具返回值，偏离任务主线。再走十几步系统仍未察觉。</td></tr>
+</tbody></table></div></div></div>
+</section>
+<section class="sec" id="s2" data-source-section="s5"><header data-source-section="s5"><h2>Harness 在模型之外监督行动、发现失败并纠偏</h2></header>
+<div data-view="precision"><div class="compare close" data-source-section="s5"><div><p id="lead-s2-1" data-points="p06 p07">Harness 用确定性规则约束模型的行动。</p></div><div>
+<p id="note-p06" data-points="p06"><b>Harness Engineering</b>　在模型周围建立确定性的监督系统。它给按概率工作的 LLM 施加约束，发现失败，并在执行偏离时纠正方向。</p>
+<p id="note-p07" data-points="p07"><b>Agent 的组成</b>　作者在上一篇把 Agent 拆成 LLM 和 Harness 两部分。即使换成更强的模型，执行中的问题也未必随之消失。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s5"><div><p id="dense-lead-s2-1" data-points="p06 p07"><small>职责分工</small><strong>换模型未必能补上执行监督。</strong></p></div><div class="matrix-wrap"><table role="table" id="dense-s2-1" data-points="p06 p07"><caption>Agent 的两部分</caption><tbody>
+<tr><th scope="row">Harness Engineering</th><td>LLM 按概率生成，确定性系统监督行动、施加约束、发现失败并纠偏。</td></tr>
+<tr><th scope="row">Agent 的组成</th><td>LLM 提供模型能力，Harness 负责执行环境。升级前者未必能修复后者的问题。</td></tr>
+</tbody></table></div></div></div>
+<figure class="orig" id="fig2" data-asset="fig2"><img src="images/fig2-agent-equation.jpg" alt="模型与 Harness 组成 Agent"><figcaption>原图 2 · 图中 Model 是模型，右边的 Agent 还包括周围的执行环境。</figcaption><p class="source-anchor">出处：Remy Li · <a href="https://x.com/i/article/2130988534836453376">模型与 Harness 组成 Agent</a></p></figure>
+<div data-view="precision"><div class="compare close" data-source-section="s6"><div><p id="lead-s2-2" data-points="p08">每一层都针对一类执行问题。</p></div><div><div class="stats"><div class="stat" data-unit="层" data-source-lines="77"><b>六层</b><span>作者按执行中的不同问题划分职责</span></div></div>
+<p id="note-p08" data-points="p08"><b>六层</b>　六层共同监督执行，帮助 Agent 稳定、正确地完成任务。先界定可见信息和可用工具，再安排步骤、保存状态，最后检查结果并处理失败。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s6"><div><p id="dense-lead-s2-2" data-points="p08"><small>架构分工</small><strong>Harness 按故障发生的位置分工。</strong></p></div><div class="matrix-wrap"><div class="stats"><div class="stat" data-unit="层" data-source-lines="77"><b>六层</b><span>作者按执行中的不同问题划分职责</span></div></div><table role="table" id="dense-s2-2" data-points="p08"><caption>监督哪些环节</caption><tbody>
+<tr><th scope="row">六层</th><td>输入与工具、编排与记忆、评估与恢复，共同监督 Agent，帮助它稳定、正确地完成任务。</td></tr>
+</tbody></table></div></div></div>
+<figure class="orig" id="fig3" data-asset="fig3"><img src="images/fig3-six-layers.jpg" alt="Harness 的六层架构"><figcaption>原图 3 · 从上往下看，六层分别管信息、工具、编排、记忆、评估和恢复。</figcaption><p class="source-anchor">出处：Remy Li · <a href="https://x.com/i/article/2130988534836453376">Harness 的六层架构</a></p></figure>
+</section>
+<section class="sec" id="s3" data-source-section="s7"><header data-source-section="s7"><h2>Harness 要限定模型能看什么、何时调用工具</h2></header>
+<div data-view="precision"><div class="compare close" data-source-section="s7"><div><p id="lead-s3-1" data-points="p09">第一层划定信息边界。模型需要分清哪些是必须遵守的规则，哪些只是当前任务的证据。</p></div><div>
+<p id="note-p09" data-points="p09"><b>信息边界</b>　系统规则、任务状态和外部证据混在一起，模型可能漏掉限制。Harness 必须按类型整理信息，明确角色、当前目标和成功标准。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s7"><div><p id="dense-lead-s3-1" data-points="p09"><small>第一层</small><strong>信息混在一起，约束可能被当成噪声。</strong></p></div><div class="matrix-wrap"><table role="table" id="dense-s3-1" data-points="p09"><caption>模型当前能看见什么</caption><tbody>
+<tr><th scope="row">信息边界</th><td>必须写清角色、当前目标、成功标准。系统规则、任务状态与外部证据分开提供，降低漏看约束的风险。</td></tr>
+</tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close" data-source-section="s8"><div><p id="lead-s3-2" data-points="p10 p11 p12">第二层让模型能采取行动。即使工具可用，系统仍要决定该不该调用，以及结果怎么交回模型。</p></div><div>
+<p id="note-p10" data-points="p10"><b>开放能力</b>　没有工具，LLM 只能预测文本。新手容易把工具装得太多。附上全套 Skill 文档看起来更强，实际会分散注意力，诱使模型捏造参数或误用 API。</p>
+<p id="note-p11" data-points="p11"><b>触发搜索</b>　该搜索时不能靠猜测。已经知道答案就停止搜索。</p>
+<p id="note-p12" data-points="p12"><b>交回结果</b>　一次返回几十条 JSON 记录就足以干扰判断。绝不能原样交给模型，Harness 必须先筛选、解析，再总结结果。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s8"><div><p id="dense-lead-s3-2" data-points="p10 p11 p12"><small>第二层</small><strong>限制工具的数量、用法和调用时机，返回值也要处理。</strong></p></div><div class="matrix-wrap"><table role="table" id="dense-s3-2" data-points="p10 p11 p12"><caption>一次调用的前后</caption><tbody>
+<tr><th scope="row">开放能力</th><td>LLM 原本只能预测文本，工具让它能行动。新手容易装太多工具。堆满 Skill 文档看起来周全，模型却会分心、虚构参数或用错 API。</td></tr>
+<tr><th scope="row">触发搜索</th><td>缺事实时搜索，禁止猜测。答案已知就停。</td></tr>
+<tr><th scope="row">交回结果</th><td>几十条 JSON 就能干扰上下文。禁止直传，必须经 Harness 筛选、解析和总结。</td></tr>
+</tbody></table></div></div></div>
+</section>
+<section class="sec" id="s4" data-source-section="s9"><header data-source-section="s9"><h2>Harness 规定步骤，单独保存任务进度</h2></header>
+<div data-view="precision"><div class="compare close" data-source-section="s9"><div><p id="lead-s4-1" data-points="p13 p14">第三层决定先做什么。模型会用每项技能，也可能把顺序弄错。</p></div><div>
+<p id="note-p13" data-points="p13"><b>常见失误</b>　模型经常在衔接技能时出错。它像不熟悉标准操作流程（SOP）的新手。缺少编排时，可能来回跳转、跳过验证或过早作答。</p>
+<p id="note-p14" data-points="p14"><b>规定顺序</b>　由确定性系统负责严格的执行流程。Harness 先弄清目标，盘点信息并补齐缺口。分析、生成后，经过验证才能输出。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s9"><div><p id="dense-lead-s4-1" data-points="p13 p14"><small>第三层</small><strong>把顺序交给确定性系统，避免缺资料就动笔。</strong></p></div><div class="matrix-wrap"><table role="table" id="dense-s4-1" data-points="p13 p14"><caption>编排如何防止跳步</caption><tbody>
+<tr><th scope="row">常见失误</th><td>模型经常像不熟悉 SOP 的新手，可能来回跳转、漏验证、提前作答。</td></tr>
+<tr><th scope="row">规定顺序</th><td>Harness 用确定性系统规定执行流程，按目标确认 → 信息盘点 → 补缺 → 分析 → 生成 → 验证 → 输出推进。</td></tr>
+</tbody></table></div></div></div>
+<figure class="orig" id="fig4" data-asset="fig4"><img src="images/fig4-orchestration-memory.jpg" alt="任务编排与记忆"><figcaption>原图 4 · 左边是执行次序，右边是各自保存的三类记忆。</figcaption><p class="source-anchor">出处：Remy Li · <a href="https://x.com/i/article/2130988534836453376">任务编排与记忆</a></p></figure>
+<div data-view="precision"><div class="compare close" data-source-section="s10"><div><p id="lead-s4-2" data-points="p15 p16">第四层让下一步接得上上一步。任务进行到哪儿，不能靠重读整段聊天来判断。</p></div><div><div class="stats"><div class="stat" data-unit="类" data-source-lines="121"><b>三类</b><span>按用途区分任务、会话和跨会话记忆</span></div></div>
+<p id="note-p15" data-points="p15"><b>三类记忆</b>　不保存状态，每一步都得重新开始。任务状态记进度、待办和已确认事项。中间结果保存本次会话的结论。长期记忆保存跨会话的用户偏好与背景。</p>
+<p id="note-p16" data-points="p16"><b>分开管理</b>　务必把任务状态与对话历史分开。混存会让上下文窗口膨胀、结构混乱，模型的表现也会下降。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s10"><div><p id="dense-lead-s4-2" data-points="p15 p16"><small>第四层</small><strong>状态让任务延续，聊天记录另存。</strong></p></div><div class="matrix-wrap"><div class="stats"><div class="stat" data-unit="类" data-source-lines="121"><b>三类</b><span>按用途区分任务、会话和跨会话记忆</span></div></div><table role="table" id="dense-s4-2" data-points="p15 p16"><caption>按保留范围区分记忆</caption><tbody>
+<tr><th scope="row">三类记忆</th><td>无状态就会失忆。任务状态记进度、待办、已确认事项。中间结果记本轮会话结论。长期记忆跨会话保留偏好与背景。</td></tr>
+<tr><th scope="row">分开管理</th><td>务必将任务状态与对话历史分存，混存会使上下文窗口膨胀、结构混乱、表现下降。</td></tr>
+</tbody></table></div></div></div>
+</section>
+<section class="sec" id="s5" data-source-section="s11"><header data-source-section="s11"><h2>系统必须持续验证结果，还要能在失败后恢复</h2></header>
+<div data-view="precision"><div class="compare close" data-source-section="s11"><div><p id="lead-s5-1" data-points="p17 p18">第五层独立验收。模型说自己做完了，系统还得拿出能证明结果正确的证据。</p></div><div>
+<p id="note-p17" data-points="p17"><b>验收缺口</b>　初级智能体往往一生成结果就宣布成功，缺少评估。模型自评时可能把坏代码判为可运行，给答非所问的回复打高分。事后靠人工审核又太慢，难以规模化。</p>
+<p id="note-p18" data-points="p18"><b>可观测性</b>　Harness 必须持续做独立的自动化检查。接入测试环境检查输出，用日志记录过程，跟踪指标并分析错误。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s11"><div><p id="dense-lead-s5-1" data-points="p17 p18"><small>第五层</small><strong>持续验证依靠独立检查，生成者自评不可靠。</strong></p></div><div class="matrix-wrap"><table role="table" id="dense-s5-1" data-points="p17 p18"><caption>谁判断任务成功</caption><tbody>
+<tr><th scope="row">验收缺口</th><td>初级系统往往生成结果就宣布成功，省去评估。自评可能放过坏代码或无效回答，人工审核慢且难规模化。</td></tr>
+<tr><th scope="row">可观测性</th><td>Harness 必须持续用独立的自动化工具检查输出，接入测试环境，记日志、追踪指标、分析错误。</td></tr>
+</tbody></table></div></div></div>
+<figure class="orig" id="fig5" data-asset="fig5"><img src="images/fig5-eval-recovery.jpg" alt="评估与故障恢复"><figcaption>原图 5 · 左边用测试和指标发现问题，右边回到已知稳定状态。</figcaption><p class="source-anchor">出处：Remy Li · <a href="https://x.com/i/article/2130988534836453376">评估与故障恢复</a></p></figure>
+<div data-view="precision"><div class="compare close" data-source-section="s12"><div><p id="lead-s5-2" data-points="p19 p20">第六层规定哪些动作不能做，在哪里检查，以及检查失败后从哪里继续。</p></div><div>
+<p id="note-p19" data-points="p19"><b>故障</b>　API 超时、文件格式可能有误，搜索结果也可能不准。缺少恢复机制，每次失败都得由人从头启动。</p>
+<p id="note-p20" data-points="p20"><b>处理</b>　用硬编码规则禁止越界操作。在输出前后核对模式、格式和约束。失败时可重试、切到备用路径，或回滚到最近的稳定状态。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s12"><div><p id="dense-lead-s5-2" data-points="p19 p20"><small>第六层</small><strong>预先写好禁止项和恢复办法，避免每次都靠人重启。</strong></p></div><div class="matrix-wrap"><table role="table" id="dense-s5-2" data-points="p19 p20"><caption>失败前后怎么处理</caption><tbody>
+<tr><th scope="row">故障</th><td>API 超时，文件格式可能出错，搜索结果可能失真。无恢复机制就得人工重启。</td></tr>
+<tr><th scope="row">处理</th><td>硬编码约束划定禁区。输出前后查模式、格式和约束。可重试、走备用路径或回滚至最近的稳定状态。</td></tr>
+</tbody></table></div></div></div>
+</section>
+<section class="sec" id="s6" data-source-section="s13"><header data-source-section="s13"><h2>压缩能减少用量，却不能重置模型的认知状态</h2></header>
+<div data-view="precision"><div class="compare close" data-source-section="s13"><div><p id="lead-s6-1" data-points="p21 p22">对话越长，越要留意模型有没有忘记目标、略过验证。</p></div><div><div class="stats"><div class="stat" data-unit="轮" data-source-lines="165"><b>几十轮</b><span>同一任务反复修改时，对话可能达到的轮数</span></div></div>
+<p id="note-p21" data-points="p21"><b>高风险环节</b>　实际任务往往反复修改、调试结果。你可能聊十几轮甚至几十轮。六层保障也可能失效，尤其是信息边界、记忆与状态、评估与可观测性。</p>
+<p id="note-p22" data-points="p22"><b>上下文焦虑</b>　上下文累积到接近上限时，模型可能遗漏细节、忘记核心目标。它还会给出毫无依据的结论，甚至跳过验证。Anthropic 称之为上下文焦虑（Context Anxiety）。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s13"><div><p id="dense-lead-s6-1" data-points="p21 p22"><small>故障信号</small><strong>上下文累积到接近上限时，模型可能急着交差。</strong></p></div><div class="matrix-wrap"><div class="stats"><div class="stat" data-unit="轮" data-source-lines="165"><b>几十轮</b><span>同一任务反复修改时，对话可能达到的轮数</span></div></div><table role="table" id="dense-s6-1" data-points="p21 p22"><caption>长任务中哪些环节可能失效</caption><tbody>
+<tr><th scope="row">高风险环节</th><td>反复修改、调试结果往往拉长会话，可能达十几轮甚至几十轮。信息边界、记忆与状态、评估与可观测性尤其可能失效。</td></tr>
+<tr><th scope="row">上下文焦虑</th><td>Anthropic 称为 Context Anxiety。模型可能忘记核心目标和细节、作出毫无依据的结论、跳过验证。</td></tr>
+</tbody></table></div></div></div>
+<div data-view="precision"><div class="compare close" data-source-section="s13"><div><p id="lead-s6-2" data-points="p23 p24 p25">压缩后要决定谁来接手。工具说明则按需提供。</p></div><div>
+<p id="note-p23" data-points="p23"><b>压缩</b>　压缩把历史变成摘要，再交回当前模型继续。这样节省 token，却不能重置认知状态，也消除不了注意力分散。</p>
+<p id="note-p24" data-points="p24"><b>Context Reset</b>　上下文过大时，让新实例接收摘要，避免混乱继续累积。Anthropic 称之为上下文重置。</p>
+<p id="note-p25" data-points="p25"><b>渐进式披露</b>　Progressive Disclosure 先给最少的必要工具。不要一次开放整个库。等任务需要某项能力，再提供对应文档和参数，减轻判断负担。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s13"><div><p id="dense-lead-s6-2" data-points="p23 p24 p25"><small>干预时机</small><strong>摘要减量，重置换实例，渐进式披露控制新增信息。</strong></p></div><div class="matrix-wrap"><table role="table" id="dense-s6-2" data-points="p23 p24 p25"><caption>摘要交给谁，工具何时给</caption><tbody>
+<tr><th scope="row">压缩</th><td>摘要交回原实例，减少 token。认知状态未重置，注意力仍分散。</td></tr>
+<tr><th scope="row">Context Reset</th><td>Anthropic 在上下文过大时把摘要交给新实例，从较干净的状态继续。</td></tr>
+<tr><th scope="row">渐进式披露</th><td>Progressive Disclosure 要求起初只给必需工具，按需补文档和参数，防止信息过载。</td></tr>
+</tbody></table></div></div></div>
+</section>
+<section class="sec" id="s7" data-source-section="s14"><header data-source-section="s14"><h2>生成和评估分开，验收要看实际结果</h2></header>
+<div data-view="precision"><div class="compare close" data-source-section="s14"><div><p id="lead-s7-1" data-points="p26 p27">上下文整理好了，模型仍可能把没做完的任务报成成功。验收需要独立于生成过程。</p></div><div><div class="stats"><div class="stat" data-unit="小时" data-source-lines="193"><b>数小时</b><span>Anthropic 实验中的自主编码会话时长</span></div></div>
+<p id="note-p26" data-points="p26"><b>分工</b>　Progressive Disclosure 管何时给信息。Context Reset 管何时重新开始。仍可能误报成功。需要第五层独立验收和第六层约束与恢复来处理错误。</p>
+<p id="note-p27" data-points="p27"><b>实验范围</b>　据作者转述，Anthropic 的三角色实验持续了数小时。智能体自主编码，生成了功能较完整的全栈应用。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s14"><div><p id="dense-lead-s7-1" data-points="p26 p27"><small>验收缺口</small><strong>输入清楚，结果仍可能出错。</strong></p></div><div class="matrix-wrap"><div class="stats"><div class="stat" data-unit="小时" data-source-lines="193"><b>数小时</b><span>Anthropic 实验中的自主编码会话时长</span></div></div><table role="table" id="dense-s7-1" data-points="p26 p27"><caption>上下文管理的边界</caption><tbody>
+<tr><th scope="row">分工</th><td>Progressive Disclosure 管披露，Context Reset 管重启。仍可能误报完成，需第五层验收、第六层约束与恢复。</td></tr>
+<tr><th scope="row">实验范围</th><td>Anthropic 三角色实验持续数小时，自主编码产出功能较完整的全栈应用。</td></tr>
+</tbody></table></div></div></div>
+<figure class="orig" id="fig6" data-asset="fig6"><img src="images/fig6-decoupled-eval.jpg" alt="规划、生成与独立评估"><figcaption>原图 6 · 评估器把问题交回生成器，修改之后还要再验。</figcaption><p class="source-anchor">出处：Remy Li · <a href="https://x.com/i/article/2130988534836453376">规划、生成与独立评估</a></p></figure>
+<div data-view="precision"><div class="compare close" data-source-section="s14"><div><p id="lead-s7-2" data-points="p28 p29 p30">规划器写清验收依据，生成器按规格执行，评估器亲自检查交付物。</p></div><div>
+<p id="note-p28" data-points="p28"><b>角色</b>　规划器（Planner）把模糊需求写成工程规格和步骤。生成器（Generator）照此实现。评估器（Evaluator）在功能上独立。它按规划器的要求验收，不能只听生成器说做完了、做好了。</p>
+<p id="note-p29" data-points="p29"><b>UI 验收</b>　做 UI 时，Evaluator 不能只读代码。它要点击渲染出来的界面，检查视觉布局，测试不同交互状态。</p>
+<p id="note-p30" data-points="p30"><b>Codex 案例</b>　OpenAI 让智能体启动应用，操作浏览器并截图。它还会查询日志和指标。它据此复现问题，修改代码后再检查，直到有证据支持验收。</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s14"><div><p id="dense-lead-s7-2" data-points="p28 p29 p30"><small>验证方法</small><strong>让评估器按规划器的要求验收，直接操作应用。</strong></p></div><div class="matrix-wrap"><table role="table" id="dense-s7-2" data-points="p28 p29 p30"><caption>从工程规格到复查</caption><tbody>
+<tr><th scope="row">角色</th><td>规划器 Planner 把模糊需求写成规格和步骤，生成器 Generator 依次实现，评估器 Evaluator 独立按规格验收，不能只听对方说做完了、做好了。</td></tr>
+<tr><th scope="row">UI 验收</th><td>Evaluator 不能只读代码，要点击实际界面、核对布局、测试交互状态。</td></tr>
+<tr><th scope="row">Codex 案例</th><td>OpenAI 让智能体启动应用、操作浏览器、截图、查日志和指标。复现后修改代码，反复检查到有可观察的证据。</td></tr>
+</tbody></table></div></div></div>
+</section>
+<section class="sec" id="s8" data-source-section="s15"><header data-source-section="s15"><h2>从具体失效点判断先补哪一层</h2></header>
+<div data-view="precision"><div class="compare close" data-source-section="s15"><div><p id="lead-s8-1" data-points="p31 p32">把演示版推向生产，先找出任务在哪一步跑偏，再看系统能否发现、能否接着做。</p></div><div><div class="stats"><div class="stat" data-unit="个" data-source-lines="215"><b>三个问题</b><span>定位偏差、查找证据、确认恢复点</span></div></div>
+<p id="note-p31" data-points="p31"><b>职责</b>　基础模型提供推理和生成能力。Harness 决定这些能力能否稳定发挥。系统能否及时发现失败、恢复并继续执行，也取决于它。</p>
+<p id="note-p32" data-points="p32"><b>三个问题</b>　作者建议先问三个问题。哪一步最容易出现偏差？系统拿什么证据判断？失败后能从哪一步恢复？</p>
+</div></div></div>
+<div data-view="dense"><div class="compare manual" data-source-section="s15"><div><p id="dense-lead-s8-1" data-points="p31 p32"><small>生产前检查</small><strong>定位失败步骤，再决定优先改哪一层。</strong></p></div><div class="matrix-wrap"><div class="stats"><div class="stat" data-unit="个" data-source-lines="215"><b>三个问题</b><span>定位偏差、查找证据、确认恢复点</span></div></div><table role="table" id="dense-s8-1" data-points="p31 p32"><caption>能力与交付</caption><tbody>
+<tr><th scope="row">职责</th><td>基础模型管推理与生成。Harness 管稳定执行、及时发现失败和恢复任务。</td></tr>
+<tr><th scope="row">三个问题</th><td>哪里最容易出现偏差？什么证据能发现它？从哪一步恢复？</td></tr>
+</tbody></table></div></div></div>
+</section>
+<section class="sec" data-view="shared" id="s9"><h2>小测 · 找出执行中的失效点</h2><div class="quiz"><script type="application/json">[{"q": "检索给出了正确事实，模型却误读工具结果，连续执行了错误计划。这暴露了什么问题？", "opts": ["单轮提示缺少格式要求", "执行漂移没有被及时发现", "长期偏好没有跨会话保存"], "a": 1, "why": "信息已经到位。偏差发生在执行过程中，系统也没有及时纠正。", "back": 1}, {"q": "搜索工具返回几十条 JSON 记录，下一步怎样处理？", "opts": ["筛选、解析并总结，再给模型", "全部回传，让模型决定哪些有用", "重复搜索，直到只剩一条记录"], "a": 0, "why": "未经处理的输出会干扰上下文。Harness 应先处理返回值。", "back": 3}, {"q": "任务要跨轮继续，哪种记录最方便判断接下来做什么？", "opts": ["按时间保留每轮的全部对话", "只保存用户的长期偏好", "单列当前步骤、待办与已确认项"], "a": 2, "why": "任务状态直接记录进度。会话结论和用户偏好有各自的用途。", "back": 4}, {"q": "测试发现输出格式错误，重试也失败了。怎样避免人工从头重启？", "opts": ["让生成器重新声明完成", "改走备用路径或回滚至最近稳定状态", "把失败记录追加到对话后继续输出"], "a": 1, "why": "检查只负责发现问题，恢复机制还要能切换路径或回滚。", "back": 5}, {"q": "历史已经压缩，模型仍然跳过验证。哪项符合上下文重置？", "opts": ["让当前实例反复阅读摘要", "向当前实例开放所有工具", "让新实例接收摘要后继续"], "a": 2, "why": "压缩减少用量，重置还要更换接手任务的实例。", "back": 6}, {"q": "生成器报告界面已完成，评估器怎样验收？", "opts": ["按规格操作渲染后的界面并检查状态", "核对生成器的总结是否覆盖规格", "只审查代码里是否有相关控件"], "a": 0, "why": "界面行为需要实际操作才能验证，代码和完成报告都不能代替观察。", "back": 7}]</script></div></section>
+<section class="sec" data-view="shared" id="refs" data-source-section="s16"><h2>原文与相关链接</h2><nav class="refs-grid"><a href="https://x.com/i/article/2130988534836453376">Remy Li 原文</a>
+<a href="https://x.com/theRemyLi/status/2131010243274625478">原帖 ↗</a>
+<a href="https://x.com/theRemyLi/status/2112926423107399752">上一篇 ↗</a>
+<a href="https://www.anthropic.com/research/harness-design-long-running-apps">Anthropic ↗</a>
+<a href="https://openai.com/index/harness-engineering/">OpenAI ↗</a>
+</nav></section></main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+if(!sections.length)return;
+const ids=new Set($$('[id]').map(n=>n.id));
+sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
+const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
+const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
+const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
+const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
+function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
+if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+const key='pos:'+location.pathname;let queued=false,restoring=true;
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
+}
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+});update();
+})();
+</script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
+(function(root){
+function delta(start,end,low,high,pad=16){if(start<low+pad)return start-low-pad;if(end>high-pad)return end-high+pad;return 0}
+function focus(svg,scroller){
+ let frame=scroller.getBoundingClientRect(),bottom=innerHeight-88;
+ const top=document.querySelector('.top')?.getBoundingClientRect().bottom||56;
+ if(frame.bottom<=top||frame.top+112>bottom){
+  scroller.closest('.sim').scrollIntoView({block:'start',behavior:'instant'});
+  frame=scroller.getBoundingClientRect();
+ }
+ for(let p=scroller.parentElement;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowY)){const r=p.getBoundingClientRect();bottom=Math.min(bottom,r.top+p.clientHeight)}}
+ const space=Math.max(112,Math.min(innerHeight*.4,bottom-frame.top));scroller.style.maxHeight=space+'px';
+ frame=scroller.getBoundingClientRect();const node=svg.querySelector('.fl-node.act');if(!node)return;const r=node.getBoundingClientRect();
+ scroller.scrollTop+=delta(r.top,r.bottom,frame.top,frame.top+scroller.clientHeight);
+ scroller.scrollLeft+=delta(r.left,r.right,frame.left,frame.left+scroller.clientWidth);
+}
+root.LessonGeometry={delta,focus};if(typeof module!=='undefined')module.exports={delta,focus};
+})(typeof window==='undefined'?globalThis:window);
+</script><script>/* Shared material/explanation pairing, original-image dialog and copy actions. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],ic=window.lessonIcon;
+window.lessonCopy=async(text,button)=>{try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);else{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();if(!document.execCommand('copy'))throw Error('copy');t.remove()}button.textContent='已复制'}catch(e){button.textContent='复制未成功，请选中文字复制'}};
+$$('.pair.codewalk,.pair.read-pair,.pair.material-pair').forEach(pair=>{
+ const source=$('.pair-source',pair),notes=$('.pair-notes',pair);if(!source||!notes)return;
+ const pre=$('pre[data-lines]',source),code=pre&&$('code',pre),steps=$$('.step',notes);let lines=[],raw='';
+ if(code){raw=code.textContent;const first=Number(pre.dataset.lines)||1;code.textContent='';const pieces=raw.replace(/\n$/,'').split('\n');pieces.forEach((text,i)=>{const line=document.createElement('span');line.className='code-line';line.dataset.line=String(first+i);line.textContent=text;code.appendChild(line);lines.push(line)});
+  const panel=document.createElement('div');panel.className='code-panel';source.before(panel);
+  const toolbar=document.createElement('div');toolbar.className='code-toolbar';
+  const hint=document.createElement('span');hint.className='code-scroll-hint';hint.textContent='长行可横向滚动';
+  const button=document.createElement('button');button.className='btn sm copy-code';button.innerHTML=ic('copy')+' 复制代码';button.onclick=()=>window.lessonCopy(raw,button);
+  toolbar.append(hint,button);panel.append(toolbar,source);
+ }
+ let active=null;
+ function select(step){if(!step||active===step)return;active=step;steps.forEach(s=>s.classList.toggle('is-active',s===step));let targets=[];
+  if(code){const ranges=(step.dataset.hl||'').split(',').map(v=>v.split('-').map(Number));lines.forEach(line=>{const n=Number(line.dataset.line),on=ranges.some(([a,b=a])=>n>=a&&n<=b);line.classList.toggle('hl',on);if(on)targets.push(line)})}
+  else{const ids=(step.dataset.explains||step.dataset.target||'').split(/\s+/);$$('.source-block,[data-material]',source).forEach(block=>{const on=ids.includes(block.dataset.sourceId||block.id);block.classList.toggle('is-active',on);if(on)targets.push(block)})}
+  if(targets.length){const a=targets[0].getBoundingClientRect(),b=targets[targets.length-1].getBoundingClientRect(),r=source.getBoundingClientRect();const bottom=r.top+source.clientHeight;source.scrollTop+=b.bottom-a.top>source.clientHeight-32?a.top-r.top-16:window.LessonGeometry.delta(a.top,b.bottom,r.top,bottom)}
+ }
+ const update=()=>{
+  const rect=notes.getBoundingClientRect(),material=source.closest('.code-panel')||source;
+  const top=Math.max(0,$(".top")?.getBoundingClientRect().bottom||0,innerWidth<=820?material.getBoundingClientRect().bottom:0),bottom=Math.min(innerHeight,rect.bottom);
+  if(bottom<=top)return;
+  const line=top+(bottom-top)*.4;let step=steps[0];
+  for(const s of steps)if(s.getBoundingClientRect().top<=line)step=s;
+  const last=steps.at(-1),lastRect=last?.getBoundingClientRect();
+  if(scrollY+innerHeight>=document.documentElement.scrollHeight-2&&lastRect?.top<bottom&&lastRect.bottom>top)step=last;
+  select(step);
+ };
+ let queued=false;addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;update()})}},{passive:true});addEventListener('resize',update);
+ steps.forEach(step=>{step.addEventListener('focusin',()=>select(step));step.addEventListener('click',e=>{select(step);const a=e.target.closest('a');if(a?.hash&&source.querySelector(a.hash)){e.preventDefault();source.focus()}})});select(steps[0]);addEventListener('load',update);
+});
+$$('figure img').forEach(img=>{const button=document.createElement('button');button.className='image-open';button.type='button';button.setAttribute('aria-label','放大图片：'+img.alt);img.replaceWith(button);button.appendChild(img);button.onclick=()=>{
+ const dialog=document.createElement('dialog');dialog.className='image-dialog';dialog.setAttribute('aria-label',img.alt);const close=document.createElement('button');close.className='btn dialog-close';close.innerHTML=ic('x')+' 关闭';const large=img.cloneNode();large.removeAttribute('loading');dialog.append(close,large);document.body.appendChild(dialog);close.onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>{dialog.remove();button.focus()});dialog.showModal();close.focus();
+}});
+$$('details.more summary').forEach(s=>{if(!s.textContent.trim())s.textContent='展开细节';s.insertAdjacentHTML('afterbegin',ic('chevron-right'))});
+})();
+</script><script>/* 学习搭子 固定组件库 — 不要在课程里改这个文件。 */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const data=(box,kind)=>JSON.parse(box.querySelector('script[type="application/json"]')?.textContent||box.dataset[kind]);
+const ic=window.lessonIcon;
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function component(selector,render){
+  $$(selector).forEach(box=>{try{render(box)}catch(error){
+    const message=document.createElement('p');message.className='component-error';
+    message.textContent='这张图的数据有误';message.setAttribute('role','status');
+    box.replaceWith(message);console.error('组件数据有误',error);
+  }});
+}
+
+/* ---------- flow：用 JSON 画流程图 ----------
+ spec = {w,h,nodes:[{id,x,y,t,s?,c?,w?}],edges:[{f,t,l?,bend?}]}  节点坐标是中心点 */
+function drawFlow(svg,spec){
+  svg.innerHTML='';
+  const defs=el('defs',{},svg);
+  [['a','var(--meta)'],['b','var(--blue)'],['red','var(--amber)'],['amber','var(--amber)'],['green','var(--green)']].forEach(([id,c])=>{const m=el('marker',{id:'ar'+id+svg.dataset.uid,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m)});
+  const N={};spec.nodes.forEach(n=>N[n.id]={...n,w:n.w||150,h:n.h||(n.s?70:56)});
+  const ns=Object.values(N);
+  let x0=Math.min(...ns.map(n=>n.x-n.w/2)),x1=Math.max(...ns.map(n=>n.x+n.w/2)),y0=Math.min(...ns.map(n=>n.y-n.h/2)),y1=Math.max(...ns.map(n=>n.y+n.h/2));
+  const B={x0,x1,y0,y1};
+  const eg=el('g',{},svg),ng=el('g',{},svg);svg._edges={};svg._nodes={};
+  const clip=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;const s=Math.min(Math.abs((a.w/2+6)/(dx||1e-9)),Math.abs((a.h/2+6)/(dy||1e-9)));return[a.x+dx*s,a.y+dy*s]};
+  spec.edges.forEach(e=>{const a=N[e.f],b=N[e.t];let d,lx,ly;
+    if(e.route){ /* 沿外圈走的直角线：top|bottom|left|right，lane 控制离外框的距离 */
+      const g=30+(e.lane||0)*30,oa=e.oa||0,ob=e.ob||0;
+      if(e.route==='top'||e.route==='bottom'){const t=e.route==='top',Y=t?B.y0-g:B.y1+g,ya=a.y+(t?-1:1)*(a.h/2+2),yb=b.y+(t?-1:1)*(b.h/2+8);
+        d=`M${a.x+oa},${ya} V${Y} H${b.x+ob} V${yb}`;lx=(a.x+oa+b.x+ob)/2;ly=Y+(t?-8:18);
+        t?(y0=Math.min(y0,Y-26)):(y1=Math.max(y1,Y+26));}
+      else{const l=e.route==='left',X=l?B.x0-g:B.x1+g,xa=a.x+(l?-1:1)*(a.w/2+2),xb=b.x+(l?-1:1)*(b.w/2+8);
+        d=`M${xa},${a.y+oa} H${X} V${b.y+ob} H${xb}`;lx=X+(l?-8:8);ly=(a.y+b.y)/2;
+        l?(x0=Math.min(x0,X-90)):(x1=Math.max(x1,X+90));}
+    }else{const[p1,q1]=clip(a,b),[p2,q2]=clip(b,a);const mx=(p1+p2)/2,my=(q1+q2)/2,len=Math.hypot(p2-p1,q2-q1)||1,bd=e.bend||0;
+      const cx=mx-(q2-q1)/len*bd,cy=my+(p2-p1)/len*bd;d=`M${p1},${q1} Q${cx},${cy} ${p2},${q2}`;
+      const qx=.25*p1+.5*cx+.25*p2,qy=.25*q1+.5*cy+.25*q2,sg=bd>=0?1:-1;lx=qx-(q2-q1)/len*sg*14;ly=qy+(p2-p1)/len*sg*14+4;}
+    const mk=e.c||'a';const p=el('path',{d,class:'fl-edge '+(e.c||''),'marker-end':`url(#ar${mk}${svg.dataset.uid})`},eg);p._mk=mk;
+    let lab=null;if(e.l){const anc=e.route==='left'?'end':e.route==='right'?'start':'middle';lab=el('text',{x:lx,y:ly,'text-anchor':anc,class:'fl-elab '+(e.c||''),stroke:'var(--paper)','stroke-width':5,'paint-order':'stroke'},eg);lab.textContent=e.l}
+    svg._edges[e.f+'>'+e.t]={p,lab}});
+  ns.forEach(n=>{const g=el('g',{class:'fl-node '+(n.c||'')},ng);
+    el('rect',{x:n.x-n.w/2,y:n.y-n.h/2,width:n.w,height:n.h,rx:14},g);
+    const t=el('text',{x:n.x,y:n.y+(n.s?-4:6),'text-anchor':'middle'},g);t.textContent=n.t;
+    if(n.s){const s=el('text',{x:n.x,y:n.y+18,'text-anchor':'middle',class:'sub'},g);s.textContent=n.s}
+    svg._nodes[n.id]=g});
+  /* 自动贴合：viewBox 只包住内容，图会放大填满面板 */
+  const P=spec.pad??8,W=x1-x0+2*P,H=y1-y0+2*P+20;
+  svg.setAttribute('viewBox',`${x0-P} ${y0-P-10} ${W} ${H}`);
+  svg.style.setProperty('--flow-width',W+'px');svg.style.setProperty('--flow-height',H+'px');
+  const scroll=document.createElement('div');scroll.className='flow-scroll';
+  svg.replaceWith(scroll);scroll.appendChild(svg);
+  if(!scroll.closest('.sim')&&W>innerWidth-78){const t=document.createElement('p');t.className='flow-tip';t.textContent='← 左右滑动看全图 →';scroll.after(t)}
+  svg._set=(act,edge)=>{for(const k in svg._nodes)svg._nodes[k].classList.toggle('act',k===act);
+    for(const k in svg._edges){const on=k===edge,E=svg._edges[k];E.p.classList.toggle('act',on);E.p.setAttribute('marker-end',`url(#ar${on?'b':E.p._mk}${svg.dataset.uid})`);E.lab&&E.lab.classList.toggle('act',on)}};
+  svg._set(svg.dataset.act,svg.dataset.edge);
+  svg._center=()=>{if(!matchMedia('(max-width:820px)').matches)return;
+    const active=Object.values(svg._nodes).find(n=>n.classList.contains('act'));if(!active)return;
+    const a=active.getBoundingClientRect(),r=scroll.getBoundingClientRect();
+    scroll.scrollLeft+=a.left+a.width/2-r.left-r.width/2;
+  };
+}
+let uid=0;
+component('svg.flow',s=>{s.dataset.uid=++uid;drawFlow(s,data(s,'flow'))});
+
+/* ---------- sim：一步步走的模拟器 ----------
+ data-sim = {flow:{...}, steps:[{act,edge,msg:{r:user|asst|tool|err|sys,n?,t},say}], alt?:{label,steps:[...]}} */
+component('.sim',box=>{
+  const spec=data(box,'sim');if(spec.alt&&!spec.alts)spec.alts=[spec.alt];const AL=spec.alts||[];const gname='br'+(++uid);
+  box.innerHTML=`<div class="ctl"><button class="btn sm" data-a="step">下一步</button><button class="btn sm" data-a="play">${ic("play")} 自动</button><button class="btn sm" data-a="reset">重置</button>
+   <label>速度 <input type="range" min="300" max="2500" step="100" value="1200"></label></div>${AL.length?`<div class="ctl branches"><label><input type="radio" name="${gname}" value="-1" checked> ${esc(spec.label||'正常路径')}</label>${AL.map((a,j)=>`<label><input type="radio" name="${gname}" value="${j}"> ${esc(a.label)}</label>`).join('')}</div>`:''}
+   <div class="body"><svg class="flow"></svg><div class="log"></div></div><div class="narr"></div>`;
+  if(spec.layout==='wide')box.classList.add('wide');
+  const svg=$('.body > svg.flow',box);svg.dataset.uid=++uid;drawFlow(svg,spec.flow);
+  const fs=svg.parentElement,tip=document.createElement('p');tip.className='flow-tip';tip.textContent='点图放大看字，再点回到全图';fs.after(tip);
+  const focus=()=>{if(!fs.classList.contains('zoom'))return svg._center();window.LessonGeometry.focus(svg,fs)};
+  const zoom=document.createElement('button');zoom.className='btn sm zoom-toggle';zoom.innerHTML=ic('zoom-in')+' 放大图';zoom.setAttribute('aria-pressed','false');tip.replaceWith(zoom);const toggle=()=>{const on=fs.classList.toggle('zoom');zoom.innerHTML=ic(on?'zoom-out':'zoom-in')+(on?' 返回全图':' 放大图');zoom.setAttribute('aria-pressed',String(on));if(!on){fs.style.maxHeight='';fs.scrollTop=0}focus()};fs.onclick=toggle;zoom.onclick=toggle;window.addEventListener('resize',focus);window.addEventListener('load',()=>requestAnimationFrame(()=>{const params=new URLSearchParams(location.search);if((params.has('sim')||params.has('zoom'))&&!(window.__H??location.hash)&&box===$('.sim')){const section=box.closest('.sec,.card');if(window.lessonNav.layout==='deck')window.goCard($$('.card').indexOf(section)+1);else section.scrollIntoView({block:'start',behavior:'instant'})}focus()}));window.addEventListener('lesson:navigate',()=>requestAnimationFrame(focus));
+  const log=$('.log',box),narr=$('.narr',box),radios=$$('input[type=radio]',box),spd=$('input[type=range]',box),play=$('[data-a=play]',box);
+  let i=0,timer=null,predicted=!spec.predict;const prediction=document.createElement('div');if(spec.predict){prediction.className='prediction callout';prediction.innerHTML='<p>先预测：'+esc(spec.predict)+'</p><label>你的判断<textarea rows="2"></textarea></label><button class="btn sm" data-a="predict">提交预测，再看过程</button>';box.prepend(prediction)};const sel=()=>{const r=radios.find(r=>r.checked);return r?+r.value:-1};const steps=()=>sel()>=0?AL[sel()].steps:spec.steps;
+  const hint=spec.note?esc(spec.note)+'　点「下一步」开始。':'点「下一步」开始。';const reset=()=>{i=0;log.innerHTML='';narr.innerHTML=hint;svg._set(null,null);stop()};
+  const stop=()=>{clearTimeout(timer);timer=null;play.innerHTML=ic('play')+' 自动'};
+  const step=()=>{const S=steps();if(i>=S.length){narr.textContent='流程结束。点「重置」再走一遍。';stop();return false}
+    const s=S[i++];svg._set(s.act,s.edge);focus();if(s.msg){const d=document.createElement('div');d.className='msg '+s.msg.r;
+      d.innerHTML=`<b>${esc(s.msg.n||({user:'用户',asst:'模型',tool:'工具结果',err:'出错',sys:'系统提示词'}[s.msg.r]))}</b>${esc(s.msg.t)}`;log.appendChild(d);log.scrollTop=1e9}
+    narr.innerHTML=`<b>第 ${i}/${S.length} 步</b>　${esc(s.say)}`;return true};
+  const loop=()=>{if(step())timer=setTimeout(loop,+spd.value);else stop()};
+  box.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a==='predict'){predicted=true;prediction.hidden=true;step()}if(a==='step'){stop();if(predicted)step();else prediction.querySelector('textarea').focus()}if(a==='reset')reset();if(a==='play'){if(!predicted){prediction.querySelector('textarea').focus();return}if(timer)stop();else{play.innerHTML=ic('pause')+' 暂停';loop()}}};
+  narr.innerHTML=hint;radios.forEach(r=>r.onchange=reset);
+  const P=new URLSearchParams(location.search);if(P.get('alt')&&radios[+P.get('alt')]){radios[+P.get('alt')].checked=true}for(let n=+P.get('sim')||0;n>0;n--)step();if(P.get('sim')){predicted=true;prediction.hidden=true}if(P.get('zoom')){fs.classList.add('zoom');zoom.setAttribute('aria-pressed','true');zoom.innerHTML=ic('zoom-out')+' 返回全图'} /* 自查用：?sim=5&alt=1&zoom=1 */
+});
+
+/* ---------- bars：横向条形图 ----------
+ data-bars = {unit, items:[{l,v,c?:blue|amber|green|red,note?}], caption?}  数字必须来自原文 */
+component('.bars',box=>{const B=data(box,'bars'),mx=Math.max(1,...B.items.filter(i=>i.v!=null).map(i=>i.v));
+  box.innerHTML=B.items.map(i=>`<div class="bar ${i.c||''}"><span class="bl">${esc(i.l)}</span>${i.v==null?`<span class="bmiss">${esc(i.miss||'原文未给数字')}</span>`:`<span class="bt"><i style="width:${(i.v/(B.axis==='independent'?Math.max(1,i.v):mx)*100).toFixed(1)}%"></i></span><span class="bv">${esc(i.v)}${esc(i.unit||B.unit||'')}</span>`}${i.note?`<span class="bn">${esc(i.note)}</span>`:''}</div>`).join('')+(B.caption?`<div class="bc">${esc(B.caption)}</div>`:'')});
+
+/* ---------- quiz：页内小测 ----------
+ data-quiz = [{q,opts:[...],a:正确下标,why,back:答错时回到第几张卡片}] */
+component('.quiz,.checkpoint',box=>{
+  const checkpoint=box.classList.contains('checkpoint');box.classList.add('quiz');const raw=data(box,checkpoint?'checkpoint':'quiz'),Q=Array.isArray(raw)?raw:[raw],P=new URLSearchParams(checkpoint?'':location.search);
+  let k=Math.max(0,Math.min(Q.length-1,(parseInt(P.get('q'))||1)-1));
+  const answers=Q.map(()=>({first:null,selected:null,retries:0}));
+  const score=()=>answers.filter((s,i)=>s.first===Q[i].a).length;
+  const complete=()=>answers.every(s=>s.selected!==null);
+  const reviewButton=i=>{
+    const target=window.lessonNav.layout==='deck'?$$('.card')[Q[i].back-1]:document.getElementById('s'+Q[i].back);
+    const title=target.dataset.toc||$('h2,h1,h3',target)?.textContent||'相关内容';
+    return `<button class="btn sm" data-review="${i}">回看：${esc(title)}</button>`;
+  };
+  function summary(){
+    const wrong=answers.map((s,i)=>s.first!==Q[i].a?i:-1).filter(i=>i>=0);
+    const recovered=wrong.filter(i=>answers[i].selected===Q[i].a).length;
+    box.innerHTML=`<div class="qt">小测总结</div><p>首次得分：${score()} / ${Q.length}。重试答对：${recovered} 题。</p>
+      <div>${wrong.length?wrong.map(i=>`<p>第 ${i+1} 题：${esc(Q[i].q)} ${reviewButton(i)} <button class="btn sm" data-question="${i}">回到此题</button></p>`).join(''):'没有首次错题。'}</div>
+      <p>用自己的话复述这页的核心机制，再举一个新场景。</p><label>你的复述<textarea class="retelling" rows="3"></textarea></label><button class="btn sm" data-copy-result="1">${ic("copy")} 复制学习结果 JSON</button><button class="btn sm" data-question="0">查看作答</button>`;
+  }
+  function render(){const q=Q[k],s=answers[k];
+    box.innerHTML=`<div class="qn">第 ${k+1} / ${Q.length} 题 ${checkpoint?'· 不计分':'· 首次答对 '+score()}</div><div class="qt">${esc(q.q)}</div>
+      ${q.opts.map((o,j)=>`<button class="opt ${s.selected===null?'':j===s.selected?(j===q.a?'ok':'no'):''}" data-j="${j}" aria-pressed="${j===s.selected}">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join('')}
+      <div class="fb" aria-live="polite">${s.selected===null?'':s.selected===q.a?ic('check')+' 对。'+esc(q.why):ic('x')+' 不对。先回去看看，或再试一次。'}
+      ${s.selected!==null&&s.selected!==q.a?reviewButton(k)+' <button class="btn sm" data-retry="1">再试一次</button>':''}</div>
+      <div class="nav"><button class="btn sm" data-n="-1" ${k?'':'disabled'}>上一题</button>
+      <button class="btn sm main" data-n="1" ${s.selected===null?'disabled':''}>${checkpoint?'完成检查':k===Q.length-1?'查看总结':'下一题'}</button></div>`;
+  }
+  box.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.review!==undefined){const i=+t.dataset.review;window.lessonNav.go(Q[i].back);
+      let ret=$('#quiz-return');if(!ret){ret=document.createElement('button');ret.id='quiz-return';ret.className='btn sm';document.body.appendChild(ret)}
+      ret.textContent='回到小测';ret.onclick=()=>{window.lessonNav.returnTo(box);ret.remove()};return;
+    }
+    if(t.dataset.copyResult!==undefined){const result={path:location.pathname,firstScore:score(),total:Q.length,answers:answers.map((s,i)=>({question:i+1,first:s.first,selected:s.selected,retries:s.retries,wrong:s.first!==Q[i].a,review:'#s'+Q[i].back})),retelling:$('.retelling',box).value};window.lessonCopy(JSON.stringify(result,null,2),t);return}
+    if(t.dataset.question!==undefined){k=+t.dataset.question;render();return}
+    if(t.dataset.retry){answers[k].selected=null;answers[k].retries++;render();return}
+    if(t.dataset.n){if(checkpoint&&+t.dataset.n===1){box.querySelector('.nav').hidden=true;return}if(k===Q.length-1&&+t.dataset.n===1){if(complete())summary();else{k=answers.findIndex(s=>s.selected===null);render()}return}k+=+t.dataset.n;render();return}
+    if(t.dataset.j===undefined||answers[k].selected!==null)return;
+    const j=+t.dataset.j;answers[k].selected=j;if(answers[k].first===null)answers[k].first=j;render();const nv=$('.nav',box);nv&&nv.scrollIntoView&&nv.scrollIntoView({block:'nearest'});
+  };
+  render();
+  const pk=P.get('pick'),pick=pk==='wrong'?Q[k].opts.findIndex((_,i)=>i!==Q[k].a):pk!==null&&/^\d+$/.test(pk)?+pk:-1;
+  if(pick>=0&&$$('.opt',box)[pick])$$('.opt',box)[pick].click();
+
+});
+
+})();
+</script><script>/* End-of-build readiness marker, used by the screenshot harness. */
+document.querySelector('.theme-toggle').onclick=window.__tt;
+window.__lessonReady=true;
+</script><script>/* ---------- 学完了：点一下记为已学完（存在本机浏览器） ---------- */
+(function(){if(window.__finish)return;window.__finish=1;
+if(!document.querySelector('.deck'))return;
+const st=document.createElement('style');st.textContent=`.fin-btn{position:fixed;right:16px;bottom:76px;z-index:50;padding:10px 16px;border-radius:999px;border:0;background:#16a34a;color:#fff;font:600 15px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}.fin-btn.done{background:#e5e7eb;color:#166534}`;document.head.appendChild(st);
+const p=n=>String(n).padStart(2,'0');
+const doneKeys=()=>{const out=new Set();const seed=location.pathname;const vs=new Set([seed]);if(seed.endsWith('/index.html')){const d=seed.slice(0,-10);vs.add(d);vs.add(d.replace(/\/$/,'')||'/')}else if(seed.endsWith('/')){vs.add(seed+'index.html');vs.add(seed.replace(/\/$/,'')||'/')}else if(!/\.[a-z0-9]+$/i.test(seed)){vs.add(seed+'/');vs.add(seed+'/index.html')}for(const u of vs){out.add(u);const m=u.match(/^(.*)\/courses\/(.+)$/);if(m)out.add(m[1]+'/'+m[2]);const m2=u.match(/^(.*)\/(cs146s)\/(.+)$/);if(m2&&!u.includes('/courses/'))out.add(m2[1]+'/courses/'+m2[2]+'/'+m2[3])}return[...out]};
+const getDone=()=>{for(const k of doneKeys()){const d=localStorage.getItem('done:'+k);if(d)return d}return null};
+const setDone=v=>{for(const k of doneKeys())localStorage.setItem('done:'+k,v)};
+const clearDone=()=>{for(const k of doneKeys())localStorage.removeItem('done:'+k)};
+const b=document.createElement('button');b.className='fin-btn';document.body.appendChild(b);
+const show=()=>{const d=getDone();b.classList.toggle('done',!!d);b.textContent=d?'✓ 已学完 '+d:'✓ 学完了';b.title=d?'再点一下取消':''};show();
+b.onclick=()=>{if(getDone()){if(confirm('取消「已学完」记录？'))clearDone()}else{const x=new Date();setDone(x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate()))}show()};
+})();
+</script><script src="../../assets/gh.js" defer></script><script src="../../assets/progress.js" defer></script></body></html>
