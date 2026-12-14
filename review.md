@@ -81,3 +81,4 @@
 | Harrison Chase 工单系统为何对智能体格外有效 | — | — | 2026-12-05 | — | — | — | — | — |
 | Maarten Grootendorst 智能体框架图解 · A Visual Guide to Agent Harnesses | — | — | 2026-11-30 | — | — | — | — | — |
 | poteto 用评测判断哪些 Agent 指令值得占用上下文 | — | — | 2026-12-03 | — | — | — | — | — |
+| Ashpreet Bedi 公司的主动式 Agent 平台 | — | — | 2026-12-12 | — | — | — | — | — |

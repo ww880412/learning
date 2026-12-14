@@ -30,4 +30,5 @@
 | X 好文 | x-posts/hwchase-ticketing/hwchase-ticketing.html | Harrison Chase《工单系统为何对智能体格外有效》双编法学习页。进行中，未学完。无新增加密精读页 | https://x.com/hwchase17/status/2129260263098679585 |
 | X 好文 | x-posts/maarten-visual-guide/maarten-visual-guide.html | Maarten Grootendorst《智能体框架图解》双编法学习页。进行中，未学完。英文原文为正本，中文译本同源，只做一套。无新增加密精读页 | https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses |
 | X 好文 | x-posts/poteto-unstructured-eval/poteto-unstructured-eval.html | poteto《用评测判断哪些 Agent 指令值得占用上下文》双编法学习页。进行中，未学完。无新增加密精读页 | https://x.com/poteto/status/2128595523787431957 |
+| X 好文 | x-posts/ashpreet-proactive-agent-platform/ashpreet-proactive-agent-platform.html | Ashpreet Bedi《公司的主动式 Agent 平台》双编法学习页。进行中，未学完。不与 CS329Z《Proactive Agents》合并。无新增加密精读页 | https://x.com/ashpreetbedi/status/2131797572226351178 |
 其他：inbox.md 待学收件箱 · review.md 复习队列 · glossary.html 概念卡 · 旧路径 cs146s/、x-articles/ 是指向新位置的快捷方式。
