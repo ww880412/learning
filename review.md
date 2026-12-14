@@ -73,3 +73,11 @@
 | SylanV 生产级 Agent 背后的 Agent Runtime | — | — | 2026-12-02 | — | — | — | — | — |
 | riba2534 常驻 Agent 系统架构分析：深度解读 Anthropic《Building always-on agents》 | — | — | 2026-12-02 | — | — | — | — | — |
 | LangChain Building Persistent Agents：持续型智能体怎样自己安排工作、观察进步并守住权限边界 | — | — | 2026-12-13 | — | — | — | — | — |
+| Addy Osmani 用不用 AI 智能体，怎样才能写出好文章？ | — | — | 2026-12-08 | — | — | — | — | — |
+| Remy Li Harness Engineering：如何设计生产级 AI Agent | — | — | 2026-12-10 | — | — | — | — | — |
+| Ben Holmes / Warp 如何搭建会自我改进的软件工厂 | — | — | 2026-12-09 | — | — | — | — | — |
+| Cloris Personal Agent 生态笔记 | — | — | 2026-12-03 | — | — | — | — | — |
+| Leo 土豆姐的 22 条 AI 提示词 · Leo 中文整理 | — | — | 2026-11-30 | — | — | — | — | — |
+| Harrison Chase 工单系统为何对智能体格外有效 | — | — | 2026-12-05 | — | — | — | — | — |
+| Maarten Grootendorst 智能体框架图解 · A Visual Guide to Agent Harnesses | — | — | 2026-11-30 | — | — | — | — | — |
+| poteto 用评测判断哪些 Agent 指令值得占用上下文 | — | — | 2026-12-03 | — | — | — | — | — |

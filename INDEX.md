@@ -22,4 +22,12 @@
 | X 好文 | x-posts/addy-ambition-agent-bottleneck/addy-ambition-agent-bottleneck.html | Addy Osmani《你的雄心才是 Agent 的瓶颈》全文讲解。进行中，未学完。无新增加密精读页，原文见 X Article | https://x.com/addyosmani/status/2128026328871952420 |
 | X 好文 | x-posts/sylanv-agent-runtime/sylanv-agent-runtime.html | SylanV《生产级 Agent 背后的 Agent Runtime》导读。进行中，未学完。这是对 LangChain 官方博客的中文讲述。无新增加密精读页 | https://x.com/syunnng2/status/2127990720065904998 |
 | X 好文 | x-posts/riba2534-always-on-agents/riba2534-always-on-agents.html | riba2534《常驻 Agent 系统架构分析：深度解读 Anthropic《Building always-on agents》》导读。进行中，未学完。这是对 Anthropic / Claude 官方博客的中文深读。无新增加密精读页 | https://x.com/riba2534/status/2128267712434765973 |
+| X 好文 | x-posts/addy-good-writing/addy-good-writing.html | Addy Osmani《用不用 AI 智能体，怎样才能写出好文章？》双编法学习页。进行中，未学完。无新增加密精读页 | https://x.com/addyosmani/status/2130198795678015606 |
+| X 好文 | x-posts/remy-harness-engineering/remy-harness-engineering.html | Remy Li《Harness Engineering：如何设计生产级 AI Agent》双编法学习页。进行中，未学完。无新增加密精读页 | https://x.com/theRemyLi/status/2131010243274625478 |
+| X 好文 | x-posts/warp-self-improving-factory/warp-self-improving-factory.html | Ben Holmes / Warp《如何搭建会自我改进的软件工厂》双编法学习页。进行中，未学完。Keon 聊 AI 的转述只作引入。无新增加密精读页 | https://x.com/BHolmesDev/status/2130735556640362575 |
+| X 好文 | x-posts/cloris-personal-agent-notes/cloris-personal-agent-notes.html | Cloris《Personal Agent 生态笔记》双编法学习页。进行中，未学完。无新增加密精读页 | https://x.com/ClorisSignal/status/2128714883801968929 |
+| X 好文 | x-posts/double-burger-poteto-22-prompts/double-burger-poteto-22-prompts.html | Leo《土豆姐的 22 条 AI 提示词》中文整理，双编法学习页。进行中，未学完。不是 poteto 原文。无新增加密精读页 | https://x.com/double_burger_2/status/2127323678656618631 |
+| X 好文 | x-posts/hwchase-ticketing/hwchase-ticketing.html | Harrison Chase《工单系统为何对智能体格外有效》双编法学习页。进行中，未学完。无新增加密精读页 | https://x.com/hwchase17/status/2129260263098679585 |
+| X 好文 | x-posts/maarten-visual-guide/maarten-visual-guide.html | Maarten Grootendorst《智能体框架图解》双编法学习页。进行中，未学完。英文原文为正本，中文译本同源，只做一套。无新增加密精读页 | https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses |
+| X 好文 | x-posts/poteto-unstructured-eval/poteto-unstructured-eval.html | poteto《用评测判断哪些 Agent 指令值得占用上下文》双编法学习页。进行中，未学完。无新增加密精读页 | https://x.com/poteto/status/2128595523787431957 |
 其他：inbox.md 待学收件箱 · review.md 复习队列 · glossary.html 概念卡 · 旧路径 cs146s/、x-articles/ 是指向新位置的快捷方式。
