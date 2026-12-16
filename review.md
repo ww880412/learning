@@ -83,3 +83,4 @@
 | poteto 用评测判断哪些 Agent 指令值得占用上下文 | — | — | 2026-12-03 | — | — | — | — | — |
 | Ashpreet Bedi 公司的主动式 Agent 平台 | — | — | 2026-12-12 | — | — | — | — | — |
 | ssldy Agent Context Engineering | — | — | 2026-12-11 | — | — | — | — | — |
+| Ashpreet Bedi 如何为公司搭建主动型 Agent | — | — | 2026-12-15 | — | — | — | — | — |
