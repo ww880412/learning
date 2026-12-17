@@ -1,0 +1,1168 @@
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
+(function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
+window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
+<title>Uber SWE Benchmark 用已合并的 PR 给编程代理打分</title><style>
+/* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
+:root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
+html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
+[data-theme=B]{--paper:#fbfbfc;--sheet:#fff;--card:#fff;--ink:#16171a;--ink2:#4a4c55;--meta:#6e707a;--hair:#ececf0;--hair2:#f2f2f5;--blue:#5e6ad2;--blue-soft:#eef0fb;--red:#d4483b;--red-soft:#fdf0ee;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=B]{--paper:#0e0f12;--sheet:#16171b;--card:#16171b;--ink:#e8e9ed;--ink2:#b3b5bd;--meta:#8b8d97;--hair:#26272d;--hair2:#1f2025;--blue:#8b93f0;--blue-soft:rgba(139,147,240,.14);--red:#f0776b}
+[data-theme=A]{--paper:#f7f4ee;--sheet:#fffdf9;--card:#fffdf9;--ink:#2b2722;--ink2:#5f574e;--meta:#8a8076;--hair:#e6dfd3;--hair2:#efe8dc;--blue:#b4532a;--blue-soft:#f6e1d6;--red:#a2461f;--red-soft:#f6e1d6;--green:#5f7a3a;--green-soft:#e7ecd9;--purple:#7a5a8c;--purple-soft:#eee4f1;--serif:"Noto Serif CJK SC","Noto Serif SC","Songti SC",serif;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=A]{--paper:#1b1814;--sheet:#23201b;--card:#23201b;--ink:#ede6da;--ink2:#c7bdaf;--meta:#9b9184;--hair:#3a342c;--hair2:#2d2923;--blue:#e08a5f;--blue-soft:rgba(224,138,95,.15);--red:#e8916a;--red-soft:rgba(232,145,106,.15)}
+[data-theme=C]{--paper:#f3f5fb;--sheet:#fff;--card:#fff;--ink:#1d2340;--ink2:#5a6185;--meta:#8a90ad;--hair:#e6e9f4;--hair2:#eef0f7;--blue:#3b5bfd;--blue-soft:#e8edff;--red:#d4483b;--red-soft:#ffe6e3;--green:#1f9d5c;--green-soft:#e3f7ec;--amber:#d9771e;--amber-soft:#fff1e0;--purple:#7a4bf5;--purple-soft:#f2eaff;--r-lg:20px;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;--sh:0 1px 2px rgba(30,40,90,.04),0 8px 24px rgba(30,40,90,.06)}
+html.dark[data-theme=C]{--paper:#0f1222;--sheet:#181c33;--card:#181c33;--ink:#e6e9fb;--ink2:#aab0d0;--meta:#7d84a8;--hair:#272c48;--hair2:#20253f;--blue:#7d93ff;--blue-soft:rgba(125,147,255,.15);--red:#ff8a7d;--red-soft:rgba(255,138,125,.15);--green-soft:rgba(31,157,92,.18);--amber-soft:rgba(217,119,30,.18);--purple-soft:rgba(122,75,245,.2);--sh:0 1px 2px rgba(0,0,0,.3)}
+:root{--acc2:#8b5cf6;--ease:cubic-bezier(.22,1,.36,1)}
+[data-theme=A]{--acc2:#c98a2b}
+html.dark[data-theme=A]{--paper:#181512;--sheet:#211d18;--card:#211d18;--meta:#a89d8f;--hair:#382f26;--acc2:#e3b15c}
+[data-theme=B]{--paper:#fafafb;--blue:#5b5bd6;--blue-soft:#efeffc;--acc2:#a855f7}
+html.dark[data-theme=B]{--paper:#0c0d10;--sheet:#14151a;--card:#14151a;--ink:#ececf1;--ink2:#babcc6;--meta:#9597a3;--hair:#262830;--hair2:#1c1d23;--blue:#9198ff;--blue-soft:rgba(145,152,255,.14);--acc2:#c084fc}
+[data-theme=C]{--acc2:#06b6d4}
+html.dark[data-theme=C]{--meta:#a3a9b8;--acc2:#22d3ee}
+html.dark{--meta:#a1a7b3}
+[data-theme=B]{--paper:#eef1f5;--hair:#dfe4ea;--hair2:#eef1f5;--green:#16a34a}
+html.dark[data-theme=B]{--paper:#0b0d12;--hair:#252a35;--hair2:#1a1e27}
+[data-theme=C]{--blue:#7b5cff;--blue-soft:#f0ecff;--acc2:#ff5e8a}
+html.dark[data-theme=C]{--paper:#0b0b0f;--sheet:#15151c;--card:#15151c;--ink:#f2f2f5;--ink2:#b8b8c6;--meta:#9a9aab;--hair:#26262f;--hair2:#1d1d25;--blue:#a08bff;--blue-soft:rgba(160,139,255,.14)}
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--fs-xs:12px;--fs-sm:13.5px;--fs-md:15px;--fs-lg:18px;--fs-xl:24px;--fs-2xl:32px;--r-xs:6px;--r-sm:8px;--r-md:10px;--r-lg:12px;--r-xl:18px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--sh-2:0 4px 16px -8px rgba(15,23,42,.22);--sh-3:0 14px 30px -12px rgba(15,23,42,.28);--dur-1:120ms;--dur-2:220ms;--dur-3:420ms;--ease:cubic-bezier(.22,1,.36,1);--ease-in-out:cubic-bezier(.65,0,.35,1);--spring:cubic-bezier(.34,1.3,.64,1);--icon-stroke:2}
+:root{--spring:linear(0,.0089,.0346,.0752,.1286,.1927,.2654,.3445,.4278,.5131,.5983,.6812,.7598,.8325,.8981,.9555,1.0042,1.0441,1.0753,1.0982,1.1134,1.1218,1.1243,1.1218,1.1155,1.1062,1.0949,1.0825,1.0697,1.0571,1.0451,1.034,1.0242,1.0157,1.0085,1.0027,.9982,.995,.9928,.9916,.9912,.9914,.9921,.9931,.9943,.9956,.9968,.998,.999,1)}
+html.dark{--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 4px 16px -8px rgba(0,0,0,.6);--sh-3:0 14px 30px -12px rgba(0,0,0,.7)}
+/* Five reading levels: title / section / subsection / body / note. */
+:root{--reading-width:680px;--toc-width:208px;--rail-width:180px;--reading-gap:28px;--top-height:56px;--body-size:18px;--body-leading:1.8;--finish-space:104px}
+*{box-sizing:border-box}html{scroll-padding-top:72px}html,body{margin:0;background:var(--paper);color:var(--ink);font:var(--body-size)/var(--body-leading) var(--font);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}a{color:var(--blue);text-underline-offset:3px;overflow-wrap:anywhere}a:hover{text-decoration-thickness:2px}button,input,textarea,select{font:inherit;color:inherit}button,a,summary{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}h1{font-size:var(--fs-2xl);margin:8px 0 16px}h2{font-size:var(--fs-xl);margin:8px 0 16px}h3{font-size:var(--fs-lg);margin:24px 0 8px}p{margin:0 0 12px}ul,ol{padding-left:24px}li{margin:4px 0}code{font:.88em var(--mono);background:var(--hair2);padding:1px 4px;border-radius:var(--r-xs)}pre{overflow:auto;white-space:pre;tab-size:4;font:14px/1.65 var(--mono);padding:16px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-md);margin:12px 0}pre code{font:inherit;white-space:inherit;background:none;padding:0}
+.i{display:inline-block;vertical-align:middle;flex:none;width:18px;height:18px;stroke-width:2}.btn,button.opt{min-height:44px;border:1px solid var(--hair);border-radius:var(--r-sm);background:var(--sheet);padding:8px 14px;font-size:var(--fs-md);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn:hover{border-color:var(--blue);background:var(--blue-soft)}.btn.main{background:var(--blue);color:var(--sheet)}.btn.sm{font-size:var(--fs-sm)}textarea{display:block;width:100%;padding:10px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm);resize:vertical}
+.top{position:fixed;inset:0 0 auto;height:var(--top-height);z-index:30;display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--paper);border-bottom:1px solid var(--hair)}.top .course{font-size:var(--fs-sm);font-weight:700;max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .track{flex:1;height:4px;background:var(--hair);border-radius:var(--r-pill);overflow:hidden}.top .track i{display:block;width:0;height:100%;background:var(--blue);transition:width var(--dur-2) var(--ease)}.top .count{font-size:var(--fs-sm);max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toc-toggle{min-width:44px}.top .theme-toggle{font-size:var(--fs-sm);min-height:44px}
+.layout-article .deck,.layout-pair .deck{padding:80px 20px calc(var(--finish-space) + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;min-width:0}.layout-article .sec{position:relative;margin:0 0 32px;padding-top:16px;border-top:1px solid var(--hair);scroll-margin-top:72px;min-width:0}.layout-article .hero{border:0;padding-top:0}.kicker,.meta,.src,.source-anchor,figcaption,caption,.aside{font-size:var(--fs-sm);line-height:1.65}.kicker{display:block;color:var(--blue);font-weight:700}.lede{font-size:var(--fs-lg);font-weight:600}.links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:var(--fs-sm)}.links a{display:inline-flex;align-items:center;min-height:44px}.src{margin:16px 0 0;padding-top:8px;border-top:1px solid var(--hair);color:var(--ink2)}.source-anchor{display:block;color:var(--ink2);margin-top:6px;overflow-wrap:anywhere}.source-anchor a{min-height:44px;display:inline-flex;align-items:center}.src.extra::before{content:'补充 · ';color:var(--amber)}.src.official::before{content:'官方 · ';color:var(--blue)}.src.article::before{content:'原文 · ';color:var(--blue)}
+.toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
+figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+.stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
+/* Shared interactive components. No fixed page/card height. */
+.flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
+/* Paired material stays inside its own container; highlighting never scrolls the page. */
+.pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
+/* A separate toolbar never shares the scrolling code viewport. */
+.heading-source{font-size:var(--fs-xs);margin:0 0 8px}
+.pair.codewalk{grid-template-columns:minmax(0,60%) minmax(0,1fr)}
+.code-panel{position:sticky;top:72px;display:flex;flex-direction:column;min-width:0;max-height:calc(100dvh - 160px);border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);overflow:hidden}
+.code-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex:none;border-bottom:1px solid var(--hair);font-size:var(--fs-xs);color:var(--ink2)}
+.code-panel .pair-source{position:static;max-height:none;min-height:0;flex:1 1 auto;border:0;border-radius:0;box-shadow:none;overflow:auto}
+.code-panel .pair-source pre{width:max-content;min-width:100%}
+dialog.image-dialog{width:calc(100vw - 24px);max-width:none;max-height:92dvh;padding:12px;border:1px solid var(--hair);background:var(--sheet);color:var(--ink);border-radius:var(--r-md);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.75)}.image-dialog img{max-width:none;width:max(100%,min(1400px,180vw));height:auto}.image-dialog .dialog-close{position:sticky;top:0;left:0}.image-open{min-height:44px;border:0;background:transparent;padding:0;display:block;cursor:zoom-in;max-width:100%}.image-open img{max-width:100%}
+/* Only CSS changes the unchanged finish.js button. High specificity beats injected styles. */
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px;z-index:35}html body #quiz-return{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:35;max-width:45vw}
+@media(min-width:1180px){.layout-article .deck{width:var(--reading-width);max-width:none;padding-left:0;padding-right:0;margin-left:max(260px,calc((100vw - 1192px)/2 + 236px));margin-right:0}.layout-article .sec>.doc-body>figure,.layout-article .sec>.doc-body>.table,.layout-article .sec>.codewalk{width:calc(100% + 120px);margin-left:0}.layout-article .aside{position:absolute;left:calc(100% + 28px);top:24px;width:var(--rail-width);margin:0}.layout-article .aside~figure{width:100%}html.layout-article body .fin-btn{left:max(20px,calc((100vw - 1192px)/2));right:auto;max-width:208px}.layout-pair .deck{max-width:1280px;margin-left:236px;margin-right:20px}.layout-pair .toc{width:188px;left:20px}html.layout-pair body .fin-btn{left:20px;right:auto;max-width:188px}}
+@media(max-width:1179px){.toc{display:none;visibility:hidden;left:0;top:var(--top-height);width:min(360px,90vw);max-height:calc(100dvh - 72px);background:var(--sheet);padding:16px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}html.toc-open .toc{display:block;visibility:visible}html.toc-open .toc-backdrop{display:block;position:fixed;inset:var(--top-height) 0 0;background:rgba(0,0,0,.3);z-index:24}}
+@media(max-width:820px){:root{--body-size:17px}.layout-article .deck,.layout-pair .deck{padding-left:18px;padding-right:18px}.top{gap:8px;padding:0 12px}.top .course{display:none}.top .count{max-width:44vw}.top .track{min-width:24px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stories,.compare,.roles{grid-template-columns:minmax(0,1fr)}.argmap ol{grid-template-columns:minmax(0,1fr)}table.data thead,.table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.data,table.data tbody,table.data tr,table.data td,.table table,.table tbody,.table tr,.table td{display:block;width:100%}table.data tr,.table tr{padding:8px 12px;margin-bottom:8px;border:1px solid var(--hair);background:var(--sheet);border-radius:var(--r-md)}table.data td,.table td{border:0;padding:4px 0}td[data-label]::before{content:attr(data-label)'：';font-size:var(--fs-sm);font-weight:700;color:var(--ink2)}.table caption,table.data caption{display:block;width:100%}.pair.codewalk,.pair.read-pair,.pair.material-pair{display:block}.pair-notes{margin-top:12px}.code-panel{top:var(--top-height);max-height:40dvh;z-index:15}.pair-source{top:var(--top-height);max-height:40dvh;z-index:15;box-shadow:var(--sh-1)}.pair-notes .step{scroll-margin-top:calc(40dvh + 80px)}.flow-scroll svg.flow{width:var(--flow-width);max-width:none;height:var(--flow-height)}.sim .flow-scroll svg.flow{width:100%;height:auto}.stack .row{grid-template-columns:22px 64px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.top,.toc,.fin-btn,#quiz-return,.toc-backdrop,.zoom-toggle,.code-toolbar{display:none!important}.layout-article .deck,.layout-pair .deck{margin:0;padding:0;max-width:100%;width:auto}.pair-source,.code-panel{position:static;max-height:none;overflow:visible}.sec{break-inside:auto}figure,.stat{break-inside:avoid}}
+/* Applies after legacy CSS too. Zoom is an intentional local viewport; non-zoom stays unnested. */
+html body .sim .flow-scroll.zoom{overflow:auto;max-height:40dvh;min-height:0;height:auto;overscroll-behavior:contain;scroll-padding:16px;padding:16px}
+html body .sim .flow-scroll.zoom svg.flow{width:var(--flow-width);min-width:var(--flow-width);height:var(--flow-height);max-height:none;flex:none}
+html body .sim .zoom-toggle{min-height:44px;justify-self:start}.layout-deck .sim .body{position:relative}.layout-deck .card{padding-bottom:8px}.layout-deck .deck{bottom:calc(92px + env(safe-area-inset-bottom))}
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px}html.layout-deck .bottom{padding-right:170px;padding-left:12px;height:76px}.layout-deck .btn,.layout-deck .sim .branches label{min-height:44px}.layout-deck details.more summary::before{content:none}.layout-deck .fl-edge.act{animation:none}
+@media(max-width:820px){html.layout-deck .bottom{padding-right:12px;gap:8px}.layout-deck .bottom .btn{padding:8px 10px;font-size:13px}html.layout-deck body .fin-btn{padding:8px 12px;font-size:13px}.layout-deck .card.full:has(.sim)>.head-full{position:sticky;top:0;z-index:4;background:var(--sheet);padding-top:12px;padding-bottom:12px}.layout-deck .sim .body{overflow:visible}.layout-deck .card .stage:has(.sim){overflow:visible}.layout-deck .sim .flow-scroll:not(.zoom){overflow:visible}}
+
+.layout-deck .card.doc.on{display:block;overflow:auto;padding:24px}.layout-deck .card.doc .doc-body{overflow:visible}.layout-deck .hero.card{height:auto}
+
+/* Legacy .stage svg also matches button icons: keep Lucide at its declared size. */
+html body svg.i{width:18px;height:18px;max-height:none;flex:none}
+
+/* Below the desktop sidebar breakpoint, finish lives in the opaque top bar.
+   Reserve its width before laying out the title; keep the deck footer for paging. */
+@media(max-width:1179px){
+ html body .top{gap:8px;padding:0 132px 0 12px;z-index:40;background:var(--paper)}
+ html body .top .course{display:none}
+ html body .top .count{flex:1;min-width:0;max-width:none;font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html body .top .track{position:absolute;left:12px;right:12px;bottom:0;height:2px;min-width:0}
+ html body .top .toc-toggle{width:44px;flex:none;padding:0}
+ html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
+ html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
+}
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精度'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
+</style></head><body>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">Uber SWE Benchmark 用已合并的 PR 给编程代理打分</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精度</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="hero" id="intro"><header><span class="kicker">Uber Engineering · 2026-12-16 · 全文讲解约 18 分钟</span>
+<h1>Uber SWE Benchmark 用已合并的 PR 给编程代理打分</h1>
+<div class="byline">Uday Kiran Medisetty、Johannes Gehrke、Qiushen Wang、Peng Liu、Zheng Tang、Daniel Yao（Uber Engineering / @UberEng）</div><div class="links"><a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">阅读英文原文 ↗</a></div><p id="definition">哪款模型适合写自家的代码？Uber 让代理重做工程师已经交付的变更，同时记录补丁质量、每题花费和耗时。</p></header><nav class="lenses"><a href="#s5">怎样出题</a><a href="#s8">怎样判分</a><a href="#s13">怎样读榜</a><a href="#s17">做小测</a></nav></section>
+<section class="sec" id="s1" data-source-section="s1"><header class="doc-head"><span class="kicker">01　研究摘要</span><h2>go-code 上 11 个模型并列第一，Uber 内部单题成本相差超过 5 倍</h2></header>
+<div data-view="precision"><div class="compare close"><div><p data-source-section="s2" id="s1-lead" data-points="p8 p21">Uber 用工程师已合并的代码变更请求（PR）出题。3 个单体仓库提供了 1,075 道题，5 家厂商的 19 个模型参加测试。分数分不出高下时，单题开销仍可能相差很大。</p></div><div class="evidence">
+<p id="s1-r0" data-points="p20"><b>自家任务 Test</b>　代理在隔离沙箱（sandbox）里重做真实变更，提交的代码改动（补丁）必须能构建。</p>
+<p id="s1-r1" data-points="p21"><b>模型 Model</b>　go-code 有 11 个模型并列第一。企业费率各异，Uber 内部单题成本相差超过 5 倍。</p>
+<p id="s1-r2" data-points="p22"><b>词元用量 tokens</b>　得分接近时，标价两倍的模型读入的词元约为对方一半，做完一题反而更便宜。</p>
+<p id="s1-r3" data-points="p23"><b>速度 speed</b>　每隔几周就有新模型。测一款从开发机上约 3 天缩到不到 2 小时。</p>
+</div></div>
+<div class="stats">
+<div class="stat" id="s1-stat0" data-points="p8" data-unit="%" data-source-lines="18"><b>超过 70%</b><span>Uber 的 PR 归因于本地或云端编程代理</span></div>
+<div class="stat" id="s1-stat1" data-points="p8" data-unit="倍" data-source-lines="18"><b>15 倍</b><span>2026 年 2 月至 10 月，每周代理请求量的增长</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p data-source-section="s2" id="dense-s1-lead" data-points="p8 p21"><strong>分数接近，也要比较成本</strong>Uber 用 3 个仓库的 1,075 道已合并的代码变更请求（PR）任务测试 5 家厂商的 19 个模型。go-code 有 11 个模型并列第一，内部单题费相差超过 5 倍，企业费率各异。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s1-grid" data-points="p20 p21 p22 p23"><caption>选型时一起量什么</caption><tbody>
+<tr><th scope="row">任务 Test</th><td>在沙箱 sandbox 重做变更，补丁须能构建。</td></tr>
+<tr><th scope="row">模型 Model</th><td>比较同一批真实工作的分数和单题费。</td></tr>
+<tr><th scope="row">读入 tokens</th><td>分数相近，标价两倍、读量约一半者反而更省。</td></tr>
+<tr><th scope="row">复测 speed</th><td>几周就换代，开发机测一款约 3 天，降到不到 2 小时。</td></tr>
+</tbody></table>
+<div class="stats">
+<div class="stat" id="dense-s1-stat0" data-points="p8" data-unit="%" data-source-lines="18"><b>超过 70%</b><span>Uber 的 PR 中，本地或云端 编程代理占比</span></div>
+</div><div class="stats">
+<div class="stat" id="dense-s1-stat1" data-points="p8" data-unit="倍" data-source-lines="18"><b>15 倍</b><span>2026 年 2 月至 10 月，每周代理请求量的增长</span></div>
+</div>
+</div></div>
+</div>
+<figure class="orig" data-asset="image1" id="image1"><img src="images/01.png" alt="Six-step workflow for grading merged PRs, including selection, rewriting, isolation, test extraction, validation, and scoring."><figcaption>原图 1 · 从已合并的 PR 到综合分，先看上排制题，再看下排评分。</figcaption><span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">文章题图</a></span></figure>
+</section>
+<section class="sec" id="s2" data-source-section="s3"><header class="doc-head"><span class="kicker">02　任务样本</span><h2>公开榜单答不了哪个模型最适合 Uber 的代码</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s2-lead" data-points="p29 p31">Uber 把 Uber SWE Benchmark 简称为 UberBench。公开榜单取题的开源库小得多，构建系统也不同。大多数榜单只看测试是否通过。Uber 要求补丁从变更前的提交出发，构建成功并通过原 PR 的隐藏测试。</p></div><div class="evidence">
+<p id="s2-r0" data-points="p25"><b>交互使用</b>　工程师使用 Claude Code、OpenAI Codex 和 OpenCode。</p>
+<p id="s2-r1" data-points="p25"><b>托管任务</b>　代理发起 PR、审查代码、分诊告警，结果交人工复核。</p>
+<p id="s2-r2" data-points="p31"><b>评测范围</b>　19 个模型、5 家厂商都跑了 3 个仓库的 1,075 题。仅 go-code 扫描了超过 60 组模型与推理强度组合。</p>
+<p id="s2-r3" data-points="p33"><b>统计口径</b>　截至 2026 年 12 月 15 日。模型用厂商公开名，其他厂商标 * 的费用按标价乘词元用量估算，只是下界。</p>
+</div></div>
+<div class="stats">
+<div class="stat" id="s2-stat0" data-points="p31" data-unit="%" data-source-lines="31"><b>34%</b><span>go-code（Go）占全部任务</span></div>
+<div class="stat" id="s2-stat1" data-points="p31" data-unit="%" data-source-lines="31"><b>39%</b><span>java-code（Java）占全部任务</span></div>
+<div class="stat" id="s2-stat2" data-points="p31" data-unit="%" data-source-lines="31"><b>28%</b><span>uber-one（Python）占全部任务</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s2-lead" data-points="p29 p31"><strong>公开题和实际工作差在哪</strong>开源库比 Uber 的仓库小，构建环境不同，多数榜单只验测试。Uber SWE Benchmark（UberBench）在基线提交运行，补丁须构建并通过隐藏测试。19 个模型来自 5 家厂商，覆盖 3 库共 1,075 题。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s2-grid" data-points="p25 p31 p33"><caption>谁用模型，怎么测</caption><tbody>
+<tr><th scope="row">交互</th><td>Claude Code、OpenAI Codex、OpenCode。</td></tr>
+<tr><th scope="row">托管</th><td>开 PR、审代码、分告警，人工复核。</td></tr>
+<tr><th scope="row">强度</th><td>仅 go-code，超过 60 组模型与档位。</td></tr>
+<tr><th scope="row">快照</th><td>2026 年 12 月 15 日，厂商公开名。其他厂商的 * 费用按标价乘用量估算，只是下界。</td></tr>
+</tbody></table>
+<div class="stats">
+<div class="stat" id="dense-s2-stat0" data-points="p31" data-unit="%" data-source-lines="31"><b>34%</b><span>go-code（Go）占全部任务</span></div>
+</div><div class="stats">
+<div class="stat" id="dense-s2-stat1" data-points="p31" data-unit="%" data-source-lines="31"><b>39%</b><span>java-code（Java）占全部任务</span></div>
+</div><div class="stats">
+<div class="stat" id="dense-s2-stat2" data-points="p31" data-unit="%" data-source-lines="31"><b>28%</b><span>uber-one（Python）占全部任务</span></div>
+</div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s3" data-source-section="s4"><header class="doc-head"><span class="kicker">03　计费单位</span><h2>专用代理按最小工作单位选模型</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s3-lead" data-points="p52">工作交给托管代理后，选模型的责任也从工程师转到代理。Uber 先找出专用代理能单独完成的最小任务，再为它出题。UberBench 对应的工作是代码生成。</p></div><div class="evidence">
+<p id="s3-r0" data-points="p38"><b>专用代理</b>　Minion 按合并的 PR 计，uReview 按审查计。实验解读、告警分析和定期清理各有自己的单位。</p>
+<p id="s3-r1" data-points="p38"><b>通用代理</b>　Cortana 不用预先配置，按查询计。</p>
+<p id="s3-r2" data-points="p38"><b>交互会话</b>　笔记本可用超过 3,600 项共享技能。也可由工程师直接提供提示、上下文和引导。两者都按会话计。</p>
+<p id="s3-r3" data-points="p52"><b>选择依据</b>　看得分与成本的帕累托前沿，找出同等或更低成本下没有其他模型能得更高分、同分也没有更便宜选择的模型。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s3-lead" data-points="p52"><strong>先定分母，再选模型</strong>托管代理接手选型。专用代理按最小任务选帕累托前沿上的模型。在相同或更低成本下，没有其他模型能得更高分。同分时，也没有更便宜的模型。UberBench 专测代码生成。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s3-grid" data-points="p38"><caption>工作层与计费单位</caption><tbody>
+<tr><th scope="row">专用</th><td>Minion 每个合并 PR，uReview 每次审查。另按实验解读、告警、清理计。</td></tr>
+<tr><th scope="row">通用</th><td>Cortana 无需设置，每次查询。</td></tr>
+<tr><th scope="row">带技能</th><td>超过 3,600 项共享技能，按会话。</td></tr>
+<tr><th scope="row">直接交互</th><td>人给提示和上下文并引导，按会话。</td></tr>
+</tbody></table>
+<div class="diagram"><p id="dense-s3-path" data-points="p52" class="sequence"><span class="node">确定最小任务</span><span class="node">建专用基准</span><span class="node">选前沿模型</span></p></div>
+</div></div>
+</div>
+<table class="data" id="table1" data-asset="table1"><caption>原表 1 · 代理层级和计费单位<span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">Why We Built Our Own Benchmark</a></span></caption><thead><tr><th>Layer</th><th>Examples</th><th>Unit of cost</th></tr></thead><tbody>
+<tr><td data-label="Layer">Specialized agents Agent-driven, human in the loop</td><td data-label="Examples">Minion turns an intent into a pull request; uReview reviews a pull request; Agentic XP turns a finished experiment into a readout; Conan AI turns an alert into a root-cause analysis; Fawkes runs scheduled code maintenance</td><td data-label="Unit of cost">Per merged PR, per review, per readout, per alert, per cleanup</td></tr>
+<tr><td data-label="Layer">General agents</td><td data-label="Examples">Cortana runs agentic tasks with any skill and no setup</td><td data-label="Unit of cost">Per query</td></tr>
+<tr><td data-label="Layer">Sessions with skills</td><td data-label="Examples">Interactive sessions on a laptop using more than 3,600 shared agent skills</td><td data-label="Unit of cost">Per session</td></tr>
+<tr><td data-label="Layer">Raw sessions</td><td data-label="Examples">Claude Code, Codex and OpenCode, with the engineer supplying prompt, context and steering</td><td data-label="Unit of cost">Per session</td></tr>
+</tbody></table>
+</section>
+<section class="sec" id="s4" data-source-section="s5"><header class="doc-head"><span class="kicker">04　评测环境</span><h2>编程代理评测要重现整场工程会话</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s4-lead" data-points="p55">普通语言模型只需回答一次，几秒内就能与参考答案比对或由裁判打分。编程代理约 35 轮才做完一题，期间要反复读代码、编辑、构建和测试。</p></div><div class="evidence">
+<p id="s4-r0" data-points="p55"><b>用量与时间</b>　普通问答只用数千词元。编程每题输入 0.7 至 9 百万词元，耗时 2.5 至 23 分钟。</p>
+<p id="s4-r1" data-points="p55"><b>复现条件</b>　普通问答重用提示即可。编程每次都要独立沙箱、基线代码、Bazel 构建系统、固定工具链和依赖缓存。排除不稳定、依赖时钟或在线服务的测试。</p>
+<p id="s4-r2" data-points="p55"><b>题源</b>　公开任务会进入训练数据，Uber 从私有合并 PR 取题。</p>
+<p id="s4-r3" data-points="p71"><b>仓库规模</b>　三库跟踪数百万文件、数十 GB 代码。原图 2 统计 2026 年 10 月 4 日主分支的跟踪内容。</p>
+</div></div>
+<div class="stats">
+<div class="stat" id="s4-stat0" data-points="p71" data-unit="GB" data-source-lines="71"><b>超过 40 GB</b><span>单个 go-code 工作树，准备干净环境耗时</span></div>
+<div class="stat" id="s4-stat1" data-points="p71" data-unit="半" data-source-lines="71"><b>过半</b><span>实测 go-code 任务改动超过 100 行</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s4-lead" data-points="p55"><strong>每次都要重建相同环境</strong>单轮问答无需环境，可比答案或请裁判，数千词元、数秒即可。读、改、构建、测试反复约 35 轮，每题输入 0.7 至 9 百万词元，耗时 2.5 至 23 分钟。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s4-grid" data-points="p55 p71"><caption>复现工程会话</caption><tbody>
+<tr><th scope="row">环境</th><td>每次独立沙箱，固定基线、Bazel、工具链和依赖缓存。</td></tr>
+<tr><th scope="row">测试</th><td>剔除不稳定、依赖时钟或在线服务的用例。</td></tr>
+<tr><th scope="row">题源</th><td>公开题会进入训练集，改用私有合并 PR。</td></tr>
+<tr><th scope="row">主分支</th><td>2026 年 10 月 4 日，三库数百万文件、数十 GB。</td></tr>
+</tbody></table>
+<div class="stats">
+<div class="stat" id="dense-s4-stat0" data-points="p71" data-unit="GB" data-source-lines="71"><b>超过 40 GB</b><span>单个 go-code 工作树，准备耗时</span></div>
+</div><div class="stats">
+<div class="stat" id="dense-s4-stat1" data-points="p71" data-unit="半" data-source-lines="71"><b>过半</b><span>实测 go-code 任务改动超过 100 行</span></div>
+</div>
+</div></div>
+</div>
+<table class="data" id="table2" data-asset="table2"><caption>原表 2 · 普通问答和编程会话<span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">Why a Coding Benchmark Is Hard to Build</a></span></caption><thead><tr><th></th><th>Typical LLM evaluation</th><th>Coding-agent benchmark</th></tr></thead><tbody>
+<tr><td data-label="比较项">Interaction</td><td data-label="Typical LLM evaluation">One prompt, one answer</td><td data-label="Coding-agent benchmark">Multi-turn session: read code, edit, build, test, repeat. About 35 turns per task</td></tr>
+<tr><td data-label="比较项">Size of a run</td><td data-label="Typical LLM evaluation">Thousands of tokens, seconds</td><td data-label="Coding-agent benchmark">0.7 million to 9 million input tokens and 2.5 to 23 minutes per task</td></tr>
+<tr><td data-label="比较项">Environment</td><td data-label="Typical LLM evaluation">None</td><td data-label="Coding-agent benchmark">A sandbox per run: monorepo checkout at the base commit, Bazel, pinned toolchain, dependency caches</td></tr>
+<tr><td data-label="比较项">Grading</td><td data-label="Typical LLM evaluation">String match or a judge</td><td data-label="Coding-agent benchmark"></td></tr>
+<tr><td data-label="比较项">Reproducibility</td><td data-label="Typical LLM evaluation">Same prompt, same input</td><td data-label="Coding-agent benchmark">Same start state every run; flaky tests, clock-dependent tests and live-service dependencies found and excluded</td></tr>
+<tr><td data-label="比较项">Task supply</td><td data-label="Typical LLM evaluation">Public datasets</td><td data-label="Coding-agent benchmark">Private tasks mined from merged pull requests, because public tasks end up in training data</td></tr>
+</tbody></table>
+<figure class="orig" data-asset="image2" id="image2"><img src="images/02.png" alt="Comparison of go-code, java-code, and uber-one monorepos by tracked files, content size, and benchmark tasks."><figcaption>原图 2 · 三库主分支的文件数、跟踪内容与题数。工作树大小另计。</figcaption><span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">Why a Coding Benchmark Is Hard to Build</a></span></figure>
+</section>
+<section class="sec" id="s5" data-source-section="s6"><header class="doc-head"><span class="kicker">05　从 PR 出题</span><h2>PR 须已合并并有人工评审记录</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s5-lead" data-points="p89">一份 PR 提供变更前的基线提交和人写的参考差异。go-code 从约 50,000 场代理会话得到约 1,075 份候选 PR。未合并或没有人工评审评论的都剔除。另两个仓库沿用同样的方法。</p></div><div class="evidence">
+<p data-source-section="s7" id="s5-r0" data-points="p79 p89"><b>筛选与改写</b>　go-code 入库 363 题，其中 243 题来自会话、120 题来自 PR 历史。java-code 有 416 题，uber-one 有 296 题。</p>
+<p data-source-section="s8" id="s5-r1" data-points="p94"><b>指令</b>　通常要把解法改写成目标行为，删去实体、字段和方法名。即使隐藏测试要调用新导出名，也不能透露，代理须自己选兼容的名字。</p>
+<p data-source-section="s9" id="s5-r2" data-points="p79 p99"><b>隔离</b>　早期四个分片在同一开发机使用 git 工作树，遇到残留索引锁。现在每次独享干净的基线、工具链和依赖缓存。</p>
+<p id="s5-r3" data-points="p79"><b>后续步骤</b>　提取测试并验证题目，最后对模型补丁评分。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s5-lead" data-points="p89 p94"><strong>保留目标，藏起做法</strong>只收合并且有人工评审评论的 PR。取基线和参考差异，通常把实体、字段、方法改写为目标行为。隐藏测试依赖的新导出名也不透露，代理自行匹配。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s5-grid" data-points="p89 p99"><caption>同法取题，独立运行</caption><tbody>
+<tr><th scope="row">go-code</th><td>约 50,000 场会话产生约 1,075 份候选。入库 363 题，含会话 243 题、历史 120 题。</td></tr>
+<tr><th scope="row">其余两库</th><td>java-code 416 题，uber-one 296 题。</td></tr>
+<tr><th scope="row">运行</th><td>四分片共享开发机曾残留 git 索引锁。现独享基线、工具链和缓存。</td></tr>
+</tbody></table>
+<div class="diagram"><p id="dense-s5-path" data-points="p79" class="sequence"><span class="node">筛选</span><span class="node">改写</span><span class="node">隔离</span><span class="node">提取测试</span><span class="node">验证</span><span class="node">评分</span></p></div>
+</div></div>
+</div>
+<figure class="orig" data-asset="image3" id="image3"><img src="images/03.png" alt="Six-step workflow for grading merged pull requests, from selection to scoring, with inputs and outputs for each step."><figcaption>原图 3 · 沿箭头读每步的输入与产物，修复和测试在第四步分开。</figcaption><span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">How We Build the Benchmark</a></span></figure>
+</section>
+<section class="sec" id="s6" data-source-section="s10"><header class="doc-head"><span class="kicker">06　验证题目</span><h2>参考测试单独运行必须失败，完整补丁必须通过</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s6-lead" data-points="p104">把参考差异拆开，藏起修复代码，用其中的测试判断问题是否解决。每个改动包对应一个 Bazel 测试目标，还要记录允许改动的文件和行数。</p></div><div class="evidence">
+<p id="s6-r0" data-points="p108"><b>先验测试</b>　在干净的基线提交上只放入参考测试，必须失败。否则它无法证明修复有效。一次只给测试夹具改名的 PR 就这样被筛了出去。</p>
+<p id="s6-r1" data-points="p108"><b>再验修复</b>　应用完整参考补丁，构建、测试和静态检查（lint）必须全部通过。</p>
+<p id="s6-r2" data-points="p108"><b>制题开销</b>　验证是制题的主要成本。冷目标每轮 Bazel 检查要 5 到 20 分钟。</p>
+</div></div>
+<div class="stats">
+<div class="stat" id="s6-stat0" data-points="p108" data-unit="分钟" data-source-lines="108"><b>5–20 分钟</b><span>冷目标每次 Bazel 往返</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s6-lead" data-points="p104 p108"><strong>先证明题目能区分对错</strong>参考修复留出，测试做判据。每个改动包设一个 Bazel 测试目标，记录文件和行数限制。验证占制题成本大头。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s6-grid" data-points="p108"><caption>在干净基线上验两次</caption><tbody>
+<tr><th scope="row">只加测试</th><td>必须失败。仅改夹具名的 PR 被淘汰。</td></tr>
+<tr><th scope="row">完整补丁</th><td>构建、测试、lint 全过才入库。</td></tr>
+</tbody></table>
+<div class="stats">
+<div class="stat" id="dense-s6-stat0" data-points="p108" data-unit="分钟" data-source-lines="108"><b>5–20 分钟</b><span>冷目标每次 Bazel 往返</span></div>
+</div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s7" data-source-section="s11"><header class="doc-head"><span class="kicker">07　泄漏边界</span><h2>隐藏答案能减少泄漏，训练时是否见过题仍未知</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s7-lead" data-points="p111">即使代码停在基线提交，git 历史里仍能找到解法。早期就有模型读到答案。Uber 隐藏参考测试，并用 B3 拒绝任何改测试的补丁。</p></div><div class="evidence">
+<p id="s7-r0" data-points="p111"><b>运行时</b>　屏蔽 log、reflog、rev-list、blame、列出其他分支和查看 HEAD 之外的提交。</p>
+<p id="s7-r1" data-points="p111"><b>规划评测</b>　写代码的代理既拿不到参考补丁，也看不到 git 历史。</p>
+<p id="s7-r2" data-points="p115"><b>训练时</b>　题目取自私有仓库且不发布，不在公共数据集中。Uber 无法查看厂商训练数据，所以不能声称每个模型都首次见题。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s7-lead" data-points="p111 p115"><strong>两种泄漏，证据不同</strong>早期模型曾从 git 读出修复。基线提交仍可通往答案。私有题不发布，虽不在公共数据集，仍无法查验厂商训练材料或保证首次见题。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s7-grid" data-points="p111"><caption>运行时限制</caption><tbody>
+<tr><th scope="row">测试</th><td>隐藏参考测试，B3 拒绝修改测试。</td></tr>
+<tr><th scope="row">历史</th><td>禁用 log、reflog、rev-list、blame，禁列其他分支或查看 HEAD 以外的提交。</td></tr>
+<tr><th scope="row">规划评测</th><td>编码者既无参考补丁，也无历史。</td></tr>
+</tbody></table>
+<div class="diagram"><p id="dense-s7-path" data-points="p111 p115" class="relations"><span class="node">运行时可限制</span><span class="node">训练经历未知</span></p></div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s8" data-source-section="s12"><header class="doc-head"><span class="kicker">08　正确性</span><h2>机器闸门先判正确性，过关才评质量</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s8-lead" data-points="p118 p128">闸门是机器自动执行的硬性检查，过关后才评质量。模型补丁只要有一项适用检查失败，分数就归零。B4 在出题时验证题目本身，每题只做一次。</p></div><div class="evidence">
+<p data-source-section="s13" id="s8-r0" data-points="p128"><b>每份补丁</b>　B1 要求构建和静态检查通过。B2 要求原 PR 隐藏测试由失败转为通过。B3 要求原有测试仍通过且不得修改测试。</p>
+<p id="s8-r1" data-points="p128"><b>范围</b>　B5 按原变更的文件与行数限制检查。</p>
+<p id="s8-r2" data-points="p128"><b>每题一次</b>　B4 验证缺修复时测试失败，完整参考补丁的构建、测试与静态检查全过。</p>
+<p id="s8-r3" data-points="p128"><b>仅 go-code</b>　B6 用 bazel coverage 测量测试执行的改动 Go 代码行占比。</p>
+</div></div>
+<div class="stats">
+<div class="stat" id="s8-stat0" data-points="p128" data-unit="%" data-source-lines="140"><b>至少 80%</b><span>B6 要求测试覆盖的改动 Go 行占比</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s8-lead" data-points="p118 p128"><strong>先分清检查对象</strong>B4 只验题一次。模型补丁任何适用闸门失败就归零，全过才看质量。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s8-grid" data-points="p128"><caption>按对象查闸门</caption><tbody>
+<tr><th scope="row">每题 B4</th><td>无修复要失败，完整参考补丁须构建、测试、静态检查全过。</td></tr>
+<tr><th scope="row">每份补丁</th><td>B1 构建与静态检查。B2 隐藏测试转通过。B3 原测试仍过且不可改。B5 文件与行数不越界。</td></tr>
+<tr><th scope="row">仅 go-code</th><td>B6 用 bazel coverage 统计改动 Go 行的执行比例。</td></tr>
+</tbody></table>
+<div class="stats">
+<div class="stat" id="dense-s8-stat0" data-points="p128" data-unit="%" data-source-lines="140"><b>至少 80%</b><span>B6 要求，测试执行的 改动 Go 行占比</span></div>
+</div>
+</div></div>
+</div>
+<figure class="orig" data-asset="image4" id="image4"><img src="images/04.png" alt="Patch scoring process: machine-checked gates, quality review, and composite score calculation from 0 to 1."><figcaption>原图 4 · 左边筛掉未过关的补丁，右边只评过关者，综合分介于 0 和 1 之间。</figcaption><span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">Grading and Scoring</a></span></figure>
+<table class="data" id="table3" data-asset="table3"><caption>原表 3 · 各闸门检查什么、何时执行<span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">Gates</a></span></caption><thead><tr><th>Gate</th><th>Check</th><th>Runs on</th></tr></thead><tbody>
+<tr><td data-label="Gate">B1</td><td data-label="Check">The patch builds and passes lint</td><td data-label="Runs on">Every model patch</td></tr>
+<tr><td data-label="Gate">B2</td><td data-label="Check">The hidden fail-to-pass tests from the merged pull request now pass</td><td data-label="Runs on">Every model patch</td></tr>
+<tr><td data-label="Gate">B3</td><td data-label="Check">Existing tests still pass, and the patch doesn’t edit the tests</td><td data-label="Runs on">Every model patch</td></tr>
+<tr><td data-label="Gate">B4</td><td data-label="Check">The gold tests fail without the fix, and the gold patch builds, tests and lints clean</td><td data-label="Runs on">Each task, once</td></tr>
+<tr><td data-label="Gate">B5</td><td data-label="Check">The patch stays within the file and line scope of the original change</td><td data-label="Runs on">Every model patch</td></tr>
+<tr><td data-label="Gate">B6</td><td data-label="Check">The patch’s tests execute at least 80% of the Go lines it changes (measured with bazel coverage)</td><td data-label="Runs on">Every go-code model patch</td></tr>
+</tbody></table>
+</section>
+<section class="sec" id="s9" data-source-section="s14"><header class="doc-head"><span class="kicker">09　质量评审</span><h2>清单和裁判共同决定质量，正确的不同解法也能拿满裁判分</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s9-lead" data-points="p145 p159">过关补丁要接受 uReview 的工程师代码审查清单检查。语言模型裁判还会读任务指令、参考补丁与候选补丁，判断是否解决同一问题。质量取两项分数的几何平均，两边都要表现好。</p></div><div class="evidence">
+<p id="s9-r0" data-points="p145"><b>初版量表</b>　四项按原表 4 加权，每项 1 至 5 分后归一化，取三次裁判投票的中位数。</p>
+<p id="s9-r1" data-points="p159"><b>判定</b>　Equivalent 表示完全等价，Partial 只解决部分问题，Incorrect 表示未解决。通常沿用裁判返回的 0 到 1 分。</p>
+<p id="s9-r2" data-points="p159"><b>例外</b>　Different but valid approach 指方法不同但正确，裁判分按 1.0 计。判错会拉低质量，只有闸门失败能让补丁归零。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s9-lead" data-points="p145 p159"><strong>先问是否解决同一问题</strong>uReview 沿用人工提交的审查清单。裁判对读指令、参考和候选补丁。两项取几何平均，只有闸门能归零。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s9-grid" data-points="p159"><caption>初版四项，裁判给 0 到 1 分</caption><tbody>
+<tr><th scope="row">Equivalent</th><td>完全等价，沿用返回分。</td></tr>
+<tr><th scope="row">Partial</th><td>只解决部分，沿用返回分。</td></tr>
+<tr><th scope="row">Different but valid approach</th><td>路径不同也正确，裁判分计 1.0。</td></tr>
+<tr><th scope="row">Incorrect</th><td>未解决，质量低但不直接判零。</td></tr>
+</tbody></table>
+<div class="diagram"><p id="dense-s9-path" data-points="p145" class="sequence"><span class="node">每项 1 至 5 分</span><span class="node">归一化与加权</span><span class="node">三票取中位数</span></p></div>
+</div></div>
+</div>
+<table class="data" id="table4" data-asset="table4"><caption>原表 4 · 初版质量量表和权重<span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">Quality Review</a></span></caption><thead><tr><th>Rubric item</th><th>Weight</th></tr></thead><tbody>
+<tr><td data-label="Rubric item">Idiomatic code</td><td data-label="Weight">0.30</td></tr>
+<tr><td data-label="Rubric item">Error handling</td><td data-label="Weight">0.20</td></tr>
+<tr><td data-label="Rubric item">Test quality</td><td data-label="Weight">0.25</td></tr>
+<tr><td data-label="Rubric item">Minimal scope</td><td data-label="Weight">0.25</td></tr>
+</tbody></table>
+</section>
+<section class="sec" id="s10" data-source-section="s15"><header class="doc-head"><span class="kicker">10　综合分</span><h2>综合分相同，过关率和过关补丁的质量可能不同</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s10-lead" data-points="p168">排行榜用 S = P̂ × Q̄。P̂ 是闸门通过率，Q̄ 只在过关补丁上算平均质量。多过几题但质量较低，也能与过关少而质量高的模型同分，所以要并报两个分量。</p></div><div class="evidence">
+<p id="s10-r0" data-points="p179"><b>配置协调器</b>　实现正确且符合惯例，三票都是 4 分（满分 5），得 0.75。</p>
+<p id="s10-r1" data-points="p179"><b>多文件修改</b>　功能正确，却改了 15 个文件，限制为 10 个。B5 失败，得 0.00。</p>
+<p id="s10-r2" data-points="p179"><b>新增测试目标</b>　BUILD.bazel 列出了没有创建的文件。构建过不了 B1，得 0.00。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s10-lead" data-points="p168"><strong>S = P̂ × Q̄</strong>闸门通过率乘过关者平均质量。高通过率配低质量可与低通过率配高质量同分，两项要分报。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s10-grid" data-points="p179"><caption>试点补丁的得分</caption><tbody>
+<tr><th scope="row">配置协调器</th><td>全部通过，三票均为 4 分，满分 5，得 0.75。</td></tr>
+<tr><th scope="row">多文件</th><td>功能对，改 15 个文件超出 10 个上限，B5 判 0.00。</td></tr>
+<tr><th scope="row">测试目标</th><td>BUILD.bazel 引用缺失文件，B1 判 0.00。</td></tr>
+</tbody></table>
+<div class="diagram"><p id="dense-s10-path" data-points="p168" class="relations"><span class="node">全部任务算通过率</span><span class="node">只看过关者算质量</span></p></div>
+</div></div>
+</div>
+<table class="data" id="table5" data-asset="table5"><caption>原表 5 · 试点任务与判分结果<span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">The Composite Score</a></span></caption><thead><tr><th>Pilot task</th><th>What the model did</th><th>Gates</th><th>Score</th></tr></thead><tbody>
+<tr><td data-label="Pilot task">Deployment config reconciler</td><td data-label="What the model did">Correct and idiomatic; all three judge votes 4 of 5</td><td data-label="Gates">All pass</td><td data-label="Score">0.75</td></tr>
+<tr><td data-label="Pilot task">Multi-file change</td><td data-label="What the model did">Functionally correct, but touched 15 files against a limit of 10</td><td data-label="Gates">Failed B5, scope</td><td data-label="Score">0.00</td></tr>
+<tr><td data-label="Pilot task">New test target</td><td data-label="What the model did">Listed a test file in BUILD.bazel that it never created</td><td data-label="Gates">Failed B1, build</td><td data-label="Score">0.00</td></tr>
+</tbody></table>
+<h3>教学示例 · 重放原表 5 的三次判分</h3><div class="sim" id="sim"><script type="application/json">{"label": "配置协调器", "note": "教学示例，按原表 5 逐步判分。", "flow": {"nodes": [{"id": "a", "x": 115, "y": 50, "w": 190, "h": 64, "t": "提交补丁"}, {"id": "b", "x": 115, "y": 165, "w": 190, "h": 64, "t": "检查闸门"}, {"id": "c", "x": 115, "y": 280, "w": 190, "h": 64, "t": "记录得分"}], "edges": [{"f": "a", "t": "b"}, {"f": "b", "t": "c"}]}, "steps": [{"act": "a", "say": "配置协调器实现正确，写法符合惯例。", "msg": {"r": "tool", "n": "试点", "t": "配置协调器实现正确，写法符合惯例。"}}, {"act": "b", "say": "所有适用闸门通过，进入质量评审。", "msg": {"r": "tool", "n": "试点", "t": "所有适用闸门通过，进入质量评审。"}}, {"act": "c", "say": "三票均为 4 分，试点得分 0.75。", "msg": {"r": "tool", "n": "试点", "t": "三票均为 4 分，试点得分 0.75。"}}], "alts": [{"label": "多文件变更", "steps": [{"act": "a", "say": "功能正确，改动了 15 个文件。", "msg": {"r": "tool", "n": "试点", "t": "功能正确，改动了 15 个文件。"}}, {"act": "b", "say": "上限为 10 个文件，B5 失败。", "msg": {"r": "tool", "n": "试点", "t": "上限为 10 个文件，B5 失败。"}}, {"act": "c", "say": "范围超限，得 0.00。", "msg": {"r": "tool", "n": "试点", "t": "范围超限，得 0.00。"}}]}, {"label": "新增测试目标", "steps": [{"act": "a", "say": "构建文件列出一个未创建的测试文件。", "msg": {"r": "tool", "n": "试点", "t": "构建文件列出一个未创建的测试文件。"}}, {"act": "b", "say": "无法构建，B1 失败。", "msg": {"r": "tool", "n": "试点", "t": "无法构建，B1 失败。"}}, {"act": "c", "say": "不进入质量评审，得 0.00。", "msg": {"r": "tool", "n": "试点", "t": "不进入质量评审，得 0.00。"}}]}]}</script></div>
+</section>
+<section class="sec" id="s11" data-source-section="s16"><header class="doc-head"><span class="kicker">11　排名规则</span><h2>置信区间重叠就并列，不能凭微小分差排先后</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s11-lead" data-points="p188">Uber 通过 bootstrap 重抽样，为每个分数估计 95% 置信区间。沿用 Chatbot Arena 和 Scale 的规则，只有一个模型的下界高于另一个的上界，才排在前面。区间重叠则并列。</p></div><div class="evidence">
+<p id="s11-r0" data-points="p192"><b>裁判偏好</b>　Claude 裁判可能偏向同系列。实际 go-code 过关平均质量最高的是 GPT-6.2 Astra（0.852），对照 Gemini 4 Neon（0.850）与 Opus 5.5（0.809）。uber-one 领先的是 GPT-5.6 Sol。</p>
+<p id="s11-r1" data-points="p192"><b>重复运行</b>　同样的评测再跑一次，结果仍有约 3.8% 的不稳定性。</p>
+</div></div>
+<div class="stats">
+<div class="stat" id="s11-stat0" data-points="p188" data-unit="分" data-source-lines="190"><b>约 ±0.035</b><span>go-code 综合分区间半宽</span></div>
+<div class="stat" id="s11-stat1" data-points="p188" data-unit="分" data-source-lines="190"><b>约 0.07</b><span>go-code 两个分数的区间分开所需分差</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s11-lead" data-points="p188"><strong>只在区间分离时排先后</strong>用 bootstrap 算 95% 置信区间。按 Chatbot Arena 和 Scale 规则，下界高于对方上界才领先，重叠即并列。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s11-grid" data-points="p192"><caption>两项限制</caption><tbody>
+<tr><th scope="row">偏好</th><td>Claude 可能偏向同系。go-code 过关平均质量由 GPT-6.2 Astra 以 0.852 领先，Gemini 4 Neon 得 0.850，Opus 5.5 为 0.809。uber-one 由 GPT-5.6 Sol 领先。</td></tr>
+<tr><th scope="row">复跑</th><td>不稳定率约 3.8%。</td></tr>
+</tbody></table>
+<div class="stats">
+<div class="stat" id="dense-s11-stat0" data-points="p188" data-unit="分" data-source-lines="190"><b>约 ±0.035</b><span>go-code 综合分区间半宽</span></div>
+</div><div class="stats">
+<div class="stat" id="dense-s11-stat1" data-points="p188" data-unit="分" data-source-lines="190"><b>约 0.07</b><span>go-code 两个区间 分开所需分差</span></div>
+</div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s12" data-source-section="s17"><header class="doc-head"><span class="kicker">12　批量执行</span><h2>批量运行把单模型全测从约 3 天缩到不到 2 小时</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s12-lead" data-points="p199">一个模型跑完全套就是 1075 场会话。规模还要乘上模型、代理运行框架和重复次数。模型、框架、技能与 MCP 服务都在变，仍须公平比较。代理写的代码不可信，每次要安全隔离、能重现。</p></div><div class="evidence">
+<p id="s12-r0" data-points="p195"><b>调度</b>　Uber 在开源机器学习平台 Michelangelo 上用 Uniflow 编排。作业控制器向 Kubernetes 集群提交临时任务并跟踪。</p>
+<p id="s12-r1" data-points="p195"><b>执行</b>　代理执行服务 AES 提供 Claude Code、Codex 或 OpenCode 框架、沙箱、凭据隔离、会话和追踪。</p>
+<p id="s12-r2" data-points="p195"><b>调用</b>　模型请求走模型网关，工具请求走 MCP 和内部服务。</p>
+<p id="s12-r3" data-points="p206"><b>复核</b>　开发机用 git 工作树约 3 天，现在不到 2 小时。批处理基础设施错误率低于 2%，与早先公布的运行相比，闸门判定一致率至少 95%。</p>
+</div></div>
+<div class="stats">
+<div class="stat" id="s12-stat0" data-points="p206" data-unit="天" data-source-lines="206"><b>约 3 天</b><span>开发机工作树测一款模型</span></div>
+<div class="stat" id="s12-stat1" data-points="p206" data-unit="小时" data-source-lines="206"><b>不到 2 小时</b><span>批量运行同样的全套任务</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s12-lead" data-points="p199"><strong>一次会话一个沙箱</strong>单模型全测 1075 场。总量按任务、模型、框架、重复次数相乘。代码不可信，要隔离并复现。即使技能与 MCP 服务变化也要公平比较。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s12-grid" data-points="p195 p206"><caption>从调度到调用</caption><tbody>
+<tr><th scope="row">Michelangelo</th><td>开源机器学习平台上由 Uniflow 编排，控制器向 Kubernetes 提交并跟踪临时任务。</td></tr>
+<tr><th scope="row">代理执行服务 AES</th><td>Claude Code、Codex、OpenCode，独立沙箱、凭据隔离、会话与追踪。</td></tr>
+<tr><th scope="row">分流</th><td>模型走网关，工具走 MCP 与内部服务。</td></tr>
+<tr><th scope="row">校验</th><td>基础设施错误率低于 2%，与早期运行闸门一致率至少 95%。</td></tr>
+</tbody></table>
+<div class="stats">
+<div class="stat" id="dense-s12-stat0" data-points="p206" data-unit="天" data-source-lines="206"><b>约 3 天</b><span>开发机工作树测一款模型</span></div>
+</div><div class="stats">
+<div class="stat" id="dense-s12-stat1" data-points="p206" data-unit="小时" data-source-lines="206"><b>不到 2 小时</b><span>批处理，单模型全测</span></div>
+</div>
+</div></div>
+</div>
+<figure class="orig" data-asset="image5" id="image5"><img src="images/05.png" alt="Workflow diagram showing job controller, Uber Kubernetes, agent jobs, model gateway, and MCP/internal services."><figcaption>原图 5 · 控制器分派作业，底部区分模型调用与工具调用。</figcaption><span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">Running the Benchmark at Scale</a></span></figure>
+</section>
+<section class="sec" id="s13" data-source-section="s18"><header class="doc-head"><span class="kicker">13　跨库比较</span><h2>换仓库会换排名，Java 和 Python 的得分低于 Go</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s13-lead" data-points="p209 p219">图 6 按仓库任务数加权，合并 1,075 题的得分和单题成本。每个模型在各库只取一个档位，多为 medium 或 high。只有 go-code 做过多档扫描。实心点标出得分与成本的前沿。</p></div><div class="evidence">
+<p id="s13-r0" data-points="p209"><b>看横轴</b>　单题成本用对数轴。标价乘词元用量是估算。图内 ‡ 按 go-code 成本估计，† 表示缺一个仓库的成本。</p>
+<p data-source-section="s19" id="s13-r1" data-points="p209 p219"><b>看图 7</b>　按综合分排序。19 个模型三库都实测。另加的 GPT-6.3 Astra 仅实测 go-code，§ 标出的 java-code 和 uber-one 分数由 Go 外推，空心点对应预测，排名暂定。</p>
+</div></div>
+<div class="stats">
+<div class="stat" id="s13-stat0" data-points="p219" data-unit="倍" data-source-lines="221"><b>0.62 倍</b><span>固定模型强度，java-code 相对 go-code 得分</span></div>
+<div class="stat" id="s13-stat1" data-points="p219" data-unit="倍" data-source-lines="221"><b>0.65 倍</b><span>同样基线下 uber-one 相对 go-code 得分</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s13-lead" data-points="p209 p219"><strong>综合排名要拆回各库看</strong>1,075 题按各库任务数加权。每模型每库一个档，多为 medium 或 high，仅 go-code 扫过多档。同等模型强度下，另两库得分都低。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s13-grid" data-points="p209 p219"><caption>两张图的标记</caption><tbody>
+<tr><th scope="row">图 6</th><td>成本横轴为对数，实心在前沿。标价乘用量为估算，图内 ‡ 从 Go 估成本，† 缺一库成本。</td></tr>
+<tr><th scope="row">图 7</th><td>共 19 个模型三库实测，按综合分排序。§ GPT-6.3 Astra 只测 Go，其余空心点为外推，排名暂定。</td></tr>
+</tbody></table>
+<div class="stats">
+<div class="stat" id="dense-s13-stat0" data-points="p219" data-unit="倍" data-source-lines="221"><b>0.62 倍</b><span>固定模型强度，java-code 相对 go-code 得分</span></div>
+</div><div class="stats">
+<div class="stat" id="dense-s13-stat1" data-points="p219" data-unit="倍" data-source-lines="221"><b>0.65 倍</b><span>同样基线下 uber-one 相对 go-code 得分</span></div>
+</div>
+</div></div>
+</div>
+<figure class="orig" data-asset="image6" id="image6"><img src="images/06.png" alt="Scatter plot comparing AI models by cost per task and combined score S, with models from Anthropic, OpenAI, Moonshot, Zhipu, and Google."><figcaption>原图 6 · 三库单题成本与综合分。实心点在前沿。‡ 为估算，§ 含外推分。</figcaption><span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">What the Results Show</a></span></figure>
+<figure class="orig" data-asset="image7" id="image7"><img src="images/07.png" alt="Horizontal dot plot comparing composite scores of 20 models across Go, Java, and Python code repositories."><figcaption>原图 7 · 按全部任务综合分排序。§ 的空心点来自其他 19 个模型的直线拟合。</figcaption><span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">Rankings Change from One Repository to the Next</a></span></figure>
+</section>
+<section class="sec" id="s14" data-source-section="s20"><header class="doc-head"><span class="kicker">14　词元与成本</span><h2>词元标价相同，每题花费仍可能相差很大</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s14-lead" data-points="p229">图 8 把 go-code 上的每百万词元标价和单题费分别排序。两列大致同向，但连线交叉。输入量包含缓存读取，标星费用按标价和用量估算。</p></div><div class="evidence">
+<p id="s14-r0" data-points="p229"><b>同价的 Sonnet</b>　每百万输入和输出分别标 2 和 10 美元。Sonnet 5 每题 1.40 美元，Sonnet 5.5 为 0.20 美元（估算）。</p>
+<p id="s14-r1" data-points="p229"><b>同价的另外一组</b>　GPT-6.3 Astra 和 Fable 5.2 分别要 3.10 美元（估算）和 1.62 美元。分数在区间内，耗时分别是 14.6 和 12.2 分钟。</p>
+<p id="s14-r2" data-points="p229"><b>标价相近</b>　Kimi K3 单题 2.54 美元（估算），Opus 5.5 为 0.71 美元。</p>
+</div></div>
+<div class="stats">
+<div class="stat" id="s14-stat0" data-points="p229" data-unit="相关系数" data-source-lines="231"><b>0.73</b><span>标价与单题费的 Spearman 秩相关系数</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s14-lead" data-points="p229"><strong>两列排名大致同向</strong>go-code 按每百万词元标价和单题费排序。输入计入缓存读取，星号为估算。沿图 8 连线看同价模型的落点。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s14-grid" data-points="p229"><caption>单题美元，按左列顺序</caption><tbody>
+<tr><th scope="row">同价 Sonnet 5 与 Sonnet 5.5</th><td>同为输入 $2、输出 $10，单题 1.40 对 0.20*。</td></tr>
+<tr><th scope="row">同价 GPT-6.3 Astra 与 Fable 5.2</th><td>单题 3.10* 对 1.62，分数在区间内，耗时 14.6 对 12.2 分钟。</td></tr>
+<tr><th scope="row">近价 Kimi K3 与 Opus 5.5</th><td>单题 2.54* 对 0.71。</td></tr>
+</tbody></table>
+<div class="stats">
+<div class="stat" id="dense-s14-stat0" data-points="p229" data-unit="相关系数" data-source-lines="231"><b>0.73</b><span>标价与单题费的 Spearman 秩相关系数</span></div>
+</div>
+</div></div>
+</div>
+<figure class="orig" data-asset="image8" id="image8"><img src="images/08.png" alt="Comparison of AI models by token price, task cost, quality score, and time per task, highlighting Sonnet, Opus, Kimi, Fable, and GPT."><figcaption>原图 8 · 从每百万词元报价沿线读到单题费，再核对得分与分钟数。输入含缓存读取。</figcaption><span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">Token Price Does Not Predict Cost per Task</a></span></figure>
+</section>
+<section class="sec" id="s15" data-source-section="s21"><header class="doc-head"><span class="kicker">15　推理强度</span><h2>提高推理强度后，部分分差可能只是噪声</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="s15-lead" data-points="p239 p251">图 6 混合了模型与档位。图 9 固定模型，在 go-code 上同时看得分、单题费用和耗时。区间约 ±0.035，Astra 和 GLM 在中档以上的差异可能只是噪声。</p></div><div class="evidence">
+<p id="s15-r0" data-points="p239 p248 p251"><b>Opus 5.5</b>　低到中增分 0.059，每题多 $0.33，耗时增加不到一分钟。中到最高再增 0.037，成本、耗时和输出词元数却分别变为 6.8、4.5 和 8.4 倍。</p>
+<p id="s15-r1" data-points="p239 p249 p251"><b>GPT-6.3 Astra</b>　最高档得分最高，为 0.764，花费是高档的 2.1 倍，高档得 0.751。</p>
+<p id="s15-r2" data-points="p239 p250 p251"><b>GLM 5.3-flash</b>　低到中增分 0.047，每题多 $0.04。高档与中档同分同价。</p>
+</div></div>
+<div class="stats">
+<div class="stat" id="s15-stat0" data-points="p251" data-unit="七分之一" data-source-lines="251"><b>约七分之一</b><span>Opus 中档相对最佳档的成本。得分低 0.037，差距在双方区间内</span></div>
+</div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-s15-lead" data-points="p239 p251"><strong>把模型固定再调档</strong>在 go-code 比得分、费用与耗时。区间约 ±0.035，Astra 与 GLM 高于中档的分差可能是噪声。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s15-grid" data-points="p239 p248 p249 p250 p251"><caption>逐模型比较单题变化</caption><tbody>
+<tr><th scope="row">Opus 5.5</th><td>低到中加 0.059、多 $0.33、多不到一分钟。中到最高加 0.037，费用 6.8 倍、耗时 4.5 倍、输出词元数 8.4 倍。</td></tr>
+<tr><th scope="row">GPT-6.3 Astra</th><td>最高 0.764，高档 0.751，前者成本为后者 2.1 倍。</td></tr>
+<tr><th scope="row">GLM 5.3-flash</th><td>低到中加 0.047、多 $0.04，高与中同分同价。</td></tr>
+</tbody></table>
+<div>
+<div class="stat" id="dense-s15-stat0" data-points="p251" data-unit="七分之一" data-source-lines="251"><b>约七分之一</b><span>Opus 中档相对最佳档的成本。得分低 0.037，差距在双方区间内</span></div>
+</div>
+</div></div>
+</div>
+<figure class="orig" data-asset="image9" id="image9"><img src="images/09.png" alt="Three line charts compare Opus 5.5, GPT-6.3 Astra, and GLM 5.3-flash on score, cost, and time across task levels."><figcaption>原图 9 · 同一颜色代表同一个模型。依次比较分数、对数刻度的单题费和每题分钟数。</figcaption><span class="source-anchor">出处：Uber Engineering · <a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">Reasoning Effort</a></span></figure>
+</section>
+<section class="sec" id="s16" data-source-section="s22"><header class="doc-head"><span class="kicker">16　应用与计划</span><h2>Uber 已按任务选模型，计划把同一方法扩展到更多开发环节</h2></header>
+<div data-view="precision"><div class="compare close"><div><p data-source-section="s24" id="s16-lead" data-points="p271">每个托管代理都按自己的工作单位建基准，从得分与成本的前沿选模型。代码生成已用合并 PR 出题，并按工程师评审标准打分。Uber 计划在软件生命周期其他阶段沿用这套方法。</p></div><div class="evidence">
+<p id="s16-r0" data-points="p254 p259 p260"><b>今天</b>　选型指南（Model guidance）按用途推荐模型。工具权限（Access）兼顾成本等因素。定期 AI 成本复核（Cost）纳入单题费。</p>
+<p data-source-section="s23" id="s16-r1" data-points="p262"><b>托管任务</b>　加入 Minion 的 PR，帮助它和其他托管代理在相似任务上选型，与现有 A/B 测试并行。</p>
+<p id="s16-r2" data-points="p267"><b>规划与编码（Plan）</b>　为规划评测增加更多写计划和写代码的模型。</p>
+<p id="s16-r3" data-points="p268"><b>评分（Grading）</b>　拟从每份 PR 的评审讨论提炼专用量表，替换四个通用项，并用多裁判替代单个 Claude。</p>
+<p id="s16-r4" data-points="p269"><b>新产品（New）</b>　正用相同方法试测四款产品，判断是否适合 Uber 的开发流程。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p data-source-section="s24" id="dense-s16-lead" data-points="p271 p254 p259 p260"><strong>已用于决策，仍在扩展</strong>按用途推荐模型，授权兼顾成本等因素，定期复核单题费。代码生成已按合并 PR 和人工评审标准计分。计划按各代理的工作单位建基准，选前沿模型，覆盖更多软件生命周期环节。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-s16-grid" data-points="p262 p267 p268 p269"><caption>下一步计划</caption><tbody>
+<tr><th scope="row">Minion</th><td>加入 Minion 的 PR，配合既有 A/B 测试选型。</td></tr>
+<tr><th scope="row">Plan</th><td>扩充规划者和编码者。</td></tr>
+<tr><th scope="row">Grading</th><td>从评审讨论提取逐题标准，替换四项通用量表，多裁判替代单个 Claude。</td></tr>
+<tr><th scope="row">New</th><td>同法试测四款产品的适用性。</td></tr>
+</tbody></table>
+<div class="diagram"><p id="dense-s16-path" data-points="p254 p259 p260" class="relations"><span class="node">选型 guidance</span><span class="node">权限 Access</span><span class="node">单题成本复核 Cost</span></p></div>
+</div></div>
+</div>
+</section>
+<section class="sec" id="s17" data-view="shared"><header><h2>小测 · 从题目有效性到模型选择</h2></header>
+<div class="quiz" id="quiz"><script type="application/json">[{"q": "只把原 PR 的测试放进干净基线，测试就通过了。该怎样处理？", "opts": ["保留题目，交给质量裁判判定", "淘汰题目，测试未能区分有无修复", "保留题目，把通过结果算入模型分数"], "a": 1, "why": "没有修复时参考测试必须失败，否则通过测试无法证明代理修好了问题。", "back": 6}, {"q": "补丁通过所有闸门，解法与参考不同但正确。哪一项直接记为满分？", "opts": ["语言模型裁判分", "清单审查分", "整份补丁的综合分"], "a": 0, "why": "不同但正确的实现按裁判分 1.0 计，质量仍取它与清单分的几何平均。", "back": 9}, {"q": "两个模型综合分不同，置信区间却有重叠。Uber 怎么排名？", "opts": ["让成本更低者领先", "让综合分更高者领先", "两者并列，分别报告成本与得分"], "a": 2, "why": "只有一方下界高于另一方上界，才认定它领先。", "back": 11}, {"q": "图 7 中 GPT-6.3 Astra 的 Java 空心点代表什么？", "opts": ["从 Go 实测分外推的分数", "不同推理档位实测分的平均", "只在通过闸门的任务上算出的质量"], "a": 0, "why": "该模型只实测了 go-code，其他仓库分数为预测。", "back": 13}, {"q": "两款模型的词元报价一致，怎样比较做完工作的开销？", "opts": ["用每百万输入词元的报价排先后", "在相同任务上并看单题成本和质量", "只按每题耗时判断哪款模型便宜"], "a": 1, "why": "用量会改变总开销，报价相同也可能有不同的单题成本。", "back": 14}]</script></div>
+</section>
+<section class="sec" id="refs" data-view="shared"><header><h2>原文与版本说明</h2></header><aside class="collection-notes">
+<div>本页主版本采用文末所链 Uber Engineering 官方博客（2026-12-15 看板快照：19 个模型 / 5 家厂商 + GPT-6.3 Astra go-code，go-code 11 个模型并列第一，含 B6 80% 覆盖率闸门、5 张原表、9 张原图）。</div>
+<div>同日 X 帖中的 X Article 为 2026-11-07 较早快照（4 家厂商、go-code 7 个模型并列第一、无 B6），原文与 14 张图已另存于私有目录。</div>
+<div>官方博客 HTML 有 3 处源站排版截断（Summary 第 1 条句末停在 must build,、Table 2 的 Coding-agent benchmark Grading 格为空、Gates 导语从 Table 3 before any model runs 起头），source.md 按源站原样保留，未自行补写。</div>
+</aside><div class="refs-grid" data-source-section="s25"><a href="https://www.uber.com/us/en/blog/uber-swe-benchmark/">Uber Engineering 官方博客 ↗</a><a href="https://x.com/UberEng/status/2133247173173408237">@UberEng 的 X 帖 ↗</a><a href="https://x.com/i/article/2124992042837442560">较早的 X Article ↗</a></div></section>
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+if(!sections.length)return;
+const ids=new Set($$('[id]').map(n=>n.id));
+sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
+const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
+const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
+const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
+const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
+function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
+if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+const key='pos:'+location.pathname;let queued=false,restoring=true;
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
+}
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+});update();
+})();
+</script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
+(function(root){
+function delta(start,end,low,high,pad=16){if(start<low+pad)return start-low-pad;if(end>high-pad)return end-high+pad;return 0}
+function focus(svg,scroller){
+ let frame=scroller.getBoundingClientRect(),bottom=innerHeight-88;
+ const top=document.querySelector('.top')?.getBoundingClientRect().bottom||56;
+ if(frame.bottom<=top||frame.top+112>bottom){
+  scroller.closest('.sim').scrollIntoView({block:'start',behavior:'instant'});
+  frame=scroller.getBoundingClientRect();
+ }
+ for(let p=scroller.parentElement;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowY)){const r=p.getBoundingClientRect();bottom=Math.min(bottom,r.top+p.clientHeight)}}
+ const space=Math.max(112,Math.min(innerHeight*.4,bottom-frame.top));scroller.style.maxHeight=space+'px';
+ frame=scroller.getBoundingClientRect();const node=svg.querySelector('.fl-node.act');if(!node)return;const r=node.getBoundingClientRect();
+ scroller.scrollTop+=delta(r.top,r.bottom,frame.top,frame.top+scroller.clientHeight);
+ scroller.scrollLeft+=delta(r.left,r.right,frame.left,frame.left+scroller.clientWidth);
+}
+root.LessonGeometry={delta,focus};if(typeof module!=='undefined')module.exports={delta,focus};
+})(typeof window==='undefined'?globalThis:window);
+</script><script>/* Shared material/explanation pairing, original-image dialog and copy actions. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],ic=window.lessonIcon;
+window.lessonCopy=async(text,button)=>{try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);else{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();if(!document.execCommand('copy'))throw Error('copy');t.remove()}button.textContent='已复制'}catch(e){button.textContent='复制未成功，请选中文字复制'}};
+$$('.pair.codewalk,.pair.read-pair,.pair.material-pair').forEach(pair=>{
+ const source=$('.pair-source',pair),notes=$('.pair-notes',pair);if(!source||!notes)return;
+ const pre=$('pre[data-lines]',source),code=pre&&$('code',pre),steps=$$('.step',notes);let lines=[],raw='';
+ if(code){raw=code.textContent;const first=Number(pre.dataset.lines)||1;code.textContent='';const pieces=raw.replace(/\n$/,'').split('\n');pieces.forEach((text,i)=>{const line=document.createElement('span');line.className='code-line';line.dataset.line=String(first+i);line.textContent=text;code.appendChild(line);lines.push(line)});
+  const panel=document.createElement('div');panel.className='code-panel';source.before(panel);
+  const toolbar=document.createElement('div');toolbar.className='code-toolbar';
+  const hint=document.createElement('span');hint.className='code-scroll-hint';hint.textContent='长行可横向滚动';
+  const button=document.createElement('button');button.className='btn sm copy-code';button.innerHTML=ic('copy')+' 复制代码';button.onclick=()=>window.lessonCopy(raw,button);
+  toolbar.append(hint,button);panel.append(toolbar,source);
+ }
+ let active=null;
+ function select(step){if(!step||active===step)return;active=step;steps.forEach(s=>s.classList.toggle('is-active',s===step));let targets=[];
+  if(code){const ranges=(step.dataset.hl||'').split(',').map(v=>v.split('-').map(Number));lines.forEach(line=>{const n=Number(line.dataset.line),on=ranges.some(([a,b=a])=>n>=a&&n<=b);line.classList.toggle('hl',on);if(on)targets.push(line)})}
+  else{const ids=(step.dataset.explains||step.dataset.target||'').split(/\s+/);$$('.source-block,[data-material]',source).forEach(block=>{const on=ids.includes(block.dataset.sourceId||block.id);block.classList.toggle('is-active',on);if(on)targets.push(block)})}
+  if(targets.length){const a=targets[0].getBoundingClientRect(),b=targets[targets.length-1].getBoundingClientRect(),r=source.getBoundingClientRect();const bottom=r.top+source.clientHeight;source.scrollTop+=b.bottom-a.top>source.clientHeight-32?a.top-r.top-16:window.LessonGeometry.delta(a.top,b.bottom,r.top,bottom)}
+ }
+ const update=()=>{
+  const rect=notes.getBoundingClientRect(),material=source.closest('.code-panel')||source;
+  const top=Math.max(0,$(".top")?.getBoundingClientRect().bottom||0,innerWidth<=820?material.getBoundingClientRect().bottom:0),bottom=Math.min(innerHeight,rect.bottom);
+  if(bottom<=top)return;
+  const line=top+(bottom-top)*.4;let step=steps[0];
+  for(const s of steps)if(s.getBoundingClientRect().top<=line)step=s;
+  const last=steps.at(-1),lastRect=last?.getBoundingClientRect();
+  if(scrollY+innerHeight>=document.documentElement.scrollHeight-2&&lastRect?.top<bottom&&lastRect.bottom>top)step=last;
+  select(step);
+ };
+ let queued=false;addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;update()})}},{passive:true});addEventListener('resize',update);
+ steps.forEach(step=>{step.addEventListener('focusin',()=>select(step));step.addEventListener('click',e=>{select(step);const a=e.target.closest('a');if(a?.hash&&source.querySelector(a.hash)){e.preventDefault();source.focus()}})});select(steps[0]);addEventListener('load',update);
+});
+$$('figure img').forEach(img=>{const button=document.createElement('button');button.className='image-open';button.type='button';button.setAttribute('aria-label','放大图片：'+img.alt);img.replaceWith(button);button.appendChild(img);button.onclick=()=>{
+ const dialog=document.createElement('dialog');dialog.className='image-dialog';dialog.setAttribute('aria-label',img.alt);const close=document.createElement('button');close.className='btn dialog-close';close.innerHTML=ic('x')+' 关闭';const large=img.cloneNode();large.removeAttribute('loading');dialog.append(close,large);document.body.appendChild(dialog);close.onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>{dialog.remove();button.focus()});dialog.showModal();close.focus();
+}});
+$$('details.more summary').forEach(s=>{if(!s.textContent.trim())s.textContent='展开细节';s.insertAdjacentHTML('afterbegin',ic('chevron-right'))});
+})();
+</script><script>/* 学习搭子 固定组件库 — 不要在课程里改这个文件。 */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const data=(box,kind)=>JSON.parse(box.querySelector('script[type="application/json"]')?.textContent||box.dataset[kind]);
+const ic=window.lessonIcon;
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function component(selector,render){
+  $$(selector).forEach(box=>{try{render(box)}catch(error){
+    const message=document.createElement('p');message.className='component-error';
+    message.textContent='这张图的数据有误';message.setAttribute('role','status');
+    box.replaceWith(message);console.error('组件数据有误',error);
+  }});
+}
+
+/* ---------- flow：用 JSON 画流程图 ----------
+ spec = {w,h,nodes:[{id,x,y,t,s?,c?,w?}],edges:[{f,t,l?,bend?}]}  节点坐标是中心点 */
+function drawFlow(svg,spec){
+  svg.innerHTML='';
+  const defs=el('defs',{},svg);
+  [['a','var(--meta)'],['b','var(--blue)'],['red','var(--amber)'],['amber','var(--amber)'],['green','var(--green)']].forEach(([id,c])=>{const m=el('marker',{id:'ar'+id+svg.dataset.uid,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m)});
+  const N={};spec.nodes.forEach(n=>N[n.id]={...n,w:n.w||150,h:n.h||(n.s?70:56)});
+  const ns=Object.values(N);
+  let x0=Math.min(...ns.map(n=>n.x-n.w/2)),x1=Math.max(...ns.map(n=>n.x+n.w/2)),y0=Math.min(...ns.map(n=>n.y-n.h/2)),y1=Math.max(...ns.map(n=>n.y+n.h/2));
+  const B={x0,x1,y0,y1};
+  const eg=el('g',{},svg),ng=el('g',{},svg);svg._edges={};svg._nodes={};
+  const clip=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;const s=Math.min(Math.abs((a.w/2+6)/(dx||1e-9)),Math.abs((a.h/2+6)/(dy||1e-9)));return[a.x+dx*s,a.y+dy*s]};
+  spec.edges.forEach(e=>{const a=N[e.f],b=N[e.t];let d,lx,ly;
+    if(e.route){ /* 沿外圈走的直角线：top|bottom|left|right，lane 控制离外框的距离 */
+      const g=30+(e.lane||0)*30,oa=e.oa||0,ob=e.ob||0;
+      if(e.route==='top'||e.route==='bottom'){const t=e.route==='top',Y=t?B.y0-g:B.y1+g,ya=a.y+(t?-1:1)*(a.h/2+2),yb=b.y+(t?-1:1)*(b.h/2+8);
+        d=`M${a.x+oa},${ya} V${Y} H${b.x+ob} V${yb}`;lx=(a.x+oa+b.x+ob)/2;ly=Y+(t?-8:18);
+        t?(y0=Math.min(y0,Y-26)):(y1=Math.max(y1,Y+26));}
+      else{const l=e.route==='left',X=l?B.x0-g:B.x1+g,xa=a.x+(l?-1:1)*(a.w/2+2),xb=b.x+(l?-1:1)*(b.w/2+8);
+        d=`M${xa},${a.y+oa} H${X} V${b.y+ob} H${xb}`;lx=X+(l?-8:8);ly=(a.y+b.y)/2;
+        l?(x0=Math.min(x0,X-90)):(x1=Math.max(x1,X+90));}
+    }else{const[p1,q1]=clip(a,b),[p2,q2]=clip(b,a);const mx=(p1+p2)/2,my=(q1+q2)/2,len=Math.hypot(p2-p1,q2-q1)||1,bd=e.bend||0;
+      const cx=mx-(q2-q1)/len*bd,cy=my+(p2-p1)/len*bd;d=`M${p1},${q1} Q${cx},${cy} ${p2},${q2}`;
+      const qx=.25*p1+.5*cx+.25*p2,qy=.25*q1+.5*cy+.25*q2,sg=bd>=0?1:-1;lx=qx-(q2-q1)/len*sg*14;ly=qy+(p2-p1)/len*sg*14+4;}
+    const mk=e.c||'a';const p=el('path',{d,class:'fl-edge '+(e.c||''),'marker-end':`url(#ar${mk}${svg.dataset.uid})`},eg);p._mk=mk;
+    let lab=null;if(e.l){const anc=e.route==='left'?'end':e.route==='right'?'start':'middle';lab=el('text',{x:lx,y:ly,'text-anchor':anc,class:'fl-elab '+(e.c||''),stroke:'var(--paper)','stroke-width':5,'paint-order':'stroke'},eg);lab.textContent=e.l}
+    svg._edges[e.f+'>'+e.t]={p,lab}});
+  ns.forEach(n=>{const g=el('g',{class:'fl-node '+(n.c||'')},ng);
+    el('rect',{x:n.x-n.w/2,y:n.y-n.h/2,width:n.w,height:n.h,rx:14},g);
+    const t=el('text',{x:n.x,y:n.y+(n.s?-4:6),'text-anchor':'middle'},g);t.textContent=n.t;
+    if(n.s){const s=el('text',{x:n.x,y:n.y+18,'text-anchor':'middle',class:'sub'},g);s.textContent=n.s}
+    svg._nodes[n.id]=g});
+  /* 自动贴合：viewBox 只包住内容，图会放大填满面板 */
+  const P=spec.pad??8,W=x1-x0+2*P,H=y1-y0+2*P+20;
+  svg.setAttribute('viewBox',`${x0-P} ${y0-P-10} ${W} ${H}`);
+  svg.style.setProperty('--flow-width',W+'px');svg.style.setProperty('--flow-height',H+'px');
+  const scroll=document.createElement('div');scroll.className='flow-scroll';
+  svg.replaceWith(scroll);scroll.appendChild(svg);
+  if(!scroll.closest('.sim')&&W>innerWidth-78){const t=document.createElement('p');t.className='flow-tip';t.textContent='← 左右滑动看全图 →';scroll.after(t)}
+  svg._set=(act,edge)=>{for(const k in svg._nodes)svg._nodes[k].classList.toggle('act',k===act);
+    for(const k in svg._edges){const on=k===edge,E=svg._edges[k];E.p.classList.toggle('act',on);E.p.setAttribute('marker-end',`url(#ar${on?'b':E.p._mk}${svg.dataset.uid})`);E.lab&&E.lab.classList.toggle('act',on)}};
+  svg._set(svg.dataset.act,svg.dataset.edge);
+  svg._center=()=>{if(!matchMedia('(max-width:820px)').matches)return;
+    const active=Object.values(svg._nodes).find(n=>n.classList.contains('act'));if(!active)return;
+    const a=active.getBoundingClientRect(),r=scroll.getBoundingClientRect();
+    scroll.scrollLeft+=a.left+a.width/2-r.left-r.width/2;
+  };
+}
+let uid=0;
+component('svg.flow',s=>{s.dataset.uid=++uid;drawFlow(s,data(s,'flow'))});
+
+/* ---------- sim：一步步走的模拟器 ----------
+ data-sim = {flow:{...}, steps:[{act,edge,msg:{r:user|asst|tool|err|sys,n?,t},say}], alt?:{label,steps:[...]}} */
+component('.sim',box=>{
+  const spec=data(box,'sim');if(spec.alt&&!spec.alts)spec.alts=[spec.alt];const AL=spec.alts||[];const gname='br'+(++uid);
+  box.innerHTML=`<div class="ctl"><button class="btn sm" data-a="step">下一步</button><button class="btn sm" data-a="play">${ic("play")} 自动</button><button class="btn sm" data-a="reset">重置</button>
+   <label>速度 <input type="range" min="300" max="2500" step="100" value="1200"></label></div>${AL.length?`<div class="ctl branches"><label><input type="radio" name="${gname}" value="-1" checked> ${esc(spec.label||'正常路径')}</label>${AL.map((a,j)=>`<label><input type="radio" name="${gname}" value="${j}"> ${esc(a.label)}</label>`).join('')}</div>`:''}
+   <div class="body"><svg class="flow"></svg><div class="log"></div></div><div class="narr"></div>`;
+  if(spec.layout==='wide')box.classList.add('wide');
+  const svg=$('.body > svg.flow',box);svg.dataset.uid=++uid;drawFlow(svg,spec.flow);
+  const fs=svg.parentElement,tip=document.createElement('p');tip.className='flow-tip';tip.textContent='点图放大看字，再点回到全图';fs.after(tip);
+  const focus=()=>{if(!fs.classList.contains('zoom'))return svg._center();window.LessonGeometry.focus(svg,fs)};
+  const zoom=document.createElement('button');zoom.className='btn sm zoom-toggle';zoom.innerHTML=ic('zoom-in')+' 放大图';zoom.setAttribute('aria-pressed','false');tip.replaceWith(zoom);const toggle=()=>{const on=fs.classList.toggle('zoom');zoom.innerHTML=ic(on?'zoom-out':'zoom-in')+(on?' 返回全图':' 放大图');zoom.setAttribute('aria-pressed',String(on));if(!on){fs.style.maxHeight='';fs.scrollTop=0}focus()};fs.onclick=toggle;zoom.onclick=toggle;window.addEventListener('resize',focus);window.addEventListener('load',()=>requestAnimationFrame(()=>{const params=new URLSearchParams(location.search);if((params.has('sim')||params.has('zoom'))&&!(window.__H??location.hash)&&box===$('.sim')){const section=box.closest('.sec,.card');if(window.lessonNav.layout==='deck')window.goCard($$('.card').indexOf(section)+1);else section.scrollIntoView({block:'start',behavior:'instant'})}focus()}));window.addEventListener('lesson:navigate',()=>requestAnimationFrame(focus));
+  const log=$('.log',box),narr=$('.narr',box),radios=$$('input[type=radio]',box),spd=$('input[type=range]',box),play=$('[data-a=play]',box);
+  let i=0,timer=null,predicted=!spec.predict;const prediction=document.createElement('div');if(spec.predict){prediction.className='prediction callout';prediction.innerHTML='<p>先预测：'+esc(spec.predict)+'</p><label>你的判断<textarea rows="2"></textarea></label><button class="btn sm" data-a="predict">提交预测，再看过程</button>';box.prepend(prediction)};const sel=()=>{const r=radios.find(r=>r.checked);return r?+r.value:-1};const steps=()=>sel()>=0?AL[sel()].steps:spec.steps;
+  const hint=spec.note?esc(spec.note)+'　点「下一步」开始。':'点「下一步」开始。';const reset=()=>{i=0;log.innerHTML='';narr.innerHTML=hint;svg._set(null,null);stop()};
+  const stop=()=>{clearTimeout(timer);timer=null;play.innerHTML=ic('play')+' 自动'};
+  const step=()=>{const S=steps();if(i>=S.length){narr.textContent='流程结束。点「重置」再走一遍。';stop();return false}
+    const s=S[i++];svg._set(s.act,s.edge);focus();if(s.msg){const d=document.createElement('div');d.className='msg '+s.msg.r;
+      d.innerHTML=`<b>${esc(s.msg.n||({user:'用户',asst:'模型',tool:'工具结果',err:'出错',sys:'系统提示词'}[s.msg.r]))}</b>${esc(s.msg.t)}`;log.appendChild(d);log.scrollTop=1e9}
+    narr.innerHTML=`<b>第 ${i}/${S.length} 步</b>　${esc(s.say)}`;return true};
+  const loop=()=>{if(step())timer=setTimeout(loop,+spd.value);else stop()};
+  box.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a==='predict'){predicted=true;prediction.hidden=true;step()}if(a==='step'){stop();if(predicted)step();else prediction.querySelector('textarea').focus()}if(a==='reset')reset();if(a==='play'){if(!predicted){prediction.querySelector('textarea').focus();return}if(timer)stop();else{play.innerHTML=ic('pause')+' 暂停';loop()}}};
+  narr.innerHTML=hint;radios.forEach(r=>r.onchange=reset);
+  const P=new URLSearchParams(location.search);if(P.get('alt')&&radios[+P.get('alt')]){radios[+P.get('alt')].checked=true}for(let n=+P.get('sim')||0;n>0;n--)step();if(P.get('sim')){predicted=true;prediction.hidden=true}if(P.get('zoom')){fs.classList.add('zoom');zoom.setAttribute('aria-pressed','true');zoom.innerHTML=ic('zoom-out')+' 返回全图'} /* 自查用：?sim=5&alt=1&zoom=1 */
+});
+
+/* ---------- bars：横向条形图 ----------
+ data-bars = {unit, items:[{l,v,c?:blue|amber|green|red,note?}], caption?}  数字必须来自原文 */
+component('.bars',box=>{const B=data(box,'bars'),mx=Math.max(1,...B.items.filter(i=>i.v!=null).map(i=>i.v));
+  box.innerHTML=B.items.map(i=>`<div class="bar ${i.c||''}"><span class="bl">${esc(i.l)}</span>${i.v==null?`<span class="bmiss">${esc(i.miss||'原文未给数字')}</span>`:`<span class="bt"><i style="width:${(i.v/(B.axis==='independent'?Math.max(1,i.v):mx)*100).toFixed(1)}%"></i></span><span class="bv">${esc(i.v)}${esc(i.unit||B.unit||'')}</span>`}${i.note?`<span class="bn">${esc(i.note)}</span>`:''}</div>`).join('')+(B.caption?`<div class="bc">${esc(B.caption)}</div>`:'')});
+
+/* ---------- quiz：页内小测 ----------
+ data-quiz = [{q,opts:[...],a:正确下标,why,back:答错时回到第几张卡片}] */
+component('.quiz,.checkpoint',box=>{
+  const checkpoint=box.classList.contains('checkpoint');box.classList.add('quiz');const raw=data(box,checkpoint?'checkpoint':'quiz'),Q=Array.isArray(raw)?raw:[raw],P=new URLSearchParams(checkpoint?'':location.search);
+  let k=Math.max(0,Math.min(Q.length-1,(parseInt(P.get('q'))||1)-1));
+  const answers=Q.map(()=>({first:null,selected:null,retries:0}));
+  const score=()=>answers.filter((s,i)=>s.first===Q[i].a).length;
+  const complete=()=>answers.every(s=>s.selected!==null);
+  const reviewButton=i=>{
+    const target=window.lessonNav.layout==='deck'?$$('.card')[Q[i].back-1]:document.getElementById('s'+Q[i].back);
+    const title=target.dataset.toc||$('h2,h1,h3',target)?.textContent||'相关内容';
+    return `<button class="btn sm" data-review="${i}">回看：${esc(title)}</button>`;
+  };
+  function summary(){
+    const wrong=answers.map((s,i)=>s.first!==Q[i].a?i:-1).filter(i=>i>=0);
+    const recovered=wrong.filter(i=>answers[i].selected===Q[i].a).length;
+    box.innerHTML=`<div class="qt">小测总结</div><p>首次得分：${score()} / ${Q.length}。重试答对：${recovered} 题。</p>
+      <div>${wrong.length?wrong.map(i=>`<p>第 ${i+1} 题：${esc(Q[i].q)} ${reviewButton(i)} <button class="btn sm" data-question="${i}">回到此题</button></p>`).join(''):'没有首次错题。'}</div>
+      <p>用自己的话复述这页的核心机制，再举一个新场景。</p><label>你的复述<textarea class="retelling" rows="3"></textarea></label><button class="btn sm" data-copy-result="1">${ic("copy")} 复制学习结果 JSON</button><button class="btn sm" data-question="0">查看作答</button>`;
+  }
+  function render(){const q=Q[k],s=answers[k];
+    box.innerHTML=`<div class="qn">第 ${k+1} / ${Q.length} 题 ${checkpoint?'· 不计分':'· 首次答对 '+score()}</div><div class="qt">${esc(q.q)}</div>
+      ${q.opts.map((o,j)=>`<button class="opt ${s.selected===null?'':j===s.selected?(j===q.a?'ok':'no'):''}" data-j="${j}" aria-pressed="${j===s.selected}">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join('')}
+      <div class="fb" aria-live="polite">${s.selected===null?'':s.selected===q.a?ic('check')+' 对。'+esc(q.why):ic('x')+' 不对。先回去看看，或再试一次。'}
+      ${s.selected!==null&&s.selected!==q.a?reviewButton(k)+' <button class="btn sm" data-retry="1">再试一次</button>':''}</div>
+      <div class="nav"><button class="btn sm" data-n="-1" ${k?'':'disabled'}>上一题</button>
+      <button class="btn sm main" data-n="1" ${s.selected===null?'disabled':''}>${checkpoint?'完成检查':k===Q.length-1?'查看总结':'下一题'}</button></div>`;
+  }
+  box.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.review!==undefined){const i=+t.dataset.review;window.lessonNav.go(Q[i].back);
+      let ret=$('#quiz-return');if(!ret){ret=document.createElement('button');ret.id='quiz-return';ret.className='btn sm';document.body.appendChild(ret)}
+      ret.textContent='回到小测';ret.onclick=()=>{window.lessonNav.returnTo(box);ret.remove()};return;
+    }
+    if(t.dataset.copyResult!==undefined){const result={path:location.pathname,firstScore:score(),total:Q.length,answers:answers.map((s,i)=>({question:i+1,first:s.first,selected:s.selected,retries:s.retries,wrong:s.first!==Q[i].a,review:'#s'+Q[i].back})),retelling:$('.retelling',box).value};window.lessonCopy(JSON.stringify(result,null,2),t);return}
+    if(t.dataset.question!==undefined){k=+t.dataset.question;render();return}
+    if(t.dataset.retry){answers[k].selected=null;answers[k].retries++;render();return}
+    if(t.dataset.n){if(checkpoint&&+t.dataset.n===1){box.querySelector('.nav').hidden=true;return}if(k===Q.length-1&&+t.dataset.n===1){if(complete())summary();else{k=answers.findIndex(s=>s.selected===null);render()}return}k+=+t.dataset.n;render();return}
+    if(t.dataset.j===undefined||answers[k].selected!==null)return;
+    const j=+t.dataset.j;answers[k].selected=j;if(answers[k].first===null)answers[k].first=j;render();const nv=$('.nav',box);nv&&nv.scrollIntoView&&nv.scrollIntoView({block:'nearest'});
+  };
+  render();
+  const pk=P.get('pick'),pick=pk==='wrong'?Q[k].opts.findIndex((_,i)=>i!==Q[k].a):pk!==null&&/^\d+$/.test(pk)?+pk:-1;
+  if(pick>=0&&$$('.opt',box)[pick])$$('.opt',box)[pick].click();
+
+});
+
+})();
+</script><script>/* End-of-build readiness marker, used by the screenshot harness. */
+document.querySelector('.theme-toggle').onclick=window.__tt;
+window.__lessonReady=true;
+</script><script>/* ---------- 学完了：点一下记为已学完（存在本机浏览器） ---------- */
+(function(){if(window.__finish)return;window.__finish=1;
+if(!document.querySelector('.deck'))return;
+const st=document.createElement('style');st.textContent=`.fin-btn{position:fixed;right:16px;bottom:76px;z-index:50;padding:10px 16px;border-radius:999px;border:0;background:#16a34a;color:#fff;font:600 15px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}.fin-btn.done{background:#e5e7eb;color:#166534}`;document.head.appendChild(st);
+const p=n=>String(n).padStart(2,'0');
+const doneKeys=()=>{const out=new Set();const seed=location.pathname;const vs=new Set([seed]);if(seed.endsWith('/index.html')){const d=seed.slice(0,-10);vs.add(d);vs.add(d.replace(/\/$/,'')||'/')}else if(seed.endsWith('/')){vs.add(seed+'index.html');vs.add(seed.replace(/\/$/,'')||'/')}else if(!/\.[a-z0-9]+$/i.test(seed)){vs.add(seed+'/');vs.add(seed+'/index.html')}for(const u of vs){out.add(u);const m=u.match(/^(.*)\/courses\/(.+)$/);if(m)out.add(m[1]+'/'+m[2]);const m2=u.match(/^(.*)\/(cs146s)\/(.+)$/);if(m2&&!u.includes('/courses/'))out.add(m2[1]+'/courses/'+m2[2]+'/'+m2[3])}return[...out]};
+const getDone=()=>{for(const k of doneKeys()){const d=localStorage.getItem('done:'+k);if(d)return d}return null};
+const setDone=v=>{for(const k of doneKeys())localStorage.setItem('done:'+k,v)};
+const clearDone=()=>{for(const k of doneKeys())localStorage.removeItem('done:'+k)};
+const b=document.createElement('button');b.className='fin-btn';document.body.appendChild(b);
+const show=()=>{const d=getDone();b.classList.toggle('done',!!d);b.textContent=d?'✓ 已学完 '+d:'✓ 学完了';b.title=d?'再点一下取消':''};show();
+b.onclick=()=>{if(getDone()){if(confirm('取消「已学完」记录？'))clearDone()}else{const x=new Date();setDone(x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate()))}show()};
+})();
+</script></body></html>
