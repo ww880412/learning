@@ -87,3 +87,4 @@
 | Han Wang The future is proactive | — | — | 2026-12-15 | — | — | — | — | — |
 | Uber Engineering Uber SWE Benchmark 用已合并的 PR 给编程代理打分 | — | — | 2026-12-16 | — | — | — | — | — |
 | Addy Osmani 编程智能体的测试方法 | — | — | 2026-12-18 | — | — | — | — | — |
+| 黑羽恋梦 AI Coding 实战手册：如何才能把 AI 写的代码测到敢上线 | — | — | 2026-12-18 | — | — | — | — | — |
