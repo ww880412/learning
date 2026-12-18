@@ -24,6 +24,219 @@
   ],
   "days": [
     {
+      "date": "2026-12-17",
+      "source": "https://www.producthunt.com/leaderboard/daily/2026/12/17",
+      "fetched": "2026-12-18 17:19 北京",
+      "note": "PH 官网 12/17 日榜可直接抓取，共 17 个带名次产品；另两条无编号项（Wispr Flow for Linux、Framer AI workflows）与推广项未计入。未检索到对应 12/17 的《P-Hunt内容速览》文章；本期收录的 8 个产品均无已核实的开源代码仓，故未向雷达转发开源条目。",
+      "picks": [
+        {
+          "id": "2026-12-17-evalrouter-by-kimpton",
+          "why": "官网写可用同一套 CLI / API / SDK（或让 coding agent 读 skill.md）对自有 OpenAI 兼容端点跑版本锁死的评测，支持单题最多重跑 10 次应对波动、PR 小集不达标再自动链到大集，并在同页对比任务级结果与成本/延迟前沿。",
+          "limit": "官网定价写按量付费在模型与沙箱成本外另收 12.5% 平台费；创始人在 PH 称改动评测自身 prompt 模板或评分器必须新建 benchmark；闭源托管，私有化与更高并发需联系 Enterprise。"
+        },
+        {
+          "id": "2026-12-17-bug-scouts",
+          "why": "QA.tech 在 PH 与官网写由侦察 agent 群先把 Web 应用映射成活的知识图谱，在易出问题处跑真实浏览器测试，再由独立 agent 复现 bug，最后让 coding agent 通过 MCP 拉取图谱与已复现 bug 修复，构成「PR 验证 → 回传修复」闭环。",
+          "limit": "官网定价写免费试用仅 10 credits、1 个应用，Starter 为 $89/月（50 credits、最多 2 个应用）；需按官网示意先配好测试账号和关键路径（如后台页缺管理员账号时无法覆盖），属闭源托管服务。"
+        },
+        {
+          "id": "2026-12-17-hermes-mobile",
+          "why": "Nous Research 官方在 PH 称 iOS/Android 端可通过 Tailscale 或 SSH 直连自托管 Hermes Agent（无需云订阅），同步会话、技能与记忆；支持「仅离开桌面时推送」，并可在通知栏直接批准 agent 任务、按会话切模型与管理 MCP。",
+          "limit": "PH 与公开资料未公布移动端源码或开源协议；评论区用户追问自托管模式下的审批推送、iOS 后台延迟与离线排队机制，官方在 PH 公开回复中尚未给出实测数据。"
+        }
+      ],
+      "items": [
+        {
+          "name": "EvalRouter by Kimpton",
+          "tagline": "One platform to run, compare and automate AI evals",
+          "ph": "https://www.producthunt.com/products/evalrouter-by-kimpton-2",
+          "site": "https://evalrouter.ai/",
+          "repo": "",
+          "rank": 14,
+          "score": 93,
+          "comments": 4,
+          "what": "Kimpton（YC P26，前量化基金团队）推出的统一 AI 评测平台：官网称通过同一套 HTTP API、CLI、Python/TS SDK 或 ACP，在隔离并行沙箱里对托管模型或自带的 OpenAI 兼容端点跑主流基准（如 GSM8K、MMLU-Pro、HumanEval+ 等）、Harbor 任务及私有数据集，并支持新模型发布时自动触发与定时复跑。官网提供 `https://evalrouter.ai/skill.md`，写明可直接让 coding agent 读取并完成 CLI 安装与登录。",
+          "problem": "团队每做一次模型选型或 prompt 迭代，往往要分别对接不同 benchmark 的数据格式和 harness；新模型上线时还得把整套评测脚本重新接一遍，且单一总分看不出「同分模型各自挂在哪些题」以及波动（flaky）问题。",
+          "highlight": "官网与创始人在 PH 的说明有四处具体设计：① 基准与数据集版本按 hash 冻结，每次评测记录所跑版本，且支持从 Hugging Face 同步版本化数据集，或从 Braintrust / Langfuse / LangSmith 导入 trace；创始人在 PH 明确说明更新数据会生成新版本且保留旧结果，但修改评测自身的 prompt 模板或评分器必须新建 benchmark。② 应对非确定性波动：创始人在 PH 称单题可配置最多重跑 10 次以区分「5 次过 1 次」和「5 次全过」，并可通过 SDK/API 做两段链式评测——每个 PR 先跑小套件，分数低于阈值再自动触发大套件，由团队自己决定什么条件阻断合并。③ 结果页展示维度：官方在 X 与官网称除总分和置信区间外，还给出逐题×模型的通过矩阵，以及分数对成本、延迟的前沿曲线，支持 JSON/CSV/HTML 导出与花费上限设置。④ 费用结构：官网写 Pay as you go 无最低消费，在模型与沙箱成本之上收 12.5% 平台费；并行数百个隔离沙箱无需自管基础设施。",
+          "inspo": "企业 coding agent 工作台做「模型路由/提示词变更的回归门禁」时，可直接借鉴三点：① 把评测拆成「PR 级小集 + 掉分触发大集」两段链，并允许单题重跑 N 次看通过率分布，避免单次抽风误拦 PR；② 强约束「改题库升版本号、改评分器必须建新 benchmark」，否则历史曲线会悄悄失真；③ 给每个 CLI/平台提供机器可读的 `skill.md` 入口，让 coding agent 自己装环境跑评测。前提是团队先把真实业务 trace 沉淀成固定评测集，并接受按量 12.5% 平台费（若不能把内部代码/数据放到厂商云沙箱，则需自建同类机制或谈 Enterprise）。",
+          "tags": [
+            "coding agent",
+            "开发者工具",
+            "AI工具",
+            "测试"
+          ],
+          "id": "2026-12-17-evalrouter-by-kimpton",
+          "slug": "evalrouter-by-kimpton",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Bug Scouts",
+          "tagline": "Agents map every user journey and hunt for hidden bugs",
+          "ph": "https://www.producthunt.com/products/qa-tech",
+          "site": "https://qa.tech/",
+          "repo": "",
+          "rank": 9,
+          "score": 122,
+          "comments": 15,
+          "what": "QA.tech 在 PH 上的第 6 次发布（面向 Web/移动/API 的 AI QA 平台）：PH 页面与官网称由一组侦察（scouting）agent 爬取并操作 Web 应用，把页面、流程和交互整理成实时更新的知识图谱，再基于图谱在最容易出错的地方执行真实浏览器端到端测试；另由独立 agent 复现发现的 bug，并通过 MCP 暴露给 coding agent 拉取修复。",
+          "problem": "AI 辅助编码把 PR 合并速度拉高之后，手工回归跟不上、传统 E2E 脚本一改界面就脆；而单纯让通用 coding agent 去「顺手测一下」往往只测开心路径，也缺乏跨页面用户旅程的全局视图。",
+          "highlight": "PH 与官网描述的核心链路是「分工 + 图谱 + MCP 回传」：① 先用 scouting agent 群探索应用，把页面与用户路径沉淀成活的知识图谱，而不是每次测试从零乱点；② 在每个 PR 上对着实时预览环境（Web 或原生移动端）像真实用户一样跑动态验证，并标出因缺少权限或测试数据而「被阻塞未测」的模块（官网示例展示了后台页因缺管理员测试账号导致 38 个 PR 未覆盖的待办提示）；③ 用另一组独立 agent 做 bug 复现，只有复现通过的问题才交给 coding agent 通过 MCP 读取应用图谱和已验证 bug 列表来修。官网定价写免费试用含 10 credits（1 个应用，含 PR 测试），Starter 为 $89/月（50 credits、最多 5 人、最多 2 个应用），Growth/Enterprise 需定制。",
+          "inspo": "给企业 coding agent 工作台设计「PR 验证层」时，可抄两条架构思路：① 把「探索建模（维护应用流程图谱）」「执行测试」「独立复现确认」拆成不同角色，只把已复现的 bug 经 MCP 喂回修复 agent，降低误报噪声；② 显式统计「哪些 PR 碰了某模块但因为缺测试账号/环境数据没测到」，做成阻塞待办推给研发或 QA 补齐，比只报通过率更有用。前提是要有可部署的 PR 预览环境和可安全使用的测试账号；闭源 SaaS 按 credits 计费，敏感内网应用需评估部署边界。",
+          "tags": [
+            "coding agent",
+            "开发者工具",
+            "测试",
+            "MCP"
+          ],
+          "id": "2026-12-17-bug-scouts",
+          "slug": "bug-scouts",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Hermes Mobile",
+          "tagline": "The official Hermes Agent app for iOS and Android",
+          "ph": "https://www.producthunt.com/products/hermes-4",
+          "site": "https://play.google.com/store/apps/details?id=ai.nousresearch.hermes.mobile",
+          "repo": "",
+          "rank": 6,
+          "score": 147,
+          "comments": 5,
+          "what": "Nous Research 为自家 Hermes Agent 推出的官方 iOS / Android 移动客户端（免费下载）：PH 页面称既可以在 Hermes Cloud 上拉起 agent，也可以直接通过 Tailscale 或 SSH 连回用户自己服务器上跑的 Hermes 实例，无需购买云订阅。",
+          "problem": "长任务 coding agent 或个人 agent 跑在电脑或服务器上时，人一离开工位就看不到进度，遇到需要人工确认的审批卡点任务只能干等，或者得在手机上折腾 Termux / 远程桌面。",
+          "highlight": "PH 页面与 Hunter 说明列出了几个很贴合日常使用的细节：① 自托管直连：通过 Tailscale 或 SSH 接回本机/自有服务器上的 Hermes，原有的会话、skills 和记忆全部保留；② 「仅离开桌面时推送（Only when I'm away）」开关，避免人在电脑前看回复时手机还跟着响，但提问和审批请求仍会推送；③ 支持直接在手机通知栏里批准任务、按单条会话切换模型、管理 MCP 和 skills（PH 页另列出 MCP 入口 `portal.nousresearch.com/mcp`）。不过 PH 评论区已有用户追问自托管模式下审批通知是否同样可用、iOS 后台推送延迟以及离线点击批准时的排队同步机制，官方在公开评论中尚未给出实测数据。",
+          "inspo": "如果王玮的个人 agent 体系或企业工作台要做移动端轻量入口，最值得抄的不是在手机上重做完整 IDE，而是三件事：① 支持 Tailscale/SSH 直连已有实例而不强制上云；② 区分「普通回复（仅离开桌面时推）」和「审批/提问（必推且支持通知栏直接点批）」两类通知；③ 把切模型与开关 MCP/skills 放到会话级。前提是本机/服务器已跑通 Tailscale 或可达的 SSH 通道，且上线前需实测 iOS 后台推送延迟与弱网重放幂等性。",
+          "tags": [
+            "coding agent",
+            "AI工具",
+            "个人效率",
+            "MCP"
+          ],
+          "id": "2026-12-17-hermes-mobile",
+          "slug": "hermes-mobile",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Vocci",
+          "tagline": "Turn conversations into tasks for Claude or Codex",
+          "ph": "https://www.producthunt.com/products/vocci",
+          "site": "https://vocci.ai/",
+          "repo": "",
+          "rank": 3,
+          "score": 326,
+          "comments": 60,
+          "what": "把线下对话和线上会议转成可交给 Claude Code / Codex 执行的任务与上下文的工具：PH 页面称由三部分组成——可选的 Vocci Ring（戒指硬件，双击录线下对话/灵感、长按直接向 Vocci AI 下达任务）、移动端同步库，以及无需会议 bot 进房的 Mac/Windows 桌面端（官网与 PH 称不买戒指也可在 Mac/Windows 上免费起步）。",
+          "problem": "需求评审、一对一沟通或散步时的口头想法往往散落在会议纪要和脑子里，回到终端让 Claude Code / Codex 干活时还得把背景重新复述一遍。",
+          "highlight": "文档对 coding agent 接入写得很具体：官方提供远程 HTTP MCP 服务器 `https://mcp.vocci.ai/mcp`，支持 OAuth Dynamic Client Registration（无需手工填 client ID）。文档给出 Claude Code 一行接入命令 `claude mcp add --transport http vocci https://mcp.vocci.ai/mcp`（加 `--scope user` 可跨项目生效），以及 Codex CLI 的 `codex mcp add vocci --url https://mcp.vocci.ai/mcp` 与浏览器 OAuth 登录排错说明；在 Vocci 里点开一条待办即可回看原话上下文，再发给 Claude 或 Codex。硬件侧官网称 12/12–12/20 促销送 3 个月 Vocci Pro 与充电盒，具体 Pro 订阅与戒指常态价格以结算页为准。",
+          "inspo": "产品形态上可参考「无 bot 本地采集 + 待办锚定原话 + 远程 HTTP MCP（带 DCR OAuth）直连 Claude Code/Codex」的串法：企业内部如果已有会议纪要或语音转写系统，完全不必再做一套新前端，只要把「会议待办 + 原始对话片段」封装成标准远程 MCP 暴露给 coding agent，就能省掉人工复制需求背景的步骤。前提是公司合规允许把会议内容托管或通过 OAuth 暴露给外部/内部 coding agent。",
+          "tags": [
+            "coding agent",
+            "效率",
+            "MCP",
+            "AI工具"
+          ],
+          "id": "2026-12-17-vocci",
+          "slug": "vocci",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Ateve",
+          "tagline": "Search built for AI Agents for a fraction of the cost of Exa",
+          "ph": "https://www.producthunt.com/products/ateve",
+          "site": "https://ateve.ai/",
+          "repo": "",
+          "rank": 2,
+          "score": 426,
+          "comments": 232,
+          "what": "专为 AI agent 设计的网页搜索与抓取 API（并提供远程 MCP `mcp.ateve.ai/mcp`、Python/Node/cURL SDK）：主打「按查询意图压缩上下文」和低价替代 Exa，官网称免费版每天给 1,000 次 Search API + 1,000 次 Fetch API（合计 2,000 次/天）。",
+          "problem": "给 agent 接传统搜索引擎时，常把整页 HTML 和大量噪声塞进上下文窗口，不仅烧 token、拖慢延迟，粗糙摘要还容易把表格单位、脚注等关键事实弄丢。",
+          "highlight": "官网与创始人在 PH 称 Ateve 会按查询意图动态组合 Chunk、Fact、Entity 三类索引，只返回高信噪比片段（Token-efficient Highlights）而不是整页原文。官网公布了自测基准数据（厂商自测，未见第三方独立复核）：在 SimpleQA（4,326 题，每题最多取 10 条结果、用 OpenAI 官方评分提示）上称 Ateve 95.19%、Exa 94.38%、Brave 87.31%、Tavily 84.40%；定价页写 Pay as you go 为 Search API $0.005/次（$5/千次）、Fetch API $0.001/次，Pro $20/月含 5,000 次 Search + 5,000 次 Fetch 并附每日各 1,000 次额度；企业合规方面官网称支持可配置 Zero Data Retention（ZDR）、SOC 2 Type II 和 99.99% SLA。",
+          "inspo": "如果自己的研究型 agent 或企业工作台需要外网检索，Ateve 的免费每日 2,000 次额度适合直接拉进对比评测，和 Exa/Tavily/Context.dev 用自己的真实查询集测「单位 token 信息密度 + 脚注/表格保真度 + p95 延迟」，不要轻信单一 SimpleQA 自测分。架构上，「按查询意图把索引拆成 Chunk/Fact/Entity 再只回高亮片段」也值得在企业内部知识库检索里借鉴，前提是先建好结构化事实与实体抽取管线。",
+          "tags": [
+            "AI工具",
+            "开发者工具",
+            "MCP"
+          ],
+          "id": "2026-12-17-ateve",
+          "slug": "ateve",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Search Everything by Context.dev",
+          "tagline": "One API for web, papers, news, people, and companies",
+          "ph": "https://www.producthunt.com/products/context-dev",
+          "site": "https://docs.context.dev/search/overview",
+          "repo": "",
+          "rank": 16,
+          "score": 90,
+          "comments": 2,
+          "what": "Context.dev 推出的统一多源搜索接口：官网与文档称只需调用同一个 `POST /v1/search` 端点、按请求切换 `index.id`，即可检索网页（`web`）、新闻（`news`）、学术论文（`scholar`）、职业人物档案（`people`，官网称 10 亿级）和公司档案（`companies`，官网称 1 亿级），并全部返回统一格式的链接与实体字段。",
+          "problem": "做调研型 agent 时，查新闻、找论文、查公司背景和找关键人通常要接三四个不同厂商的 API，各自鉴权、字段格式和实体去重都要写一遍胶水代码。",
+          "highlight": "文档与发布博客有三处工程上很省心的设计：① 默认 `web` 索引的搜索和抓取支持免 API key 直接 `curl` 试用，降低验证门槛；② 5 类索引共用同一响应结构（`url`/`title`/`description` + `entities`，例如人物结果用 `relation: \"self\"` 标出主体以便去重），`people`/`companies` 支持选 `fast` 或 `ultra` 档位；③ 原生面向 agent 准备了 `https://www.context.dev/llms.txt` 与 `https://docs.context.dev/skill.md`，并提供 TypeScript/Python/Ruby SDK。官网定价页写免费版每月 1,000 credits（免绑卡、2 并发），Pay as you go 为 $2/1,000 credits（20 并发），Starter $30/月含 20,000 credits。",
+          "inspo": "可以和今天同榜的 Ateve 对照着看：Ateve 押注单一网页搜索的片段压缩与低延迟，Context.dev 押注「单端点统一 Schema 跨 5 类垂直索引 + 实体标定」。给企业内部 agent 设计搜索工具时，把「代码库 / 文档 / 工单 / 人员 / 论文」收敛成一个带 `index.id` 参数和统一返回结构的工具，往往比暴露 5 个零散工具更省上下文、也不容易让模型选错工具。前提是各垂直索引的权限边界在后端按调用方身份统一校验。",
+          "tags": [
+            "AI工具",
+            "开发者工具"
+          ],
+          "id": "2026-12-17-search-everything-by-context-dev",
+          "slug": "search-everything-by-context-dev",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Clueso AI",
+          "tagline": "Edit any video by chatting",
+          "ph": "https://www.producthunt.com/products/clueso",
+          "site": "https://www.clueso.io/features/clueso-agents",
+          "repo": "",
+          "rank": 5,
+          "score": 275,
+          "comments": 73,
+          "what": "Clueso（产品演示视频制作工具，PH 第 3 次发布）推出的对话式视频剪辑 Agent：官网称可在编辑器面板内聊天改片，也可通过 MCP 从 Claude、Cursor 或 ChatGPT 直接下达剪辑指令，把原始录屏变成带脚本、配音、缩放、标注和动效的产品视频。",
+          "problem": "多数「AI 改视频」工具靠重新生成画面，一改细节就整段走样且不可逆；而传统时间轴剪辑对非专业创作者（比如做产品介绍或自媒体教程）来说调缩放、关键帧和标注又太耗时。",
+          "highlight": "官网最值得注意的不是「能聊天」，而是它的编辑范式：「做真编辑，不做重生成（An edit, not a regeneration）」。官网称 Clueso agent 读取的是真实工程状态，操作的是和人工剪辑相同的原语——切分/重排/变速片段，放置文字、标注框、箭头、模糊和聚光灯，理解缩放图层（可只放大下层画面而保持顶部字幕清晰），并直接给透明度、缩放、旋转、模糊和阴影打关键帧；提交改动前还会先自检版面布局，其余片段不动且每次修改可撤销。",
+          "inspo": "两层启发：① 对自媒体/产品宣传：如果王玮要给自己的工具或插件做演示视频，可以试它的录屏转产品视频 + MCP 联动流程（需核实具体免费额度与导出限制，PH 标 Free、官网另有企业版）；② 对做 coding/内容类 agent 的架构启发：凡是已有成熟结构化工程模型的领域（视频时间轴、PPT、网页、图表），让 agent 读写「结构化原语 + 提交前布局自检 + 可撤销操作」远比端到端重生成可控。前提是底层工程格式本身支持原子操作和程序化校验。",
+          "tags": [
+            "自媒体创作",
+            "创作",
+            "AI工具",
+            "MCP"
+          ],
+          "id": "2026-12-17-clueso-ai",
+          "slug": "clueso-ai",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Vibe Buddy",
+          "tagline": "The desk robot that keeps an eye on your AI",
+          "ph": "https://www.producthunt.com/products/vibe-buddy",
+          "site": "https://vibebuddy.sh/",
+          "repo": "",
+          "rank": 13,
+          "score": 96,
+          "comments": 8,
+          "what": "专为 Claude Code、Codex 和 Cursor 做的桌面状态小机器人（82×50×34 mm，加拿大团队设计、3D 打印组装，PH 第 2 次发布、称已开始国际发货）：通过蓝牙或 USB-C 连电脑上的本地 CLI/Web 应用，实时显示三个 coding agent 的额度剩余百分比、重置时间、活跃任务数和当前状态表情。",
+          "problem": "同时开着 Claude Code 和 Codex 跑任务时，很容易忘记哪个终端卡在「等人工批准」或快撞上 5 小时/每周额度上限，频繁切标签页或敲命令查状态又打断心流。",
+          "highlight": "官网列出的工程与交互细节很克制：① 四类明确状态——运行中、需要你回答/批准（官网注明 Codex 和 Claude Code 支持「需要回答或批准」提示）、已完成、额度耗尽，并带动画过渡；② 无按键设计，倒扣即关机、翻回即开机，内置电池约 5 小时或长插 USB-C；③ 隐私边界清晰：官网 FAQ 写本地 CLI 只读取本机用量和状态，经蓝牙只发额度、任务数和表情状态给机器人，prompt、key、token 和账号信息留在电脑上；④ 支持个人与企业账号，已测试 macOS（M 系列）、Windows 11 和 Linux（树莓派 5）；⑤ 买断制 $49.59（另加运费和税），无订阅费，固件与客户端免费更新。",
+          "inspo": "王玮平时同时用有 5 小时/周限额的 Claude 订阅和 Codex，这个小硬件本身的买断价和本地隐私做法可以直接当桌面状态显示器参考；更重要的是背后的交互模式——把多 agent 的「额度剩余 + 等审批阻塞数」抽成极简外显信号（哪怕先不做硬件，也可以在桌面菜单栏或学习站工作台顶栏做成同类 4 态小组件），省去切窗口巡检。前提是本机运行的 CLI 能稳定读取对应 coding agent 的本地状态与限额接口，且硬件版需考虑跨国运费与保修。",
+          "tags": [
+            "coding agent",
+            "个人效率",
+            "开发者工具"
+          ],
+          "id": "2026-12-17-vibe-buddy",
+          "slug": "vibe-buddy",
+          "status": "新发现",
+          "followups": []
+        }
+      ]
+    },
+    {
       "date": "2026-12-16",
       "source": "https://www.producthunt.com/leaderboard/daily/2026/12/16",
       "fetched": "2026-12-17 17:29 北京",
