@@ -83,6 +83,7 @@
 | poteto 用评测判断哪些 Agent 指令值得占用上下文 | — | — | 2026-12-03 | — | — | — | — | — |
 | Ashpreet Bedi 公司的主动式 Agent 平台 | 2026-12-16 | — | 2026-12-12 | — | — | — | — | — |
 | ssldy Agent Context Engineering | — | — | 2026-12-11 | — | — | — | — | — |
-| Ashpreet Bedi 如何为公司搭建主动型 Agent | — | — | 2026-12-15 | — | — | — | — | — |
+| Ashpreet Bedi 如何为公司搭建主动型 Agent | 2026-12-16 | — | 2026-12-15 | — | — | — | — | — |
 | Han Wang The future is proactive | — | — | 2026-12-15 | — | — | — | — | — |
 | Uber Engineering Uber SWE Benchmark 用已合并的 PR 给编程代理打分 | — | — | 2026-12-16 | — | — | — | — | — |
+| Addy Osmani 编程智能体的测试方法 | — | — | 2026-12-18 | — | — | — | — | — |
