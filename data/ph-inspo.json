@@ -24,6 +24,224 @@
   ],
   "days": [
     {
+      "date": "2026-12-18",
+      "source": "https://www.producthunt.com/leaderboard/daily/2026/12/18",
+      "fetched": "2026-12-19 17:30 北京",
+      "note": "PH 官网 12/18 日榜可直接抓取，页内可见 16 个带名次产品（第 5 位标题缺失，另含无编号的 JetBrains Air in IDEs 与 2 条推广项未计入）；未检索到对应 12/18 的《P-Hunt内容速览》文章。本期收录 8 个产品，其中 Swytchcode Agent Policies、Dex Orchestration 与 Agentcall 有已核实的开源代码仓（均尚未在雷达收录）。",
+      "picks": [
+        {
+          "id": "2026-12-18-b8grid",
+          "why": "官网与创始人在 PH 称它是面向多 coding agent 并行协作的 Git 兼容代码托管：agent 改代码前先按符号认领（严格模式直接拒掉冲突计划）、通过 MCP 按 token 预算查预编译代码图、用绑定单次 revision 的 passkey 做人工审批，并把兼容改动合批进单轮微虚拟机 CI 合入。",
+          "limit": "闭源托管服务（公开页未见开源仓库与正式价目表，仅 PH 标 Free Options）；93.77% 省 token 与 12 改动 1 轮 CI 均为官网自测与回放数据，尚无第三方独立验证，且需把仓库托管或镜像迁到 B8Grid 才能用全套机制。"
+        },
+        {
+          "id": "2026-12-18-revolte-2-0",
+          "why": "官网与文档称其把框架升级、漏洞修复、flaky 测试等存量工程活做成受控工作流，拆出按步骤选模型的 Workflow Studio、会回写依赖图的 Context Studio、按单次运行隔离的沙箱 Harness 与命名审批门禁，支持 Cloud / BYOC / 本地部署；2.0 新增把录屏讲解转成规格与复现测试的 Show and Build。",
+          "limit": "闭源商业平台，官网定价按仓库计费（免费版限 3 人、1 项目、35 credits/月/仓；Starter $20/月/仓，Growth $199/月/仓）；2.0 的 Show and Build 目前仅限受邀早期体验，多模态还原复杂老系统的准确度尚无公开实测。"
+        },
+        {
+          "id": "2026-12-18-swytchcode-agent-policies",
+          "why": "官网与开源仓库称其在 agent 与生产 API 之间加了一层可自托管的治理运行时（MCP 给集成上下文、CLI 注入鉴权并做校验/幂等/重试/审计），并开源 Apache-2.0 的 agent-policies 规则库（含 Stripe、GitHub、MS Graph、Jira 等 115 条拒绝/需审批/记录规则），可通过 skills.md 接入 Claude Code、Codex 等。",
+          "limit": "开源仓库仅含规则集且 README 明写未命中规则的调用默认放行（截至 2026-12-19 为 0 star），执行运行时本身闭源；官网定价写 Free（1,000 次/月）和 Pro（$29/月）仅支持允许/拒绝规则，人工审批流需 Business（$149/月），审批超时默认 timeout 需另行配置。"
+        }
+      ],
+      "items": [
+        {
+          "name": "B8Grid",
+          "tagline": "Source control for parallel AI coding agents",
+          "ph": "https://www.producthunt.com/products/b8grid",
+          "site": "https://b8grid.cloud/",
+          "repo": "",
+          "rank": 15,
+          "score": 134,
+          "comments": 35,
+          "what": "面向团队同时跑多个 AI coding agent（如 Claude Code、Codex、Cursor）的 Git 兼容代码托管平台（B8Grid Source Graph）：官网称把「符号级认领、预编译代码图 MCP 查询、微虚拟机 CI、绑定单次 revision 的 passkey 人工审批、多改动合批合入」直接做进代码托管层，同时也兼容普通 Git 工作流。",
+          "problem": "创始人在 PH 总结，团队在同一仓库并行跑 5–10 个 coding agent 时，传统 Git 托管会反复触发五类故障：两个 agent 改同一个函数直到 merge 才发现冲突；agent 为找几个调用方用 grep 读完整个文件烧光上下文；agent 自审或人工批完后悄悄再推新 commit；CI 任务权限过大；串行合并队列每合一个就得把后面所有改动重跑一遍 CI。",
+          "highlight": "官网给出四项具体机制与自测指标（均标注 Measured/Replayed，未见第三方独立复测）：① 计划阶段符号认领（Claim）：agent 动代码前先声明要改的符号，严格模式下第二个冲突计划在写第一行代码前就被拒绝；② 预编译代码图上下文（Context）：通过 MCP 在指定 token 预算内返回相关定义与调用链，官网自测 25 次查询（3,000 token 预算）平均 2,987 tokens，比 grep+读全文（47,959 tokens）少 93.77%，同时保留了 35/38 个预期定义；单次查找冷启动 76 ms（vs 787 ms）；③ 审批与隔离：在 microVM 里跑 CI，人工审批用 passkey 密码学绑定到单一 revision，防止批后再塞提交，官网还提供了可免登录 curl 验权的私有路径隐藏示例；④ 批量合入列车（Landing train）：在受保护主分支上把互不冲突的改动打成一批跑单轮 CI，官网回放 12 个改动从串行 11 轮（22 分钟）压到 1 轮（2 分钟）。",
+          "inspo": "企业 coding agent 原生工作台可以直接借鉴三项机制，不必等换掉整个 Git 托管：① 在工作台调度层加「计划期符号/文件租约（lease）」，多 agent 开工前先申报要改的函数或模块，撞车直接排队或换范围；② 给人工审批动作绑定确切的 commit SHA（批准后再有新 push 自动作废审批），堵住「批后漂移」；③ 给 agent 配索引化的符号级上下文打包工具（带 token 上限），替代全文件盲读。前提是先在仓库侧建好增量 AST/符号索引并约束所有 agent 走统一调度入口；若要整套采用 B8Grid，则需接受其闭源托管且目前公开页未写明正式付费价格。",
+          "tags": [
+            "coding agent",
+            "开发者工具",
+            "Git",
+            "MCP"
+          ],
+          "id": "2026-12-18-b8grid",
+          "slug": "b8grid",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Revolte 2.0",
+          "tagline": "Your always-on software factory. You approve what ships.",
+          "ph": "https://www.producthunt.com/products/revolte",
+          "site": "https://revolte.ai/",
+          "repo": "",
+          "rank": 1,
+          "score": 382,
+          "comments": 70,
+          "what": "面向工程团队的 AI SDLC 平台（官网称「always-on software factory」）：把框架升级、安全漏洞修复、flaky 测试修复、Jira 需求转 PR 等反复拖延的工程活编排成受控工作流，支持从 Chat、Jira 触发或 CLI 启动，最终交付带测试证据和签字记录的草稿 PR，支持 Revolte Cloud、BYOC 与本地部署（官网称通过 SOC 2 Type 2 与零代码留存）。",
+          "problem": "团队里往往只有个别工程师能把 AI prompt 用出好效果，但把 prompt 复制给别人就失效——因为判断标准、验收条件和系统上下文都在人脑子里；同时企业不敢放任 agent 直接改生产仓库，缺少明确的停机审批点、沙箱边界与审计轨迹。",
+          "highlight": "文档与官网把平台拆成六个互连组件：① Workflows & agents：可逐节点编辑、fork 的工作流，且支持按步骤自由选择不同 AI 模型，创始人在 PH 论坛强调「把确定性命令（如连跑 50 次测试）从大模型步骤里拿掉，模型只留给判断」；② Revolte Harness：每次运行拉起独立隔离沙箱并按次收紧权限，交付草稿 PR 后自动销毁沙箱；③ Context Studio：把组件、依赖与归属关系建成图，并把每次运行的发现写回图谱；④ Delivery Intelligence：按工作流与团队统计产出、成本与周期；⑤ Governance：每轮固定五步（描述→澄清并出计划→人工批计划→构建与红转绿测试→人工审草稿 PR），全链路记审计日志；⑥ 2.0 新增 Show and Build（目前受邀早期体验）：创始人在 PH 称利用多模态模型看录屏与听讲解，把老系统 walkthrough、bug 录屏、交接会议转成行为规格、等价测试或可复现失败用例。官网定价按仓库计费：Free 免费版含 3 用户/1 项目/35 credits/月/仓/50 沙箱小时，Starter $20/月/仓（年付），Growth $199/月/仓（年付），Enterprise 定制。",
+          "inspo": "做企业 coding agent 工作台时，Revolte 有两个非常落地的设计可以直接抄：① 把「验收终点（finish line）」前置为工作流节点——先写明可验证的确定性命令（如红→绿测试、连跑 N 次通过），模型只在分析和修代码节点出场，能显著降本降漂移；② 把「运行期发现写回代码库上下文图（Context Studio）」做成闭环，让下一个 agent 不用每次重新摸清模块归属与隐性约束。前提是团队先把高频重复活（如依赖升级、flaky test）抽成标准工作流模板并明确审批人；其按仓计费与闭源形态决定更适合借鉴架构，而非直接替换自研工作台。",
+          "tags": [
+            "coding agent",
+            "企业",
+            "工作流",
+            "开发者工具"
+          ],
+          "id": "2026-12-18-revolte-2-0",
+          "slug": "revolte-2-0",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Swytchcode Agent Policies",
+          "tagline": "Control how AI agents access and execute APIs",
+          "ph": "https://www.producthunt.com/products/swytchcode",
+          "site": "https://www.swytchcode.com/",
+          "repo": "https://github.com/swytchcodehq/agent-policies",
+          "rank": 10,
+          "score": 202,
+          "comments": 17,
+          "what": "位于 AI agent 与外部生产 API 之间的治理运行时与开源安全策略库：官网称通过 MCP 向 agent 提供各厂商 API 的正确方法/版本/调用顺序，通过 CLI（`swytchcode` / `swy`）在用户基础设施内执行鉴权注入、参数校验、幂等去重、重试、策略拦截与审计日志，同时配套开源了 Apache-2.0 的 `swytchcodehq/agent-policies` 规则集。",
+          "problem": "当 coding agent 或自动化 agent 接上 Stripe、GitHub、Gmail、Slack、Jira 等真实业务 API 时，把 API Key 直接塞进 prompt 风险极高，且厂商文档常缺版本差异与隐性步骤，agent 一旦失控就可能误退款、删库、改权限或超预算。",
+          "highlight": "结合官网、`skills.md` 与 GitHub 仓库核实：① 职责清晰解耦：MCP 只负责给 agent 查「该调哪个接口与参数格式」，真实请求全部过 CLI 运行时（官网称可自托管在企业内网，密钥、策略与审计记录不出网，不把 HTTP 200 简单当成功）；② 开源策略库 `swytchcodehq/agent-policies`（Apache-2.0，Python，截至 2026-12-19 为 0 star）包含 115 条规则、292 条测试示例，覆盖 Stripe(16)、GitHub(17)、Microsoft Graph(15)、Notion(6)、HubSpot(12)、Jira(10)、Zendesk(14)、PayPal(11) 等，动作分三档：Deny（拒绝）、Require approval（需人工在 Slack/Telegram 等审批）与 Log（放行并记录）；③ 需注意 README 明确写「未命中任何策略的调用默认放行（Calls that no policy covers are allowed）」，且创始人在 PH 评论回复审批无人响应时默认超时（可配置）；④ 接入极轻，官网提供 `https://www.swytchcode.com/skills.md` 供 Claude Code、Cursor、Codex、Gemini CLI、OpenClaw、Hermes 直接读入；定价方面，Free（$0，1,000 次/月）和 Pro（$29/月，10,000 次/月）仅支持允许/拒绝规则，人工审批流与团队角色需 Business（$149/月）。",
+          "inspo": "企业 coding agent 工作台在做外部工具调用网关时，可直接借鉴两件事：① 把 `swytchcodehq/agent-policies` 当作高危 API 动作清单的起点（比如 Stripe 退款、GitHub 改分支保护、MS Graph 改权限），按自家安全基线改成「默认拒绝或默认需审批，白名单放行」；② 采用「MCP 只供发现与读文档、真实写操作走独立带密钥托管的 CLI/代理」的分层，确保 prompt 注入也拿不到明文凭证。前提是企业愿意先把内部常用 SaaS API 收口到统一代理层，并接受若直接用其商业版，审批流需要 $149/月起步。",
+          "tags": [
+            "coding agent",
+            "安全治理",
+            "API",
+            "开源",
+            "MCP"
+          ],
+          "id": "2026-12-18-swytchcode-agent-policies",
+          "slug": "swytchcode-agent-policies",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Dex Orchestration",
+          "tagline": "Ship analytics to production, at the speed of agents",
+          "ph": "https://www.producthunt.com/products/dex-by-exmergo",
+          "site": "https://trydex.ai/",
+          "repo": "https://github.com/exmergo/dex",
+          "rank": 8,
+          "score": 216,
+          "comments": 33,
+          "what": "Exmergo 推出的开源 agent 原生数据分析与编排引擎（Apache-2.0，Python，截至 2026-12-19 约 166 star）：以 CLI + 开箱技能包形式装进 Claude Code、Codex、Cursor、Gemini CLI 等 coding agent，覆盖 ETM（探索数据→生成建模与语义层→监测漂移并维护）全链路，本次 4 次发版新增可自托管的 Dex Orchestration 管线编排能力。",
+          "problem": "让 coding agent 直接写 SQL 和数据管线很容易踩坑：不了解表结构就全表扫描烧费用、把 PII 字段暴露进上下文、上游改列名或小数格式导致指标静默算错，且开发完后从本地脚本推到生产调度仍有断层。",
+          "highlight": "核查官网与 GitHub 仓库可见四处务实设计：① 低门槛 agent 接入：通用 agent 一行 `npx skills add exmergo/dex`（经 AGENTS.md），Claude Code 可直接装官方插件市场 `exmergo/exmergo-agent-plugins`；② 安全与成本护栏：探索阶段以只读方式把草图缓存进 `.dex/`，自动标记 PII 字段（如 `users.email`）防止外泄，查询前预估扫描量（如 49.3 MB）并要求确认，避免误扫大表；③ 语义层与多引擎适配：支持把指标沉淀为 dbt、SLayer、Cube、Snowflake Semantic Views、Databricks Metric Views 等标准语义定义，并在仓库内公开了 data-eng-bench（57%）与 ADE-bench（80%）两项自测基准；④ 面向生产漂移的维护流：创始人在 PH 贴出真实 PR 示例，展示上游静默改列名与小数格式时，Dex 先生成 `.dex/review/` 下的对账计划 JSON 再出 diff 供人工审阅，并公开了用对抗测试查出的 Dagster/dbt/DuckDB/BigQuery 边界 issue（#1941–#1944）。",
+          "inspo": "如果企业 coding agent 工作台未来要接入内部数仓或 BI 指标研发，Dex 提供了很好的「安全护栏模板」：在只读探测阶段自动识别 PII 脱敏、给 SQL 执行加「预估扫描量阈值确认」、把修改方案先写成结构化 review plan JSON 再生成 PR diff。前提是数据团队已有规范的数仓/dbt 语义层基础，且对开源项目自身的编排成熟度（刚发布编排能力，166 star）先在非核心库灰度验证。",
+          "tags": [
+            "coding agent",
+            "数据分析",
+            "开源",
+            "开发者工具"
+          ],
+          "id": "2026-12-18-dex-orchestration",
+          "slug": "dex-orchestration",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Agentcall",
+          "tagline": "Your AI agents join meetings and speak 90+ languages",
+          "ph": "https://www.producthunt.com/products/agentcall-3",
+          "site": "https://agentcall.dev/",
+          "repo": "https://github.com/pattern-ai-labs/agentcall",
+          "rank": 2,
+          "score": 386,
+          "comments": 119,
+          "what": "让任意 AI coding agent（Claude Code、Codex、Cursor、Gemini CLI、OpenClaw 等）像人类同事一样加入 Google Meet、Microsoft Teams 与 Zoom（Beta）会议的技能与托管服务：开源了 MIT 协议的 `join-meeting` 技能仓库（截至 2026-12-19 约 261 star），通过 Dashboard 获取 API Key 后即可让 agent 进会听讲、语音发言、看共享屏幕并投屏演示。",
+          "problem": "AI agent 已经能干不少实际工程活，但关键需求澄清、评审和拍板都发生在视频会议里，agent 进不去会场，事后只能靠人把零碎会议纪要再转述一遍。",
+          "highlight": "对比官网与 GitHub README 核实几点细节：① 三种参会形态：纯语音（Audio）、网页音视频（Webpage A/V，直接把任意 HTML 渲染成 bot 的摄像头画面，可放头像、实时看板或 PPT）、以及网页音视频+屏幕共享（动态投屏 URL/仪表盘）；② 实时语音与协作分工：官网称支持带说话人区分的实时转写（Webhook 或 WebSocket 推送）与「被点名才发言、其余时间安静」的群聊礼仪，快速问答由实时语音层在约 1 秒内回复，查内部系统、发消息和干重活则交给背后的 agent；③ 需留意口径差异：PH 副标题写「90+ languages」，官网实时模式页写单场最多选 5 种语言，而 GitHub README 写其 TTS 为「54 voices, 9 languages, <1s latency」，实际多语种覆盖以官方文档/实测为准；④ 开源仓库仅是客户端 skill/SDK，核心会议接入与音视频中继依赖商业云 API Key（官网公开页未直接列出详细价目）。",
+          "inspo": "「把任意 HTML 页面渲染成会议 bot 摄像头画面 + 共享屏幕」的思路很巧妙：在 coding agent 工作台做远程方案评审或故障排障时，可以让 agent 进会实时把当前架构图、监控指标或 PR diff 投在画面里并边听边查代码。前提是企业会议合规允许第三方云端 bot 参会（对保密会议风险较高，国内飞书/钉钉会议也尚未在支持列表内），且要接受核心媒体链路依赖外部托管服务。",
+          "tags": [
+            "coding agent",
+            "AI工具",
+            "会议协作",
+            "开源"
+          ],
+          "id": "2026-12-18-agentcall",
+          "slug": "agentcall",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Inflow AI",
+          "tagline": "Bring AI to every text field for context aware output",
+          "ph": "https://www.producthunt.com/products/meridian-16",
+          "site": "https://stayinflowai.com/",
+          "repo": "",
+          "rank": 3,
+          "score": 334,
+          "comments": 91,
+          "what": "Meridiona AI 推出的 macOS / Windows 11 桌面常驻个人工作记忆与全局写作助手：官网称通过系统无障碍能力读取屏幕文字并可选开启本地会议记录（无 bot 进会），在本机构建「人、项目、承诺、工具」关联记忆图，在任意输入框按快捷键（Mac `Option` / Win `Ctrl`，`Tab` 采纳）即可带上下文续写，并可通过 MCP 把本机记忆提供给 Claude Desktop 或 ChatGPT。",
+          "problem": "日常回 Slack、邮件、写周报时，背景分散在聊天记录、文档和刚开完的会里，每次找 AI 代写都要手动复制一大段上下文；同时也容易忘掉口头答应别人或等别人交付的事项。",
+          "highlight": "官网与 FAQ 写明几项关键设计与边界：① 本地优先记忆层：官网称记忆图、笔记与上下文保存在本机，不上传云端；模型可选自有 Claude/ChatGPT 订阅、自定义模型或 Inflow Cloud（官网称走零数据留存，调用第三方模型时关闭存储选项）；② 会议记录按需触发：FAQ 写默认在会议开始时先询问用户同意才录，通话中不外传，会后转写完即删音频；Google Calendar 仅申请只读权限；③ 顶部刘海/状态栏提醒（notch reminders）：主动提醒「你欠谁什么、谁欠你什么」，点一下直接草拟催办消息；④ MCP 对外开放：可授权让 Claude Desktop 等工具直接读本机工作记忆，减少重复交代背景。商业模式为 7 天免费试用后付费订阅（官网首页未列出具体月费）。",
+          "inspo": "王玮个人日常效率（以及自研 `claude-brain` 记忆沉淀思路）可以参考它的两个交互点：① 「任意输入框一键唤醒 + Tab 采纳」把记忆检索从独立聊天框搬到了光标处；② 通过 MCP 把本地沉淀的工作图谱按需授权给 Claude/Codex，让编码 agent 也能知道近期会议决策。前提是需授予桌面无障碍权限读屏，在公司电脑上涉及保密数据时必须谨慎评估（按王玮的隔离习惯，只适合个人电脑或严格限定可读应用白名单）。",
+          "tags": [
+            "个人效率",
+            "AI工具",
+            "桌面应用",
+            "MCP"
+          ],
+          "id": "2026-12-18-inflow-ai",
+          "slug": "inflow-ai",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Wandeo",
+          "tagline": "Your end-to-end AI director for product videos",
+          "ph": "https://www.producthunt.com/products/wandeo",
+          "site": "https://wandeo.ai/",
+          "repo": "",
+          "rank": 4,
+          "score": 289,
+          "comments": 38,
+          "what": "Awesome Screenshot 团队推出的桌面端（macOS 14+ / Windows 10+）AI 产品视频导演：官网称只要给一个网址、GitHub 仓库、文档或一句话，它就能自动研究产品卖点、写脚本分镜、在内置浏览器里真实点击录屏、配音配乐加动效字幕，并剪出成品视频；也支持导入已有录屏自动去停顿、跟点击缩放并多语种保留原声配音。",
+          "problem": "独立开发者或自媒体做产品演示、功能发布和教程视频时，录屏、写解说词、剪停顿、加缩放聚焦、做动效字幕和多语种配音非常耗时，传统剪辑软件门槛高。",
+          "highlight": "官网与创始人在 PH 透露了四处值得关注的工程细节：① 「自己看成片再返工」闭环：创始人在 PH 称 AI 导演除读仓库/网页、写代码生成动效画面外，还会直接看自己渲染出来的成片，发现节奏或画面不对就自动修改重渲染，音频则以带时间戳的转写与节拍数据喂给模型以便踩点切镜；② 内置录屏记录光标与点击坐标：官网 FAQ 解释，在 Wandeo 里录屏能记录精确点击位置让缩放落点更准，而导入外部视频只能靠画面判断；③ 本地文件隐私处理：官网称原始录屏留在本地并在本地做语音转写，仅把关键静帧和文本发给云端模型编排，不上传完整视频文件；④ 先审计划再开工：开启 Ask first 后会先给脚本与分镜审批，且每次修改保留历史版本；计费按积分消耗（默认 High，Extra high 约 2.5×，Max 约 5×），首条 30 秒以内视频免费（免绑卡）。",
+          "inspo": "非常适合王玮做个人开源/Side Project（如学习站、插件工具）的发布演示和自媒体短视频：直接丢 GitHub 仓库或站点 URL 让它生成初版功能演示，再在时间轴上微调；而且它「录屏留本地 + 只传关键帧和转写」的架构，也值得做多模态桌面 agent 时借鉴以省带宽和降隐私风险。前提是产品界面能通过网页打开或方便在桌面录屏，且高档位模型消耗积分较快，长视频成本需先用免费 30 秒额度摸底。",
+          "tags": [
+            "自媒体创作",
+            "视频生成",
+            "AI工具",
+            "桌面应用"
+          ],
+          "id": "2026-12-18-wandeo",
+          "slug": "wandeo",
+          "status": "新发现",
+          "followups": []
+        },
+        {
+          "name": "Radiq",
+          "tagline": "Radiq spots the work you repeat and builds the automation",
+          "ph": "https://www.producthunt.com/products/radiq",
+          "site": "https://myradiq.com/",
+          "repo": "",
+          "rank": 17,
+          "score": 127,
+          "comments": 27,
+          "what": "运行在 macOS（Apple Silicon）与 Windows 本机的「免配置自动化发现」桌面工具：官网称无需用户手动写流程或描述需求，它在本地静默观察用户跨应用重复执行的步骤（如每周一读 Jira 工单→打标签→更新表格→发 Confluence 文档），把重复次数沉淀为证据后主动提议接管，用户一键批准即可自动执行。",
+          "problem": "很多高频琐事（每月重复十几次的跨 4 个工具核对、周报汇总、催款跟进）从来没人写成 SOP，导致传统自动化工具（Zapier/n8n）因为「配置门槛高、没人想得起来配」而闲置。",
+          "highlight": "官网展示的核心思路很有辨识度：① 先观察取证再提议（Recognize → Analyze）：官网称不要求用户先填任何表单，装好后观察一周左右给出第一条重复闭环，并把触发条件、跳过规则、执行步骤与最终动作列成可读卡片，等用户点「Approve once」才接管；② 本地隐私承诺：官网宣称观察、计数、发现与文档比对全部在笔记本本地运行，未经发送不出本机，且提供可限定观察范围、随时暂停、每次运行可见与卸载即清空；③ 个人化工作图谱：强调同岗位的两个人也会长出不同的自动化闭环。不过目前官网没有公开下载包、技术架构细节或价目表，底部引导「Book a call / Email us about a pilot」，仍偏早期试点阶段。",
+          "inspo": "相比让用户自己写定时任务 prompt，Radiq「先旁观统计重复模式，攒够次数再弹出结构化提案让用户一键批准」的交互范式非常值得借鉴——在个人效率助手或企业 coding agent 工作台里，完全可以对高频重复的命令序列/排障步骤做同类「自动发现→建议固化成 Skill/Routine」。前提是本机观察类工具权限敏感，且 Radiq 自身尚在试点邀请期，目前更适合借鉴产品交互而非立刻投入生产使用。",
+          "tags": [
+            "个人效率",
+            "自动化",
+            "AI工具",
+            "桌面应用"
+          ],
+          "id": "2026-12-18-radiq",
+          "slug": "radiq",
+          "status": "新发现",
+          "followups": []
+        }
+      ]
+    },
+    {
       "date": "2026-12-17",
       "source": "https://www.producthunt.com/leaderboard/daily/2026/12/17",
       "fetched": "2026-12-18 17:19 北京",
