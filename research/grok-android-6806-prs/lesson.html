@@ -1,0 +1,308 @@
+<!-- views: dual -->
+<section class="hero" id="intro" data-toc="开篇">
+<header><div class="kicker">Grok Build　·　2026-12-22　·　全文讲解约 16 分钟</div>
+<h1>给 Agent 立规矩：2 位工程师、7 个项目一个月合并 6,806 个 Android PR</h1>
+<p id="definition">两位工程师把开发交给七个项目。要让不同的编程智能体（Agent）写出一致的 Kotlin 代码，他们把反复出现的审查意见变成了构建时就能执行的规则。</p>
+<div class="links"><a href="https://grok.com/news/how-we-built-grok-android">英文原文</a> · <a href="https://x.com/vikingmute/status/2135730448018055315">推荐来源</a></div></header>
+<nav class="lenses"><a href="#s3"><b>谁接手问题</b>按目录和系统划分职责</a><a href="#s6"><b>规则怎样生效</b>删除模块，再从头生成</a><a href="#s9"><b>检查漏掉了什么</b>预取反而拖慢启动</a></nav></section>
+<section class="sec" id="s1" data-source-section="s1"><header class="doc-head"><h2>项目日均合并约 220 个 PR，工程师把精力放在代码质量上</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="p01-1" data-points="p01">团队想尽快让 Grok Build 的 Android 配套应用在行为和体验上追平 iOS、web 和 desktop。代码涌入很快，两人的大部分工程工作是保证代码一致、可测、结构稳固。</p></div><div>
+<p id="p01-2" data-points="p01">一人定产品方向，搭建软件生产流程。另一人负责架构，规定代码能怎样改。七个项目中的 Agent 承担了几乎全部编写、测试、审查和交付工作。</p>
+<p id="p01-3" data-points="p01">PR 指代码合并请求。团队用构建规则让不同 Agent 写的 Kotlin 保持一致。</p>
+</div></div>
+<div class="stats"><div class="stat" id="p01-4" data-points="p01" data-source-lines="16" data-unit="PR"><b>6,806</b><span>七个项目一个月合并的 PR 总数，平均每天约 220 个</span></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p01-1" data-points="p01"><strong>两人定方向和规则，七个项目负责交付。</strong>Grok Build 要让 Android 尽快追平 iOS、web 和 desktop 的行为与体验。两人主要把关代码一致性、可测试性与结构。</p></div><div class="matrix-wrap">
+<div class="stats"><div class="stat" id="dense-p01-2" data-points="p01" data-source-lines="16" data-unit="PR"><b>6,806</b><span>七个项目一个月合并的 PR 总数，平均每天约 220 个</span></div></div>
+<table role="table" id="dense-p01-3" data-points="p01"><caption>人和 Agent 怎么分工</caption><tbody>
+<tr><th scope="row">工程师甲</th><td>产品方向、软件生产流程</td></tr>
+<tr><th scope="row">工程师乙</th><td>架构与约束，靠构建统一 Kotlin 写法</td></tr>
+<tr><th scope="row">项目 Agent</th><td>几乎全部开发、测试、审查和交付。PR 指代码合并请求。</td></tr>
+</tbody></table>
+</div></div></div>
+<figure class="orig" id="fig-1" data-asset="fig-1"><img src="images/01.png" alt="Figure 1: Cumulative PRs Merged by the Projects over the month."><figcaption>原图 1 · 横轴从第 1 天到第 30 天，纵轴累计各项目已合并的 PR。曲线终点为 6,806，越陡的时段合并越快。</figcaption><p class="source-anchor">出处：Grok Build · <a href="https://grok.com/news/how-we-built-grok-android">月内合并记录</a></p></figure>
+<div data-view="precision"><div class="compare close"><div><p id="p06-1" data-points="p06">团队把工作分给多个 Project（项目）。每个 Project 管一个目录或系统，跨界就发消息，双方都不改对方代码。</p></div><div>
+<p id="p08-1" data-points="p08">多名工程师能从 Slack 指挥同一项目。项目自己分派任务、沿用已有决定并跟踪进度。</p>
+<p id="p09-1" data-points="p09">Agent 一次只读少量文件，会照搬身边的写法。团队把边界写进 Bazel 构建系统、编译器的可见性设置、接口（API）契约和静态检查（lint），让构建直接拦下违规代码。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p06-1" data-points="p06"><strong>每个 Project 只管一个目录或系统。</strong>多个项目靠消息协作，禁止跨界改代码。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-p08-1" data-points="p08"><caption>谁来协调</caption><tbody>
+<tr><th scope="row">多人指挥</th><td>可用 Slack 共同指导同一项目</td></tr>
+<tr><th scope="row">项目调度</th><td>分派、沿用决定、跟踪进度</td></tr>
+</tbody></table>
+<table role="table" id="dense-p09-1" data-points="p09"><caption>如何约束代码</caption><tbody>
+<tr><th scope="row">局部模仿</th><td>只看几个文件，容易照抄附近模式</td></tr>
+<tr><th scope="row">构建强制</th><td>Bazel、编译器可见性、接口 API 契约、静态检查 lint</td></tr>
+</tbody></table>
+</div></div></div>
+</section>
+<section class="sec" id="s2" data-source-section="s2"><header class="doc-head"><h2>每个 Project 都由协调者跟踪任务、分派执行</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="p10-1" data-points="p10">在 Grok Build 中，Project 包含一个协调者、受它指挥的执行者及其任务。大家共用资料库 Library，还能接入自动化。请求或触发事件一到，协调者就跟进并派工。</p></div><div>
+<p id="p13-1" data-points="p13">两位工程师在 Slack 或 Grok Build 里指挥同一批项目。协调者不写代码，按已有裁决派工，遇到跨界事项发消息。执行者负责开发、审查、测试和合并。</p>
+<p id="p13-2" data-points="p13">项目共享进度表、长期有效的决定和以往教训。高风险事项与产品选择用短表单交给工程师，列出选项和推荐方案。</p>
+<p id="p13-3" data-points="p13">执行者可在本机、默认云虚拟机或私有池运行。私有镜像备有 Android 模拟器、预热的 Bazel 缓存和测试账号。</p>
+<p id="p13-4" data-points="p13">持续集成（CI）结果、PR 评审、合并队列事件和定时任务，都能唤醒协调者和执行者。</p>
+</div></div>
+<div class="stats"><div class="stat" id="p13-5" data-points="p13" data-source-lines="40" data-unit="提交占比"><b>约 17%</b><span>全部提交中，太平洋时间午夜至早上 6 点落地的比例。这些提交均经评估，属安全、低风险。</span></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p10-1" data-points="p10"><strong>Project 收到请求或触发事件，协调者就跟进并派工。</strong>执行者和任务由协调者管理。共享资料库 Library 保存进度、决定和教训，还可接入自动化。</p></div><div class="matrix-wrap">
+<div class="stats"><div class="stat" id="dense-p13-1" data-points="p13" data-source-lines="40" data-unit="提交占比"><b>约 17%</b><span>全部提交中，太平洋时间午夜至早上 6 点落地的比例。这些提交均经评估，属安全、低风险。</span></div></div>
+<table role="table" id="dense-p13-2" data-points="p13"><caption>人和项目各自决定什么</caption><tbody>
+<tr><th scope="row">工程师</th><td>两人通过 Slack 或 Grok Build 共管。高风险和产品选择看表单、选项与建议。</td></tr>
+<tr><th scope="row">协调者</th><td>不写代码。按既有决定派工，跨界发消息。</td></tr>
+<tr><th scope="row">执行者</th><td>开发、审查、测试、合并</td></tr>
+</tbody></table>
+<table role="table" id="dense-p13-3" data-points="p13"><caption>运行条件</caption><tbody>
+<tr><th scope="row">环境</th><td>本机、默认云虚拟机或私有池。私有镜像有 Android 模拟器、预热的 Bazel 缓存和测试账号。</td></tr>
+<tr><th scope="row">唤醒协调者和执行者</th><td>持续集成（CI）结果、PR 评审、合并队列事件或定时任务</td></tr>
+</tbody></table>
+</div></div></div>
+<table class="data orig" data-asset="tab-1" id="tab-1" data-points="p13"><caption>原表 1 · 左列列出 Project 的能力，右列说明两位工程师如何使用。<span class="source-anchor"><br>出处：Grok Build · <a href="https://grok.com/news/how-we-built-grok-android">How we used Projects</a></span></caption><thead><tr><th>Capability</th><th>How we used it</th></tr></thead><tbody>
+<tr><td data-label="Capability">Multi-engineer collaboration and Slack</td><td data-label="How we used it">Both engineers worked in the same Projects and steered them directly from Slack &amp; Grok Build.</td></tr>
+<tr><td data-label="Capability">Project-to-Project messaging</td><td data-label="How we used it">Each Project messaged the others when work crossed a boundary.</td></tr>
+<tr><td data-label="Capability">Coordinator and worker hierarchy</td><td data-label="How we used it">Each coordinator routed work and applied standing rulings without writing code. Workers built, reviewed, tested and merged.</td></tr>
+<tr><td data-label="Capability">Shared Library and Project memory</td><td data-label="How we used it">The tracker, standing rulings and lessons from past mistakes lived in one place every Project could read.</td></tr>
+<tr><td data-label="Capability">Structured question forms</td><td data-label="How we used it">High-risk calls and product choices reached the engineers as one short form with options and a recommendation.</td></tr>
+<tr><td data-label="Capability">Multiple runtimes</td><td data-label="How we used it">Workers ran on local machines, default cloud VMs and a private pool whose images held Android emulators, warm Bazel caches and test accounts.</td></tr>
+<tr><td data-label="Capability">Event-driven wakes and schedules</td><td data-label="How we used it">Coordinators and workers woke on CI results, PR reviews, merge-queue events and schedules. About 17% of commits landed between midnight and 6 AM Pacific, all vetted as safe and low risk.</td></tr>
+</tbody></table>
+</section>
+<section class="sec" id="s3" data-source-section="s3"><header class="doc-head"><h2>七个项目各管一个目录或系统，问题有明确归属</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="p14-1" data-points="p14">初始化 Project 时，团队同时写清它管哪个目录或系统，以及它能联系的其他项目各管什么。这样，遇到缺陷就知道该找谁。</p></div><div>
+<p id="p16-1" data-points="p16">工程师主要找 Requirements &amp; Parity。它保存需求文档，对照 iOS、desktop 和 web 跟踪进度，向各项目派工并协调合并检查。iOS 与 Android 每项差异各有一个文件，叫作 gap row（差异记录）。</p>
+<p id="p17-1" data-points="p17">两个 Android Dev 项目分管设计系统、订阅、源码管理和核心聊天等功能，分工可随时调整。iOS Dev 负责 iOS 应用，核实实际行为。若整体行为要改，或 Android 的做法更合适，它也会更新 iOS。</p>
+<p id="p19-1" data-points="p19">Android VMs 维护自建模拟器池和构建、测试镜像。In-App Purchase Health 用真机做真实购买测试，跨客户端比较结果。Mobile Releases 包办构建、发布、CI 任务和 Google Play Store 商店页。</p>
+</div></div>
+<div class="stats"><div class="stat" id="p22-1" data-points="p22" data-source-lines="53" data-unit="活跃执行者"><b>5 至 20</b><span>项目平均同时活跃的执行者数量。一个 Android Dev 项目的峰值达到 500 个。</span></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p14-1" data-points="p14"><strong>先明确自己管什么，再明确能找谁。</strong>每个 Project 在启动时就知道本组和可联络项目各自负责的目录或系统。</p></div><div class="matrix-wrap">
+<div class="stats"><div class="stat" id="dense-p22-1" data-points="p22" data-source-lines="53" data-unit="活跃执行者"><b>5 至 20</b><span>项目平均同时活跃的执行者数量。一个 Android Dev 项目的峰值达到 500 个。</span></div></div>
+<table role="table" id="dense-p16-1" data-points="p16 p17"><caption>需求和产品行为</caption><tbody>
+<tr><th scope="row">Requirements &amp; Parity</th><td>工程师主入口。管文档、派工和合并检查，对齐 iOS、desktop、web。iOS 与 Android 每项差异单独存一份 gap row 文件。</td></tr>
+<tr><th scope="row">Android Dev × 2</th><td>分管设计系统、订阅、源码管理、核心聊天，归属可调整。</td></tr>
+<tr><th scope="row">iOS Dev</th><td>核实 iOS 行为。整体改动或 Android 方案更好时，更新 iOS。</td></tr>
+</tbody></table>
+<table role="table" id="dense-p19-1" data-points="p19"><caption>运行、购买和交付</caption><tbody>
+<tr><th scope="row">Android VMs</th><td>自建模拟器池与构建测试镜像</td></tr>
+<tr><th scope="row">In-App Purchase Health</th><td>真机真实购买，跨客户端比结果</td></tr>
+<tr><th scope="row">Mobile Releases</th><td>全部构建、发布、CI、Google Play Store 商店页</td></tr>
+</tbody></table>
+</div></div></div>
+<figure class="orig" id="fig-2" data-asset="fig-2"><img src="images/02.png" alt="Figure 2: Seven coordinated Grok Build Projects overseen by 2 Engineers via Slack &amp; shared Library (Requirements &amp; Parity, Android Dev ×2, iOS Dev, Android VMs, In-App Purchase Health, Mobile Releases), linked by Project-to-Project messaging and shared merge gates (CI, Review, Device run)."><figcaption>原图 2 · 顶部两位工程师通过 Slack 和共享资料库协作。中间的消息通道连接七个项目，底部列出共用的 CI、评审与设备运行检查。</figcaption><p class="source-anchor">出处：Grok Build · <a href="https://grok.com/news/how-we-built-grok-android">Coordinating across Projects</a></p></figure>
+</section>
+<section class="sec" id="s4" data-source-section="s3"><header class="doc-head"><h2>所有项目的 PR 都过同一组合并检查</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="p24-1" data-points="p24">需要跨界处理时，只发消息，不改其他项目的代码。Android 要核实 iOS 行为，就问 iOS Dev，再由另一位读者查代码验证答复。</p></div><div>
+<p id="p24-2" data-points="p24">规格若涉及发布，Requirements &amp; Parity 在合并前把差异发给 Mobile Releases 审查。机器池故障则把机器 ID 和症状交给 Android VMs。</p>
+<p id="p26-1" data-points="p26">每个 PR 都要过 CI、Bugbot、最终提交上的机器人审查、独立复核和设备运行。有一天下午 CI 漏了一项检查，团队一次把规则发给所有项目。</p>
+<p id="p27-1" data-points="p27">两组曾抢到同一份差异记录。此后，认领目录外的记录要先问。文档也曾在代码合并后紧跟着写入过时内容。此后代码 PR 一合并，就对照主分支 main 重读记录。</p>
+<p id="p28-1" data-points="p28">低、中风险工作自行交付。高风险变更、产品取舍和仓库外事项才通过问题表单（question form）交给工程师。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p24-1" data-points="p24"><strong>跨界发消息，代码由所属项目改。</strong>Android 问 iOS Dev 后要换人读代码复核。发布规格差异在合并前送 Mobile Releases，机器 ID 与故障症状送 Android VMs。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-p26-1" data-points="p26 p28"><caption>每份 PR 的检查与决策</caption><tbody>
+<tr><th scope="row">统一检查</th><td>CI、Bugbot、最终提交机器人审查、独立复核、设备运行。CI 曾有一下午漏检一项，规则随即全项目同步。</td></tr>
+<tr><th scope="row">自行交付</th><td>低、中风险工作</td></tr>
+<tr><th scope="row">问题表单（question form）交人</th><td>高风险、产品取舍、仓库外事项</td></tr>
+</tbody></table>
+<table role="table" id="dense-p27-1" data-points="p27"><caption>碰撞后加的两条规则</caption><tbody>
+<tr><th scope="row">重复认领</th><td>拿目录外记录先问</td></tr>
+<tr><th scope="row">文档过时</th><td>代码合并后对照 main 重读记录</td></tr>
+</tbody></table>
+</div></div></div>
+</section>
+<section class="sec" id="s5" data-source-section="s4"><header class="doc-head"><h2>Android 项目把判断、开发、审查和合并分开</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="p29-1" data-points="p29">扁平的 Agent 群经常互相抢活。Android 构建项目用分层分工把判断、开发、审查和合并拆开。</p></div><div>
+<p id="p32-1" data-points="p32">总协调者（top coordinator）从不写生产代码。它拆任务，分给产品组，按项目记忆里的既有决定处理。只有没遇到过的新决策才用表单上报。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p29-1" data-points="p29"><strong>把判断、开发、审查和合并分层，减少抢活。</strong></p></div><div class="matrix-wrap">
+<table role="table" id="dense-p32-1" data-points="p32"><caption>总协调者（top coordinator）的权限</caption><tbody>
+<tr><th scope="row">直接处理</th><td>拆任务、分产品组、沿用项目记忆里的决定</td></tr>
+<tr><th scope="row">权限边界</th><td>总协调者不写生产代码。只有新决策才用表单上报。</td></tr>
+</tbody></table>
+</div></div></div>
+<figure class="orig" id="fig-3" data-asset="fig-3"><img src="images/03.png" alt="Figure 3: Inside an Android build Project — Top Coordinator + Project Memory → Lane Coordinators (Chat, Source control, Tablet, Settings, Sign-in) → Slice builders, Cold reviewers, Test &amp; repro workers, Merge gatekeeper, and Dashboard worker (live status across Project)."><figcaption>原图 3 · 总协调者读取项目记忆。中层分管聊天、源码管理、平板、设置、登录。下层分别负责开发、独立审查、测试复现、合并把关和看板。</figcaption><p class="source-anchor">出处：Grok Build · <a href="https://grok.com/news/how-we-built-grok-android">Inside an Android build Project</a></p></figure>
+<div data-view="precision"><div class="compare close"><div><p id="p33-1" data-points="p33">每个产品组由一名协调者管理需求、差异和 PR。组内能自行合并文档、测试和限额内的代码。超限的 PR 要交给总协调者。架构变更无论大小也要上交。</p></div><div>
+<p id="p34-1" data-points="p34">开发者（Slice builders）每次只拿一份能独立执行的说明，写清目标、文件、需求 ID 和完成标准。每份说明只开一个聚焦的 PR。</p>
+<p id="p35-1" data-points="p35">独立审查者（Cold reviewers）没写过所审代码。每个 PR 的最终提交都要接受专门找漏洞的独立审查，发现的问题按严重程度排序。</p>
+<p id="p36-1" data-points="p36">测试与复现 Agent 从私有池领一台 Linux 虚拟机，用真实测试账号连线上后端，把界面（UI）证据附在 PR 上。</p>
+<p id="p37-1" data-points="p37">合并把关者（merge gatekeeper）在入队前实时核对每个 PR。看板维护者随时更新三种状态，分别是可合并、进行中、等工程师处理。</p>
+</div></div>
+<div class="stats"><div class="stat" id="p33-2" data-points="p33" data-source-lines="71" data-unit="生产代码行"><b>150 行</b><span>组内自主合并的生产代码上限，只算进入生产环境的代码。原为 30 行，调高是为减少来回等待。</span></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p33-1" data-points="p33"><strong>每个产品组由一名协调者管理需求、差异和 PR。</strong>文档、测试及限额内的代码可自行合并。超限或涉及架构，一律交总协调者。</p></div><div class="matrix-wrap">
+<div class="stats"><div class="stat" id="dense-p33-2" data-points="p33" data-source-lines="71" data-unit="生产代码行"><b>150 行</b><span>组内自主合并的生产代码上限，只算进入生产环境的代码。原为 30 行，调高是为减少来回等待。</span></div></div>
+<table role="table" id="dense-p34-1" data-points="p34 p35 p36"><caption>同一份 PR，三种职责</caption><tbody>
+<tr><th scope="row">开发（Slice builders）</th><td>一份说明开一个 PR，含目标、文件、需求 ID、完成标准</td></tr>
+<tr><th scope="row">独立审查（Cold reviewers）</th><td>未参与编写，针对最终提交找问题，按严重程度排序</td></tr>
+<tr><th scope="row">测试复现</th><td>私有池 Linux 虚拟机、真实测试账号、线上后端。PR 附 UI 证据。</td></tr>
+</tbody></table>
+<table role="table" id="dense-p37-1" data-points="p37"><caption>合并和进度</caption><tbody>
+<tr><th scope="row">合并把关者（merge gatekeeper）</th><td>入队前实时核对每份 PR</td></tr>
+<tr><th scope="row">看板实时更新</th><td>可合并、进行中、等工程师</td></tr>
+</tbody></table>
+</div></div></div>
+</section>
+<section class="sec" id="s6" data-source-section="s5"><header class="doc-head"><h2>同一错误在审查中出现两次，就升级为更严格的检查</h2></header>
+<div data-view="precision" data-source-section="s6"><div class="compare close"><div><p id="p38-1" data-points="p38">人通常对整个应用有概念。刚启动的 Agent 只带一个任务和几个文件，没有全局记忆。它会模仿最近能用的写法，选能通过编译、满足需求的最短路径。</p></div><div>
+<p id="p40-1" data-points="p40">团队把内部 Electron 框架 Dune 的原则移到 Android，形成 Dunedroid 架构。它使用 Bazel、Kotlin、detekt 和 Android Lint。</p>
+<p id="p41-1" data-points="p41">起初只让 Agent 写一个模块。工程师细审后，让它把反馈编成 lint 检查、类型和 API 约束。接着删除模块，完全重写。单个模块能干净通过后，才并行生成三个，再交由项目协调者执行。</p>
+<p id="p43-1" data-points="p43">后续临时反馈也变成静态规则。例如禁止在 Composable 里以某种方式修改状态。执行者既要检查新代码，也要回查已有模块。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p38-1" data-points="p38 p40"><strong>没有全局记忆，Agent 会照搬最近能用的模式。</strong>人通常了解整个应用。Agent 只看当前任务和几个文件，它偏向能编译且满足需求的最短路径。Dunedroid 把内部 Electron 框架 Dune 的原则移到 Android。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-p40-2" data-points="p40 p41"><caption>从一份模块提炼规则</caption><tbody>
+<tr><th scope="row">工具</th><td>Bazel、Kotlin、detekt、Android Lint</td></tr>
+<tr><th scope="row">提炼</th><td>审查首个模块，让 Agent 把意见写成 lint、类型与 API 约束</td></tr>
+</tbody></table>
+<figure class="sequence" id="dense-p41-2" data-points="p41"><div class="node">删除模块</div><div class="node">重写验证</div><div class="node">通过后并行三个</div></figure>
+<table role="table" id="dense-p41-3" data-points="p41 p43"><caption>扩大范围</caption><tbody>
+<tr><th scope="row">交接</th><td>项目协调者接手执行</td></tr>
+<tr><th scope="row">持续检查</th><td>临时反馈变静态规则，如禁止 Composable 的特定状态修改，覆盖新代码和已有模块。</td></tr>
+</tbody></table>
+</div></div></div>
+<div data-view="precision" data-source-section="s7"><div class="compare close"><div><p id="p44-1" data-points="p44">风格指南只有在 Agent 读过时才起作用，漏读仍能通过构建。Dunedroid 为每条规则选能确定判定、力度最强的检查。</p></div><div>
+<p id="p44-2" data-points="p44">优先交给编译器或 Bazel，其次用 lint，最后才依赖评审或文档。相同错误被查出两次，就升级检查。人工严审发现的模式会写进 detekt、Bazel 或需求，后续再犯会立即构建失败。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p44-1" data-points="p44"><strong>指南只有读了才有用，漏读仍能通过构建。</strong>选适用的最强确定性检查。同一错误查到两次，就升级检查。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-p44-2" data-points="p44"><caption>强制力由强到弱</caption><tbody>
+<tr><th scope="row">优先</th><td>编译器类型与可见性、Bazel 依赖规则</td></tr>
+<tr><th scope="row">其次</th><td>自动 lint，再到测试和 CI</td></tr>
+<tr><th scope="row">最后</th><td>评审与文档。人工严审发现的模式转成 detekt、Bazel 规则或需求，违规立即构建失败。</td></tr>
+</tbody></table>
+</div></div></div>
+<figure class="orig" id="fig-4" data-asset="fig-4"><img src="images/04.png" alt="Figure 4: Enforcement ladder from Strongest to Weakest — 1. Compiler types &amp; visibility (Explicit API, internal by default); 2. Bazel module rules (Enforced dependency boundaries); 3. Automated lint checks (Zero-baseline detekt &amp; Android Lint); 4. Tests &amp; CI gates (Device runs &amp; CI requirement checks); 5. Code review &amp; docs (Last resort · moves up if caught twice)."><figcaption>原图 4 · 从上到下强制力递减。编译器管类型和可见性，Bazel 管模块依赖，之后依次是自动静态检查、测试与 CI、评审与文档。</figcaption><p class="source-anchor">出处：Grok Build · <a href="https://grok.com/news/how-we-built-grok-android">The strictest check that fits</a></p></figure>
+<h3>教学示例 · 一条审查意见怎样变成构建规则</h3>
+<div class="sim" id="simulator"><script type="application/json">{"flow": {"nodes": [{"id": "review", "x": 110, "y": 55, "t": "人工审查", "w": 158}, {"id": "rule", "x": 310, "y": 55, "t": "提取规则", "w": 158}, {"id": "build", "x": 510, "y": 55, "t": "重新生成", "w": 158}], "edges": [{"f": "review", "t": "rule"}, {"f": "rule", "t": "build"}]}, "steps": [{"act": "review", "say": "工程师细读首个模块，找出需要约束的写法。"}, {"act": "rule", "say": "Agent 把反馈转为静态检查、类型或 API 约束。"}, {"act": "build", "say": "删除模块后从头生成。单模块通过检查后，团队才扩大并行范围。"}], "note": "教学示例，按团队描述的步骤演示。"}</script></div>
+</section>
+<section class="sec" id="s7" data-source-section="s8"><header class="doc-head"><h2>Bazel 在加载和构建时各查一次依赖</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="p47-1" data-points="p47">Android 应用在 core/ 与 feature/ 下组织模块。每个模块都分出公开 API 入口和存放实现的 impl 模块。</p></div><div>
+<p id="p47-2" data-points="p47">Bazel 加载 BUILD 文件时先查一遍依赖。构建时再通过 aspect 遍历检查，防止绕开宏定义里的规则。</p>
+</div></div>
+<div class="stats"><div class="stat" id="p47-3" data-points="p47" data-source-lines="97" data-unit="模块"><b>302</b><span>core/ 和 feature/ 下的 Bazel 模块总数</span></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p47-1" data-points="p47"><strong>依赖查两遍，绕过宏也要受检。</strong>core/ 和 feature/ 都把公开 API 入口与 impl 实现分开。</p></div><div class="matrix-wrap">
+<div class="stats"><div class="stat" id="dense-p47-2" data-points="p47" data-source-lines="97" data-unit="模块"><b>302</b><span>core/ 和 feature/ 下的 Bazel 模块总数</span></div></div>
+<table role="table" id="dense-p47-3" data-points="p47"><caption>Bazel 的两个检查点</caption><tbody>
+<tr><th scope="row">加载时</th><td>读取 BUILD 文件即查依赖</td></tr>
+<tr><th scope="row">构建时</th><td>用 aspect 再查，防止绕过宏</td></tr>
+</tbody></table>
+</div></div></div>
+<figure class="orig" id="fig-5" data-asset="fig-5"><img src="images/05.png" alt="Figure 5: Bazel module boundaries — feature/ modules (Feature A/B Public API vs impl) and core/ modules (Public API vs Owning impl modules), with Gson, Guava, and kotlin-reflect blocked transitively."><figcaption>原图 5 · 灰色箭头允许 feature/ 依赖 core/。红色箭头禁止反向依赖和跨功能访问 impl。底部列出连间接引入也禁止的三个库。</figcaption><p class="source-anchor">出处：Grok Build · <a href="https://grok.com/news/how-we-built-grok-android">Bazel enforces module boundaries</a></p></figure>
+<div data-view="precision"><div class="compare close"><div><p id="p50-1" data-points="p50">功能模块不能导入另一功能的 impl，core/ 永远不能依赖 feature/。即便通过其他库间接引入 Gson、Guava、kotlin-reflect，也会被拦下。网络、崩溃上报和功能开关等重型库只留在负责它们的模块。</p></div><div>
+<p id="p51-1" data-points="p51">扩大允许名单的 PR 必须写明 approved-by（批准人）和 until（到期日）。过期后所有 PR 都会失败，直到有人删除或续期该例外。</p>
+<p id="p52-1" data-points="p52">detekt 不用基线文件跳过旧问题。自定义规则把 *Screen 的 ViewModel 接线和纯 *Content 界面隔开。路由键只能带 ID，账号和团队的依赖注入（DI）图各自独立。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p50-1" data-points="p50"><strong>功能之间不能导入对方的 impl，core/ 不依赖 feature/。</strong>网络、崩溃上报、功能开关等重型库只归所属模块。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-p50-2" data-points="p50 p51"><caption>依赖限制</caption><tbody>
+<tr><th scope="row">直接、间接都禁</th><td>Gson、Guava、kotlin-reflect</td></tr>
+<tr><th scope="row">扩大允许名单</th><td>PR 必填批准人 approved-by 与到期日 until。逾期所有 PR 失败，删除或续期才恢复。</td></tr>
+</tbody></table>
+<table role="table" id="dense-p52-1" data-points="p52"><caption>detekt 不设基线</caption><tbody>
+<tr><th scope="row">界面</th><td>*Screen 接 ViewModel，*Content 只管界面</td></tr>
+<tr><th scope="row">数据</th><td>路由键只能带 ID，账号与团队的依赖注入（DI）图分离。</td></tr>
+</tbody></table>
+</div></div></div>
+<div data-view="precision" data-source-section="s9"><div class="compare close"><div><p id="p53-1" data-points="p53">人通常为少写样板代码而放宽限制，Agent 不介意。团队启用 Kotlin 显式 API 模式，要求处处写明可见性，默认倾向模块内部可见（internal）。Agent 还调整了 DI 配置来配合。</p></div><div>
+<p id="p55-1" data-points="p55">审查者能专看公开接口。内部类即使写坏，影响也被隔离，日后可以替换。编译器禁止在 api 模块里缩小可见范围，意外接口变化因而更显眼。UI 功能入口形状统一，也容易看出偏差。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p53-1" data-points="p53"><strong>Agent 不介意多写样板代码，团队收紧 Kotlin 检查。</strong>人通常为少写样板代码而放宽。显式 API 要求写明可见性，默认倾向模块内部可见（internal），Agent 也调整了 DI。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-p55-1" data-points="p55"><caption>审查关注什么</caption><tbody>
+<tr><th scope="row">内部实现</th><td>可以替换，有缺陷的类不会影响外部</td></tr>
+<tr><th scope="row">公开接口</th><td>编译器禁止 api 模块缩小可见性，意外变化显眼</td></tr>
+<tr><th scope="row">UI 入口</th><td>形式一致，偏离容易辨认</td></tr>
+</tbody></table>
+</div></div></div>
+</section>
+<section class="sec" id="s8" data-source-section="s10"><header class="doc-head"><h2>CI 核对差异记录，只有高、中严重度的差异阻止发布</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="p56-1" data-points="p56">为了对齐行为，Agent 先核查 iOS 应用、后端和 CI，再建需求树。R3.8-4 和 M22-7 这样的编号一旦确定，含义就不变。文档与代码冲突时以代码为准。</p></div><div>
+<p id="p58-1" data-points="p58">每份差异记录独占一个文件，让不同记录的并行 PR 互不冲突。状态分 built（已实现）、plug（占位）、missing（缺失）、out（范围外）、deviation（有意差异）。严重度分 High、Medium、Low。</p>
+<p id="p59-1" data-points="p59">未完成界面用 Plug(gap = "&lt;id&gt;") 包起来，发布构建中它不显示内容。CI 要求调用点与 plug 记录 1:1 对应。正式发布时两者都要清零。</p>
+<p id="p60-1" data-points="p60">文档引用不存在的 ID、让需求失去关联、指向缺失的 Kotlin 符号或文件，都会让 CI 失败。Android 功能开关默认值与 iOS 不同却没有 deviation 记录，也会失败。</p>
+<p id="p61-1" data-points="p61">设备测试发现小瑕疵的速度赶得上修复速度。因此 Low 只登记，只有 High 和 Medium 才阻止发布。</p>
+</div></div>
+<div class="stats"><div class="stat" id="p56-2" data-points="p56" data-source-lines="113" data-unit="需求 ID"><b>7,354</b><span>需求树中含义固定的需求 ID 总数</span></div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p56-1" data-points="p56"><strong>需求 ID 的含义固定，文档冲突以代码为准。</strong>核查 iOS、后端与 CI 后建树。编号如 R3.8-4、M22-7。</p></div><div class="matrix-wrap">
+<div class="stats"><div class="stat" id="dense-p56-2" data-points="p56" data-source-lines="113" data-unit="需求 ID"><b>7,354</b><span>需求树中含义固定的需求 ID 总数</span></div></div>
+<table role="table" id="dense-p58-1" data-points="p58"><caption>每项差异一个文件，不同记录并行互不冲突</caption><tbody>
+<tr><th scope="row">状态</th><td>built 已实现、plug 占位、missing 缺失、out 范围外、deviation 有意差异</td></tr>
+<tr><th scope="row">严重度</th><td>High 高、Medium 中、Low 低</td></tr>
+</tbody></table>
+<table role="table" id="dense-p59-1" data-points="p59 p60 p61"><caption>CI 在哪里拦截</caption><tbody>
+<tr><th scope="row">占位</th><td>Plug(gap = "&lt;id&gt;") 包未完成界面，发布构建不显示。调用与 plug 记录须 1:1，发布时都清零。</td></tr>
+<tr><th scope="row">漂移</th><td>无效 ID、孤立需求、缺 Kotlin 符号或文件均失败。Android 开关默认值偏离 iOS 必须有 deviation。</td></tr>
+<tr><th scope="row">发布</th><td>设备发现小瑕疵与修复一样快。Low 只记，只有 High、Medium 阻断。</td></tr>
+</tbody></table>
+</div></div></div>
+</section>
+<section class="sec" id="s9" data-source-section="s11"><header class="doc-head"><h2>CI 全绿仍会漏掉性能问题和不合适的移植</h2></header>
+<div data-view="precision" data-source-section="s12"><div class="compare close"><div><p id="p62-1" data-points="p62">两位工程师把判断放进项目边界和每次 PR 检查，才管得过来整个平台客户端。但即使 CI 全绿，仍有问题漏过去。</p></div><div>
+<p id="p64-1" data-points="p64">机械对齐让 Android 底部面板多出 iOS 式关闭按钮。iOS 会把可见的 Agent 对话预取进内存，好让对话更快打开。Android 已有本地持久化，移植后做基准测试，发现比不预取启动更慢。</p>
+<p id="p66-1" data-points="p66">团队于是只要求用户能感知的行为一致，内部实现由各平台决定。优化要先在目标平台做基准测试再决定去留。有意差异写成 deviation，免得 Agent 再改回去。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p62-1" data-points="p62 p66"><strong>CI 全绿仍会漏错。只对齐用户可见行为，内部实现各平台自定。</strong>两人把判断放进项目边界和每份 PR 的检查，仍要在目标平台实测优化。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-p64-1" data-points="p64"><caption>同一项预取，效果不同</caption><tbody>
+<tr><th scope="row">iOS</th><td>预取可见的 Agent 对话到内存，加快打开</td></tr>
+<tr><th scope="row">Android</th><td>已有本地持久化。实测预取比不预取启动更慢。照搬 iOS 关闭按钮也让底部面板显得别扭。</td></tr>
+</tbody></table>
+<figure class="sequence" id="dense-p66-2" data-points="p66"><div class="node">目标平台跑基准</div><div class="node">决定是否保留</div><div class="node">有意差异记 deviation</div></figure>
+<table role="table" id="dense-p66-3" data-points="p66"><caption>记录的用途</caption><tbody>
+<tr><th scope="row">有意偏离</th><td>防止 Agent 再把差异改回去</td></tr>
+</tbody></table>
+</div></div></div>
+<div data-view="precision" data-source-section="s13"><div class="compare close"><div><p id="p67-1" data-points="p67">数十个 Agent 并行工作，每次构建慢一点，等待就会累积。没有 Agent 报告，直到工程师手动改了一小处，才发现构建耗时很长。</p></div><div>
+<p id="p67-2" data-points="p67">团队开始单独跟踪 Agent 等待构建和测试的时间。一旦变慢，就按构建故障处理。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p67-1" data-points="p67"><strong>构建变慢，Agent 仍会等，不主动报告。</strong>数十个并行任务放大等待，工程师亲手小改才发现。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-p67-2" data-points="p67"><caption>把等待时间当成关键指标</caption><tbody>
+<tr><th scope="row">测量</th><td>Agent 等构建和测试的时长</td></tr>
+<tr><th scope="row">处置</th><td>一旦变慢，按构建故障处理</td></tr>
+</tbody></table>
+</div></div></div>
+<div data-view="precision" data-source-section="s14"><div class="compare close"><div><p id="p70-1" data-points="p70">有时 iOS 有边缘情况的缺陷，或现有行为不适合 Android。Agent 擅长发现这些问题，团队要求它把三种方案交给工程师。</p></div><div>
+<p id="p70-2" data-points="p70">工程师可以照做、记下有意差异，或保留 Android 行为并同步修改 iOS。选最后一种，更新任务就自动发给 iOS Dev。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p70-1" data-points="p70"><strong>遇到 iOS 边缘缺陷或平台不适配，由人选方案。</strong>Agent 标出问题，列出三种方案交工程师决定。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-p70-2" data-points="p70"><caption>三种选择</caption><tbody>
+<tr><th scope="row">跟随</th><td>复现 iOS 行为</td></tr>
+<tr><th scope="row">分开</th><td>记录有意差异</td></tr>
+<tr><th scope="row">反向更新</th><td>保留 Android 做法，自动派给 iOS Dev 同步修改</td></tr>
+</tbody></table>
+</div></div></div>
+</section>
+<section class="sec" id="s10" data-source-section="s15"><header class="doc-head"><h2>Agent 能稳定写好代码后，工程师转向划分职责和跟踪差异</h2></header>
+<div data-view="precision"><div class="compare close"><div><p id="p72-1" data-points="p72">当 Agent 能按需稳定写出好代码，工程师就不必逐项跟进实现。他们决定一个 Project 的职责到哪里结束，另一个从哪里接手。</p></div><div>
+<p id="p72-2" data-points="p72">重复的审查意见被写成检查，以后再犯就构建失败。团队还持续跟踪未对齐的行为差异还剩多少。</p>
+<p id="p74-1" data-points="p74">团队认为 Projects 让这次开发更快、更容易。但 Agent 不主动追求效率，工程师仍要监控构建时间和其他瓶颈，判断哪些 iOS 做法不宜直接移到 Android。工程难题仍然存在。</p>
+<p id="p75-1" data-points="p75">Grok Build 的 Android 应用已在 Google Play 上架。</p>
+</div></div>
+</div>
+<div data-view="dense"><div class="compare manual"><div><p id="dense-p72-1" data-points="p72"><strong>代码能稳定按需交付，人就能专注跨项目判断。</strong>确定每个 Project 的职责分界，把反复出现的审查意见变成能让构建失败的检查，跟踪剩余行为差异。</p></div><div class="matrix-wrap">
+<table role="table" id="dense-p74-1" data-points="p74"><caption>团队对这次开发的判断</caption><tbody>
+<tr><th scope="row">收益</th><td>Projects 让开发更容易、更快</td></tr>
+<tr><th scope="row">效率</th><td>Agent 不主动提效。人要盯构建耗时和其他瓶颈。</td></tr>
+<tr><th scope="row">移植</th><td>仍要判断 iOS 做法是否适合 Android，工程难题还在。</td></tr>
+</tbody></table>
+<table role="table" id="dense-p75-1" data-points="p75"><caption>交付结果</caption><tbody>
+<tr><th scope="row">应用</th><td>Grok Build 的 Android 版已上架 Google Play</td></tr>
+</tbody></table>
+</div></div></div>
+</section><section class="sec" id="s11" data-view="shared" data-toc="小测"><header><h2>小测 · 高风险改动要交给工程师</h2></header>
+<div class="quiz" id="questions"><script type="application/json">[{"q": "一个产品组要改动少量生产代码，但涉及架构。谁来处理？", "opts": ["组内直接合并", "提交总协调者", "交给看板维护者"], "a": 1, "why": "涉及架构就要交给总协调者，行数没有超限也一样。", "back": 5}, {"q": "Android 的功能开关默认值有意不同于 iOS。怎样满足差异检查？", "opts": ["登记为 deviation", "只在评审里说明", "把差异改为 Low"], "a": 0, "why": "默认值不一致时必须有明确的偏离记录。严重度描述的是另一个维度。", "back": 8}, {"q": "构建通过，设备测试只剩 Low 级差异，也没有占位。此时团队提出一项高风险改动，应该怎么做？", "opts": ["低严重度允许直接决定改动", "停止发布直到 Low 全部清零", "登记 Low，高风险改动提表单"], "a": 2, "why": "Low 差异本身不阻止发布。高风险改动要交给工程师决定。", "back": 4}, {"q": "工程师决定保留 Android 行为，同时修改 iOS。下一步由谁接手？", "opts": ["Android 项目跨目录直接改", "自动把更新派给 iOS Dev", "只登记差异，保持 iOS 原样"], "a": 1, "why": "选定反向更新方案后，任务自动送到拥有 iOS 代码的项目。", "back": 9}]</script></div>
+</section><section class="sec" id="refs" data-view="shared" data-toc="原文与链接"><header><h3>原文与链接</h3></header><div class="refs-grid">
+<a data-asset="link0" href="https://grok.com/news/how-we-built-grok-android">Grok Build 原文</a>
+<a data-asset="link1" href="https://x.com/vikingmute/status/2135730448018055315">推荐来源</a>
+<a data-asset="link2" href="https://play.google.com/store/apps/details?id=ai.x.grok.build">Android · Google Play</a>
+<a data-asset="link3" href="https://apps.apple.com/app/cursor/id6767085653">iOS 应用</a>
+<a data-asset="link4" href="https://cursor.com/agents">web 应用</a>
+<a data-asset="link5" href="https://grok.com/product/build">desktop 应用</a>
+<a data-asset="link6" href="https://docs.grok.com/build/agents-window/help/ai-features/projects">Project 文档</a>
+</div></section>
