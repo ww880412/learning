@@ -94,3 +94,4 @@
 | Boris Cherny 我们正在进入软件奇点：当构建软件比规划更快 | — | — | 2026-12-22 | — | — | — | — | — |
 | Praveen Neppalli · Uber 从 AI 辅助到 AI 原生企业：Uber 的 2026 演进复盘 | — | — | 2026-12-24 | — | — | — | — | — |
 | Grok Build 给 Agent 立规矩：2 位工程师、7 个项目一个月合并 6,806 个 Android PR | — | — | 2026-12-24 | — | — | — | — | — |
+| MiniMax Bunny × LoopX 面向人类注意力的 Harness 工程：MiniMax Bunny 核心机制 × LoopX 任务语义引擎 | — | — | 2026-12-26 | — | — | — | — | — |
