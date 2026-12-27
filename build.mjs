@@ -10,7 +10,7 @@ const ROOT = path.dirname(new URL(import.meta.url).pathname);
 // 数据文件没有日期字段时，用该文件最近一次提交日（YYYY-MM-DD）。查不到则返回 null。
 const gitDay = rel => {
   try {
-    const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', rel], { cwd: ROOT, encoding: 'utf8' }).trim();
+    const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', rel], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     return /^\d{4}-\d{2}-\d{2}$/.test(out) ? out : null;
   } catch { return null; }
 };
@@ -18,6 +18,12 @@ const gitDay = rel => {
 const readJson = rel => { const fp = path.join(ROOT, rel); const txt = fs.readFileSync(fp, 'utf8'); try { return JSON.parse(txt); } catch (e) { console.error(`数据文件解析失败：${rel}：${e.message}`); process.exit(1); } };
 const J = f => readJson(path.join('data', f));
 const columns = J('columns.json'), { groups, items } = J('items.json'), concepts = J('concepts.json'), inbox = J('inbox.json');
+const practices = J('practices.json'), practiceCards = J('practice-cards.json');
+const practiceDesc = '按任务查找行业方法，按场景复用我的 AI 工作流。';
+const practiceLink = {
+  name: practices.topic.title, href: 'practices/index.html', meta: `${practiceCards.length} 张实践卡`,
+  kw: 'practices 提示词 速查 行业实践 最佳姿势 ' + practiceDesc,
+};
 // 产品灵感（PH灵感箱）：data/ph-inspo.json，每天追加一个 day；没有文件时板块为空
 const PHI = fs.existsSync(path.join(ROOT, 'data', 'ph-inspo.json')) ? J('ph-inspo.json') : { statuses: ['新发现', '在跟进', '已试用', '归档'], tags: [], days: [] };
 // picks（先看 3 个）由 PH灵感箱 写进数据；有就严格校验，不合规直接停
@@ -78,6 +84,42 @@ const addDays = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t
   const grpIds = uniq('data/items.json', groups, 'groups');
   const itIds = uniq('data/items.json', items, 'items');
   const conIds = uniq('data/concepts.json', concepts, 'concepts');
+  const prFile = 'data/practices.json';
+  const trackIds = uniq(prFile, practices.tracks, 'tracks');
+  const groupIds = uniq(prFile, practices.groups, 'groups');
+  for (const g of practices.groups) {
+    if (!trackIds.has(g.track) || !/^[AB]\d+$/.test(g.id) || g.track !== g.id[0]) bad(prFile, g.id, '轨道和分组不符');
+  }
+  uniq(prFile, practices.entries, 'entries');
+  for (const e of practices.entries) {
+    if (e.publication !== 'published') continue;
+    if (!groupIds.has(e.primary) || (e.secondary && !groupIds.has(e.secondary))) bad(prFile, e.id, '分组不存在');
+    if (e.kind === 'reference' && !e.refs.some(r => r.type === 'learning' && r.role === 'basis'))
+      bad(prFile, e.id, '缺少学习页正本');
+    if (e.kind === 'practice' && (!/^[a-z0-9-]+$/.test(e.id) || ['index', 'quick-reference'].includes(e.id) || e.page !== `practices/${e.id}.html`))
+      bad(prFile, e.id, '实践页路径与 id 不符');
+    for (const r of e.refs) {
+      linkField(prFile, e.id, 'href', r.href);
+      if (r.type === 'learning' && !items.some(p => p.id === r.item && p.href === r.href))
+        bad(prFile, e.id, `学习页正本与 items.json 不符：${r.item}`);
+    }
+  }
+  const srcIds = new Set();
+  for (const c of practiceCards) {
+    const fail = msg => bad('data/practice-cards.json', c.title, msg);
+    const allowed = c.primary.startsWith('A') ? ['source_claim', 'others_tested'] : ['external_unverified'];
+    if (!groupIds.has(c.primary) || !allowed.includes(c.evidence)) fail('分组或证据不符');
+    if (!c.title || !c.summary || !c.when || !c.tags?.length || !c.sources?.length) fail('卡片缺少内容');
+    if ([...(c.prompt || '')].length > 60) fail('提示词超过 60 字');
+    for (const s of c.sources || []) {
+      const match = /^https:\/\/x\.com\/(\w+)\/status\/(\d+)$/.exec(s.url);
+      if (!match || match[1] !== s.handle || !s.author || srcIds.has(match[2])) fail('来源无效或重复');
+      else srcIds.add(match[2]);
+    }
+  }
+  for (const id of groupIds) {
+    if (!practiceCards.some(c => c.primary === id)) bad('data/practice-cards.json', id, '分组没有实践卡');
+  }
   groups.forEach((g, i) => { const w = `groups[${i}] (id=${g.id})`; if (!colIds.has(g.column)) bad('data/items.json', w, `column 引用了不存在的栏目 ${JSON.stringify(g.column)}`); linkField('data/items.json', w, 'source', g.source); });
   items.forEach((it, i) => { const w = `items[${i}] (id=${it.id})`;
     if (!colIds.has(it.column)) bad('data/items.json', w, `column 引用了不存在的栏目 ${JSON.stringify(it.column)}`);
@@ -169,7 +211,7 @@ const SUN_SVG = '<svg class="ic i-sun" viewBox="0 0 24 24" fill="none" stroke="c
 const MOON_SVG = '<svg class="ic i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
 const DOCK_SUN_SVG = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>';
 const DOCK_GRID_SVG = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>';
-function page(file, title, active, body, script = '') {
+function page(file, title, active, body, script = '', extraHead = '') {
   const r = p => rel(file, p);
   const rootRel = r('index.html').replace(/index\.html$/, '');
   const isDaily = ['digest', 'x-brief', 'x-posters', 'ph-inspo'].includes(active);
@@ -183,7 +225,7 @@ function page(file, title, active, body, script = '') {
   const nav = hubs.map(([h, t, on]) => `<a href="${r(h)}"${on ? ' class="is-active" aria-current="page"' : ''}>${esc(t)}</a>`).join('');
   const atlasJson = JSON.stringify(ATLAS_DATA).replace(/</g, '\\u003c');
   return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${esc(title)} · 王玮的学习库</title><style>${THEME}</style><script>window.__ATLAS=${atlasJson};${HEADJS}</script><script src="${r('assets/gh.js')}" defer></script><script src="${r('assets/favorites.js')}" defer></script><script src="${r('assets/progress.js')}" defer></script></head><body data-root="${esc(rootRel)}">
+<title>${esc(title)} · 王玮的学习库</title><style>${THEME}</style><script>window.__ATLAS=${atlasJson};${HEADJS}</script><script src="${r('assets/gh.js')}" defer></script><script src="${r('assets/favorites.js')}" defer></script><script src="${r('assets/progress.js')}" defer></script>${extraHead}</head><body data-root="${esc(rootRel)}">
 <header class="site-header top"><div class="header-inner"><a class="brand" href="${r('index.html')}"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">王玮的学习库</span></a><nav class="primary-nav" aria-label="主导航">${nav}</nav><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas aria-label="打开全站栏目目录"><span>全站目录</span><kbd>/</kbd></button><button type="button" class="hdr-btn icon-only dm" data-theme-toggle onclick="__tt()" aria-label="切换深浅色" aria-pressed="false">${SUN_SVG}${MOON_SVG}</button></div></div></header>
 <main class="page-shell">${body}<footer class="site-footer"><span>王玮的学习库 · 活版书房 · 由 build.mjs 从 data/ 生成</span><span><a href="${r('index.html')}">首页</a> · <a href="${r('favorites/index.html')}">收藏与同步</a> · <a href="${r('glossary.html')}">概念卡</a></span></footer></main>
 <nav class="mobile-dock" aria-label="手机主导航"><a class="dock-item${active === 'home' ? ' is-active' : ''}" href="${r('index.html')}"${active === 'home' ? ' aria-current="page"' : ''}>${DOCK_SUN_SVG}<span>今日</span></a><a class="dock-item${active === 'courses' ? ' is-active' : ''}" href="${r('courses/index.html')}"${active === 'courses' ? ' aria-current="page"' : ''}>${ic('graduation-cap', 16, 'ic')}<span>公开课</span></a><a class="dock-item${isDaily ? ' is-active' : ''}" href="${r(latestDigestHref)}"${isDaily ? ' aria-current="page"' : ''}>${ic('calendar', 16, 'ic')}<span>日更</span></a><button type="button" class="dock-item" data-open-atlas>${DOCK_GRID_SVG}<span>全站</span></button></nav>${script ? `<script>${script}</script>` : ''}<script>var __R='${r('index.html')}',__I=${JSON.stringify(Object.fromEntries(items.map(i=>[i.id,[i.href,stateOf(i)]]))).replace(/</g,'\\u003c')};(function(){const DONE=['已学完','已掌握'];const LP=new Set();const doneExpand=u=>{const out=[],vs=new Set([u]);if(u.endsWith('/index.html')){const d=u.slice(0,-10);vs.add(d);vs.add(d.replace(/\\/$/,'')||'/')}else if(u.endsWith('/')){vs.add(u+'index.html');vs.add(u.replace(/\\/$/,'')||'/')}else if(!/\\.[a-z0-9]+$/i.test(u)){vs.add(u+'/');vs.add(u+'/index.html')}for(const x of vs){out.push(x);const m=x.match(/^(.*)\\/courses\\/(.+)$/);if(m)out.push(m[1]+'/'+m[2]);const m2=x.match(/^(.*)\\/(cs146s)\\/(.+)$/);if(m2&&!x.includes('/courses/'))out.push(m2[1]+'/courses/'+m2[2]+'/'+m2[3])}return[...new Set(out)]};const doneHit=h=>{const keys=[];const add=u=>{for(const k of doneExpand(u))if(!keys.includes(k))keys.push(k)};try{add(new URL(h,new URL(__R,location.href)).pathname)}catch(e){}try{add(new URL(h,location.href).pathname)}catch(e){}for(const k of keys){if(LP.has(k))return 1;const d=localStorage.getItem('done:'+k);if(d)return d}return null};const st=id=>{const v=__I[id];if(!v)return null;let s=v[1];if(s!=='已掌握'&&!/^https?:/.test(v[0])){try{if(doneHit(v[0]))s='已学完'}catch(e){}}return s};const go=()=>{document.querySelectorAll('a[href]').forEach(a=>{const d=doneHit(a.getAttribute('href'));if(!d)return;const box=a.closest('.row,.card');if(!box)return;const t=box.querySelector('.tag.st');if(t&&!/已掌握/.test(t.textContent)){t.textContent='已学完';t.className='tag st green'}});document.querySelectorAll('[data-doing]').forEach(g=>{const dn=[];g.querySelectorAll('a.card').forEach(a=>{try{if(doneHit(a.getAttribute('href')))dn.push(a)}catch(e){}});if(!dn.length)return;const w=document.createElement('div');w.innerHTML='<div class="kicker">已学完 <span class="n">'+dn.length+'</span></div><div class="sub">加入复习后，到了复习日会出现在首页「今日」</div><div class="grid wide"></div>';const gd=w.querySelector('.grid');dn.forEach(a=>{a.querySelectorAll('.meta span').forEach(x=>{if(/开始学/.test(x.textContent))x.textContent='复习 →'});gd.appendChild(a)});g.after(...w.childNodes);if(!g.querySelector('a.card'))g.outerHTML='<div class="empty"><b>现在没有进行中的内容</b></div>'});document.querySelectorAll('[data-ids]').forEach(el=>{const ss=el.dataset.ids.split(',').filter(Boolean).map(st).filter(Boolean);const n=ss.length,c=x=>ss.filter(s=>s===x).length;const k=el.dataset.k,b=el.querySelector('b');if(k==='done'&&b)b.textContent=ss.filter(s=>DONE.includes(s)).length;else if(k==='doing'&&b)b.textContent=c('进行中');else if(k&&k.startsWith('st:')&&b)b.textContent=c(k.slice(3));else if(k==='prog'){const is=el.querySelectorAll('.bar i');const w=x=>(n?x/n*100:0)+'%';if(is.length>=3){is[0].style.width=w(c('已掌握'));is[1].style.width=w(c('已学完'));is[2].style.width=w(c('进行中'))}const sp=el.querySelector(':scope>span');const bb=el.querySelector(':scope>b');if(bb)bb.textContent=(n?Math.round((c('已学完')+c('已掌握'))/n*100):0)+'%';if(sp)sp.textContent='已学完 '+(c('已学完')+c('已掌握'))+'/'+n+(c('已掌握')?' · 已掌握 '+c('已掌握'):'')+(c('进行中')?' · 进行中 '+c('进行中'):'')}})};let ran=0;const once=()=>{if(!ran){ran=1;go()}};/* 已学完＝点过「学完了」：本机 done:<路径>，或仓库 review.json 里的 learned（别的设备点的） */try{const B=new URL(__R,location.href);fetch(new URL('data/review.json?t='+Date.now(),B).href,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{((j&&j.queue)||[]).forEach(q=>{const v=q&&__I[q.item];if(!v||!q.learned||/^https?:/.test(v[0]))return;try{for(const k of doneExpand(new URL(v[0],B).pathname))LP.add(k)}catch(e){}});once()}).catch(once)}catch(e){once()}setTimeout(once,1500)})();</script></body></html>`;
@@ -370,7 +412,7 @@ const DG = (() => {
     },
     {
       title: '长期精学',
-      items: columns.map(c => ({ name: c.title, href: `${c.dir}/index.html`, meta: colMeta(c), kw: `${c.id} ${c.desc}` })),
+      items: [...columns.map(c => ({ name: c.title, href: `${c.dir}/index.html`, meta: colMeta(c), kw: `${c.id} ${c.desc}` })), practiceLink],
     },
     {
       title: '索引与个人',
@@ -479,7 +521,7 @@ const rdPick = (() => {
   }
   return null;
 })();
-// ---- 首页（V4 活版书房双主角：左今日头版 / 右砚墨继续学案头 + 海报/灵感/雷达 + 13 栏目可筛选总目） ----
+// ---- 首页（V4 活版书房双主角：左今日头版 / 右砚墨继续学案头 + 海报/灵感/雷达 + 可筛选总目） ----
 {
   const f = 'index.html';
   const md = d => d ? esc(String(d).slice(5).replace('-', '/')) : '';
@@ -549,7 +591,7 @@ const rdPick = (() => {
     return m ? `<p><strong>${esc(m[1])}：</strong>${esc(m[2])}</p>` : `<p>${esc(qd)}</p>`;
   };
 
-  // 馆藏总目 13 个真实入口
+  // 馆藏总目
   const colProgInfo = id => {
     const L = items.filter(i => i.column === id);
     const done = L.filter(i => ['已学完', '已掌握'].includes(stateOf(i))).length;
@@ -577,6 +619,11 @@ const rdPick = (() => {
       <span class="cat-name">概念卡</span>
       <span class="cat-stat">${concepts.length} 张${gitDay('data/concepts.json') ? ` · 更新 ${md(gitDay('data/concepts.json'))}` : ''}</span>
       <span class="cat-desc"><span>一个术语一张卡，跨栏目串起来</span></span>
+    </a>`
+  + `<a class="cat-row" href="${practiceLink.href}" data-filter-item data-cats="study" data-hay="${esc(practiceLink.name + ' ' + practiceLink.kw)}">
+      <span class="cat-name">${esc(practiceLink.name)}</span>
+      <span class="cat-stat">${practiceLink.meta}</span>
+      <span class="cat-desc"><span>${esc(practiceDesc)}</span></span>
     </a>`
   + (DSH ? `<a class="cat-row" href="dsh-plugins/index.html" data-filter-item data-cats="study" data-hay="dsh 插件 deepseek harness 市场 ${dshVerified}">
       <span class="cat-name">DSH 插件</span>
@@ -616,7 +663,7 @@ const rdPick = (() => {
       <span class="cat-desc"><span>跨栏目个人收藏与 GitHub 同步设置入口</span></span>
     </a>`,
   ].join('');
-  const studyCatN = columns.length + 1 + (DSH ? 1 : 0);
+  const studyCatN = columns.length + 2 + (DSH ? 1 : 0); // 概念卡、最佳实践
   const signalCatN = 4 + (RADAR ? 1 : 0);
   const totalCatN = studyCatN + signalCatN + 1;
 
@@ -1098,6 +1145,196 @@ ${(g.sections || []).map(sec => `<section style="margin-top:44px"><div class="se
 ${gi.map(i => { const cs = itemConcepts(i.id); return cs.length ? `<section class="home-band"><div class="sec-head"><h2>${esc(i.label)} 本课概念 <span class="sec-sub">${cs.length} 张关联概念卡</span></h2><a class="quiet-link" href="${rel(f, 'glossary.html')}">概念卡栏目（${concepts.length} 张）→</a></div><div class="concept-strip">${cs.map(x => `<a class="concept-link" href="${rel(f, 'concepts/' + x.id + '.html')}">${esc(x.term)}</a>`).join('')}</div></section>` : ''; }).join('')}`;
   write(f, page(f, g.title, c.id, body));
 }
+// ---- 最佳实践：与学习页共用页壳，独立于学习状态和复习队列 ----
+{
+  const { topic, tracks, groups, enums } = practices;
+  const entries = practices.entries.filter(e => e.publication === 'published');
+  const samples = entries.filter(e => e.kind === 'practice');
+  const refs = entries.filter(e => e.kind === 'reference');
+  const byGroup = Object.fromEntries(groups.map(g => [g.id, g]));
+  const byTrack = Object.fromEntries(tracks.map(t => [t.id, t]));
+  const grouped = Object.fromEntries(groups.map(g => [g.id, practiceCards.filter(c => c.primary === g.id)]));
+  const sourceCount = practiceCards.reduce((n, c) => n + c.sources.length, 0);
+  const groupLabel = g => `${esc(byTrack[g.track].name)} / ${esc(g.name)}`;
+  const anchor = c => 'post-' + c.sources[0].url.split('/').pop();
+  const icon = name => ic(name, 16, 'ic');
+  const quickTitle = '提示词与工作流速查';
+  const crumb = tail => `<div class="crumb"><a href="../index.html">首页</a> / ${tail ? `<a href="index.html">${esc(topic.title)}</a> / ${tail}` : esc(topic.title)}</div>`;
+  function output(file, title, body, filters = false) {
+    const head = `<link rel="stylesheet" href="${rel(file, 'assets/practices.css')}">`
+      + (filters ? `<script src="${rel(file, 'assets/practice-filters.js')}" defer></script>` : '');
+    write(file, page(file, title, 'practices', body, '', head));
+  }
+  function evidence(e) {
+    const label = esc(enums.evidence[e.evidence]);
+    if (e.evidence === 'self_tested') return `<span class="tag green">${label}</span>`;
+    return `<span class="tag${e.evidence === 'others_tested' ? ' blue' : ''}">证据：${label}</span>`;
+  }
+  function tabs(attr) {
+    const options = [['all', '全部'], ...tracks.map(t => [t.id, `${t.id} 轨 · ${t.name}`])];
+    return `<div class="filter-tabs" role="group" aria-label="按轨道筛选">${options.map(([key, name]) =>
+      `<button type="button" class="filter-tab" ${attr}="${esc(key)}" aria-pressed="${key === 'all'}">${esc(name)}</button>`
+    ).join('')}</div>`;
+  }
+  const search = (attr, hint) => `<label class="search-line">${icon('search')}<input type="search" ${attr} placeholder="${hint}" aria-label="${hint}"></label>`;
+
+  // 首页每组精选第一张速查卡，正本保留学习页自己的地址。
+  function groupSection(g) {
+    const cards = grouped[g.id], pick = cards[0], src = pick.sources[0];
+    const reading = refs.filter(e => e.primary === g.id).map(e => {
+      const r = e.refs.find(r => r.type === 'learning' && r.role === 'basis');
+      return `<a class="pr-reading" href="../${esc(r.href)}">${icon('book-open')}<span>学习页正本 · ${esc(e.title)}<span class="sr-only"> ${esc(r.author)}</span></span></a>`;
+    }).join('');
+    const cross = samples.filter(e => e.secondary === g.id).map(e =>
+      `<a class="pr-related" href="${rel(practiceLink.href, e.page)}">关联 ${esc(e.primary)} 样页 · ${esc(e.shortTitle || e.title)}</a>`
+    ).join('');
+    return `<section class="pr-entry" data-filter-item data-cats="${esc(g.track)}" id="g-${esc(g.id)}">
+      <div class="pr-line"><h3><span class="pr-code">${esc(g.id)}</span>${esc(g.name)}</h3>
+        <a class="pr-more" href="quick-reference.html?group=${esc(g.id)}">${cards.length} 张卡 ${icon('arrow-right')}</a></div>
+      <a class="pr-pick" href="quick-reference.html#${anchor(pick)}">${esc(pick.title)}</a>
+      <p>${esc(pick.summary)}</p>
+      <div class="pr-byline"><a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.author)} @${esc(src.handle)} ${icon('external-link')}</a> · ${esc(enums.evidence[pick.evidence])}</div>
+      ${reading}${cross}
+    </section>`;
+  }
+  function column(t) {
+    const articles = samples.filter(e => byGroup[e.primary].track === t.id).map(e =>
+      `<article class="pr-sample" data-filter-item data-cats="${esc(t.id)}">
+        <div class="pr-line"><b>${esc(e.primary)} · 实践样页</b>${evidence(e)}</div>
+        <h3><a href="${rel(practiceLink.href, e.page)}">${esc(e.title)} ${icon('arrow-right')}</a></h3>
+        <p>${esc(e.summary)}</p>
+      </article>`).join('');
+    return `<section class="pr-column" data-filter-group>
+      <h2><span class="pr-code">${esc(t.id)} 轨</span>${esc(t.name)}</h2>
+      <p class="pr-question">${esc(t.question)}</p>
+      ${articles}${groups.filter(g => g.track === t.id).map(groupSection).join('')}
+    </section>`;
+  }
+  output(practiceLink.href, topic.title, `${crumb()}
+    <header class="pr-mast">
+      <div><h1>${esc(topic.title)}</h1>
+        <p>${esc(topic.lead)}</p>
+        <div class="pr-stats">${groups.length} 个分组　·　${samples.length} 篇实践样页　·　${refs.length} 个学习页正本</div></div>
+      <a class="pr-open" href="quick-reference.html">
+        <span>${sourceCount} 篇 X 原帖　/　${practiceCards.length} 张实践卡</span>
+        <strong>${quickTitle} ${icon('arrow-right')}</strong>
+        <span>按分组、标签、关键词或作者筛选</span>
+      </a>
+    </header>
+    <div data-filter-scope>
+      <div class="pr-line pr-tools">${tabs('data-filter-tab')}${search('data-filter-input', '搜索本页精选、样页和正本')}</div>
+      <div class="pr-columns">${tracks.map(column).join('')}</div>
+      <p data-filter-empty hidden>本页没有匹配内容。<a href="quick-reference.html">搜索全部实践卡 →</a></p>
+    </div>`);
+
+  // 速查页的正文和筛选项都在构建时生成，原帖 ID 用作稳定锚点。
+  function quickCard(c) {
+    const g = byGroup[c.primary], id = anchor(c);
+    const tags = c.tags.map(t => `<button type="button" data-tag="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('');
+    const sources = c.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">
+      <span>${esc(s.author)} <span class="qr-handle">@${esc(s.handle)}</span></span>
+      <span class="qr-out">X 原帖 ${icon('external-link')}</span></a>`).join('');
+    return `<article class="qr-card" id="${id}" data-group="${esc(g.id)}" data-track="${esc(g.track)}">
+      <div class="pr-line qr-meta"><span>${esc(g.id)} · ${groupLabel(g)}</span><span>${esc(enums.evidence[c.evidence])}</span></div>
+      <h2><a href="#${id}" title="定位到这张卡">${esc(c.title)}</a></h2>
+      <p>${esc(c.summary)}</p>
+      <p class="qr-when"><b>适用</b>${esc(c.when)}</p>
+      ${c.prompt ? `<details class="qr-prompt"><summary>提示词短句 · 改写</summary><p>${esc(c.prompt)}</p></details>` : ''}
+      <div class="qr-tags">${tags}</div>
+      <div class="qr-sources">${sources}</div>
+    </article>`;
+  }
+  const tagCounts = new Map();
+  for (const c of practiceCards) for (const t of c.tags) tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+  const options = [...tagCounts].sort((a, b) => b[1] - a[1]).map(([t, n]) =>
+    `<option value="${esc(t)}">${esc(t)}（${n}）</option>`).join('');
+  const mobile = groups.map(g => `<option value="${esc(g.id)}">${esc(g.id)} ${esc(g.name)}（${grouped[g.id].length}）</option>`).join('');
+  const menu = groups.map(g => `<button type="button" data-group="${esc(g.id)}" aria-pressed="false"><span class="mono">${esc(g.id)}</span>${esc(g.name)}<em>${grouped[g.id].length}</em></button>`).join('');
+  const merged = practiceCards.find(c => c.sources.length > 1);
+  output('practices/quick-reference.html', quickTitle, `${crumb(quickTitle)}
+    <header class="qr-head"><h1>${quickTitle}</h1>
+      <p>${sourceCount} 篇 X 原帖 · ${practiceCards.length} 张实践卡 · ${groups.length} 个分组</p>
+    </header>
+    <div id="filters" class="pr-line pr-tools">
+      ${tabs('data-track')}
+      <div class="qr-fields">
+        ${search('id="query"', '搜索标题、做法、作者或标签')}
+        <select id="group" aria-label="按分组筛选"><option value="">全部分组</option>${mobile}</select>
+        <select id="tag" aria-label="按标签筛选"><option value="">全部标签</option>${options}</select>
+      </div>
+    </div>
+    <div class="qr-layout">
+      <aside class="qr-menu" aria-label="按分组筛选">
+        <button type="button" data-group="" aria-pressed="true">全部分组<em>${practiceCards.length}</em></button>${menu}
+      </aside>
+      <div class="qr-results">
+        <div class="pr-line qr-status">
+          <output id="count" class="tnum" aria-live="polite">显示 ${practiceCards.length} / ${practiceCards.length} 张</output>
+          <a href="#filters" class="qr-jump">返回筛选 ↑</a>
+          <button type="button" id="clear">清空筛选</button>
+        </div>
+        <div class="qr-grid">${practiceCards.map(quickCard).join('')}</div>
+        <p id="empty" hidden>没有匹配的实践卡。试试其他关键词，或清空筛选。</p>
+      </div>
+    </div>
+    <details class="qr-note"><summary>来源对照与证据说明</summary>
+      <p>原有 32 篇和新增 15 篇均有原帖链接。大师的AI小灶和 Zihua 分享了同一句界面规则，两帖合为一张
+      <a href="#${anchor(merged)}">「${esc(merged.title)}」</a>，其余每篇各一张。分组按主归属计数。</p>
+      <p>A 轨「他人实测」仅指作者报告了自己的实验，其余标为「仅来源声称」。B 轨速查卡均为外部参考，未经王玮本人实测。提示词短句根据所列原帖改写。</p>
+    </details>`, true);
+
+  const list = items => items.map(x => `<li>${esc(x)}</li>`).join('');
+  const types = { learning: '学习页正本', external: '公开原文', personal: '本人实践', brief: '简报', poster: '海报', radar: '雷达', product: '产品灵感' };
+  const roles = { basis: '方法依据', evidence: '验证证据', further: '延伸阅读' };
+  function sourceRow(r) {
+    const external = /^https?:\/\//.test(r.href);
+    const href = external ? r.href : '../' + r.href;
+    const link = r.href ? `<a href="${esc(href)}"${external ? ' rel="noopener"' : ''}>${esc(r.title)}</a>` : esc(r.title);
+    return `<div class="row"><span class="tag">${esc(types[r.type] || r.type)}</span><span class="t">${link}${external ? ' ↗' : ''}</span><span class="d">${esc(r.author)} · ${esc(roles[r.role])}</span></div>`;
+  }
+  for (const e of samples) {
+    const g = byGroup[e.primary], v = e.validity;
+    const validity = enums.validity[v.state];
+    const color = { current: 'green', review_needed: 'amber', outdated: 'red' }[v.state];
+    const sections = [
+      ['when', '什么时候用', `<ul>${list(e.when)}</ul>`],
+      ['steps', '具体怎么做', `<ol>${list(e.steps)}</ol>`],
+      ['done', '怎样算做对了', `<ul>${list(e.done)}</ul>`],
+      ['bounds', '常见错误与边界', `<div class="pd-two"><div class="anti"><h3>常见错误</h3><ul>${list(e.antiPatterns)}</ul></div><div class="lim"><h3>边界与停止条件</h3><ul>${list(e.limits)}</ul></div></div>`],
+    ];
+    if (e.template) sections.push(['template', '可直接复用的任务说明', `<pre class="pd-tpl">${esc(e.template)}</pre>`]);
+    const facts = [
+      ['证据等级', enums.evidence[e.evidence]], ['证据说明', e.evidenceNote], ['时效状态', validity],
+      ['适用范围', v.scope], ['相关版本', v.version], ['最近验证', v.verifiedAt], ['建议复核', v.reviewOn],
+    ];
+    sections.push(['evidence', '验证与时效', `<dl class="pd-kv">${facts.map(([k, value]) =>
+      `<dt>${k}</dt><dd>${esc(value || '未确认')}</dd>`).join('')}</dl>`]);
+    sections.push(['sources', '来源与延伸阅读', `<div class="list pd-refs">${e.refs.map(sourceRow).join('')}</div>`]);
+    const toc = sections.map(([id, title]) => `<li><a href="#${id}">${title}</a></li>`).join('');
+    const body = sections.map(([id, title, html], i) =>
+      `<section class="pd-sec" id="${id}"><h2><span class="n">${String(i + 1).padStart(2, '0')}</span>${title}</h2>${html}</section>`).join('\n');
+    const groupHref = `index.html#g-${esc(g.id)}`;
+    output(e.page, e.title, `${crumb(`<a href="${groupHref}">${esc(g.name)}</a> / <span>${esc(e.shortTitle || e.title)}</span>`)}
+      <div class="pd-layout">
+        <article>
+          <header class="pd-head">
+            <div class="eyebrow-tag">${esc(topic.title)} · ${esc(byTrack[g.track].name)}</div>
+            <h1>${esc(e.title)}</h1>
+            <p class="pd-lead">${esc(e.summary)}</p>
+            <div class="pd-tags">
+              <span class="tag blue">${groupLabel(g)}</span>
+              ${e.secondary ? `<span class="tag">关联 ${esc(e.secondary)} ${esc(byGroup[e.secondary].name)}</span>` : ''}
+              <span class="tag">提炼条目 · 独立实践页</span>${evidence(e)}<span class="tag ${color}">时效：${esc(validity)}</span>
+            </div>
+          </header>
+          ${body}
+          <nav class="pd-foot-nav"><a class="text-link" href="${groupHref}">← 返回「${esc(g.name)}」分组</a><a class="quiet-link" href="quick-reference.html?group=${esc(g.id)}">同组实践速查 →</a></nav>
+        </article>
+        <aside class="pd-toc" aria-label="本页目录"><div class="lbl">本页目录</div><ol>${toc}</ol></aside>
+      </div>`);
+  }
+}
+
 // ---- 概念卡 + 术语表 ----
 for (const c of concepts) {
   const f = `concepts/${c.id}.html`;

@@ -1,0 +1,574 @@
+{
+  "schemaVersion": 1,
+  "topic": {
+    "title": "最佳实践",
+    "lead": "从说清需求到验收交付，按任务查找 AI 工作方法。",
+    "status": "published"
+  },
+  "tracks": [
+    {
+      "id": "A",
+      "name": "行业实践",
+      "fullName": "行业／任务类最佳实践",
+      "question": "这类任务怎样做更可靠？"
+    },
+    {
+      "id": "B",
+      "name": "最佳姿势",
+      "fullName": "个人日常高效使用 AI 的最佳姿势",
+      "question": "我实际怎样使用 AI 更高效？"
+    }
+  ],
+  "groups": [
+    {
+      "id": "A1",
+      "track": "A",
+      "name": "测试与验收",
+      "question": "AI 生成的成果怎样才敢交付？"
+    },
+    {
+      "id": "A2",
+      "track": "A",
+      "name": "上下文与指令",
+      "question": "怎样让 Agent 获得恰当的信息与指令？"
+    },
+    {
+      "id": "A3",
+      "track": "A",
+      "name": "长程与自动化",
+      "question": "怎样让 Agent 跨会话、跨时间可靠工作？"
+    },
+    {
+      "id": "A4",
+      "track": "A",
+      "name": "系统与护栏",
+      "question": "怎样让 Agent 在可控的系统中运行？"
+    },
+    {
+      "id": "B1",
+      "track": "B",
+      "name": "把需求说清楚",
+      "question": "怎样让 AI 第一次就尽量理解我的要求？"
+    },
+    {
+      "id": "B2",
+      "track": "B",
+      "name": "用好工具与分工",
+      "question": "这件事交给谁做、用什么做、怎样配合？"
+    },
+    {
+      "id": "B3",
+      "track": "B",
+      "name": "检查与复盘",
+      "question": "怎样发现问题、避免重复踩坑、让方法持续改进？"
+    }
+  ],
+  "handlingModes": {
+    "reference": "链接正本：不生成独立实践页，指向现有学习页。",
+    "practice": "提炼条目：生成独立实践页，正本保留在原学习页。",
+    "private": "仅私有：留在私有候选池，不进入本公开数据文件。"
+  },
+  "enums": {
+    "evidence": {
+      "source_claim": "仅来源声称",
+      "others_tested": "他人实测",
+      "self_tested": "本人实测",
+      "external_unverified": "外部参考 · 未本人实测"
+    },
+    "validity": {
+      "current": "当前适用",
+      "review_needed": "待复核",
+      "outdated": "已过时"
+    },
+    "publication": [
+      "draft",
+      "published",
+      "archived"
+    ]
+  },
+  "entries": [
+    {
+      "id": "evaluate-agent-instructions",
+      "kind": "practice",
+      "handling": "提炼条目",
+      "title": "用评测筛选值得保留的 Agent 指令",
+      "primary": "A2",
+      "secondary": null,
+      "summary": "当指令文件不断膨胀时，用代表性任务检查每条规则的实际作用，再决定是否长期保留。",
+      "when": [
+        "项目的 Agent 指令（AGENTS.md、技能文件、规则文件等）越来越长。",
+        "每次出现问题，团队都会倾向于追加一条要求。",
+        "已经难以判断哪些指令真正有用。",
+        "能够找到可以重复执行、结果可比较的代表性任务。"
+      ],
+      "steps": [
+        "盘点仓库中所有写给 Agent 的说明文字，按文件记下大小，再逐条判断去留。",
+        "只是复述代码或类型已表达内容的文字直接删除；能由程序执行的规则先写成静态检查、类型约束或测试并接入 CI，再删去对应文字。",
+        "必须靠判断、又写得足够简短的要求，才列为保留候选。",
+        "从本仓库挑 1–2 项有代表性的真实任务，配客观评分标准；事先登记删减规则（正本示例：文字较多组的得分中位数要比精简组至少高 2 分，否则删除较长方案）。",
+        "设置对照组，例如现状（全部指令和技能）、仅领域指令、最简根目录指令；每组从头、隔离地运行 3 次，组间只改待测文字。",
+        "去掉分支名、提交标识和备注后盲评，评分只看代码差异和构建产物，并核查运行记录中 Agent 实际打开了哪些文件。",
+        "按预定规则删除未通过门槛的文字；反复出现的失败改写成测试或静态检查，不再追加说明文字，并留下评分表记录理由。"
+      ],
+      "done": [
+        "可以解释一项保留的指令具体防止了什么错误，且它是自动检查发现不了的。",
+        "可以展示调整前后在相同任务上的结果差异。",
+        "删除或修改指令时，有依据判断是否引入新的问题。",
+        "可机械执行的规则已经落到测试或静态检查里，而不只是写在说明中。"
+      ],
+      "antiPatterns": [
+        "将一次偶发错误永久写入指令文件。",
+        "同时改动多个因素，无法判断究竟哪项改动有效。",
+        "只检查一个成功案例就认定方法普遍有效。",
+        "对必须遵守的权限或安全规则，仅依靠自然语言提醒。"
+      ],
+      "limits": [
+        "代表性任务样本不能覆盖所有使用场景，结论只在所选任务和环境下成立。",
+        "涉及必须遵守的安全边界时，应另行确认由程序或权限机制强制执行。",
+        "各组运行次数少时，结果差异可能来自随机波动，需要结合多次运行判断。"
+      ],
+      "evidence": "source_claim",
+      "evidenceNote": "方法依据为站内学习页 lauren（@poteto）2026-12-03 的文章整理；正本给出了分组、盲评与删减规则的实验设计，但未附具体实验结果。步骤已对照正本学习页逐项核对；尚无王玮本人实测记录。",
+      "validity": {
+        "state": "review_needed",
+        "scope": "Agent 指令维护与上下文治理",
+        "version": null,
+        "verifiedAt": null,
+        "reviewOn": null,
+        "updatedAt": "2026-12-20"
+      },
+      "refs": [
+        {
+          "type": "learning",
+          "href": "x-posts/poteto-unstructured-eval/poteto-unstructured-eval.html",
+          "title": "用评测判断哪些 Agent 指令值得占用上下文",
+          "author": "lauren（@poteto）",
+          "role": "basis",
+          "item": "poteto-unstructured-eval"
+        },
+        {
+          "type": "external",
+          "href": "https://x.com/poteto/status/2128595523787431957",
+          "title": "X 原文",
+          "author": "poteto",
+          "role": "basis"
+        },
+        {
+          "type": "learning",
+          "href": "research/lauren-tan-all-code-is-slop/lauren-tan-all-code-is-slop.html",
+          "title": "All Code Is Slop：把重复的错收成检查",
+          "author": "Lauren Tan",
+          "role": "further",
+          "item": "lauren-tan-all-code-is-slop"
+        }
+      ],
+      "conceptRefs": [],
+      "related": [
+        "ref-poteto-unstructured-eval"
+      ],
+      "replacement": null,
+      "publication": "published",
+      "page": "practices/evaluate-agent-instructions.html"
+    },
+    {
+      "id": "independent-readonly-review",
+      "kind": "practice",
+      "handling": "提炼条目",
+      "title": "重要改动前，先让两个模型独立只读评审",
+      "shortTitle": "本机双模型只读评审法",
+      "primary": "B3",
+      "secondary": "A1",
+      "summary": "在需要判断方案方向时，先得到两份独立意见，再由人决定采用什么方案，最后才进入修改阶段。",
+      "when": [
+        "方案存在多种可行路径。",
+        "一次改动可能影响多个模块。",
+        "希望在动手修改之前，先发现遗漏与分歧。",
+        "有条件让两个模型分别读取相同的问题背景和必要材料。"
+      ],
+      "steps": [
+        "准备一份相同的任务说明、约束和验收目标。",
+        "让两个模型分别进行只读分析，各自独立提出方案。",
+        "在双方意见形成之前，避免将其中一方的结论提前交给另一方。",
+        "汇总共同结论、实质分歧、遗漏和各自依据。",
+        "由人做出方向选择，明确允许修改的范围。",
+        "将确定的方案交给执行方，再按验收目标检查结果。"
+      ],
+      "done": [
+        "两份意见均为独立形成。",
+        "关键分歧有明确依据，能够支持人工判断。",
+        "执行前已经确定方向和修改范围。",
+        "执行结果能够对照事先约定的条件验收。"
+      ],
+      "antiPatterns": [
+        "两个模型互相看到初稿后再给意见，失去独立判断的价值。",
+        "将两份相似回答直接当作正确性的证明。",
+        "尚未确认方向，其中一方已经开始修改。",
+        "对低风险、简单、可快速验证的小任务也机械套用完整流程。"
+      ],
+      "limits": [
+        "适合需要判断方向、影响面较大的改动；简单小改动直接做完再检查即可。",
+        "两份意见一致不等于方案正确，最终取舍仍由人负责。",
+        "评审只读，不替代执行后的验收。"
+      ],
+      "template": "请独立评审以下任务。\n\n目标\n[希望解决的问题]\n\n约束\n[必须遵守的边界]\n\n材料\n[允许阅读的范围]\n\n请先只读分析，不修改任何文件。\n\n请给出你的推荐方案、判断依据、主要风险、\n仍需核实的问题，以及可以验证结果的验收标准。",
+      "evidence": "self_tested",
+      "evidenceNote": "来自王玮本人已在用的工作流：两个模型分别只读出方案，合并对比，由本人定方向，再交给执行方修改。具体适用场景、真实案例、实际收益、使用版本与最近验证日期尚未由本人确认。",
+      "validity": {
+        "state": "review_needed",
+        "scope": "方案评审与改动前把关",
+        "version": null,
+        "verifiedAt": null,
+        "reviewOn": null,
+        "updatedAt": "2026-12-20"
+      },
+      "refs": [
+        {
+          "type": "personal",
+          "href": null,
+          "title": "本人工作流说明（原始记录保持私有）",
+          "author": "王玮",
+          "role": "basis"
+        }
+      ],
+      "conceptRefs": [],
+      "related": [],
+      "replacement": null,
+      "publication": "published",
+      "page": "practices/independent-readonly-review.html"
+    },
+    {
+      "id": "ref-addy-testing-for-coding-agents",
+      "kind": "reference",
+      "handling": "链接正本",
+      "displayAs": "链接正本",
+      "title": "编程智能体的测试方法",
+      "primary": "A1",
+      "secondary": null,
+      "summary": "想让编程智能体在交给人之前自己发现并修正错误时，参考这篇的测试分层与验收思路。",
+      "when": [],
+      "steps": [],
+      "done": [],
+      "antiPatterns": [],
+      "limits": [],
+      "evidence": "source_claim",
+      "evidenceNote": "指向现有学习页正本；正本内容为来源作者的方法或经验，未核实本人实测。",
+      "validity": {
+        "state": "review_needed",
+        "scope": null,
+        "version": null,
+        "verifiedAt": null,
+        "reviewOn": null,
+        "updatedAt": "2026-12-20"
+      },
+      "refs": [
+        {
+          "type": "learning",
+          "href": "x-posts/addy-testing-for-coding-agents/addy-testing-for-coding-agents.html",
+          "title": "编程智能体的测试方法",
+          "author": "Addy Osmani",
+          "role": "basis",
+          "item": "addy-testing-for-coding-agents"
+        },
+        {
+          "type": "external",
+          "href": "https://x.com/addyosmani/status/2133821323004760171",
+          "title": "原文",
+          "author": "Addy Osmani",
+          "role": "basis"
+        }
+      ],
+      "conceptRefs": [],
+      "related": [],
+      "replacement": null,
+      "publication": "published",
+      "page": null
+    },
+    {
+      "id": "ref-poteto-unstructured-eval",
+      "kind": "reference",
+      "handling": "链接正本",
+      "displayAs": "链接正本",
+      "title": "用评测判断哪些 Agent 指令值得占用上下文",
+      "primary": "A2",
+      "secondary": null,
+      "summary": "A 轨样页「用评测筛选值得保留的 Agent 指令」的学习页正本，保留完整讲解与原文脉络。",
+      "when": [],
+      "steps": [],
+      "done": [],
+      "antiPatterns": [],
+      "limits": [],
+      "evidence": "source_claim",
+      "evidenceNote": "指向现有学习页正本；正本内容为来源作者的方法或经验，未核实本人实测。",
+      "validity": {
+        "state": "review_needed",
+        "scope": null,
+        "version": null,
+        "verifiedAt": null,
+        "reviewOn": null,
+        "updatedAt": "2026-12-20"
+      },
+      "refs": [
+        {
+          "type": "learning",
+          "href": "x-posts/poteto-unstructured-eval/poteto-unstructured-eval.html",
+          "title": "用评测判断哪些 Agent 指令值得占用上下文",
+          "author": "lauren（@poteto）",
+          "role": "basis",
+          "item": "poteto-unstructured-eval"
+        },
+        {
+          "type": "external",
+          "href": "https://x.com/poteto/status/2128595523787431957",
+          "title": "原文",
+          "author": "lauren（@poteto）",
+          "role": "basis"
+        }
+      ],
+      "conceptRefs": [],
+      "related": [
+        "evaluate-agent-instructions"
+      ],
+      "replacement": null,
+      "publication": "published",
+      "page": null
+    },
+    {
+      "id": "ref-building-persistent-agents",
+      "kind": "reference",
+      "handling": "链接正本",
+      "displayAs": "链接正本",
+      "title": "Building Persistent Agents：持续型智能体怎样自己安排工作、观察进步并守住权限边界",
+      "primary": "A3",
+      "secondary": null,
+      "summary": "设计跨多次运行持续工作的智能体时，参考这篇关于自主安排、观察进步和权限边界的讲解。",
+      "when": [],
+      "steps": [],
+      "done": [],
+      "antiPatterns": [],
+      "limits": [],
+      "evidence": "source_claim",
+      "evidenceNote": "指向现有学习页正本；正本内容为来源作者的方法或经验，未核实本人实测。",
+      "validity": {
+        "state": "review_needed",
+        "scope": null,
+        "version": null,
+        "verifiedAt": null,
+        "reviewOn": null,
+        "updatedAt": "2026-12-20"
+      },
+      "refs": [
+        {
+          "type": "learning",
+          "href": "research/building-persistent-agents/building-persistent-agents.html",
+          "title": "Building Persistent Agents：持续型智能体怎样自己安排工作、观察进步并守住权限边界",
+          "author": "LangChain",
+          "role": "basis",
+          "item": "building-persistent-agents"
+        },
+        {
+          "type": "external",
+          "href": "https://www.langchain.com/blog/building-persistent-agents",
+          "title": "原文",
+          "author": "LangChain",
+          "role": "basis"
+        }
+      ],
+      "conceptRefs": [],
+      "related": [],
+      "replacement": null,
+      "publication": "published",
+      "page": null
+    },
+    {
+      "id": "ref-remy-harness-engineering",
+      "kind": "reference",
+      "handling": "链接正本",
+      "displayAs": "链接正本",
+      "title": "Harness Engineering：如何设计生产级 AI Agent",
+      "primary": "A4",
+      "secondary": null,
+      "summary": "多步任务中需要系统监督执行、发现跑偏时，参考这篇的 Harness 分层设计。",
+      "when": [],
+      "steps": [],
+      "done": [],
+      "antiPatterns": [],
+      "limits": [],
+      "evidence": "source_claim",
+      "evidenceNote": "指向现有学习页正本；正本内容为来源作者的方法或经验，未核实本人实测。",
+      "validity": {
+        "state": "review_needed",
+        "scope": null,
+        "version": null,
+        "verifiedAt": null,
+        "reviewOn": null,
+        "updatedAt": "2026-12-20"
+      },
+      "refs": [
+        {
+          "type": "learning",
+          "href": "x-posts/remy-harness-engineering/remy-harness-engineering.html",
+          "title": "Harness Engineering：如何设计生产级 AI Agent",
+          "author": "Remy Li",
+          "role": "basis",
+          "item": "remy-harness-engineering"
+        },
+        {
+          "type": "external",
+          "href": "https://x.com/theRemyLi/status/2131010243274625478",
+          "title": "原文",
+          "author": "Remy Li",
+          "role": "basis"
+        }
+      ],
+      "conceptRefs": [],
+      "related": [],
+      "replacement": null,
+      "publication": "published",
+      "page": null
+    },
+    {
+      "id": "ref-poteto-22-prompts",
+      "kind": "reference",
+      "handling": "链接正本",
+      "displayAs": "参考阅读",
+      "title": "土豆姐的 22 条 AI 提示词 · Leo 中文整理",
+      "primary": "B1",
+      "secondary": null,
+      "summary": "想把目标、需求、交接说清楚时的提示词参考；具体技巧待本人实测后再提炼为正式姿势。",
+      "when": [],
+      "steps": [],
+      "done": [],
+      "antiPatterns": [],
+      "limits": [],
+      "evidence": "source_claim",
+      "evidenceNote": "指向现有学习页正本；正本内容为来源作者的方法或经验，未核实本人实测。",
+      "validity": {
+        "state": "review_needed",
+        "scope": null,
+        "version": null,
+        "verifiedAt": null,
+        "reviewOn": null,
+        "updatedAt": "2026-12-20"
+      },
+      "refs": [
+        {
+          "type": "learning",
+          "href": "x-posts/double-burger-poteto-22-prompts/double-burger-poteto-22-prompts.html",
+          "title": "土豆姐的 22 条 AI 提示词 · Leo 中文整理",
+          "author": "Leo 整理 / 土豆姐（Lauren Tan）",
+          "role": "basis",
+          "item": "double-burger-poteto-22-prompts"
+        },
+        {
+          "type": "external",
+          "href": "https://x.com/double_burger_2/status/2127323678656618631",
+          "title": "原文",
+          "author": "Leo 整理 / 土豆姐（Lauren Tan）",
+          "role": "basis"
+        }
+      ],
+      "conceptRefs": [],
+      "related": [],
+      "replacement": null,
+      "publication": "published",
+      "page": null,
+      "referenceLabel": "外部经验 · 待本人验证"
+    },
+    {
+      "id": "ref-grokbot-collection",
+      "kind": "reference",
+      "handling": "链接正本",
+      "displayAs": "参考阅读",
+      "title": "Grok Bot 上手合集：入门、找模板、搭团队、进阶与风险",
+      "primary": "B2",
+      "secondary": null,
+      "summary": "上手和分工使用多个 Bot 时的实操参考；外部经验，待本人验证。",
+      "when": [],
+      "steps": [],
+      "done": [],
+      "antiPatterns": [],
+      "limits": [],
+      "evidence": "source_claim",
+      "evidenceNote": "指向现有学习页正本；正本内容为来源作者的方法或经验，未核实本人实测。",
+      "validity": {
+        "state": "review_needed",
+        "scope": null,
+        "version": null,
+        "verifiedAt": null,
+        "reviewOn": null,
+        "updatedAt": "2026-12-20"
+      },
+      "refs": [
+        {
+          "type": "learning",
+          "href": "x-posts/grokbot-collection/grokbot-collection.html",
+          "title": "Grok Bot 上手合集：入门、找模板、搭团队、进阶与风险",
+          "author": "七篇实操笔记合集",
+          "role": "basis",
+          "item": "grokbot-collection"
+        },
+        {
+          "type": "external",
+          "href": "https://x.com/i/article/2115737898469179392",
+          "title": "原文",
+          "author": "七篇实操笔记合集",
+          "role": "basis"
+        }
+      ],
+      "conceptRefs": [],
+      "related": [],
+      "replacement": null,
+      "publication": "published",
+      "page": null,
+      "referenceLabel": "外部经验 · 待本人验证"
+    },
+    {
+      "id": "ref-tw93-ai-coding-rules",
+      "kind": "reference",
+      "handling": "链接正本",
+      "displayAs": "参考阅读",
+      "title": "Tw93 的 20 条 AI Coding 规则，和评论区推荐",
+      "primary": "B3",
+      "secondary": null,
+      "summary": "从提需求到上线复盘的检查规则参考；具体规则待本人验证后再提炼。",
+      "when": [],
+      "steps": [],
+      "done": [],
+      "antiPatterns": [],
+      "limits": [],
+      "evidence": "source_claim",
+      "evidenceNote": "指向现有学习页正本；正本内容为来源作者的方法或经验，未核实本人实测。",
+      "validity": {
+        "state": "review_needed",
+        "scope": null,
+        "version": null,
+        "verifiedAt": null,
+        "reviewOn": null,
+        "updatedAt": "2026-12-20"
+      },
+      "refs": [
+        {
+          "type": "learning",
+          "href": "x-posts/tw93-ai-coding-rules/tw93-ai-coding-rules.html",
+          "title": "Tw93 的 20 条 AI Coding 规则，和评论区推荐",
+          "author": "Tw93",
+          "role": "basis",
+          "item": "tw93-ai-coding-rules"
+        },
+        {
+          "type": "external",
+          "href": "https://x.com/HiTw93/status/2115366100221501540",
+          "title": "原文",
+          "author": "Tw93",
+          "role": "basis"
+        }
+      ],
+      "conceptRefs": [],
+      "related": [],
+      "replacement": null,
+      "publication": "published",
+      "page": null,
+      "referenceLabel": "外部经验 · 待本人验证"
+    }
+  ]
+}
