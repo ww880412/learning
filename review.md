@@ -95,3 +95,12 @@
 | Praveen Neppalli · Uber 从 AI 辅助到 AI 原生企业：Uber 的 2026 演进复盘 | — | — | 2026-12-24 | — | — | — | — | — |
 | Grok Build 给 Agent 立规矩：2 位工程师、7 个项目一个月合并 6,806 个 Android PR | — | — | 2026-12-24 | — | — | — | — | — |
 | MiniMax Bunny × LoopX 面向人类注意力的 Harness 工程：MiniMax Bunny 核心机制 × LoopX 任务语义引擎 | — | — | 2026-12-26 | — | — | — | — | — |
+| L10 客座 Eno Reyes（Factory）：可验证即可解 | — | — | 2026-12-27 | — | — | — | — | — |
+| L15 后台 Agent：异步派发与云端流水线 | — | — | 2026-12-27 | — | — | — | — | — |
+| L16 客座 Rajesh Bhatia（Cloudflare）：走出笔记本的后台 Agent 架构 | — | — | 2026-12-27 | — | — | — | — | — |
+| L17 软件工厂与自我改进软件系统 | — | — | 2026-12-27 | — | — | — | — | — |
+| L19 打造 AI 原生团队：MCP 门户、LLM 网关与成本路由 | — | — | 2026-12-27 | — | — | — | — | — |
+| L20 软件品味与留给人类的未来 | — | — | 2026-12-27 | — | — | — | — | — |
+| Addy Osmani Addy Osmani：Claude Code 团队怎样做代码审查 | — | — | 2026-12-27 | — | — | — | — | — |
+| Addy Osmani Addy Osmani：我怎样用 Claude Code 做完整应用 | — | — | 2026-12-27 | — | — | — | — | — |
+| Addy Osmani · 专题总览 专题总览：Addy Osmani 的 Agent 时代人机协作 8 讲 | — | — | 2026-12-27 | — | — | — | — | — |

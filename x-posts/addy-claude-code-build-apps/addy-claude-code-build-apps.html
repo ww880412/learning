@@ -1,0 +1,1191 @@
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
+(function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
+window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
+<title>Addy Osmani：我怎样用 Claude Code 做完整应用</title><style>
+/* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
+:root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
+html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
+[data-theme=B]{--paper:#fbfbfc;--sheet:#fff;--card:#fff;--ink:#16171a;--ink2:#4a4c55;--meta:#6e707a;--hair:#ececf0;--hair2:#f2f2f5;--blue:#5e6ad2;--blue-soft:#eef0fb;--red:#d4483b;--red-soft:#fdf0ee;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=B]{--paper:#0e0f12;--sheet:#16171b;--card:#16171b;--ink:#e8e9ed;--ink2:#b3b5bd;--meta:#8b8d97;--hair:#26272d;--hair2:#1f2025;--blue:#8b93f0;--blue-soft:rgba(139,147,240,.14);--red:#f0776b}
+[data-theme=A]{--paper:#f7f4ee;--sheet:#fffdf9;--card:#fffdf9;--ink:#2b2722;--ink2:#5f574e;--meta:#8a8076;--hair:#e6dfd3;--hair2:#efe8dc;--blue:#b4532a;--blue-soft:#f6e1d6;--red:#a2461f;--red-soft:#f6e1d6;--green:#5f7a3a;--green-soft:#e7ecd9;--purple:#7a5a8c;--purple-soft:#eee4f1;--serif:"Noto Serif CJK SC","Noto Serif SC","Songti SC",serif;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=A]{--paper:#1b1814;--sheet:#23201b;--card:#23201b;--ink:#ede6da;--ink2:#c7bdaf;--meta:#9b9184;--hair:#3a342c;--hair2:#2d2923;--blue:#e08a5f;--blue-soft:rgba(224,138,95,.15);--red:#e8916a;--red-soft:rgba(232,145,106,.15)}
+[data-theme=C]{--paper:#f3f5fb;--sheet:#fff;--card:#fff;--ink:#1d2340;--ink2:#5a6185;--meta:#8a90ad;--hair:#e6e9f4;--hair2:#eef0f7;--blue:#3b5bfd;--blue-soft:#e8edff;--red:#d4483b;--red-soft:#ffe6e3;--green:#1f9d5c;--green-soft:#e3f7ec;--amber:#d9771e;--amber-soft:#fff1e0;--purple:#7a4bf5;--purple-soft:#f2eaff;--r-lg:20px;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;--sh:0 1px 2px rgba(30,40,90,.04),0 8px 24px rgba(30,40,90,.06)}
+html.dark[data-theme=C]{--paper:#0f1222;--sheet:#181c33;--card:#181c33;--ink:#e6e9fb;--ink2:#aab0d0;--meta:#7d84a8;--hair:#272c48;--hair2:#20253f;--blue:#7d93ff;--blue-soft:rgba(125,147,255,.15);--red:#ff8a7d;--red-soft:rgba(255,138,125,.15);--green-soft:rgba(31,157,92,.18);--amber-soft:rgba(217,119,30,.18);--purple-soft:rgba(122,75,245,.2);--sh:0 1px 2px rgba(0,0,0,.3)}
+:root{--acc2:#8b5cf6;--ease:cubic-bezier(.22,1,.36,1)}
+[data-theme=A]{--acc2:#c98a2b}
+html.dark[data-theme=A]{--paper:#181512;--sheet:#211d18;--card:#211d18;--meta:#a89d8f;--hair:#382f26;--acc2:#e3b15c}
+[data-theme=B]{--paper:#fafafb;--blue:#5b5bd6;--blue-soft:#efeffc;--acc2:#a855f7}
+html.dark[data-theme=B]{--paper:#0c0d10;--sheet:#14151a;--card:#14151a;--ink:#ececf1;--ink2:#babcc6;--meta:#9597a3;--hair:#262830;--hair2:#1c1d23;--blue:#9198ff;--blue-soft:rgba(145,152,255,.14);--acc2:#c084fc}
+[data-theme=C]{--acc2:#06b6d4}
+html.dark[data-theme=C]{--meta:#a3a9b8;--acc2:#22d3ee}
+html.dark{--meta:#a1a7b3}
+[data-theme=B]{--paper:#eef1f5;--hair:#dfe4ea;--hair2:#eef1f5;--green:#16a34a}
+html.dark[data-theme=B]{--paper:#0b0d12;--hair:#252a35;--hair2:#1a1e27}
+[data-theme=C]{--blue:#7b5cff;--blue-soft:#f0ecff;--acc2:#ff5e8a}
+html.dark[data-theme=C]{--paper:#0b0b0f;--sheet:#15151c;--card:#15151c;--ink:#f2f2f5;--ink2:#b8b8c6;--meta:#9a9aab;--hair:#26262f;--hair2:#1d1d25;--blue:#a08bff;--blue-soft:rgba(160,139,255,.14)}
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--fs-xs:12px;--fs-sm:13.5px;--fs-md:15px;--fs-lg:18px;--fs-xl:24px;--fs-2xl:32px;--r-xs:6px;--r-sm:8px;--r-md:10px;--r-lg:12px;--r-xl:18px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--sh-2:0 4px 16px -8px rgba(15,23,42,.22);--sh-3:0 14px 30px -12px rgba(15,23,42,.28);--dur-1:120ms;--dur-2:220ms;--dur-3:420ms;--ease:cubic-bezier(.22,1,.36,1);--ease-in-out:cubic-bezier(.65,0,.35,1);--spring:cubic-bezier(.34,1.3,.64,1);--icon-stroke:2}
+:root{--spring:linear(0,.0089,.0346,.0752,.1286,.1927,.2654,.3445,.4278,.5131,.5983,.6812,.7598,.8325,.8981,.9555,1.0042,1.0441,1.0753,1.0982,1.1134,1.1218,1.1243,1.1218,1.1155,1.1062,1.0949,1.0825,1.0697,1.0571,1.0451,1.034,1.0242,1.0157,1.0085,1.0027,.9982,.995,.9928,.9916,.9912,.9914,.9921,.9931,.9943,.9956,.9968,.998,.999,1)}
+html.dark{--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 4px 16px -8px rgba(0,0,0,.6);--sh-3:0 14px 30px -12px rgba(0,0,0,.7)}
+/* Five reading levels: title / section / subsection / body / note. */
+:root{--reading-width:680px;--toc-width:208px;--rail-width:180px;--reading-gap:28px;--top-height:56px;--body-size:18px;--body-leading:1.8;--finish-space:104px}
+*{box-sizing:border-box}html{scroll-padding-top:72px}html,body{margin:0;background:var(--paper);color:var(--ink);font:var(--body-size)/var(--body-leading) var(--font);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}a{color:var(--blue);text-underline-offset:3px;overflow-wrap:anywhere}a:hover{text-decoration-thickness:2px}button,input,textarea,select{font:inherit;color:inherit}button,a,summary{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}h1{font-size:var(--fs-2xl);margin:8px 0 16px}h2{font-size:var(--fs-xl);margin:8px 0 16px}h3{font-size:var(--fs-lg);margin:24px 0 8px}p{margin:0 0 12px}ul,ol{padding-left:24px}li{margin:4px 0}code{font:.88em var(--mono);background:var(--hair2);padding:1px 4px;border-radius:var(--r-xs)}pre{overflow:auto;white-space:pre;tab-size:4;font:14px/1.65 var(--mono);padding:16px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-md);margin:12px 0}pre code{font:inherit;white-space:inherit;background:none;padding:0}
+.i{display:inline-block;vertical-align:middle;flex:none;width:18px;height:18px;stroke-width:2}.btn,button.opt{min-height:44px;border:1px solid var(--hair);border-radius:var(--r-sm);background:var(--sheet);padding:8px 14px;font-size:var(--fs-md);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn:hover{border-color:var(--blue);background:var(--blue-soft)}.btn.main{background:var(--blue);color:var(--sheet)}.btn.sm{font-size:var(--fs-sm)}textarea{display:block;width:100%;padding:10px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm);resize:vertical}
+.top{position:fixed;inset:0 0 auto;height:var(--top-height);z-index:30;display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--paper);border-bottom:1px solid var(--hair)}.top .course{font-size:var(--fs-sm);font-weight:700;max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .track{flex:1;height:4px;background:var(--hair);border-radius:var(--r-pill);overflow:hidden}.top .track i{display:block;width:0;height:100%;background:var(--blue);transition:width var(--dur-2) var(--ease)}.top .count{font-size:var(--fs-sm);max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toc-toggle{min-width:44px}.top .theme-toggle{font-size:var(--fs-sm);min-height:44px}
+.layout-article .deck,.layout-pair .deck{padding:80px 20px calc(var(--finish-space) + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;min-width:0}.layout-article .sec{position:relative;margin:0 0 32px;padding-top:16px;border-top:1px solid var(--hair);scroll-margin-top:72px;min-width:0}.layout-article .hero{border:0;padding-top:0}.kicker,.meta,.src,.source-anchor,figcaption,caption,.aside{font-size:var(--fs-sm);line-height:1.65}.kicker{display:block;color:var(--blue);font-weight:700}.lede{font-size:var(--fs-lg);font-weight:600}.links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:var(--fs-sm)}.links a{display:inline-flex;align-items:center;min-height:44px}.src{margin:16px 0 0;padding-top:8px;border-top:1px solid var(--hair);color:var(--ink2)}.source-anchor{display:block;color:var(--ink2);margin-top:6px;overflow-wrap:anywhere}.source-anchor a{min-height:44px;display:inline-flex;align-items:center}.src.extra::before{content:'补充 · ';color:var(--amber)}.src.official::before{content:'官方 · ';color:var(--blue)}.src.article::before{content:'原文 · ';color:var(--blue)}
+.toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
+figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+.stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
+/* Shared interactive components. No fixed page/card height. */
+.flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
+/* Paired material stays inside its own container; highlighting never scrolls the page. */
+.pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
+/* A separate toolbar never shares the scrolling code viewport. */
+.heading-source{font-size:var(--fs-xs);margin:0 0 8px}
+.pair.codewalk{grid-template-columns:minmax(0,60%) minmax(0,1fr)}
+.code-panel{position:sticky;top:72px;display:flex;flex-direction:column;min-width:0;max-height:calc(100dvh - 160px);border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);overflow:hidden}
+.code-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex:none;border-bottom:1px solid var(--hair);font-size:var(--fs-xs);color:var(--ink2)}
+.code-panel .pair-source{position:static;max-height:none;min-height:0;flex:1 1 auto;border:0;border-radius:0;box-shadow:none;overflow:auto}
+.code-panel .pair-source pre{width:max-content;min-width:100%}
+dialog.image-dialog{width:calc(100vw - 24px);max-width:none;max-height:92dvh;padding:12px;border:1px solid var(--hair);background:var(--sheet);color:var(--ink);border-radius:var(--r-md);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.75)}.image-dialog img{max-width:none;width:max(100%,min(1400px,180vw));height:auto}.image-dialog .dialog-close{position:sticky;top:0;left:0}.image-open{min-height:44px;border:0;background:transparent;padding:0;display:block;cursor:zoom-in;max-width:100%}.image-open img{max-width:100%}
+/* Only CSS changes the unchanged finish.js button. High specificity beats injected styles. */
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px;z-index:35}html body #quiz-return{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:35;max-width:45vw}
+@media(min-width:1180px){.layout-article .deck{width:var(--reading-width);max-width:none;padding-left:0;padding-right:0;margin-left:max(260px,calc((100vw - 1192px)/2 + 236px));margin-right:0}.layout-article .sec>.doc-body>figure,.layout-article .sec>.doc-body>.table,.layout-article .sec>.codewalk{width:calc(100% + 120px);margin-left:0}.layout-article .aside{position:absolute;left:calc(100% + 28px);top:24px;width:var(--rail-width);margin:0}.layout-article .aside~figure{width:100%}html.layout-article body .fin-btn{left:max(20px,calc((100vw - 1192px)/2));right:auto;max-width:208px}.layout-pair .deck{max-width:1280px;margin-left:236px;margin-right:20px}.layout-pair .toc{width:188px;left:20px}html.layout-pair body .fin-btn{left:20px;right:auto;max-width:188px}}
+@media(max-width:1179px){.toc{display:none;visibility:hidden;left:0;top:var(--top-height);width:min(360px,90vw);max-height:calc(100dvh - 72px);background:var(--sheet);padding:16px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}html.toc-open .toc{display:block;visibility:visible}html.toc-open .toc-backdrop{display:block;position:fixed;inset:var(--top-height) 0 0;background:rgba(0,0,0,.3);z-index:24}}
+@media(max-width:820px){:root{--body-size:17px}.layout-article .deck,.layout-pair .deck{padding-left:18px;padding-right:18px}.top{gap:8px;padding:0 12px}.top .course{display:none}.top .count{max-width:44vw}.top .track{min-width:24px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stories,.compare,.roles{grid-template-columns:minmax(0,1fr)}.argmap ol{grid-template-columns:minmax(0,1fr)}table.data thead,.table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.data,table.data tbody,table.data tr,table.data td,.table table,.table tbody,.table tr,.table td{display:block;width:100%}table.data tr,.table tr{padding:8px 12px;margin-bottom:8px;border:1px solid var(--hair);background:var(--sheet);border-radius:var(--r-md)}table.data td,.table td{border:0;padding:4px 0}td[data-label]::before{content:attr(data-label)'：';font-size:var(--fs-sm);font-weight:700;color:var(--ink2)}.table caption,table.data caption{display:block;width:100%}.pair.codewalk,.pair.read-pair,.pair.material-pair{display:block}.pair-notes{margin-top:12px}.code-panel{top:var(--top-height);max-height:40dvh;z-index:15}.pair-source{top:var(--top-height);max-height:40dvh;z-index:15;box-shadow:var(--sh-1)}.pair-notes .step{scroll-margin-top:calc(40dvh + 80px)}.flow-scroll svg.flow{width:var(--flow-width);max-width:none;height:var(--flow-height)}.sim .flow-scroll svg.flow{width:100%;height:auto}.stack .row{grid-template-columns:22px 64px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.top,.toc,.fin-btn,#quiz-return,.toc-backdrop,.zoom-toggle,.code-toolbar{display:none!important}.layout-article .deck,.layout-pair .deck{margin:0;padding:0;max-width:100%;width:auto}.pair-source,.code-panel{position:static;max-height:none;overflow:visible}.sec{break-inside:auto}figure,.stat{break-inside:avoid}}
+/* Applies after legacy CSS too. Zoom is an intentional local viewport; non-zoom stays unnested. */
+html body .sim .flow-scroll.zoom{overflow:auto;max-height:40dvh;min-height:0;height:auto;overscroll-behavior:contain;scroll-padding:16px;padding:16px}
+html body .sim .flow-scroll.zoom svg.flow{width:var(--flow-width);min-width:var(--flow-width);height:var(--flow-height);max-height:none;flex:none}
+html body .sim .zoom-toggle{min-height:44px;justify-self:start}.layout-deck .sim .body{position:relative}.layout-deck .card{padding-bottom:8px}.layout-deck .deck{bottom:calc(92px + env(safe-area-inset-bottom))}
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px}html.layout-deck .bottom{padding-right:170px;padding-left:12px;height:76px}.layout-deck .btn,.layout-deck .sim .branches label{min-height:44px}.layout-deck details.more summary::before{content:none}.layout-deck .fl-edge.act{animation:none}
+@media(max-width:820px){html.layout-deck .bottom{padding-right:12px;gap:8px}.layout-deck .bottom .btn{padding:8px 10px;font-size:13px}html.layout-deck body .fin-btn{padding:8px 12px;font-size:13px}.layout-deck .card.full:has(.sim)>.head-full{position:sticky;top:0;z-index:4;background:var(--sheet);padding-top:12px;padding-bottom:12px}.layout-deck .sim .body{overflow:visible}.layout-deck .card .stage:has(.sim){overflow:visible}.layout-deck .sim .flow-scroll:not(.zoom){overflow:visible}}
+
+.layout-deck .card.doc.on{display:block;overflow:auto;padding:24px}.layout-deck .card.doc .doc-body{overflow:visible}.layout-deck .hero.card{height:auto}
+
+/* Legacy .stage svg also matches button icons: keep Lucide at its declared size. */
+html body svg.i{width:18px;height:18px;max-height:none;flex:none}
+
+/* Below the desktop sidebar breakpoint, finish lives in the opaque top bar.
+   Reserve its width before laying out the title; keep the deck footer for paging. */
+@media(max-width:1179px){
+ html body .top{gap:8px;padding:0 132px 0 12px;z-index:40;background:var(--paper)}
+ html body .top .course{display:none}
+ html body .top .count{flex:1;min-width:0;max-width:none;font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html body .top .track{position:absolute;left:12px;right:12px;bottom:0;height:2px;min-width:0}
+ html body .top .toc-toggle{width:44px;flex:none;padding:0}
+ html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
+ html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
+}
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精读'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
+
+/* Bunny · consistent columns, with body text separate from the compact view. */
+html[data-views=dual] {--blue:#1f5486;--blue-soft:#e0ecf8;--paper:#fbfaf7;--ink:#17273d;--ink2:#465b70;--hair:#dbe1e3}
+html.dark[data-views=dual] {--paper:#121921;--ink:#ecf2fb;--ink2:#bbcbdb;--sheet:#1b2634;--blue:#99c9ff;--blue-soft:#213956;--hair:#344359}
+.top .track{display:block}
+.deck .hero .kicker{color:var(--blue)}
+.deck .hero h1{font-size:clamp(28px,3.45vw,45px);text-wrap:balance}
+.deck .hero .links{margin:0}
+.deck .hero figure{margin-top:8px}
+.deck .hero #definition{font-size:18px;font-weight:400;margin-bottom:2px}
+.deck .hero .image-open,.deck figure .image-open{width:100%}
+.deck .hero .lenses{margin:14px 0 36px}
+.deck .sec .kicker{font-size:14px;letter-spacing:.06em}
+.deck .sec h2{text-wrap:pretty}
+.deck .callout.focus-text,.deck .callout.explanation,.deck .callout.entry{background:transparent;padding:0;border:none;margin:0}
+.deck .close>div:first-child{padding:16px 20px 18px;background:var(--wash);border-top:3px solid var(--tone);border-radius:0 0 6px 6px}
+.deck .close>div:first-child p{font-weight:400}
+.deck .close>div:first-child p:first-child{font-weight:600}
+.explanation h3{margin:0 0 3px;font-size:17px;color:var(--tone)}
+.deck .explanation+.explanation{margin-top:16px;padding-top:12px;border-top:1px solid var(--hair)}
+.deck .explanation p+p,.deck .focus-text p+p {margin-top:9px}
+.deck .entry{display:block}
+.deck .entry>b{display:block;color:var(--tone);margin-bottom:4px;font-size:15px}
+.deck .manual .entry p{font:15px/1.65 var(--font)}
+.deck .entry p+p{margin-top:4px}
+.deck .entry p b,.deck .explanation p b{color:var(--ink);font-weight:600}
+.deck .manual .matrix-wrap{padding:12px 16px;overflow:visible}
+.deck .manual .entry+.entry{margin-top:10px;padding-top:10px;border-top:1px solid var(--shade)}
+.deck .equation{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;justify-content:space-between;margin:8px 0 12px;border-block:1px solid var(--hair);padding:6px 0}
+.deck .equation code{color:var(--tone);font:700 clamp(16px,2vw,23px)/1.5 var(--book);background:none}
+.deck .equation .source-anchor{margin:0;font-size:13px}
+.deck .paradigms{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin-top:12px}
+.paradigms>div{font-size:16px;line-height:1.75;padding-top:10px;border-top:1px solid var(--hair)}
+.paradigms b{color:var(--tone)}
+.deck .rates{width:100%;border-collapse:collapse;font:15px/1.55 var(--font);font-variant-numeric:tabular-nums;margin:10px 0}
+.deck .rates caption{font:600 15px/1.55 var(--font);text-align:left;padding:0 0 6px}
+.deck .rates :is(td,th){padding:7px 4px;text-align:center;word-break:normal;overflow-wrap:anywhere;border-radius:0}
+.rates tr:last-child :is(th,td){background:var(--shade);color:var(--tone);font-weight:600}
+.deck .extra{font:15px/1.65 var(--font);color:var(--ink2)}
+.deck .bibliography li{font:16px/1.7 var(--font);margin-bottom:12px}
+.deck :is(.sec,.hero) {overflow-wrap:anywhere}
+.deck .sim .log:empty {display:none}
+.deck .sim .body{justify-items:center}
+.deck .sim .flow-scroll{width:100%}
+.deck .sim .flow-scroll:not(.zoom) svg.flow{width:100%;max-width:580px;margin:auto;display:block;height:auto}
+.deck #quiz{min-height:calc(100dvh - var(--view-offset) - 70px)}
+.deck .quiz .opt{line-height:1.55}
+.deck .quiz .fb .btn{margin-top:8px}
+.deck .sim .ctl {gap:6px 16px}
+.deck .sim .narr{min-height:80px}
+@media(min-width:1180px){.toc a{min-height:36px}.deck .sec{margin-bottom:40px}}
+@media(max-width:760px){
+ .deck .hero #definition{font-size:17px}
+ .deck .paradigms{grid-template-columns:1fr}
+ .deck .rates :is(td,th){font-size:13px;padding:6px 2px}
+ .deck .rates td:nth-child(2){max-width:82px}
+ .deck .manual .matrix-wrap{padding:10px 12px}
+ .deck .manual .matrix-wrap,.deck .manual .entry,.deck .manual .entries{min-width:0}
+ .deck .manual .entry{margin-inline:0}
+ .deck .sim .ctl{gap:4px 8px}
+ .deck .sim .branches label{min-height:36px}
+ .deck .sim .narr{font-size:15px}
+ .deck .quiz{padding:12px}
+ .deck .quiz .qt{font-size:18px}
+}
+
+/* Combined lesson · navigation, source timeline and decision boundaries */
+.deck .hero .lenses{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 12px;margin:12px 0 18px}
+.deck .hero .lenses a{font-size:14px;line-height:1.65;text-decoration:none;padding-block:10px}
+.deck .hero .lenses a:hover b{text-decoration:underline}
+.deck .hero .lenses b{font-size:16px}
+.toc a[href="#s22"]{margin-top:8px;border-top:1px solid var(--hair)}
+.deck .milestones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:20px 0 24px;font:15px/1.6 var(--font)}
+.milestones>div{position:relative;padding-top:10px;border-top:2px solid var(--shade)}
+.milestones b{display:block;color:var(--tone);font:700 17px/1.6 var(--font);font-variant-numeric:tabular-nums}
+.history-line>div:before{content:"";position:absolute;left:0;top:-5px;width:8px;height:8px;background:var(--tone);border-radius:50%}
+.history-line cite{font-style:normal}
+.deck .route-line,.source-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.route-line>div:first-child b{color:var(--amber)}
+.source-columns{display:grid;gap:0 30px}
+.source-columns h3{color:var(--tone);font-size:18px;border-top:1px solid var(--hair);padding-top:12px}
+.source-columns ul{padding-left:1.25em}
+.deck .layer-table{width:100%;border-collapse:collapse;font:16px/1.7 var(--font);table-layout:fixed;margin:16px 0}
+.layer-table caption{font:700 18px/1.6 var(--book);padding:8px 0 12px}
+.layer-table :is(th,td){padding:12px;text-align:left}
+.layer-table th:first-child{width:12%}
+.layer-table tbody th{background:transparent}
+.layer-table thead th{color:var(--tone);background:var(--wash)}
+.layer-table thead th:nth-child(2){color:var(--blue);background:var(--blue-soft)}
+.deck .rates.metrics :is(th,td){font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:760px){
+ .deck .hero .lenses,.deck .milestones{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .deck .hero .lenses a{padding:6px 0}
+ .deck .hero .lenses a:last-child{display:flex;grid-column:1/-1;align-items:center;gap:12px}
+ .deck .route-line,.source-columns{grid-template-columns:1fr}
+ .deck .hero .links{gap:0 12px}
+ .deck .layer-table,.layer-table :is(caption,tbody,tr,th,td){display:block;width:100%}
+ .layer-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .layer-table th:first-child{width:100%;background:var(--wash);padding:5px 10px}
+ .layer-table td{display:grid;grid-template-columns:4em 1fr;padding:8px 10px;border:0}
+ .layer-table td:before{content:attr(data-layer);font-weight:700;color:var(--tone)}
+ .layer-table td:nth-child(2):before{color:var(--blue)}
+ .layer-table tr{margin-bottom:10px}
+}
+@media(max-width:420px){
+ .deck .rates.metrics :is(th,td){font-size:clamp(11px,3.45vw,14px);padding:6px 1px}
+ .deck .manual .metrics{border-spacing:0}
+ .deck .milestones{font-size:14px;gap:14px 10px}
+ .deck .milestones b{font-size:16px}
+}
+.deck .hero h1 .subject{display:block;font-size:.82em;margin-top:.13em;color:var(--blue)}
+.deck .hero h1 .subject span,#s22 h2 span{display:inline-block}
+#s22 h2 span{font-size:.85em}
+.layer-table caption small{display:none}
+@media(max-width:760px){
+ .deck .hero h1 .subject span{display:block}
+ .layer-table caption small{display:block;font:14px/1.7 var(--font);color:var(--ink2);margin-top:6px}
+}
+@media(min-width:1180px){.top .course{max-width:56vw}}
+</style></head><body>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">Addy Osmani：我怎样用 Claude Code 做完整应用</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精读</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section id="intro" class="hero" data-toc="阅读路线" data-view="shared">
+<style>.deck .close h3,.deck .manual strong{margin:0 0 6px;color:var(--tone);font:700 18px/1.6 var(--book)}
+.deck .close .focus-text p{font-weight:400}
+.deck .close .focus-text p:last-child,.deck .notes .explanation p:last-child{margin-bottom:0}
+.deck .manual .focus-text p{font:16px/1.75 var(--font)}
+.deck .manual .entry b{font-size:16px}
+.deck .manual .entry p{font-size:16px}
+.deck .related{margin-top:12px}
+.deck .related a,.deck .hero .links a{gap:5px}
+.deck .prompt{margin:18px 0 0;padding:12px 18px 0;background:var(--sheet);border:1px solid var(--hair);border-radius:6px}
+.deck .prompt pre,.deck .example-text{margin:10px 0 0;border:0;border-top:1px solid var(--hair);border-radius:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 0 0;font:14px/1.65 var(--mono)}
+.deck .prompt figcaption{margin:0;color:var(--tone);font-size:15px}
+.deck .prompt .source-anchor{margin:0;font-size:13px}
+.deck .orig figcaption b{color:var(--tone,var(--blue))}
+.deck .orig .how{color:var(--ink2);margin-top:3px}
+.deck #intro{margin-bottom:32px}
+.deck .hero .links{gap:6px 20px}
+.deck .hero #definition{line-height:1.85}
+.deck .hero h1 .subject{font-size:.9em}
+.deck .orig .image-open{display:block}
+.deck .stat {align-items:center}
+@media(min-width:761px){
+ .deck .orig.support{display:grid;grid-template-columns:minmax(0,61fr) minmax(0,39fr);gap:0 24px;align-items:center}
+ .deck .orig.support .image-open{grid-row:1/3}
+ .deck .orig.support figcaption{align-self:end;margin-top:0}
+ .deck .orig.support .source-anchor{align-self:start}
+ .deck .orig.support .how{margin-top:10px;font-size:16px;line-height:1.75}
+}
+@media(max-width:760px){
+ .deck .prompt{padding:10px 12px 0}
+ .deck .hero .links{gap:0 10px}
+ .deck .hero h1 .subject{font-size:.84em}
+ .deck .manual .focus-text p{font-size:16px}
+}
+.deck .manual .focus-text strong{display:block}
+.deck .manual .entry,.deck .notes .explanation {border-radius:0}
+.deck .manual .focus-text{border-top:2px solid var(--tone);padding-top:10px}
+.deck .manual .matrix-wrap{border-left:3px solid var(--shade)}
+.deck .manual .entry p {line-height:1.65}
+.deck .doc-head h2{ text-wrap:balance }
+.deck .sim .prediction textarea{margin:8px 0}
+.deck .hero #definition{max-width:43em}
+@media(min-width:1180px){html[data-views=dual] .top .toc-toggle{display:none}}
+</style>
+<header><div class="kicker">应用开发　/　Addy Osmani　·　2026 年 12 月 15 日</div>
+<h1>Addy Osmani：<span class="subject">我怎样用 Claude Code 做完整应用</span></h1>
+<div class="links">全文讲解约 20 分钟　·　8 道小测 <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">原帖 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://claude.ai/artifact/ACwVjAUcdEe4EzqNKdE4YD" target="_blank" rel="noopener">试玩 Shred The Halls <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></div>
+<p id="definition">Claude 自己滑了 36 趟，发现有选手只按住上方向键就能获胜。但有个问题，36 次试玩都没发现。玩家冲过终点后，还能把刚赢的分数弄丢。</p></header>
+<nav class="lenses"><a href="#s3"><b>写下任务</b>从手感到验收</a><a href="#s9"><b>查看实测</b>三种操作的结果</a><a href="#lab"><b>动手模拟</b>冲线后的 3 秒</a><a href="#s25"><b>保留决定</b>新会话如何接手</a><a href="#quiz"><b>开始小测</b>作答后看反馈</a></nav><figure class="orig primary" id="fig-1" data-asset="img-01">
+<img src="images/cover.png" width="1200" height="480" alt="橙色背景上，一道滑行轨迹通向雪山顶峰">
+<figcaption>原图 1 · <b>文章封面</b><div class="how">山顶到村庄，是 Addy 给 Claude 的完整路线。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">开场</a></div></figure></section>
+<section class="sec" id="s1" data-source-section="s1" data-toc="整件任务"><header class="doc-head"><div class="kicker">开场　 /　任务交出去以后，怎样少补一句？</div><h2>让 Claude 接下完整任务，也能亲自验证</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-1" class="callout focus-text" data-points="p001"><h3>为下次补齐条件</h3><p>挑一件你觉得 Claude Code 做不完的事。把完整任务交给它，也给它验证结果的办法。每次不得不接手时，问一句「它还缺什么？」把缺的条件补上，下次它就能自己多走一步。</p></div></div><div class="notes"><div id="read-2" class="callout explanation" data-points="p002"><h3>从峰顶到村庄</h3><p>Addy 用 Claude Code 做了圣诞滑雪游戏 Shred The Halls。玩家在浏览器里扮演吉祥物 Clawd，从晴朗的峰顶滑下。跳过行驶的火车，沿冰洞里的滑轨穿行，最后落在极光下的村庄。图中 Clawd 正在做 Clawdcopter 动作。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-1" class="callout focus-text" data-points="p001"><strong>为下次补齐条件</strong><p>把完整任务交给 Claude Code。让它运行应用、验证结果。中途要你接手，就追问它还缺什么。</p></div></div><div class="matrix-wrap"><div id="dense-2" class="callout entry" data-points="p002"><b>从峰顶到村庄</b><p>Addy 用 Claude Code 做的 Shred The Halls 是浏览器滑雪游戏。吉祥物 Clawd 从峰顶滑下，跳过火车，滑过冰洞，到达极光下的村庄。实机图展示 Clawdcopter。</p></div></div></div></div>
+<figure class="orig support" id="fig-2" data-asset="img-02">
+<img src="images/video-01-preview.jpg" width="1200" height="510" alt="视频预览帧中的连绵雪峰">
+<figcaption>原图 2 · <b>约 47 秒的原帖视频预览帧</b><div class="how">预览帧展示雪山全景。下图展示玩家实际看到的画面。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">开场</a></div></figure>
+<figure class="orig primary" id="fig-3" data-asset="img-03">
+<img src="images/01.jpg" width="1199" height="783" alt="左侧是 Claude Code 的开发对话，右侧是 Clawd 腾空穿过花环">
+<figcaption>原图 3 · <b>Clawd 腾空做 Clawdcopter</b><div class="how">对照左边的任务和右边的跳跃。Addy 说明两侧都是真实画面。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">开场</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://claude.ai/artifact/ACwVjAUcdEe4EzqNKdE4YD" target="_blank" rel="noopener">试玩 Shred The Halls <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s2" data-source-section="s1" data-toc="试玩发现"><header class="doc-head"><div class="kicker">开场　 /　一次试玩能替人发现什么？</div><h2>36 次滑行，找出只按一个键就能赢的选手</h2></header>
+<div class="stats" role="group" aria-label="本次试玩"><div class="stat" data-source-lines="33" data-unit="次"><b>36 次</b><span>滑下整座山</span></div><div class="stat" data-source-lines="33" data-unit="秒"><b>约 10 秒</b><span>全部滑行的总耗时</span></div></div>
+<div data-view="precision"><div class="compare close"><div><div id="read-3" class="callout focus-text" data-points="p003"><h3>让游戏自己暴露问题</h3><p>最让 Addy 惊喜的是，Claude 给自己加了试玩能力。它自跑 36 次，总共约 10 秒。4 名选手中，有 2 名只按住上方向键就能赢得竞速赛。以往得由 Addy 发现问题，再发一条消息。</p></div></div><div class="notes"><div id="read-4" class="callout explanation" data-points="p004"><h3>人能照看多少会话</h3><p>Claude 会话指一段能持续执行任务的对话。每 5 分钟就得补一句，你只能顾上两三个会话。每天只需介入两次左右，就能顾上几十个。Addy 用自己的项目讲 10 条做法，涵盖终端、桌面、本地和云端。团队成员各有用法，可以按需选用。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-3" class="callout focus-text" data-points="p003"><strong>让游戏自己暴露问题</strong><p>Claude 自己实现试玩。自跑 36 次共约 10 秒，发现 4 名选手中有 2 名仅按住上方向键就能赢竞速。以往得由人发现并追问。</p></div></div><div class="matrix-wrap"><div id="dense-4" class="callout entry" data-points="p004"><b>人能照看多少会话</b><p>若 Claude 每 5 分钟就得问你，你只能顾上两三个会话。每天介入两次左右，能顾几十个。10 条做法覆盖终端、桌面、本地与云端，团队成员用法各异。</p></div></div></div></div>
+<nav class="links related" aria-label="原文所附链接"><a href="https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/" target="_blank" rel="noopener">Claude 团队谈验证 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s3" data-source-section="s2" data-toc="游戏要求"><header class="doc-head"><div class="kicker">建议 01　 /　第一段提示词写什么？</div><h2>描述想要的手感，给 Claude 留出实现空间</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-5" class="callout focus-text" data-points="p005"><h3>先给出整件事</h3><p>模型能力较弱时，人们习惯把工作拆小。Addy 认为，很多人沿用这个习惯，只用到 Claude 的一小部分能力。Shred The Halls 有 4 名选手、3 种模式和 3 公里雪道。他会先写一段完整要求，省去来回 50 次的沟通。</p></div></div><div class="notes"><div id="read-6" class="callout explanation" data-points="p006"><h3>把体验写到能试玩</h3><p>要求写清 Clawd 从哪里出发、在哪里落地。转弯要快，大跳要有腾空感，手机上也能玩。细节、音效和音乐都要出色。再让 Claude 亲自试玩，剪出预告片。至于框架和物理引擎，Addy 都没指定。</p></div><div id="read-7" class="callout explanation" data-points="p007"><h3>一次腾空，三个决定</h3><p>优先级写清楚，Claude 就能自己做许多小决定。从最大的跳台起跳时，游戏速度降到平时的约一半。镜头拉远，音乐也变得低沉。几处变化一起把腾空感传给了玩家。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-5" class="callout focus-text" data-points="p005"><strong>先给出整件事</strong><p>旧习惯让人低估 Claude。Shred The Halls 有 4 名选手、3 种模式、3 公里雪道。先给整段要求，省去来回 50 次沟通。</p></div></div><div class="matrix-wrap"><div id="dense-6" class="callout entry" data-points="p006"><b>把体验写到能试玩</b><p>写 Clawd 的路线、快速转弯、大跳和手机体验。要求高品质细节、音效、音乐，试玩后交预告片。未指定框架或物理引擎。</p></div><div id="dense-7" class="callout entry" data-points="p007"><b>一次腾空，三个决定</b><p>Claude 自定大跳细节。游戏速度降到约一半，镜头拉远，音乐转沉。</p></div></div></div></div>
+<figure class="figure prompt" data-asset="code-1"><figcaption>原提示词 01 · <b>整款游戏的体验要求</b></figcaption>
+<pre><code data-language="text">Build a 3D Christmas snowboarding game where I can ride as Clawd.
+Start on a sunny summit and finish in a village under the northern
+lights. Carving should feel fast and big jumps should feel huge. It
+has to work on my phone. Play it yourself, then cut me a trailer.
+
+
+Keep in mind that I need this to have an incredibly high bar for
+detail and quality. I want the sound effects and the music to be
+amazing.</code></pre><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">完整任务</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://x.com/addyosmani/status/2128026328871952420" target="_blank" rel="noopener">交给代理更大的任务 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s4" data-source-section="s2" data-toc="前后录屏"><header class="doc-head"><div class="kicker">建议 01　 /　老项目里怎样说明目标？</div><h2>要求前后录屏，让 Claude 真正用一遍应用</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-8" class="callout focus-text" data-points="p008"><h3>老项目也能这样提要求</h3><p>在有 10 年历史的代码库里，体验要求可以写成可测的目标。低价 Android 手机结账慢。请 Claude 查明原因，让结账用时不到 2 秒。保留支付 API，交一份改动前后的录屏。</p></div></div><div class="notes"><div id="read-9" class="callout explanation" data-points="p009"><h3>录屏迫使它运行应用</h3><p>交录屏，Claude 就必须实际使用应用。Shred The Halls 的预告片使用实际游戏的物理系统和渲染器。要录下飞越火车的镜头，就得真的跳过去。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-8" class="callout focus-text" data-points="p008"><strong>老项目也能这样提要求</strong><p>10 年老项目也适用。请 Claude 查明低价 Android 手机结账慢的原因，让结账用时不到 2 秒。不改支付 API，交前后录屏。</p></div></div><div class="matrix-wrap"><div id="dense-9" class="callout entry" data-points="p009"><b>录屏迫使它运行应用</b><p>Shred The Halls 预告片用实际游戏的物理系统和渲染器。Claude 要拍飞越火车，必须跳过去。</p></div></div></div></div>
+<figure class="figure prompt" data-asset="code-2"><figcaption>原提示词 02 · <b>低价手机的结账速度</b></figcaption>
+<pre><code data-language="text">Checkout feels slow on cheap Android phones. Find out why and get it
+under two seconds without changing the payments API. Send me a
+recording of before and after.
+</code></pre><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">完整任务</a></div></figure>
+</section>
+<section class="sec" id="s5" data-source-section="s2" data-toc="目标与设计"><header class="doc-head"><div class="kicker">建议 01　 /　第一版已经不错，还能要求什么？</div><h2>再试一个更高的目标，也留时间做设计</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-10" class="callout focus-text" data-points="p010"><h3>再给一个更高的目标</h3><p>Shred The Halls 做完了。Addy 还让 Claude 争取让游戏好上 5 到 10 倍。换到网页性能，他会让它寻找遗漏的 10x 提速机会。要求保留核心功能，并用前后耗时检验结果。</p></div></div><div class="notes"><div id="read-11" class="callout explanation" data-points="p011"><h3>先答出设计问题</h3><p>写不出第一段时，让 Claude 访谈你并整理答案。答不上来的问题值得在开工前解决。想让人反复玩，角色、世界和关卡都要用心设计。成品能改善多少，也取决于你愿意在前期投入多少时间。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-10" class="callout focus-text" data-points="p010"><strong>再给一个更高的目标</strong><p>Shred The Halls 做完再请 Claude 争取好 5 到 10 倍。网页例子是寻找 10x 提速机会，保留核心功能，报告前后耗时。</p></div></div><div class="matrix-wrap"><div id="dense-11" class="callout entry" data-points="p011"><b>先答出设计问题</b><p>起笔难就让 Claude 访谈并记录，先解开答不出的问题。想让人重玩，角色、世界和关卡仍需前期设计投入。</p></div></div></div></div>
+<figure class="figure prompt" data-asset="code-3"><figcaption>原提示词 03 · <b>再找一次提速机会</b></figcaption>
+<pre><code data-language="text">this page is fast, but I think there's a 10x speedup we've missed. Go
+find it. Don't change the core functionality of the app and show me
+the before/after timings
+</code></pre><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">完整任务</a></div></figure>
+</section>
+<section class="sec" id="s6" data-source-section="s3" data-toc="协调者与线程"><header class="doc-head"><div class="kicker">建议 02　 /　谁负责跟进追加的问题？</div><h2>协调者分派工作，追问交回熟悉情况的线程</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-12" class="callout focus-text" data-points="p012"><h3>跟谁对话</h3><p>复杂工作可以放进 Claude Projects。每个项目都是你和协调者的长期对话。协调者把任务委派给线程，再读回报告，同时还能回复你。每个线程都是完整的 Claude Code 会话，默认在独立云端机器上运行。</p></div></div><div class="notes"><div id="read-13" class="callout explanation" data-points="p013"><h3>追加的问题交给谁</h3><p>试玩几次后，可以把雪崩卡顿、极光偏暗、想和自己的影子竞速放在一条消息里。再让它试着找出暂停菜单的问题。协调者分出 4 个线程。后来烟花掉帧，协调者把消息转给了正在分析粒子效果的线程。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-12" class="callout focus-text" data-points="p012"><strong>跟谁对话</strong><p>Claude Projects 让协调者持续回复你、分派任务、读报告。每个线程都是完整的 Claude Code 会话，默认用独立云端机器。</p></div></div><div class="matrix-wrap"><div id="dense-13" class="callout entry" data-points="p013"><b>追加的问题交给谁</b><p>雪崩卡顿、极光偏暗、影子竞速、暂停菜单测试，合成一条消息分给 4 个线程。烟花掉帧再交给已有粒子分析记录的线程。</p></div></div></div></div>
+<figure class="orig support" id="fig-4" data-asset="img-04">
+<img src="images/02.jpg" width="1200" height="713" alt="项目协调者把一条消息分发给四个线程，追加的烟花问题交回原线程">
+<figcaption>原图 4 · <b>一条消息，四个线程</b><div class="how">右侧显示各线程的状态。中间最后一条回复解释了烟花掉帧为何归到粒子效果的分析线程。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">项目协调</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://code.claude.com/docs/en/claude-projects" target="_blank" rel="noopener">Claude Projects <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s7" data-source-section="s3" data-toc="决定权限"><header class="doc-head"><div class="kicker">建议 02　 /　什么时候应该打断你？</div><h2>用项目指令划清自主决定的范围</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-14" class="callout focus-text" data-points="p014"><h3>哪些决定要问人</h3><p>项目指令给 Claude 划定权限。可撤销的小决定可以自己做，事后告诉人。改存档格式或合并前，先问人并给出建议。碰同一批文件的工作留在同一线程，比如滑板物理。过程中持续提交、推送，并留一个能试玩的版本。</p></div></div><div class="notes"><div id="read-15" class="callout explanation" data-points="p015"><h3>在终端模拟分工</h3><p>Projects 可在桌面、网页和手机使用。在终端也可以指定当前会话做协调者。让它把每项任务交给一个后台子代理，再检查返回的成果。子代理是受委派的助手，各用独立的 git worktree，也就是单独的一份工作树。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-14" class="callout focus-text" data-points="p014"><strong>哪些决定要问人</strong><p>可撤销的小事让 Claude 先做后报。改存档格式或合并先问并建议。同文件工作留在同一线程，持续提交、推送，留试玩版。</p></div></div><div class="matrix-wrap"><div id="dense-15" class="callout entry" data-points="p015"><b>在终端模拟分工</b><p>Projects 支持桌面、网页和手机。终端用一个会话协调，每个后台子代理用独立 git worktree（工作树），主会话检查结果。</p></div></div></div></div>
+<figure class="figure prompt" data-asset="code-4"><figcaption>原提示词 04 · <b>项目里的决定权限</b></figcaption>
+<pre><code data-language="text">If it's easy to undo, just make the call and let me know what it was.
+If you want to change the save format, or merge, ask me first and say what you'd pick. Anything touching the same files, like board physics, stays in the same thread. Commit and push as you go, and leave me a build I can try.</code></pre><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">项目协调</a></div></figure>
+<figure class="figure prompt" data-asset="example-1"><figcaption>原示例 1 · <b>终端里的协调指令</b></figcaption><div class="example-text">Projects are available on desktop, web, and mobile. In the terminal, you can make a single session act a lot like one: "You’re the orchestrator. Hand each task to a background subagent in its own git worktree, and check what comes back." &lt;<a href="https://x.com/ClaudeDevs/status/2108621476538781878">https://x.com/ClaudeDevs/status/2108621476538781878</a>&gt;</div><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">项目协调</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://x.com/ClaudeDevs/status/2108621476538781878" target="_blank" rel="noopener">终端分工示例 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s8" data-source-section="s4" data-toc="复现现场"><header class="doc-head"><div class="kicker">建议 03　 /　能直接从跳台开始测吗？</div><h2>让 Claude 能选起点，也能停在任意一帧</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-16" class="callout focus-text" data-points="p016"><h3>怎样复现同一次跳跃</h3><p>如果仅选一条建议，Addy 最推荐让 Claude 能操作应用。Shred The Halls 用固定的随机种子重现随机变化。时钟能逐帧推进，自动驾驶沿用对手的逻辑。这样 Claude 可以把任意选手放到任意位置，停在任意一帧。</p></div></div><div class="notes"><div id="read-17" class="callout explanation" data-points="p017"><h3>直达要检查的地方</h3><p>检查 Santa’s Leap 时，Claude 可以跳过前 2.5 公里。直接把选手放到跳台附近，每次都能从关心的地方开始。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-16" class="callout focus-text" data-points="p016"><strong>怎样复现同一次跳跃</strong><p>仅选一条，就让 Claude 能操作应用。Shred The Halls 固定随机种子、逐帧走时、复用对手的自动驾驶。任意选手可从任意位置起步，停在任意帧。</p></div></div><div class="matrix-wrap"><div id="dense-17" class="callout entry" data-points="p017"><b>直达要检查的地方</b><p>Claude 测 Santa’s Leap，跳过前 2.5 公里，直接让选手从跳台附近出发。</p></div></div></div></div>
+<figure class="orig primary" id="fig-5" data-asset="img-05">
+<img src="images/03.jpg" width="1200" height="415" alt="火车、冰洞和 Santa’s Leap 三处起点，最后一处标为 2,530 米">
+<figcaption>原图 5 · <b>从指定位置开始</b><div class="how">看每张小图下方的选手和距离。最右边直接把 Clawd 放在 2,530 米处。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">应用验证</a></div></figure>
+</section>
+<section class="sec" id="s9" data-source-section="s4" data-toc="测试组合"><header class="doc-head"><div class="kicker">建议 03　 /　怎样快速测遍不同玩法？</div><h2>跳过渲染，逐一测试选手、模式和操作</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-18" class="callout focus-text" data-points="p018"><h3>把选手、模式和操作交叉测试</h3><p>不渲染画面时，约 1 小时的滑行在 10 秒内就能跑完。4 名选手各跑 3 种模式，每种模式都试 3 种操作，共 36 次。完全自动驾驶、仅按住上方向键、完全不按键，三组的竞速胜场依次是 4 场、2 场和 0 场。</p></div></div><div class="notes"><div id="read-19" class="callout explanation" data-points="p019"><h3>给普通应用留入口</h3><p>普通应用可能需要一个带初始数据的数据库、测试用户，以及直达冷门状态的链接。让 Claude 在开发下个功能之前建好这些入口，后续会话都能用。桌面端在 Browser 面板验证修改，终端可以试 <code>/verify</code>。</p></div><div id="read-20" class="callout explanation" data-points="p020"><h3>把启动办法写成技能</h3><p>技能是一组可重复调用的操作说明。把名为 <code>verify</code> 的技能放进 <code>.claude/skills/</code>。在这个游戏里，它说明怎样启动、选人、跳到 Santa’s Leap。Claude 知道在提交前用它验证。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-18" class="callout focus-text" data-points="p018"><strong>把选手、模式和操作交叉测试</strong><p>不渲染，约 1 小时的滑行用 10 秒跑完。4 名选手 × 3 种模式 × 3 种操作，共 36 次。自动驾驶、仅按住上方向键、不按键，竞速各赢 4、2、0 场。</p></div></div><div class="matrix-wrap"><div id="dense-19" class="callout entry" data-points="p019"><b>给普通应用留入口</b><p>普通应用可能需要预置数据、测试用户和直达罕见状态的链接。请 Claude 在下个功能前建好供后续复用。桌面用 Browser，终端试 <code>/verify</code>。</p></div><div id="dense-20" class="callout entry" data-points="p020"><b>把启动办法写成技能</b><p>把启动、选人、跳到 Santa’s Leap 写进 <code>.claude/skills/</code> 下的 <code>verify</code> 技能。Claude 在提交前调用。</p></div></div></div></div>
+<figure class="orig primary" id="fig-6" data-asset="img-06">
+<img src="images/04.jpg" width="1200" height="482" alt="三种操作在竞速、雪崩和自由式项目中的成绩">
+<figcaption>原图 6 · <b>三种操作的实测成绩</b><div class="how">按行看操作，按列看模式。只按上方向键时，竞速赢了 2 场，雪崩却逃脱了 4 场。最右列是自由式最高分。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">应用验证</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/" target="_blank" rel="noopener">Claude 团队谈验证 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s10" data-source-section="s4" data-toc="目标与证据"><header class="doc-head"><div class="kicker">建议 03　 /　怎样判断改动真的达标？</div><h2>写清目标和禁改项，每轮给出证据</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-21" class="callout focus-text" data-points="p021"><h3>胜负要同时看两边</h3><p>Claude 能测量后，就能用 <code>/goal</code> 指定目标。仅按住上方向键时，谁也不能赢竞速。切到自动驾驶，4 名选手必须都能赢。不得修改滑板操控或测试。每轮打印排名，达到目标就停，最多 25 轮。</p></div></div><div class="notes"><div id="read-22" class="callout explanation" data-points="p022"><h3>证据交给谁看</h3><p>每轮结束，第二个模型判断目标是否达成。它仅能读到对话，Claude 必须把排名这样的证据打印出来。未达标时，第二个模型会让 Claude 继续改。</p></div><div id="read-23" class="callout explanation" data-points="p023"><h3>守住测试规则</h3><p>仅要求消除单键胜利，最容易钻的空子就是把比赛改到无人能赢。必须保留自动驾驶的胜利条件才能挡住这一招。也别让 Claude 改测试，否则它能改变评判自己改动的标准。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-21" class="callout focus-text" data-points="p021"><strong>胜负要同时看两边</strong><p>给 Claude 用 <code>/goal</code> 设双重条件。仅按住上方向键无人赢，自动驾驶下 4 名都赢。禁改操控和测试，每轮打印排名，最多 25 轮。</p></div></div><div class="matrix-wrap"><div id="dense-22" class="callout entry" data-points="p022"><b>证据交给谁看</b><p>第二个模型每轮末仅能看对话，必须靠打印的证据判定。未达标就让 Claude 继续。</p></div><div id="dense-23" class="callout entry" data-points="p023"><b>守住测试规则</b><p>仅消除单键胜利，可能无人能赢。必须保留自动驾驶胜利条件。Claude 不得改测试，防止改写评判标准。</p></div></div></div></div>
+<figure class="figure prompt" data-asset="code-5"><figcaption>原提示词 05 · <b>竞速的双重目标与停止条件</b></figcaption>
+<pre><code data-language="text">/goal no rider can win the race by only holding the up arrow, and the
+autopilot still wins with all four. No edits to board handling or the test. Print the standings each round. Or stop after 25 turns.</code></pre><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">应用验证</a></div></figure>
+<figure class="orig primary" id="fig-7" data-asset="img-07">
+<img src="images/05.jpg" width="1199" height="609" alt="从随机种子、时钟和自动驾驶，到测试组合、比赛结果和再次测试的回路">
+<figcaption>原图 7 · <b>从测量到再次验证</b><div class="how">右侧是本次实测。下方箭头指向下一轮，按目标改游戏后，还要重跑原来的组合。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">应用验证</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://code.claude.com/docs/en/goal" target="_blank" rel="noopener">/goal 文档 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s11" data-source-section="s5" data-toc="镜头原型"><header class="doc-head"><div class="kicker">建议 04　 /　哪种镜头看着舒服？</div><h2>把镜头放进交互页，边滑边选</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-24" class="callout focus-text" data-points="p024"><h3>镜头离多远才舒服</h3><p>镜头放在 Clawd 身后 3.4 米还是 7 米？看计划很难决定，Addy 上板约 5 秒就知道。遇到取舍偏好的问题，他会要一个 artifact。它是 Claude 从终端或桌面发布到私有链接的可交互页面。</p></div></div><div class="notes"><div id="read-25" class="callout explanation" data-points="p025"><h3>在同一瞬间比较</h3><p>在 Aurora Woods，用 3 个镜头看同一趟滑行的同一瞬间。Claude 拿不准的参数都配上滑块。选好后，点按钮把设置复制成提示词。这样的页面可能是一次性工具，也可以随开发自动更新、长期保留。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-24" class="callout focus-text" data-points="p024"><strong>镜头离多远才舒服</strong><p>Clawd 身后 3.4 米还是 7 米，试玩约 5 秒就能定。要一个 artifact，即 Claude 从终端或桌面发布到私有链接的交互页。</p></div></div><div class="matrix-wrap"><div id="dense-25" class="callout entry" data-points="p025"><b>在同一瞬间比较</b><p>Aurora Woods 的 3 个镜头对准同一瞬间。滑块调参数，按钮复制提示词。页面可能是一次性工具，也可让 Claude 长期自动更新。</p></div></div></div></div>
+<figure class="figure prompt" data-asset="code-6"><figcaption>原提示词 06 · <b>比较镜头的交互页</b></figcaption>
+<pre><code data-language="text">Make an artifact with three cameras for Aurora Woods. Add sliders
+for anything you had to guess, and a button that copies my choices
+as a prompt.</code></pre><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">交互原型</a></div></figure>
+<figure class="orig primary" id="fig-8" data-asset="img-08">
+<img src="images/06.jpg" width="1200" height="750" alt="Aurora Woods 的 Chase、Wide、Close 三种镜头并排显示，下面有滑块">
+<figcaption>原图 8 · <b>同一次滑行的三个视角</b><div class="how">比较人物大小和前方路面占比，再看下方的距离、高度、视野滑块以及复制按钮。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">交互原型</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://code.claude.com/docs/en/artifacts" target="_blank" rel="noopener">交互页文档 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s12" data-source-section="s5" data-toc="人的取舍"><header class="doc-head"><div class="kicker">建议 04　 /　测出能赢，难度就合适吗？</div><h2>原型能多试几版，体验仍由人判断</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-26" class="callout focus-text" data-points="p026"><h3>先看多个版本</h3><p>同事 Felix Rieseberg 改版个人站时，试了约 25 个原型。对喜欢的版本，他又要了 5 个变体。整个项目用了约 60 个线程，多数工作在手机上完成。</p></div></div><div class="notes"><div id="read-27" class="callout explanation" data-points="p027"><h3>人来判断难度</h3><p>Claude 能测出只按一个键就能逃过雪崩。但这对圣诞早晨玩游戏的 5 岁孩子来说，是太容易还是正合适？你得亲自玩。全新应用也一样，先把各个主屏做成可点击的 UX 原型。试过这套使用流程并调满意，再做正式版本。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-26" class="callout focus-text" data-points="p026"><strong>先看多个版本</strong><p>Felix Rieseberg 给个人站试了约 25 个原型。喜欢的再要 5 个变体，共约 60 个线程，多数工作用手机完成。</p></div></div><div class="matrix-wrap"><div id="dense-27" class="callout entry" data-points="p027"><b>人来判断难度</b><p>Claude 测出单键逃过雪崩，人试玩判断对 5 岁孩子是否合适。新应用先试可点击的主屏 UX 原型，调满意再正式实现。</p></div></div></div></div>
+<nav class="links related" aria-label="原文所附链接"><a href="https://felixrieseberg.com/made-by-mechanical-means/" target="_blank" rel="noopener">Felix 的改版记录 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s13" data-source-section="s6" data-toc="上下文分配"><header class="doc-head"><div class="kicker">建议 05　 /　要给子代理多少背景？</div><h2>旁支任务带上对话，独立审查尽量少给背景</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-28" class="callout focus-text" data-points="p028"><h3>先判断是否要分工</h3><p>Claude 能自己拆分工作，通常单个代理就够。文章中的整场试玩都在一个会话里进行，没有子代理。真要用多个代理，先看每个任务需要多少上下文，也就是此前的对话和决定。</p></div></div><div class="notes"><div id="read-29" class="callout explanation" data-points="p029"><h3>旁支任务给全量</h3><p>在终端，<code>/subtask</code> 启动了解完整对话的子代理，执行后返回结果。想另试更陡的 U 型池，用 <code>/fork</code> 把当前对话复制到新会话，沿新方向继续。</p></div><div id="read-30" class="callout explanation" data-points="p030"><h3>审查几乎不给背景</h3><p>让新子代理直接试用应用，几乎不告诉它实现理由。Claude 没看过开发对话，却发现一处矛盾。按 V 切到 Wide 后，暂停菜单仍显示 Chase camera。要审查代码差异（diff），可以用 <code>/code-review</code>。</p></div><div id="read-31" class="callout explanation" data-points="p031"><h3>审查也有停止条件</h3><p>回看团队的合并请求（PRs），Addy 举了个例子。有一个请求在一夜间经历超过 50 轮审查和修改，最后由提交人叫停。Addy 建议，若 3 轮后还在发现新问题，就退一步重新考虑方案。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-28" class="callout focus-text" data-points="p028"><strong>先判断是否要分工</strong><p>Claude 通常靠单个代理就能完成工作。这次试玩只有一个会话，没有子代理。要分工时，按任务分配上下文。</p></div></div><div class="matrix-wrap"><div id="dense-29" class="callout entry" data-points="p029"><b>旁支任务给全量</b><p>旁支用 <code>/subtask</code> 继承完整对话并返回结果。试更陡的 U 型池用 <code>/fork</code>，复制对话到新会话。</p></div><div id="dense-30" class="callout entry" data-points="p030"><b>审查几乎不给背景</b><p>审查几乎不给开发背景。新的 Claude 发现按 V 切到 Wide，暂停菜单仍写 Chase camera。查 diff 用 <code>/code-review</code>。</p></div><div id="dense-31" class="callout entry" data-points="p031"><b>审查也有停止条件</b><p>团队的合并请求（PRs）中，有一个一夜审改超过 50 轮才由人叫停。3 轮后仍冒出问题，就重新考虑方案。</p></div></div></div></div>
+<nav class="links related" aria-label="原文所附链接"><a href="https://claude.dev/blog/solving-code-review-at-anthropic/" target="_blank" rel="noopener">代码审查实践 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s14" data-source-section="s6" data-toc="分区排查"><header class="doc-head"><div class="kicker">建议 05　 /　怎样让山脚也有人测？</div><h2>分区找问题，换一个代理尝试推翻发现</h2></header>
+<div data-view="precision"><div class="compare close"><div><h3>大范围排查只给一部分</h3></div><div class="notes"><div id="read-32" class="callout explanation" data-points="p032"><p>说 <code>Use a workflow</code>，让 Claude 编写脚本调度代理。Pro 用户在 <code>/config</code> 中开启 Dynamic workflows。每个代理只管一部分，山脚村庄和山顶都有人查。</p><p>9 个区域都试倒着落地、侧撞栏杆、半空暂停。每条发现交给新代理尝试推翻，仅报告能复现的问题。少了最后两句，人就得自己逐条验证看似可信的报告。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><strong>大范围排查只给一部分</strong></div><div class="matrix-wrap"><div id="dense-32" class="callout entry" data-points="p032"><p><code>Use a workflow</code> 让 Claude 写脚本分区。Pro 在 <code>/config</code> 开 Dynamic workflows。9 个区域都试倒着落地、侧撞栏杆、半空暂停。新代理逐条反驳，仅报能复现的问题。</p></div></div></div></div>
+<figure class="figure prompt" data-asset="code-7"><figcaption>原提示词 07 · <b>分区测试与独立复核</b></figcaption>
+<pre><code data-language="text">Use a workflow to stress test all nine zones of the mountain: land
+upside down, hit rails sideways, pause in midair. Delegate each finding
+to a new agent that attempts to disprove it. Output only findings that
+can be reproduced.</code></pre><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">子代理分工</a></div></figure>
+<figure class="orig primary" id="fig-9" data-asset="img-09">
+<img src="images/07.png" width="1200" height="553" alt="旁支任务读完整对话，审查看应用，分区排查各看一块">
+<figcaption>原图 9 · <b>三种上下文分配方法</b><div class="how">从左到右看代理实际拿到的材料。最右边每个小格代表一片雪区。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">子代理分工</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://code.claude.com/docs/en/workflows" target="_blank" rel="noopener">工作流文档 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s15" data-source-section="s7" data-toc="状态与反例"><header class="doc-head"><div class="kicker">建议 06　 /　哪些错误靠反复试玩找不到？</div><h2>用 TLA+ 查事件顺序，找出违反规则的路径</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-33" class="callout focus-text" data-points="p033"><h3>把顺序当成测试对象</h3><p>有些错误仅在特定事件顺序下出现。状态机描述系统有哪些状态，事件怎样改变状态。用 TLA+ 写出这些规则后，模型检查器会遍历模型允许的事件顺序。没时间学这门语言，也可以请 Claude 来写。</p></div></div><div class="notes"><div id="read-34" class="callout explanation" data-points="p034"><h3>另一个团队实例</h3><p>Claude Code 的创建者 Boris Cherny 也做过类似尝试。他用证明语言 Lean 检查 Claude Agent SDK。几条简短提示带来了 16 个修复问题的合并请求。</p></div><div id="read-35" class="callout explanation" data-points="p035"><h3>完赛就一定计分吗</h3><p>Claude 用 TLA+ 检查 Shred The Halls。它注意到完赛与保存之间有空档。它写了 18 行模型，规定每次完赛都得计分。检查器用 4 步就找到了反例，也就是一条违反规则的操作路径。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-33" class="callout focus-text" data-points="p033"><strong>把顺序当成测试对象</strong><p>有些错误仅由特定顺序触发。让 Claude 用 TLA+ 描述状态和转换，模型检查器遍历模型允许的事件顺序。</p></div></div><div class="matrix-wrap"><div id="dense-34" class="callout entry" data-points="p034"><b>另一个团队实例</b><p>Boris Cherny 创建了 Claude Code。他用 Lean 检查 Claude Agent SDK，几条短提示带来 16 个修复 PR。</p></div><div id="dense-35" class="callout entry" data-points="p035"><b>完赛就一定计分吗</b><p>Claude 为 Shred The Halls 写的 TLA+ 模型有 18 行。规则是完赛必须计分。检查器用 4 步推翻了这条规则。</p></div></div></div></div>
+<figure class="orig support" id="fig-10" data-asset="img-10">
+<img src="images/08.png" width="1200" height="1069" alt="终端记录 TLA+ 违反计分规则的四步路径与浏览器复现结果">
+<figcaption>原图 10 · <b>检查器给出的反例</b><div class="how">依次读 DropIn、Finish、Pause、Restart。下方浏览器复现的实际得分和存档值不同。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">状态机</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://x.com/bcherny/status/2102543349102338309" target="_blank" rel="noopener">Boris 的实践 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s16" data-source-section="s7" data-toc="成绩丢失"><header class="doc-head"><div class="kicker">建议 06　 /　冲线与存分之间发生了什么？</div><h2>庆祝时重开，赢下的分数没有存下来</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-36" class="callout focus-text" data-points="p036"><h3>分数在哪一步丢了</h3><p>游戏先庆祝 3 秒，再存分。这时暂停并点 Restart，新一局就会清掉还没存下的成绩。Claude 在浏览器里复现了这一幕。赢下比赛时得到 496,682 分，个人最佳却仍是 0 分。</p></div></div><div class="notes"><div id="read-37" class="callout explanation" data-points="p037"><h3>先在真实实现里重现</h3><p>修复只需一行。此前 36 次试玩都没撞见，因为自动驾驶从不急着重开。做自动保存、重试或同步时，可以让 Claude 用英文写出不变量。这是指始终应当成立的规则。每个反例都要在实际代码中复现，再修。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-36" class="callout focus-text" data-points="p036"><strong>分数在哪一步丢了</strong><p>Claude 在浏览器复现了丢分。完赛后庆祝 3 秒才存分，期间暂停再点 Restart，496,682 分的胜局留下的个人最佳是 0 分。</p></div></div><div class="matrix-wrap"><div id="dense-37" class="callout entry" data-points="p037"><b>先在真实实现里重现</b><p>一行就能修。自动驾驶不急着重开，36 次都漏掉。自动保存、重试、同步可先用英文写不变量，逐个在实现中复现反例，再修。</p></div></div></div></div>
+<figure class="orig primary" id="fig-11" data-asset="img-11">
+<img src="images/09.jpg" width="1200" height="540" alt="上下两条时间线对照正常保存和庆祝时重开的差异">
+<figcaption>原图 11 · <b>相同的终点，不同的个人最佳</b><div class="how">上方等到绿色保存点。下方红叉后直接开始新一局，虚线处的保存没有执行。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">状态机</a></div></figure>
+<figure class="figure prompt" data-asset="code-8"><figcaption>原提示词 08 · <b>先复现同步反例</b></figcaption>
+<pre><code data-language="text">Model the sync logic in TLA+. State the invariants in English.
+Reproduce each counterexample in the actual implementation, and only then fix it.</code></pre><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">状态机</a></div></figure>
+</section>
+<section class="sec" data-view="shared" id="lab" data-toc="模拟存档"><header><div class="kicker">补充 · 教学示例　 /　模拟存档</div><h2>冲线后，试试两种操作顺序</h2></header><div class="sim"><script type="application/json">{"label": "等庆祝结束", "predict": "已经冲线，立刻重开与等庆祝结束再重开，个人最佳会相同吗？", "note": "选择一条路径，观察存档发生在哪一步。", "flow": {"nodes": [{"id": "finish", "x": 60, "y": 74, "t": "冲线", "w": 108, "h": 48}, {"id": "wait", "x": 216, "y": 32, "t": "等待", "w": 108, "h": 48}, {"id": "pause", "x": 216, "y": 116, "t": "暂停", "w": 108, "h": 48}, {"id": "save", "x": 366, "y": 32, "t": "查看纪录", "w": 108, "h": 48}, {"id": "again", "x": 366, "y": 116, "t": "重开", "w": 108, "h": 48}], "edges": [{"f": "finish", "t": "wait"}, {"f": "finish", "t": "pause"}, {"f": "wait", "t": "save"}, {"f": "pause", "t": "again"}]}, "steps": [{"act": "finish", "say": "选手冲线，画面显示 496,682 分。此时庆祝刚开始。", "edge": ""}, {"act": "wait", "say": "让庆祝完整播放 3 秒，保存操作得以执行。", "edge": "finish>wait"}, {"act": "save", "say": "按原图的预期路径，个人最佳记为 496,682 分。", "edge": "wait>save"}], "alts": [{"label": "庆祝时暂停再重开", "steps": [{"act": "finish", "say": "同样以 496,682 分冲线，成绩还没有写入存档。", "edge": ""}, {"act": "pause", "say": "在 3 秒庆祝结束前暂停，计时停下。", "edge": "finish>pause"}, {"act": "again", "say": "点 Restart 开始新一局。原定的保存没有执行，个人最佳仍是 0 分。", "edge": "pause>again"}]}]}</script></div></section>
+<section class="sec" id="s17" data-source-section="s7" data-toc="验证边界"><header class="doc-head"><div class="kicker">建议 06　 /　什么问题适合用证明？</div><h2>顺序问题与所有输入都成立的性质，查法不同</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-38" class="callout focus-text" data-points="p038"><h3>按问题选工具</h3><p>事件顺序用 TLA+。要证明性质对所有输入都成立，可以用 Lean。例如连击倍数不超过 10，退款不超过实付金额。两种方法检查的都是代码的模型，模型可能写错。人要读规则，并要求复现。</p></div></div><div class="notes"><div id="read-39" class="callout explanation" data-points="p039"><h3>用输入寻找反例</h3><p>不想用 TLA+ 时，也可以做性质测试。先写下「完赛总会计分」。再让 fast-check 或 Hypothesis 生成数千组输入尝试反驳。把暂停和重开也放进输入范围。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-38" class="callout focus-text" data-points="p038"><strong>按问题选工具</strong><p>TLA+ 查顺序，Lean 证明所有输入都满足的性质，如连击倍数不超过 10、退款不超实付。模型可能错，仍须读规则、要求复现。</p></div></div><div class="matrix-wrap"><div id="dense-39" class="callout entry" data-points="p039"><b>用输入寻找反例</b><p>不用 TLA+ 时也可做性质测试。用 fast-check 或 Hypothesis 生成数千组输入，加入暂停和重开，尝试推翻「完赛总会计分」。</p></div></div></div></div>
+<nav class="links related" aria-label="原文所附链接"><a href="https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/" target="_blank" rel="noopener">Claude 团队谈验证 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s18" data-source-section="s8" data-toc="交给云端"><header class="doc-head"><div class="kicker">建议 07　 /　什么时候可以合上电脑？</div><h2>明确完成标准后，把耗时工作交给云端</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-40" class="callout focus-text" data-points="p040"><h3>渲染不用人看守</h3><p>Shred The Halls 预告片有 17 个镜头、1,400 帧。画面逐帧绘制，没人需要守着看。这篇文章的试玩也全部在云端运行。</p></div></div><div class="notes"><div id="read-41" class="callout explanation" data-points="p041"><h3>什么时候能离开</h3><p>还在试转弯手感时，Addy 会边玩边改。完成标准清楚后，就把预告片渲染交给云端。合上电脑，云端会话仍能继续。他出门后还能用手机回复。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-40" class="callout focus-text" data-points="p040"><strong>渲染不用人看守</strong><p>Shred The Halls 的 17 个镜头、1,400 帧逐帧渲染，不必值守。文章试玩全部在云端运行。</p></div></div><div class="matrix-wrap"><div id="dense-41" class="callout entry" data-points="p041"><b>什么时候能离开</b><p>转弯手感还要试，就继续参与。完成标准清楚后把预告片交给云端，合盖后仍可用手机回复。</p></div></div></div></div>
+<figure class="orig support" id="fig-12" data-asset="img-12">
+<img src="images/10.jpg" width="1199" height="783" alt="桌面会话菜单中的 Continue in cloud 和右侧的雪夜村庄">
+<figcaption>原图 12 · <b>从转弯调试切换到云端渲染</b><div class="how">左侧菜单里的 Continue in cloud 可以接续当前工作，右侧保留着刚才的试玩画面。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">云端会话</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://claude.dev/blog/claude-code-in-the-cloud/" target="_blank" rel="noopener">云端会话 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s19" data-source-section="s8" data-toc="本机与云端"><header class="doc-head"><div class="kicker">建议 07　 /　任务离不开本机怎么办？</div><h2>同一项目可以按验证条件选运行环境</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-42" class="callout focus-text" data-points="p042"><h3>本地继续运行的前提</h3><p>本地执行时，电脑必须保持唤醒。图中给出终端和桌面两套办法。比如在 macOS 上，开着盖子，在命令前加 <code>caffeinate -i</code>。桌面端默认开启工作时保持唤醒。</p><p>终端转云端，先推送。再运行 <code>claude --cloud "render the trailer"</code>。想从手机发起本地工作？在终端用 <code>claude remote-control --spawn worktree</code>。</p></div></div><div class="notes"><div id="read-43" class="callout explanation" data-points="p043"><h3>按验证条件选机器</h3><p>连接电脑后，同一项目可以混用两种环境。某个线程依赖 VPN，或需要模拟器验证触控输入，就指定它在本机运行。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-42" class="callout focus-text" data-points="p042"><strong>本地继续运行的前提</strong><p>本地必须保持唤醒。macOS 开盖加 <code>caffeinate -i</code>，桌面默认开启。转云端先推送再用 <code>claude --cloud "render the trailer"</code>。手机启动本地任务用 <code>claude remote-control --spawn worktree</code>。</p></div></div><div class="matrix-wrap"><div id="dense-43" class="callout entry" data-points="p043"><b>按验证条件选机器</b><p>一个项目可混用两地。连好本机后，依赖 VPN 或模拟器验证触控的线程留本机。</p></div></div></div></div>
+<figure class="orig support" id="fig-13" data-asset="img-13">
+<img src="images/11.jpg" width="1200" height="690" alt="终端与桌面分别转向云端、从手机启动本地会话、保持机器唤醒的方法">
+<figcaption>原图 13 · <b>先看任务在哪台机器上跑</b><div class="how">桌面端从 Settings 的 Code 页允许手机发起会话。Team 和 Enterprise 组织需要 Projects，并由 Owner 先开 Remote Control。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">云端会话</a></div></figure>
+<figure class="orig support" id="fig-14" data-asset="img-14">
+<img src="images/12.jpg" width="1200" height="954" alt="设置页上方允许手机和 claude.ai 启动会话，下方控制休眠">
+<figcaption>原图 14 · <b>本地远程操作的两个设置区</b><div class="how">上方控制能否从外部发起会话。下方 Sleep 区域决定工作时机器是否保持唤醒。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">云端会话</a></div></figure>
+</section>
+<section class="sec" id="s20" data-source-section="s8" data-toc="离开前的检查"><header class="doc-head"><div class="kicker">建议 07　 /　人不在时哪些规则还有效？</div><h2>云端必检项放进 CI，本地还能先拒绝危险操作</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-44" class="callout focus-text" data-points="p044"><h3>离开前确认哪些规则有效</h3><p>Addy 提醒，使用 Claude Code 时，离开前先保护主分支。还要配置自动模式（auto mode）。云端项目线程不会应用仓库里的 hooks（钩子）或权限规则。把必跑的检查放进持续集成（CI），并尽量少共享密钥。</p></div></div><div class="notes"><div id="read-45" class="callout explanation" data-points="p045"><h3>本地可先拦住不可撤销操作</h3><p>本地会话还可以加拒绝规则（deny），例如不许丢弃未提交的改动。Claude Code 对这些规则的检查先于 auto mode。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-44" class="callout focus-text" data-points="p044"><strong>离开前确认哪些规则有效</strong><p>使用 Claude Code 时，先保护主分支，配置 auto mode。云端项目线程不执行仓库 hooks 和权限规则。必检项进 CI，尽量少共享密钥。</p></div></div><div class="matrix-wrap"><div id="dense-45" class="callout entry" data-points="p045"><b>本地可先拦住不可撤销操作</b><p>本地加 deny 拒绝规则，拦截丢弃未提交改动的操作。Claude Code 检查它们先于 auto mode。</p></div></div></div></div>
+<nav class="links related" aria-label="原文所附链接"><a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener">最佳实践 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">权限规则 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s21" data-source-section="s9" data-toc="后台会话"><header class="doc-head"><div class="kicker">建议 08　 /　截图能看出雪崩卡不卡吗？</div><h2>判断流畅度时，本地环境可能更合适</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-46" class="callout focus-text" data-points="p046"><h3>截图能证明流畅吗</h3><p>Addy 的云端会话没有图形处理器（GPU）。Shred The Halls 每帧渲染要 1 到 3 秒，足够拿到截图，却看不出雪崩是否流畅。这时本地更合适。</p></div></div><div class="notes"><div id="read-47" class="callout explanation" data-points="p047"><h3>终端查看等待项</h3><p>在终端运行 <code>claude agents</code>，就能看到所有后台会话。也能直接输入任务启动会话。它会先进入新工作树，再修改文件。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-46" class="callout focus-text" data-points="p046"><strong>截图能证明流畅吗</strong><p>该云端会话无 GPU。Shred The Halls 每帧用 1 到 3 秒，截图够用，判断雪崩流畅度得换环境。</p></div></div><div class="matrix-wrap"><div id="dense-47" class="callout entry" data-points="p047"><b>终端查看等待项</b><p>终端用 <code>claude agents</code> 列出后台会话。输入新任务，先进入新工作树再改文件。</p></div></div></div></div>
+<figure class="orig support" id="fig-15" data-asset="img-15">
+<img src="images/13.png" width="1200" height="704" alt="终端把后台会话分成待审、待输入、进行中和结束四组">
+<figcaption>原图 15 · <b>终端会话列表</b><div class="how">先看 Needs input 一栏。影子选手的会话正在等人选用上一次还是最快的一次滑行。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">本地会话</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://code.claude.com/docs/en/agent-view" target="_blank" rel="noopener">会话列表 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s22" data-source-section="s9" data-toc="桌面分屏"><header class="doc-head"><div class="kicker">建议 08　 /　多个会话里谁在等你？</div><h2>让桌面会话互相询问，再分屏处理</h2></header>
+<div data-view="precision"><div class="compare close"><div><h3>桌面端并排看两个会话</h3></div><div class="notes"><div id="read-48" class="callout explanation" data-points="p048"><p>桌面版 Claude 可以读取其他本地桌面会话并向它们发消息。让一个会话找出哪些在等你，再问影子选手和对手配速的改动会不会冲突。</p><p>用 Option-click 打开分屏，Windows 和 Linux 用 Alt 加单击。图中 Aurora 在回答问题，旁边的 iOS 触控会话在等人做决定。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><strong>桌面端并排看两个会话</strong></div><div class="matrix-wrap"><div id="dense-48" class="callout entry" data-points="p048"><p>桌面 Claude 可读、可联系其他本地桌面会话。问谁在等人，影子和对手配速会否冲突。Option-click 分屏，Windows 和 Linux 用 Alt 加单击。图示 Aurora 和 iOS 触控。</p></div></div></div></div>
+<figure class="orig support" id="fig-16" data-asset="img-16">
+<img src="images/14.jpg" width="1200" height="680" alt="左侧 Aurora 会话回答冲突问题，右侧 iOS touch 会话等待转向位置的选择">
+<figcaption>原图 16 · <b>分屏查看待决定的问题</b><div class="how">左边问哪些改动会冲突。右边的触控会话在等人选择从哪里开始转向。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">本地会话</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://code.claude.com/docs/en/desktop" target="_blank" rel="noopener">桌面端 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s23" data-source-section="s9" data-toc="工作树隔离"><header class="doc-head"><div class="kicker">建议 08　 /　多个版本怎样各测各的？</div><h2>工作树带上开发配置，各用自己的端口和数据库</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-49" class="callout focus-text" data-points="p049"><h3>复制开发配置</h3><p>把开发用的 <code>.env</code> 列进 <code>.worktreeinclude</code>。新工作树创建时就能拿到这份环境配置。</p></div></div><div class="notes"><div id="read-50" class="callout explanation" data-points="p050"><h3>别测到别人的版本</h3><p>让 Claude 给每棵工作树分配独立端口和数据库。否则一个会话以为自己在测雪崩，其实连到了另一个会话的版本。</p></div><div id="read-51" class="callout explanation" data-points="p051"><h3>从哪里开始改</h3><p>要让新工作树包含本地未推送的提交吗？把 <code>worktree.baseRef</code> 设为 <code>"head"</code>。这样它从当前提交起步，不再以远端默认分支为起点。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-49" class="callout focus-text" data-points="p049"><strong>复制开发配置</strong><p>在 <code>.worktreeinclude</code> 列出开发用 <code>.env</code>，创建新工作树时带上它。</p></div></div><div class="matrix-wrap"><div id="dense-50" class="callout entry" data-points="p050"><b>别测到别人的版本</b><p>让 Claude 给每棵工作树分配独立端口和数据库，防止雪崩测试误连另一个会话。</p></div><div id="dense-51" class="callout entry" data-points="p051"><b>从哪里开始改</b><p>要带上未推送的提交，设 <code>worktree.baseRef</code> 为 <code>"head"</code>，起点从远端默认分支切到当前提交。</p></div></div></div></div>
+<nav class="links related" aria-label="原文所附链接"><a href="https://code.claude.com/docs/en/worktrees" target="_blank" rel="noopener">工作树 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s24" data-source-section="s9" data-toc="合并前的分工"><header class="doc-head"><div class="kicker">建议 08　 /　哪些改动必须由人把关？</div><h2>自动跟进审查，风险改动仍交给人验证</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-52" class="callout focus-text" data-points="p052"><h3>谁把改动送到合并前</h3><p>在信任的仓库里，收尾时可以在终端前台会话运行 <code>/ship</code>。Claude 会创建 PR、审查改动，跟进 CI 失败和评论，直到可以交给你合并。</p></div></div><div class="notes"><div id="read-53" class="callout explanation" data-points="p053"><h3>哪类改动值得人看</h3><p>涉及风险或会被其他代码复用的写法，Addy 仍希望人把关。人可以读代码，或根据 Claude 的证据验证。比如改转弯手感要亲自滑，换存档格式要检查旧存档还能否读取。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-52" class="callout focus-text" data-points="p052"><strong>谁把改动送到合并前</strong><p>信任的仓库可在终端前台运行 <code>/ship</code>。Claude 建 PR、审查、跟进 CI 失败和评论，交给人合并。</p></div></div><div class="matrix-wrap"><div id="dense-53" class="callout entry" data-points="p053"><b>哪类改动值得人看</b><p>有风险或供复用的改动，仍由人读代码或核验 Claude 的证据。转弯靠试玩，改存档格式要查旧档兼容性。</p></div></div></div></div>
+<figure class="orig primary" id="fig-17" data-asset="img-17">
+<img src="images/15.jpg" width="1200" height="553" alt="菜单拼写、转弯手感和存档格式对应不同的人工检查">
+<figcaption>原图 17 · <b>合并前谁来查</b><div class="how">中间一列都跑测试、/verify 和 /code-review。看最右列，改手感要人玩，换格式要人读代码。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">本地会话</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://code.claude.com/docs/en/ship-command" target="_blank" rel="noopener">/ship 文档 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="https://claude.dev/blog/solving-code-review-at-anthropic/" target="_blank" rel="noopener">代码审查实践 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s25" data-source-section="s10" data-toc="上下文压缩"><header class="doc-head"><div class="kicker">建议 09　 /　换个新会话，还知道为什么吗？</div><h2>允许压缩对话，把关键决定的理由写进文件</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-54" class="callout focus-text" data-points="p054"><h3>保留默认压缩</h3><p>对话太长时，Claude 会用摘要替换长对话，接着工作。这就是上下文压缩。按文中当时的 1M token 模型，默认约 400k token 时触发。Addy 会保留默认设置。</p></div></div><div class="notes"><div id="read-55" class="callout explanation" data-points="p055"><h3>文件能带回来什么</h3><p>摘要会丢细节，大多时候问题不大。可以想想，换个新会话只看磁盘能否接手？试玩 Shred The Halls 的会话只有游戏文件，没拿到开发对话，几分钟就能上板。</p></div><div id="read-56" class="callout explanation" data-points="p056"><h3>写下名字为什么不能改</h3><p>文件没解释存档键为什么叫 <code>clawdmus</code>。如果为了和游戏名一致而改名，所有玩家都会失去解锁的滑板。根目录的 <code>CLAUDE.md</code> 每次压缩后都会重载，适合写下禁改原因。</p><p>长任务再用 <code>NOTES.md</code> 记目标、决定和原因、失败的尝试及下一步。让 Claude 压缩后读它。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-54" class="callout focus-text" data-points="p054"><strong>保留默认压缩</strong><p>上下文压缩让 Claude 用摘要接续长对话。文中 1M token 模型默认约 400k token 触发，Addy 建议保留默认值。</p></div></div><div class="matrix-wrap"><div id="dense-55" class="callout entry" data-points="p055"><b>文件能带回来什么</b><p>摘要丢细节通常无碍。Shred The Halls 的试玩会话只有文件，没有开发对话，几分钟就能滑。</p></div><div id="dense-56" class="callout entry" data-points="p056"><b>写下名字为什么不能改</b><p>别改 <code>clawdmus</code>，否则玩家会丢掉解锁的滑板。根目录 <code>CLAUDE.md</code> 每次压缩后重载，写下原因。让 Claude 重读 <code>NOTES.md</code> 中的目标、决策理由、失败和下一步。</p></div></div></div></div>
+<figure class="figure prompt" data-asset="code-9"><figcaption>原提示词 09 · <b>压缩后保留的项目约定</b></figcaption>
+<pre><code data-language="text">On long tasks, keep a NOTES.md with the goal, what we decided and why, what didn't work, and what's next. Go read it after you compact.
+Don't rename the clawdmus save key. Existing saves depend on it.</code></pre><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">上下文压缩</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://code.claude.com/docs/en/model-config#compaction-near-400k-on-a-1m-model" target="_blank" rel="noopener">上下文压缩 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s26" data-source-section="s10" data-toc="偏离任务"><header class="doc-head"><div class="kicker">建议 09　 /　临时问题、走偏和重来怎么选？</div><h2>小问题另问，偏离太远就带着经验重开</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-57" class="callout focus-text" data-points="p057"><h3>旁支问题单独问</h3><p>这些记录也方便迁到云端，或周一回来接手。临时问题用 <code>/btw</code>，走偏了用 <code>/rewind</code> 撤回。主动压缩时，告诉 Claude 保留什么和接下来做什么。例子里用 <code>/compact</code> 保留转弯和镜头决定，下一项做预告片。</p></div></div><div class="notes"><div id="read-58" class="callout explanation" data-points="p058"><h3>走得太远时重新开始</h3><p>如果绕路太久，已经没法撤回，Addy 会丢弃这版实现。先让 Claude 记下经验，再用更清楚的第一段要求开启新会话。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-57" class="callout focus-text" data-points="p057"><strong>旁支问题单独问</strong><p>云端迁移或周一接手时，Claude 也能读笔记。旁问用 <code>/btw</code>，撤回用 <code>/rewind</code>。用 <code>/compact</code> 指明保留转弯、镜头决定，接着做预告片。</p></div></div><div class="matrix-wrap"><div id="dense-58" class="callout entry" data-points="p058"><b>走得太远时重新开始</b><p>绕路太久无法撤回时，丢弃这一版。让 Claude 记下经验，改写开场要求再开新会话。</p></div></div></div></div>
+<figure class="figure prompt" data-asset="example-2"><figcaption>原示例 2 · <b>把下一步告诉 Claude</b></figcaption><div class="example-text">Those notes will also help you when you move to the cloud, or when you’re back on Monday. If you want to avoid making a mess in the first place, use /btw for side questions, and use /rewind to undo a detour rather than arguing with it. You can also tell Claude what you plan to do next: /compact keep the carving and camera decisions, the trailer is next.</div><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">上下文压缩</a></div></figure>
+</section>
+<section class="sec" id="s27" data-source-section="s11" data-toc="定制工具"><header class="doc-head"><div class="kicker">建议 10　 /　工具还缺哪一项能力？</div><h2>让 Claude 制作自己缺的扩展</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-59" class="callout focus-text" data-points="p059"><h3>把缺的功能描述出来</h3><p>mod 是给 Claude Code 增加功能的扩展，终端和桌面都能用。Addy 请 Claude 做了两个。Blast Radius 会暂停危险命令，显示它将改动什么。Token Weather 则预测上下文窗口的占用情况。</p></div></div><div class="notes"><div id="read-60" class="callout explanation" data-points="p060"><h3>观察主会话还剩多少空间</h3><p>图中 Token Weather 在输入框上方。3 个子代理各自测试雪崩，它们的工作过程留在各自会话里，不占主上下文。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-59" class="callout focus-text" data-points="p059"><strong>把缺的功能描述出来</strong><p>终端和桌面都能用 Claude Code 的 mod 扩展。Blast Radius 暂停危险命令、显示影响。Token Weather 预报上下文占用。</p></div></div><div class="matrix-wrap"><div id="dense-60" class="callout entry" data-points="p060"><b>观察主会话还剩多少空间</b><p>Token Weather 显示在输入框上方。3 个子代理测试雪崩，过程留在主上下文之外。</p></div></div></div></div>
+<figure class="orig support" id="fig-18" data-asset="img-18">
+<img src="images/16.png" width="1200" height="753" alt="终端输入框上方显示 Token Weather，三个子代理分别尝试逃过雪崩">
+<figcaption>原图 18 · <b>测试进度与上下文占用</b><div class="how">对照上方各代理的工作和底部的占用预测。三个代理分别尝试暂停、不碰操作键和一直按一个键。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">定制环境</a></div></figure>
+<nav class="links related" aria-label="原文所附链接"><a href="https://claude.dev/blog/getting-started-with-claude-code-mods/" target="_blank" rel="noopener">扩展入门 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></nav>
+</section>
+<section class="sec" id="s28" data-source-section="s11" data-toc="夜间巡查"><header class="doc-head"><div class="kicker">建议 10　 /　哪些操作值得自动化？</div><h2>重复纠正的写成检查，重复发送的设成定时任务</h2></header>
+<div data-view="precision"><div class="compare close"><div><div id="read-61" class="callout focus-text" data-points="p061"><h3>把重复纠正变成检查</h3><p>同一问题纠正了两次，就写成 lint 规则，让工具自动检查。遇到漏掉的问题，问哪项检查本该发现它，让 Claude 修复时一起补上。反复发同一条提示词，就改用定时任务，连第一条消息也省了。</p></div></div><div class="notes"><div id="read-62" class="callout explanation" data-points="p062"><h3>每晚的巡查到哪里为止</h3><p>Shred The Halls 用 <code>/schedule</code> 让 Claude 每晚巡查。每名选手都要跑每种模式。有人卡住，或高分没保存，就开 PR，附复现办法和修复。没有这两类问题就停止。</p></div><div id="read-63" class="callout explanation" data-points="p063"><h3>人不同意修复怎么办</h3><p>Claude 不会次次修对。如果早上的 PR 让你不愿合并，就把它欠缺的条件写回提示词，供下一晚使用。新模型发布时，运行 <code>/doctor prompt-audit</code>，找出可以删除的旧指令。</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><div id="dense-61" class="callout focus-text" data-points="p061"><strong>把重复纠正变成检查</strong><p>纠正两次就写 lint 规则。漏掉问题就让 Claude 随修复补检查。反复发同一提示词就设定时任务。</p></div></div><div class="matrix-wrap"><div id="dense-62" class="callout entry" data-points="p062"><b>每晚的巡查到哪里为止</b><p>Shred The Halls 用 <code>/schedule</code> 让 Claude 每晚用每名选手跑每种模式。卡住或高分未存才开 PR，附复现与修复，否则停止。</p></div><div id="dense-63" class="callout entry" data-points="p063"><b>人不同意修复怎么办</b><p>Claude 未必修对。遇到不愿合并的 PR，就把缺的条件补回下一晚的提示词。新模型发布时用 <code>/doctor prompt-audit</code> 找可删的旧指令。</p></div></div></div></div>
+<figure class="figure prompt" data-asset="code-10"><figcaption>原提示词 10 · <b>每晚巡查雪道</b></figcaption>
+<pre><code data-language="text">/schedule every night, ride Shred The Halls with every rider in every
+mode. If anyone gets stuck or a high score doesn't save, open a PR
+with a repro and a fix. Otherwise stop.
+</code></pre><div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">定制环境</a></div></figure>
+</section>
+<section class="sec" id="s29" data-source-section="s12" data-toc="今晚试一次"><header class="doc-head"><div class="kicker">收尾　 /　明早想发的第二条消息是什么？</div><h2>用第二条消息找出下次开工前要补的条件</h2></header>
+<div data-view="precision"><div class="compare close"><div><h3>把第二条消息变成线索</h3></div><div class="notes"><div id="read-64" class="callout explanation" data-points="p064"><p>今晚挑一件拖了很久的大任务。写一段说明，要求交出演示视频，然后去睡觉。早上看过结果，想想你最想发的第二条消息。再问 Claude，昨晚还缺什么，它才能自己做到这一步？</p></div></div></div></div>
+<div data-view="dense"><div class="compare manual dense-cards"><div><strong>把第二条消息变成线索</strong></div><div class="matrix-wrap"><div id="dense-64" class="callout entry" data-points="p064"><p>今晚用一段话交代拖延的大任务，要求演示视频。明早想好第二条消息，再问 Claude，独自做到这一步还缺什么？</p></div></div></div></div>
+<figure class="orig support" id="fig-19" data-asset="img-19">
+<img src="images/17.png" width="850" height="294" alt="原文末尾的 Pangram 文本判定截图">
+<figcaption>原图 19 · <b>文末附图</b><div class="how">图中比例是 Pangram 对文章文字的分类结果，和前面的游戏测试分数分开看。</div></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">今晚试一次</a></div></figure>
+</section>
+<section class="sec" data-view="shared" id="quiz" data-toc="应用小测"><header><div class="kicker">补充 · 教学示例　 /　应用小测</div><h2>换个场景，你会怎样布置任务？</h2></header><div class="quiz"><script type="application/json">[{"q": "低价手机结账慢。哪份交付要求最方便你核对效果？", "a": 1, "opts": ["重写结账页，提供新界面与启动日志", "保留支付接口，低于两秒，交前后录屏", "换掉支付接口并附上性能优化的设计说明"], "why": "作者要求低价 Android 手机结账用时低于 2 秒，支付 API 保持不变。录屏还迫使 Claude 实际走一遍流程。", "back": 4}, {"q": "一个线程在查雪崩粒子。烟花也掉帧，协调者在案例中怎样跟进？", "a": 2, "opts": ["把问题同时发给全部线程，让大家投票", "新开一个线程，从头分析两种效果的差异", "让正在分析粒子效果的线程接手"], "why": "两个现象涉及同一套粒子效果。原线程已经有分析记录。", "back": 6}, {"q": "某轮竞速里，仅按上方向键和自动驾驶都无人获胜。怎样判定？", "a": 0, "opts": ["继续修改，保留原测试再跑", "单键获胜已经消失，可以直接结束", "删掉自动驾驶检查，再看单键结果"], "why": "还有另一项胜利条件。自动驾驶必须能用全部 4 名选手赢得比赛。", "back": 10}, {"q": "想让审查者发现镜头切换后菜单标签没变，该交给它什么？", "a": 1, "opts": ["先给完整开发对话，并解释当前实现为什么可靠", "给新子代理应用，让它独立尝试找问题", "让原开发会话只按自己写的成功路径重跑"], "why": "独立审查几乎不给实现背景，能减少先入为主的判断。新会话发现了 Wide 与 Chase camera 不一致。", "back": 13}, {"q": "模型检查器找到一条违反计分规则的路径。动手修改前还缺什么？", "a": 2, "opts": ["把这条路径从模型允许的输入中排除", "增加几次正常滑行，比较每次分数的均值", "读规则，在浏览器重现该路径"], "why": "模型可能与代码不同。先在真实实现里重现，才能确认问题确实发生。", "back": 16}, {"q": "准备让云端项目线程整夜工作，仓库里有必跑的检查。怎样安排？", "a": 0, "opts": ["保护主分支，把检查放进 CI", "只在本地钩子里执行，等待云端自动继承", "只保留仓库权限规则，让它自己选择检查"], "why": "原文说明云端项目线程不会套用仓库的钩子或权限规则。离开前还要配置 auto mode，并尽量少共享密钥。", "back": 20}, {"q": "新会话想把 clawdmus 换成游戏名。怎样让后续会话知道影响？", "a": 2, "opts": ["只在目前的对话里提醒一次，随后压缩", "等改名后让玩家重新解锁滑板，再更新说明", "在根目录 CLAUDE.md 记下旧存档依赖"], "why": "每次上下文压缩后都会重载根目录的 CLAUDE.md。记录原因能防止后续改名损害已有存档。", "back": 25}, {"q": "夜间巡查没有发现卡住，也没有发现高分漏存。按原任务该怎么做？", "a": 1, "opts": ["主动寻找新的玩法问题并开一条 PR", "结束本次巡查", "提交一次小改动来证明任务运行过"], "why": "定时任务只在指定问题出现时才开 PR，并附复现办法与修复。否则停止。", "back": 28}]</script></div></section>
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+if(!sections.length)return;
+const ids=new Set($$('[id]').map(n=>n.id));
+sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
+const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
+const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
+const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
+const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
+function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
+if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+const key='pos:'+location.pathname;let queued=false,restoring=true;
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
+}
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+});update();
+})();
+</script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
+(function(root){
+function delta(start,end,low,high,pad=16){if(start<low+pad)return start-low-pad;if(end>high-pad)return end-high+pad;return 0}
+function focus(svg,scroller){
+ let frame=scroller.getBoundingClientRect(),bottom=innerHeight-88;
+ const top=document.querySelector('.top')?.getBoundingClientRect().bottom||56;
+ if(frame.bottom<=top||frame.top+112>bottom){
+  scroller.closest('.sim').scrollIntoView({block:'start',behavior:'instant'});
+  frame=scroller.getBoundingClientRect();
+ }
+ for(let p=scroller.parentElement;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowY)){const r=p.getBoundingClientRect();bottom=Math.min(bottom,r.top+p.clientHeight)}}
+ const space=Math.max(112,Math.min(innerHeight*.4,bottom-frame.top));scroller.style.maxHeight=space+'px';
+ frame=scroller.getBoundingClientRect();const node=svg.querySelector('.fl-node.act');if(!node)return;const r=node.getBoundingClientRect();
+ scroller.scrollTop+=delta(r.top,r.bottom,frame.top,frame.top+scroller.clientHeight);
+ scroller.scrollLeft+=delta(r.left,r.right,frame.left,frame.left+scroller.clientWidth);
+}
+root.LessonGeometry={delta,focus};if(typeof module!=='undefined')module.exports={delta,focus};
+})(typeof window==='undefined'?globalThis:window);
+</script><script>/* Shared material/explanation pairing, original-image dialog and copy actions. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],ic=window.lessonIcon;
+window.lessonCopy=async(text,button)=>{try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);else{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();if(!document.execCommand('copy'))throw Error('copy');t.remove()}button.textContent='已复制'}catch(e){button.textContent='复制未成功，请选中文字复制'}};
+$$('.pair.codewalk,.pair.read-pair,.pair.material-pair').forEach(pair=>{
+ const source=$('.pair-source',pair),notes=$('.pair-notes',pair);if(!source||!notes)return;
+ const pre=$('pre[data-lines]',source),code=pre&&$('code',pre),steps=$$('.step',notes);let lines=[],raw='';
+ if(code){raw=code.textContent;const first=Number(pre.dataset.lines)||1;code.textContent='';const pieces=raw.replace(/\n$/,'').split('\n');pieces.forEach((text,i)=>{const line=document.createElement('span');line.className='code-line';line.dataset.line=String(first+i);line.textContent=text;code.appendChild(line);lines.push(line)});
+  const panel=document.createElement('div');panel.className='code-panel';source.before(panel);
+  const toolbar=document.createElement('div');toolbar.className='code-toolbar';
+  const hint=document.createElement('span');hint.className='code-scroll-hint';hint.textContent='长行可横向滚动';
+  const button=document.createElement('button');button.className='btn sm copy-code';button.innerHTML=ic('copy')+' 复制代码';button.onclick=()=>window.lessonCopy(raw,button);
+  toolbar.append(hint,button);panel.append(toolbar,source);
+ }
+ let active=null;
+ function select(step){if(!step||active===step)return;active=step;steps.forEach(s=>s.classList.toggle('is-active',s===step));let targets=[];
+  if(code){const ranges=(step.dataset.hl||'').split(',').map(v=>v.split('-').map(Number));lines.forEach(line=>{const n=Number(line.dataset.line),on=ranges.some(([a,b=a])=>n>=a&&n<=b);line.classList.toggle('hl',on);if(on)targets.push(line)})}
+  else{const ids=(step.dataset.explains||step.dataset.target||'').split(/\s+/);$$('.source-block,[data-material]',source).forEach(block=>{const on=ids.includes(block.dataset.sourceId||block.id);block.classList.toggle('is-active',on);if(on)targets.push(block)})}
+  if(targets.length){const a=targets[0].getBoundingClientRect(),b=targets[targets.length-1].getBoundingClientRect(),r=source.getBoundingClientRect();const bottom=r.top+source.clientHeight;source.scrollTop+=b.bottom-a.top>source.clientHeight-32?a.top-r.top-16:window.LessonGeometry.delta(a.top,b.bottom,r.top,bottom)}
+ }
+ const update=()=>{
+  const rect=notes.getBoundingClientRect(),material=source.closest('.code-panel')||source;
+  const top=Math.max(0,$(".top")?.getBoundingClientRect().bottom||0,innerWidth<=820?material.getBoundingClientRect().bottom:0),bottom=Math.min(innerHeight,rect.bottom);
+  if(bottom<=top)return;
+  const line=top+(bottom-top)*.4;let step=steps[0];
+  for(const s of steps)if(s.getBoundingClientRect().top<=line)step=s;
+  const last=steps.at(-1),lastRect=last?.getBoundingClientRect();
+  if(scrollY+innerHeight>=document.documentElement.scrollHeight-2&&lastRect?.top<bottom&&lastRect.bottom>top)step=last;
+  select(step);
+ };
+ let queued=false;addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;update()})}},{passive:true});addEventListener('resize',update);
+ steps.forEach(step=>{step.addEventListener('focusin',()=>select(step));step.addEventListener('click',e=>{select(step);const a=e.target.closest('a');if(a?.hash&&source.querySelector(a.hash)){e.preventDefault();source.focus()}})});select(steps[0]);addEventListener('load',update);
+});
+$$('figure img').forEach(img=>{const button=document.createElement('button');button.className='image-open';button.type='button';button.setAttribute('aria-label','放大图片：'+img.alt);img.replaceWith(button);button.appendChild(img);button.onclick=()=>{
+ const dialog=document.createElement('dialog');dialog.className='image-dialog';dialog.setAttribute('aria-label',img.alt);const close=document.createElement('button');close.className='btn dialog-close';close.innerHTML=ic('x')+' 关闭';const large=img.cloneNode();large.removeAttribute('loading');dialog.append(close,large);document.body.appendChild(dialog);close.onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>{dialog.remove();button.focus()});dialog.showModal();close.focus();
+}});
+$$('details.more summary').forEach(s=>{if(!s.textContent.trim())s.textContent='展开细节';s.insertAdjacentHTML('afterbegin',ic('chevron-right'))});
+})();
+</script><script>/* 学习搭子 固定组件库 — 不要在课程里改这个文件。 */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const data=(box,kind)=>JSON.parse(box.querySelector('script[type="application/json"]')?.textContent||box.dataset[kind]);
+const ic=window.lessonIcon;
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function component(selector,render){
+  $$(selector).forEach(box=>{try{render(box)}catch(error){
+    const message=document.createElement('p');message.className='component-error';
+    message.textContent='这张图的数据有误';message.setAttribute('role','status');
+    box.replaceWith(message);console.error('组件数据有误',error);
+  }});
+}
+
+/* ---------- flow：用 JSON 画流程图 ----------
+ spec = {w,h,nodes:[{id,x,y,t,s?,c?,w?}],edges:[{f,t,l?,bend?}]}  节点坐标是中心点 */
+function drawFlow(svg,spec){
+  svg.innerHTML='';
+  const defs=el('defs',{},svg);
+  [['a','var(--meta)'],['b','var(--blue)'],['red','var(--amber)'],['amber','var(--amber)'],['green','var(--green)']].forEach(([id,c])=>{const m=el('marker',{id:'ar'+id+svg.dataset.uid,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m)});
+  const N={};spec.nodes.forEach(n=>N[n.id]={...n,w:n.w||150,h:n.h||(n.s?70:56)});
+  const ns=Object.values(N);
+  let x0=Math.min(...ns.map(n=>n.x-n.w/2)),x1=Math.max(...ns.map(n=>n.x+n.w/2)),y0=Math.min(...ns.map(n=>n.y-n.h/2)),y1=Math.max(...ns.map(n=>n.y+n.h/2));
+  const B={x0,x1,y0,y1};
+  const eg=el('g',{},svg),ng=el('g',{},svg);svg._edges={};svg._nodes={};
+  const clip=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;const s=Math.min(Math.abs((a.w/2+6)/(dx||1e-9)),Math.abs((a.h/2+6)/(dy||1e-9)));return[a.x+dx*s,a.y+dy*s]};
+  spec.edges.forEach(e=>{const a=N[e.f],b=N[e.t];let d,lx,ly;
+    if(e.route){ /* 沿外圈走的直角线：top|bottom|left|right，lane 控制离外框的距离 */
+      const g=30+(e.lane||0)*30,oa=e.oa||0,ob=e.ob||0;
+      if(e.route==='top'||e.route==='bottom'){const t=e.route==='top',Y=t?B.y0-g:B.y1+g,ya=a.y+(t?-1:1)*(a.h/2+2),yb=b.y+(t?-1:1)*(b.h/2+8);
+        d=`M${a.x+oa},${ya} V${Y} H${b.x+ob} V${yb}`;lx=(a.x+oa+b.x+ob)/2;ly=Y+(t?-8:18);
+        t?(y0=Math.min(y0,Y-26)):(y1=Math.max(y1,Y+26));}
+      else{const l=e.route==='left',X=l?B.x0-g:B.x1+g,xa=a.x+(l?-1:1)*(a.w/2+2),xb=b.x+(l?-1:1)*(b.w/2+8);
+        d=`M${xa},${a.y+oa} H${X} V${b.y+ob} H${xb}`;lx=X+(l?-8:8);ly=(a.y+b.y)/2;
+        l?(x0=Math.min(x0,X-90)):(x1=Math.max(x1,X+90));}
+    }else{const[p1,q1]=clip(a,b),[p2,q2]=clip(b,a);const mx=(p1+p2)/2,my=(q1+q2)/2,len=Math.hypot(p2-p1,q2-q1)||1,bd=e.bend||0;
+      const cx=mx-(q2-q1)/len*bd,cy=my+(p2-p1)/len*bd;d=`M${p1},${q1} Q${cx},${cy} ${p2},${q2}`;
+      const qx=.25*p1+.5*cx+.25*p2,qy=.25*q1+.5*cy+.25*q2,sg=bd>=0?1:-1;lx=qx-(q2-q1)/len*sg*14;ly=qy+(p2-p1)/len*sg*14+4;}
+    const mk=e.c||'a';const p=el('path',{d,class:'fl-edge '+(e.c||''),'marker-end':`url(#ar${mk}${svg.dataset.uid})`},eg);p._mk=mk;
+    let lab=null;if(e.l){const anc=e.route==='left'?'end':e.route==='right'?'start':'middle';lab=el('text',{x:lx,y:ly,'text-anchor':anc,class:'fl-elab '+(e.c||''),stroke:'var(--paper)','stroke-width':5,'paint-order':'stroke'},eg);lab.textContent=e.l}
+    svg._edges[e.f+'>'+e.t]={p,lab}});
+  ns.forEach(n=>{const g=el('g',{class:'fl-node '+(n.c||'')},ng);
+    el('rect',{x:n.x-n.w/2,y:n.y-n.h/2,width:n.w,height:n.h,rx:14},g);
+    const t=el('text',{x:n.x,y:n.y+(n.s?-4:6),'text-anchor':'middle'},g);t.textContent=n.t;
+    if(n.s){const s=el('text',{x:n.x,y:n.y+18,'text-anchor':'middle',class:'sub'},g);s.textContent=n.s}
+    svg._nodes[n.id]=g});
+  /* 自动贴合：viewBox 只包住内容，图会放大填满面板 */
+  const P=spec.pad??8,W=x1-x0+2*P,H=y1-y0+2*P+20;
+  svg.setAttribute('viewBox',`${x0-P} ${y0-P-10} ${W} ${H}`);
+  svg.style.setProperty('--flow-width',W+'px');svg.style.setProperty('--flow-height',H+'px');
+  const scroll=document.createElement('div');scroll.className='flow-scroll';
+  svg.replaceWith(scroll);scroll.appendChild(svg);
+  if(!scroll.closest('.sim')&&W>innerWidth-78){const t=document.createElement('p');t.className='flow-tip';t.textContent='← 左右滑动看全图 →';scroll.after(t)}
+  svg._set=(act,edge)=>{for(const k in svg._nodes)svg._nodes[k].classList.toggle('act',k===act);
+    for(const k in svg._edges){const on=k===edge,E=svg._edges[k];E.p.classList.toggle('act',on);E.p.setAttribute('marker-end',`url(#ar${on?'b':E.p._mk}${svg.dataset.uid})`);E.lab&&E.lab.classList.toggle('act',on)}};
+  svg._set(svg.dataset.act,svg.dataset.edge);
+  svg._center=()=>{if(!matchMedia('(max-width:820px)').matches)return;
+    const active=Object.values(svg._nodes).find(n=>n.classList.contains('act'));if(!active)return;
+    const a=active.getBoundingClientRect(),r=scroll.getBoundingClientRect();
+    scroll.scrollLeft+=a.left+a.width/2-r.left-r.width/2;
+  };
+}
+let uid=0;
+component('svg.flow',s=>{s.dataset.uid=++uid;drawFlow(s,data(s,'flow'))});
+
+/* ---------- sim：一步步走的模拟器 ----------
+ data-sim = {flow:{...}, steps:[{act,edge,msg:{r:user|asst|tool|err|sys,n?,t},say}], alt?:{label,steps:[...]}} */
+component('.sim',box=>{
+  const spec=data(box,'sim');if(spec.alt&&!spec.alts)spec.alts=[spec.alt];const AL=spec.alts||[];const gname='br'+(++uid);
+  box.innerHTML=`<div class="ctl"><button class="btn sm" data-a="step">下一步</button><button class="btn sm" data-a="play">${ic("play")} 自动</button><button class="btn sm" data-a="reset">重置</button>
+   <label>速度 <input type="range" min="300" max="2500" step="100" value="1200"></label></div>${AL.length?`<div class="ctl branches"><label><input type="radio" name="${gname}" value="-1" checked> ${esc(spec.label||'正常路径')}</label>${AL.map((a,j)=>`<label><input type="radio" name="${gname}" value="${j}"> ${esc(a.label)}</label>`).join('')}</div>`:''}
+   <div class="body"><svg class="flow"></svg><div class="log"></div></div><div class="narr"></div>`;
+  if(spec.layout==='wide')box.classList.add('wide');
+  const svg=$('.body > svg.flow',box);svg.dataset.uid=++uid;drawFlow(svg,spec.flow);
+  const fs=svg.parentElement,tip=document.createElement('p');tip.className='flow-tip';tip.textContent='点图放大看字，再点回到全图';fs.after(tip);
+  const focus=()=>{if(!fs.classList.contains('zoom'))return svg._center();window.LessonGeometry.focus(svg,fs)};
+  const zoom=document.createElement('button');zoom.className='btn sm zoom-toggle';zoom.innerHTML=ic('zoom-in')+' 放大图';zoom.setAttribute('aria-pressed','false');tip.replaceWith(zoom);const toggle=()=>{const on=fs.classList.toggle('zoom');zoom.innerHTML=ic(on?'zoom-out':'zoom-in')+(on?' 返回全图':' 放大图');zoom.setAttribute('aria-pressed',String(on));if(!on){fs.style.maxHeight='';fs.scrollTop=0}focus()};fs.onclick=toggle;zoom.onclick=toggle;window.addEventListener('resize',focus);window.addEventListener('load',()=>requestAnimationFrame(()=>{const params=new URLSearchParams(location.search);if((params.has('sim')||params.has('zoom'))&&!(window.__H??location.hash)&&box===$('.sim')){const section=box.closest('.sec,.card');if(window.lessonNav.layout==='deck')window.goCard($$('.card').indexOf(section)+1);else section.scrollIntoView({block:'start',behavior:'instant'})}focus()}));window.addEventListener('lesson:navigate',()=>requestAnimationFrame(focus));
+  const log=$('.log',box),narr=$('.narr',box),radios=$$('input[type=radio]',box),spd=$('input[type=range]',box),play=$('[data-a=play]',box);
+  let i=0,timer=null,predicted=!spec.predict;const prediction=document.createElement('div');if(spec.predict){prediction.className='prediction callout';prediction.innerHTML='<p>先预测：'+esc(spec.predict)+'</p><label>你的判断<textarea rows="2"></textarea></label><button class="btn sm" data-a="predict">提交预测，再看过程</button>';box.prepend(prediction)};const sel=()=>{const r=radios.find(r=>r.checked);return r?+r.value:-1};const steps=()=>sel()>=0?AL[sel()].steps:spec.steps;
+  const hint=spec.note?esc(spec.note)+'　点「下一步」开始。':'点「下一步」开始。';const reset=()=>{i=0;log.innerHTML='';narr.innerHTML=hint;svg._set(null,null);stop()};
+  const stop=()=>{clearTimeout(timer);timer=null;play.innerHTML=ic('play')+' 自动'};
+  const step=()=>{const S=steps();if(i>=S.length){narr.textContent='流程结束。点「重置」再走一遍。';stop();return false}
+    const s=S[i++];svg._set(s.act,s.edge);focus();if(s.msg){const d=document.createElement('div');d.className='msg '+s.msg.r;
+      d.innerHTML=`<b>${esc(s.msg.n||({user:'用户',asst:'模型',tool:'工具结果',err:'出错',sys:'系统提示词'}[s.msg.r]))}</b>${esc(s.msg.t)}`;log.appendChild(d);log.scrollTop=1e9}
+    narr.innerHTML=`<b>第 ${i}/${S.length} 步</b>　${esc(s.say)}`;return true};
+  const loop=()=>{if(step())timer=setTimeout(loop,+spd.value);else stop()};
+  box.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a==='predict'){predicted=true;prediction.hidden=true;step()}if(a==='step'){stop();if(predicted)step();else prediction.querySelector('textarea').focus()}if(a==='reset')reset();if(a==='play'){if(!predicted){prediction.querySelector('textarea').focus();return}if(timer)stop();else{play.innerHTML=ic('pause')+' 暂停';loop()}}};
+  narr.innerHTML=hint;radios.forEach(r=>r.onchange=reset);
+  const P=new URLSearchParams(location.search);if(P.get('alt')&&radios[+P.get('alt')]){radios[+P.get('alt')].checked=true}for(let n=+P.get('sim')||0;n>0;n--)step();if(P.get('sim')){predicted=true;prediction.hidden=true}if(P.get('zoom')){fs.classList.add('zoom');zoom.setAttribute('aria-pressed','true');zoom.innerHTML=ic('zoom-out')+' 返回全图'} /* 自查用：?sim=5&alt=1&zoom=1 */
+});
+
+/* ---------- bars：横向条形图 ----------
+ data-bars = {unit, items:[{l,v,c?:blue|amber|green|red,note?}], caption?}  数字必须来自原文 */
+component('.bars',box=>{const B=data(box,'bars'),mx=Math.max(1,...B.items.filter(i=>i.v!=null).map(i=>i.v));
+  box.innerHTML=B.items.map(i=>`<div class="bar ${i.c||''}"><span class="bl">${esc(i.l)}</span>${i.v==null?`<span class="bmiss">${esc(i.miss||'原文未给数字')}</span>`:`<span class="bt"><i style="width:${(i.v/(B.axis==='independent'?Math.max(1,i.v):mx)*100).toFixed(1)}%"></i></span><span class="bv">${esc(i.v)}${esc(i.unit||B.unit||'')}</span>`}${i.note?`<span class="bn">${esc(i.note)}</span>`:''}</div>`).join('')+(B.caption?`<div class="bc">${esc(B.caption)}</div>`:'')});
+
+/* ---------- quiz：页内小测 ----------
+ data-quiz = [{q,opts:[...],a:正确下标,why,back:答错时回到第几张卡片}] */
+component('.quiz,.checkpoint',box=>{
+  const checkpoint=box.classList.contains('checkpoint');box.classList.add('quiz');const raw=data(box,checkpoint?'checkpoint':'quiz'),Q=Array.isArray(raw)?raw:[raw],P=new URLSearchParams(checkpoint?'':location.search);
+  let k=Math.max(0,Math.min(Q.length-1,(parseInt(P.get('q'))||1)-1));
+  const answers=Q.map(()=>({first:null,selected:null,retries:0}));
+  const score=()=>answers.filter((s,i)=>s.first===Q[i].a).length;
+  const complete=()=>answers.every(s=>s.selected!==null);
+  const reviewButton=i=>{
+    const target=window.lessonNav.layout==='deck'?$$('.card')[Q[i].back-1]:document.getElementById('s'+Q[i].back);
+    const title=target.dataset.toc||$('h2,h1,h3',target)?.textContent||'相关内容';
+    return `<button class="btn sm" data-review="${i}">回看：${esc(title)}</button>`;
+  };
+  function summary(){
+    const wrong=answers.map((s,i)=>s.first!==Q[i].a?i:-1).filter(i=>i>=0);
+    const recovered=wrong.filter(i=>answers[i].selected===Q[i].a).length;
+    box.innerHTML=`<div class="qt">小测总结</div><p>首次得分：${score()} / ${Q.length}。重试答对：${recovered} 题。</p>
+      <div>${wrong.length?wrong.map(i=>`<p>第 ${i+1} 题：${esc(Q[i].q)} ${reviewButton(i)} <button class="btn sm" data-question="${i}">回到此题</button></p>`).join(''):'没有首次错题。'}</div>
+      <p>用自己的话复述这页的核心机制，再举一个新场景。</p><label>你的复述<textarea class="retelling" rows="3"></textarea></label><button class="btn sm" data-copy-result="1">${ic("copy")} 复制学习结果 JSON</button><button class="btn sm" data-question="0">查看作答</button>`;
+  }
+  function render(){const q=Q[k],s=answers[k];
+    box.innerHTML=`<div class="qn">第 ${k+1} / ${Q.length} 题 ${checkpoint?'· 不计分':'· 首次答对 '+score()}</div><div class="qt">${esc(q.q)}</div>
+      ${q.opts.map((o,j)=>`<button class="opt ${s.selected===null?'':j===s.selected?(j===q.a?'ok':'no'):''}" data-j="${j}" aria-pressed="${j===s.selected}">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join('')}
+      <div class="fb" aria-live="polite">${s.selected===null?'':s.selected===q.a?ic('check')+' 对。'+esc(q.why):ic('x')+' 不对。先回去看看，或再试一次。'}
+      ${s.selected!==null&&s.selected!==q.a?reviewButton(k)+' <button class="btn sm" data-retry="1">再试一次</button>':''}</div>
+      <div class="nav"><button class="btn sm" data-n="-1" ${k?'':'disabled'}>上一题</button>
+      <button class="btn sm main" data-n="1" ${s.selected===null?'disabled':''}>${checkpoint?'完成检查':k===Q.length-1?'查看总结':'下一题'}</button></div>`;
+  }
+  box.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.review!==undefined){const i=+t.dataset.review;window.lessonNav.go(Q[i].back);
+      let ret=$('#quiz-return');if(!ret){ret=document.createElement('button');ret.id='quiz-return';ret.className='btn sm';document.body.appendChild(ret)}
+      ret.textContent='回到小测';ret.onclick=()=>{window.lessonNav.returnTo(box);ret.remove()};return;
+    }
+    if(t.dataset.copyResult!==undefined){const result={path:location.pathname,firstScore:score(),total:Q.length,answers:answers.map((s,i)=>({question:i+1,first:s.first,selected:s.selected,retries:s.retries,wrong:s.first!==Q[i].a,review:'#s'+Q[i].back})),retelling:$('.retelling',box).value};window.lessonCopy(JSON.stringify(result,null,2),t);return}
+    if(t.dataset.question!==undefined){k=+t.dataset.question;render();return}
+    if(t.dataset.retry){answers[k].selected=null;answers[k].retries++;render();return}
+    if(t.dataset.n){if(checkpoint&&+t.dataset.n===1){box.querySelector('.nav').hidden=true;return}if(k===Q.length-1&&+t.dataset.n===1){if(complete())summary();else{k=answers.findIndex(s=>s.selected===null);render()}return}k+=+t.dataset.n;render();return}
+    if(t.dataset.j===undefined||answers[k].selected!==null)return;
+    const j=+t.dataset.j;answers[k].selected=j;if(answers[k].first===null)answers[k].first=j;render();const nv=$('.nav',box);nv&&nv.scrollIntoView&&nv.scrollIntoView({block:'nearest'});
+  };
+  render();
+  const pk=P.get('pick'),pick=pk==='wrong'?Q[k].opts.findIndex((_,i)=>i!==Q[k].a):pk!==null&&/^\d+$/.test(pk)?+pk:-1;
+  if(pick>=0&&$$('.opt',box)[pick])$$('.opt',box)[pick].click();
+
+});
+
+})();
+</script><script>/* End-of-build readiness marker, used by the screenshot harness. */
+document.querySelector('.theme-toggle').onclick=window.__tt;
+window.__lessonReady=true;
+</script><script>/* ---------- 学完了：点一下记为已学完（存在本机浏览器） ---------- */
+(function(){if(window.__finish)return;window.__finish=1;
+if(!document.querySelector('.deck'))return;
+const st=document.createElement('style');st.textContent=`.fin-btn{position:fixed;right:16px;bottom:76px;z-index:50;padding:10px 16px;border-radius:999px;border:0;background:#16a34a;color:#fff;font:600 15px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}.fin-btn.done{background:#e5e7eb;color:#166534}`;document.head.appendChild(st);
+const p=n=>String(n).padStart(2,'0');
+const doneKeys=()=>{const out=new Set();const seed=location.pathname;const vs=new Set([seed]);if(seed.endsWith('/index.html')){const d=seed.slice(0,-10);vs.add(d);vs.add(d.replace(/\/$/,'')||'/')}else if(seed.endsWith('/')){vs.add(seed+'index.html');vs.add(seed.replace(/\/$/,'')||'/')}else if(!/\.[a-z0-9]+$/i.test(seed)){vs.add(seed+'/');vs.add(seed+'/index.html')}for(const u of vs){out.add(u);const m=u.match(/^(.*)\/courses\/(.+)$/);if(m)out.add(m[1]+'/'+m[2]);const m2=u.match(/^(.*)\/(cs146s)\/(.+)$/);if(m2&&!u.includes('/courses/'))out.add(m2[1]+'/courses/'+m2[2]+'/'+m2[3])}return[...out]};
+const getDone=()=>{for(const k of doneKeys()){const d=localStorage.getItem('done:'+k);if(d)return d}return null};
+const setDone=v=>{for(const k of doneKeys())localStorage.setItem('done:'+k,v)};
+const clearDone=()=>{for(const k of doneKeys())localStorage.removeItem('done:'+k)};
+const b=document.createElement('button');b.className='fin-btn';document.body.appendChild(b);
+const show=()=>{const d=getDone();b.classList.toggle('done',!!d);b.textContent=d?'✓ 已学完 '+d:'✓ 学完了';b.title=d?'再点一下取消':''};show();
+b.onclick=()=>{if(getDone()){if(confirm('取消「已学完」记录？'))clearDone()}else{const x=new Date();setDone(x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate()))}show()};
+})();
+</script></body></html>
