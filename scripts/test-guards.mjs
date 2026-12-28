@@ -95,6 +95,7 @@ function expectFail(label, mutate, re, { prebuild = false } = {}) {
       // 让正常构建确实需要改写、补建和删除文件，避免「跳过未变」掩盖晚校验。
       fs.appendFileSync(path.join(dir, 'data/review.json'), '\n');
       fs.appendFileSync(path.join(dir, 'index.html'), '\n');
+      fs.unlinkSync(path.join(dir, 'data/atlas.json'));
       fs.unlinkSync(path.join(dir, 'glossary.html'));
       fs.writeFileSync(path.join(dir, 'data/digest/2000-01-01.json'), '{}');
     }
@@ -133,6 +134,21 @@ expectFail('复习排期会丢失完成记录', d => edit(d, 'review.json', j =>
     assert.equal(r.status, 0, r.stderr);
     assert.ok(!fs.existsSync(stale), '成功构建应删除过期汇总');
     assert.ok(fs.existsSync(path.join(dir, 'data/digest/2026-11-02.json')));
+    const atlas = JSON.parse(fs.readFileSync(path.join(dir, 'data/atlas.json'), 'utf8'));
+    assert.ok(atlas.some(g => g.items.some(i => i.href === 'digest/2026-11-02.html' && i.meta.includes('1 期'))));
+    // 各层页面共用内容版本，页首脚本必须在 body 前同步执行。
+    const version = text => createHash('sha256').update(text).digest('hex').slice(0, 10);
+    const css = fs.readFileSync(path.join(dir, 'assets/site.css'), 'utf8');
+    const js = fs.readFileSync(path.join(dir, 'assets/vp-head.js'), 'utf8');
+    for (const file of ['index.html', 'digest/2026-11-02.html', 'courses/cs146s/index.html']) {
+      const html = fs.readFileSync(path.join(dir, file), 'utf8');
+      const head = html.split('</head>')[0];
+      const root = '../'.repeat(file.split('/').length - 1);
+      assert.ok(head.includes(`<link rel="stylesheet" href="${root}assets/site.css?v=${version(css)}">`), file);
+      assert.ok(head.includes(`<script src="${root}assets/vp-head.js?v=${version(js)}"></script>`), file);
+      assert.doesNotMatch(head, /window\.__ATLAS/, file);
+      assert.ok(!head.includes(css) && !head.includes(js), file);
+    }
     const after = JSON.parse(fs.readFileSync(path.join(dir, 'data/review.json'), 'utf8'));
     assert.ok(after.queue.length >= before.queue.length, '不能删队列条目，否则学完写不上去');
     for (const q of before.queue) {
