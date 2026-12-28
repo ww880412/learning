@@ -134,8 +134,10 @@ execFileSync(process.execPath, ['scripts/check-lesson-scripts.mjs'], { cwd: ROOT
     const ghTag = '<script src="assets/gh.js" defer></script>';
     const progTag = '<script src="assets/progress.js" defer></script>';
     const item = { id: 'test-lesson', column: 'courses', label: '测试', title: '临时学习页', status: '未开始', href: 'lesson.html' };
-    const dated = { ...item, id: 'test-dated', href: 'dated.html', start: '2026-12-01' };
-    edit(dir, 'items.json', j => j.items.push(item, dated, { ...dated, id: 'test-missing', href: 'missing.html' }));
+    const dated = { ...item, group: 'cs146s', id: 'test-dated', href: 'dated.html', start: '2026-12-01' };
+    edit(dir, 'items.json', j => j.items.push(item, dated,
+      { ...dated, id: 'test-missing', href: 'missing.html' },
+      { ...dated, id: 'test-external', href: 'https://example.org/schedule' }));
     fs.writeFileSync(page, ghTag + progTag);
     fs.writeFileSync(path.join(dir, dated.href), ghTag + progTag);
     const build = run('build.mjs');
@@ -144,6 +146,21 @@ execFileSync(process.execPath, ['scripts/check-lesson-scripts.mjs'], { cwd: ROOT
     assert.deepEqual(queue.slice(-2), [{ item: item.id, reviews: [] }, { item: dated.id, start: dated.start, reviews: [] }]);
     assert.ok(!queue.some(q => q.item === 'test-missing'));
     assert.doesNotMatch(fs.readFileSync(path.join(dir, 'review.md'), 'utf8'), /undefined/);
+
+    // 临时站只有这两个本地页。即使填了 start，未开始的学习页也不进「继续学」。
+    const html = file => fs.readFileSync(path.join(dir, file), 'utf8');
+    assert.ok(html('glossary.html').includes('<b>2</b><span>篇学习页</span>'));
+    assert.ok(html('courses/index.html').includes('href="../lesson.html">打开阅读 →</a>'));
+    const course = html('courses/cs146s/index.html');
+    assert.ok(course.includes('href="../../dated.html">开始学 →</a>'));
+    assert.ok(course.includes('href="https://example.org/schedule" target="_blank" rel="noopener">官方资料 →</a>'));
+    assert.deepEqual(JSON.parse(html('index.html').match(/const TD=(.*?);const p=/)[1]).cont, []);
+
+    // 目录还没更新时，用户实际学完的记录优先。
+    edit(dir, 'review.json', j => { j.queue.find(q => q.item === dated.id).learned = '2026-12-02'; });
+    const rebuilt = run('build.mjs');
+    assert.equal(rebuilt.status, 0, rebuilt.stderr);
+    assert.ok(html('courses/cs146s/index.html').includes('href="../../dated.html">复习 →</a>'));
 
     // 临时站只保留待测条目，避免依赖真实学习页。
     edit(dir, 'items.json', j => { j.items = [item]; });
