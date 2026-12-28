@@ -2,12 +2,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const DEFAULT_LIMIT_MB = 1600; // B2 迁走海报 PNG 后改为 950
-const limit = Number(process.env.SITE_SIZE_LIMIT_MB || DEFAULT_LIMIT_MB);
-if (!Number.isFinite(limit) || limit <= 0) {
+const DEFAULT_LIMIT_MB = 950;
+const requested = Number(process.env.SITE_SIZE_LIMIT_MB || DEFAULT_LIMIT_MB);
+if (!Number.isFinite(requested) || requested <= 0) {
   console.error('SITE_SIZE_LIMIT_MB 必须是正数');
   process.exit(1);
 }
+const limit = Math.min(requested, DEFAULT_LIMIT_MB);
 
 function bytes(dir) {
   let total = 0;
@@ -21,8 +22,8 @@ function bytes(dir) {
 }
 
 const size = bytes(path.resolve(import.meta.dirname, '..')) / (1024 ** 2);
-console.log(`工作区站点体积（不含 .git）：${size.toFixed(2)} MB，上限 ${limit} MB`);
-if (size > limit) {
-  console.error('站点体积超出预算');
+console.log(`工作区站点体积（不含 .git）：${size.toFixed(2)} MB，必须小于 ${limit} MB`);
+if (size >= limit) {
+  console.error('站点体积达到或超出预算');
   process.exitCode = 1;
 }

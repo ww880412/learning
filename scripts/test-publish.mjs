@@ -73,6 +73,7 @@ try {
   }
   const publishEnv = work => ({
     ...process.env, XB_REPO: work, LEARNING_ROOT: work,
+    X_POSTERS_PNG_ARCHIVE: path.join(tmp, 'png-archive'),
     LEARNING_PUBLISH_LOCK: path.join(tmp, 'publish.lock'), PYTHONDONTWRITEBYTECODE: '1',
   });
   function checkRetained(work, section) {
@@ -109,6 +110,17 @@ try {
     assert.match(r.stderr, /停止发布/); assert.match(r.stdout + r.stderr, /data\/concepts\.json/, '应报出坏的是哪个文件');
     assert.equal(o.head(), before, 'X 海报：构建失败时 origin/main 不应有新提交');
     checkRetained(o.work, 'x-posters');
+    const gallery = path.join(o.work, 'x-posters');
+    for (const file of fs.readdirSync(gallery, { recursive: true })) {
+      assert.doesNotMatch(file, /\.png$/i, '公开海报目录不应出现 PNG');
+      if (!file.endsWith('.html')) continue;
+      const page = path.join(gallery, file);
+      const html = fs.readFileSync(page, 'utf8');
+      assert.doesNotMatch(html, /(?:href|src)="[^"]*\.png(?:[?#]|")/i, file);
+      for (const [, url] of html.matchAll(/(?:href|src)="((?:[\d-]+\/)?img\/[^"]+\.webp)"/g)) {
+        assert.ok(fs.existsSync(path.join(path.dirname(page), url)), file + ' 缺少 ' + url);
+      }
+    }
     console.log('X 海报 publish_gallery.py：坏数据停发并保留生成页 ok');
   } else console.log('跳过 X 海报 publish_gallery.py（box 上没有）');
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
