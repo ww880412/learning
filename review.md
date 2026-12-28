@@ -3,7 +3,7 @@
 > 由 build.mjs 从 data/review.json 生成，不要手改本文件。
 > 跨设备以本文件为准。`learned` 是「学完了」的北京日期，点学完不会自动排复习。只有 `joined`（用户点「加入复习」的北京日期）存在时才有 `reviews`。间隔 1、3、7、14、30 天，从 `joined` 当天算起，不从学完日算。取消复习会去掉 `joined` 和 `reviews`，留下 `joinAt`，`learned` 保留。
 > 浏览器：`done:<路径>` 只记学完；`rev-join:<条目 id>` 是待上传的加入或取消（`{joined, at}`）；`rev-op:<条目 id>` / `rev-done:<条目 id>` 只作用在已经加入的条目上。没加入的旧操作不会把复习写回来。有令牌时这些操作写入 `data/review.json`。勾完的那一行当天还留在「今日」里，算进「已看」，第二天消失。地址加 `?today=YYYY-MM-DD` 可以自查。
-> 内容 bot 加新篇时写 `{item, start, reviews: []}`，不要写 `joined`，不要预填 `reviews`。构建会把没有 `joined` 的 `reviews` 清掉。
+> 内容 bot 加新篇时写 `{item, start, reviews: []}`，没有开始日期就省略 `start`。不要写 `joined`，不要预填 `reviews`。构建会把没有 `joined` 的 `reviews` 清掉。
 
 | 内容 | 学完 | 加入复习 | 开始 | 第 1 天 | 第 3 天 | 第 7 天 | 第 14 天 | 第 30 天 |
 |---|---|---|---|---|---|---|---|---|
@@ -105,3 +105,19 @@
 | Addy Osmani Addy Osmani：我怎样用 Claude Code 做完整应用 | — | — | 2026-12-27 | — | — | — | — | — |
 | Addy Osmani · 专题总览 专题总览：Addy Osmani 的 Agent 时代人机协作 8 讲 | — | — | 2026-12-27 | — | — | — | — | — |
 | Prayag Prayag：给 Claude Code 搭一套能自己验证并开草稿 PR 的闭环 | — | — | 2026-12-28 | — | — | — | — | — |
+| L02 AI Agent-2：Context Engineering、Agent 互动、对学术研究的冲击 | — | — | — | — | — | — | — | — |
+| L03 加快语言模型生成速度：Flash Attention + KV Cache | — | — | — | — | — | — | — | — |
+| L04 Positional Embedding：Sinusoidal、ALiBi、RoPE、长度外推与 NoPE/DroPE | — | — | — | — | — | — | — | — |
+| L05 Harness Engineering：驾驭模型的缰绳 | — | — | — | — | — | — | — | — |
+| L06 Self-Correction：改 Inference / Harness / 模型参数 | — | — | — | — | — | — | — | — |
+| L07 人工智慧能否自我成長（上）：自己订 Loss、训弱模型 | — | — | — | — | — | — | — | — |
+| L08 人工智慧能否自我成長（下）：改进 Harness 与学会学习 | — | — | — | — | — | — | — | — |
+| L01 导论：从语言模型到自我进化的 AI | — | — | — | — | — | — | — | — |
+| L02 Context evolution 1：Prompt optimization · Memory, tools, knowledge | — | — | — | — | — | — | — | — |
+| L03 Context evolution 2：LLMs as optimizers · LLMs for discovery | — | — | — | — | — | — | — | — |
+| L04 Harness evolution 1：Harness components · Agent memory · Tool and skill evolution | — | — | — | — | — | — | — | — |
+| L05 Harness evolution 2：Multi-agent systems · Multi-agent evolution · Harness engineering tutorial | — | — | — | — | — | — | — | — |
+| Tw93 Tw93 的 20 条 AI Coding 规则，和评论区推荐 | — | — | — | — | — | — | — | — |
+| 合集 Grok Bot 上手合集：入门、找模板、搭团队、进阶与风险 | — | — | — | — | — | — | — | — |
+| Addy Osmani Addy Osmani：Agent 替你干活时，怎样保住自己的批判性思维 | — | — | 2026-11-03 | — | — | — | — | — |
+| W11 Proactive Agents——Agent 何时该自己出手 | — | — | 2026-12-07 | — | — | — | — | — |
