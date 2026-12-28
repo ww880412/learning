@@ -121,3 +121,4 @@
 | 合集 Grok Bot 上手合集：入门、找模板、搭团队、进阶与风险 | — | — | — | — | — | — | — | — |
 | Addy Osmani Addy Osmani：Agent 替你干活时，怎样保住自己的批判性思维 | — | — | 2026-11-03 | — | — | — | — | — |
 | W11 Proactive Agents——Agent 何时该自己出手 | — | — | 2026-12-07 | — | — | — | — | — |
+| RonnyHe RonnyHe：从黎曼猜想到 Always-on Universal Agent | — | — | 2026-12-28 | — | — | — | — | — |
