@@ -47,7 +47,7 @@ node build.mjs
 
 ## 加一篇学习页
 1. 用 `/workspace/skills-src/xuexi-template/build.sh` 做好学习页，放到对应栏目目录（公开课放 `courses/<课程>/`，其他一篇一个目录）。
-2. 在 `data/items.json` 的 `items` 里加一条：`id, column, group(公开课填课程 id), order, label, title, href, preview, status(进行中/已学/待小测), start(YYYY-MM-DD), note, source`。节数不用写：build.mjs 从学习页里数 `<section class="sec">` 自动算。新课程还要在 `groups` 里加一条。
+2. 在 `data/items.json` 的 `items` 里加一条，填写 `id, column, group(公开课填课程 id), order, label, title, href, preview, status, start(YYYY-MM-DD), note, source`。内容 bot 把 `href` 写成站内学习页的相对路径，只有官方资料时填原文链接。还没开始学就写 `status: "未开始"`，可省略 `start`。开始学后写 `status: "进行中"` 和实际开始日。发布学习页时保留已有进度。构建会自动判断页面是否已制作，并从学习页的 `<section class="sec">` 统计节数。新课程还要在 `groups` 里加一条。
 3. 涉及的概念：在 `data/concepts.json` 给已有概念的 `refs` 加 `{"item":"…","card":卡片号,"note":"…"}`，或新增概念（定义只写学习页/原文里有的内容）。
 4. `node build.mjs`。新篇进入复习队列，但不会自动排复习；用户在学习页点「加入复习」之后才按第 1、3、7、14、30 天排。
 
@@ -72,12 +72,15 @@ node build.mjs
 
 ## 学习状态体系
 
-由 `build.mjs` 的 `stateOf()` 按 `data/items.json` 和 `data/review.json` 自动算出，不要手写状态标签。
+每条内容分开判断页面和学习进度。
+
+- **页面是否制作**由 `build.mjs` 根据 `href` 派生布尔字段 `pageReady`，无需写入 `data/items.json`。只有指向站内实际存在的公开 HTML 学习页才为真。外链、缺失文件和精读版 `*-close.html` 都不计入学习页。学习页计数、列表入口和补空复习队列共用这个判断。
+- **学习进度**由 `stateOf()` 综合条目的 `status` 和 `data/review.json` 计算。已有学完记录优先。兼容旧数据，未学完时除 `"未开始"` 外的旧状态仍按进行中处理。仅有 `start` 日期不会覆盖 `"未开始"`。首页「继续学」只选有站内学习页且进行中的条目。
 
 | 状态 | 颜色 | 规则 |
 |---|---|---|
-| 未开始 | 灰 | 条目 `status: "未开始"`，还没有学习页（只列官方资料） |
-| 进行中 | 蓝 | 学习页已上线，还没点「学完了」 |
+| 未开始学 | 灰 | 条目 `status: "未开始"` 且没有学完记录。有学习页可点「开始学」或「打开阅读」，只有外链时可点「官方资料」或「看原文」 |
+| 进行中 | 蓝 | 条目 `status: "进行中"`，还没点「学完了」 |
 | 已学完 | 绿 | 点过学习页底部的「学完了」：`review.json` 里有 `learned`，或这台浏览器有 `done:<路径>`（页面打开时补上）。小测、复述不影响状态（2026-10-26 定） |
 | 已掌握 | 紫 | 已学完，**且** 加入复习后第 14 天 `done: true`，期间没有因答错重置（`reset` 为空或 0）。没加入复习就不会是已掌握 |
 

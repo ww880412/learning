@@ -41,21 +41,16 @@ const DSH = fs.existsSync(path.join(ROOT, 'data', 'dsh-plugins.json')) ? J('dsh-
 const RADAR = fs.existsSync(path.join(ROOT, 'data', 'radar.json')) ? J('radar.json') : null;
 const dshVerified = DSH ? DSH.verify.reduce((n, g) => n + g.rows.length, 0) : 0;
 const INTERVALS = [1, 3, 7, 14, 30];
-// 展示仍按 status 区分待学条目。复习队列单独按站内学习页是否存在补齐。
-const isPage = i => i.status !== '未开始';
-const pages = items.filter(isPage);
-// ---- 状态体系（规则见 README.md）----
-// 未开始：没有学习页；进行中：学习页已上线，还没点「学完了」；已学完：点过学习页的「学完了」（review.json 里有 learned，
+// ---- 学习进度（规则见 README.md）----
+// status 只区分是否开始学。点过「学完了」优先于目录中的初始状态（review.json 里有 learned，
 // 或这台浏览器有 done:<路径>，页面脚本会补上）；已掌握：已学完，且用户加入复习后第 14 天复习已完成（day 14 done=true），没有重置（item.reset 为空/0）。
 // 小测（quiz）和复述（retell）只是学习记录，不再决定状态（2026-10-26 王玮定：「已学完」按「学完了」按钮算）。
 const STATES = ['未开始', '进行中', '已学完', '已掌握'];
 const STATE_CLS = { '未开始': '', '进行中': 'blue', '已学完': 'green', '已掌握': 'purple' };
-let reviewRef = null;
 function stateOf(it) {
-  if (!isPage(it)) return '未开始';
-  const q = reviewRef?.queue.find(x => x.item === it.id);
-  if (!q || !q.learned) return '进行中';
-  if (q && q.reviews.some(r => r.day === 14 && r.done) && !it.reset) return '已掌握';
+  const q = review.queue.find(x => x.item === it.id);
+  if (!q?.learned) return it.status === '未开始' ? '未开始' : '进行中';
+  if (q.reviews.some(r => r.day === 14 && r.done) && !it.reset) return '已掌握';
   return '已学完';
 }
 
@@ -169,10 +164,11 @@ for (const q of review.queue) {
     });
   }
 }
+// pageReady 只在构建时派生。已有复习记录的条目也要检查文件，目录、入口和补队列共用这个结果。
 for (const it of items) {
-  if (review.queue.some(q => q.item === it.id)) continue;
   const file = lessonPath(it.href);
-  if (!file || !siteFile(ROOT, file)) continue;
+  it.pageReady = !!(file && siteFile(ROOT, file));
+  if (!it.pageReady || review.queue.some(q => q.item === it.id)) continue;
   review.queue.push({ item: it.id, ...(it.start ? { start: it.start } : {}), reviews: [] });
 }
 fs.writeFileSync(reviewPath, JSON.stringify(review, null, 2) + '\n');
@@ -195,7 +191,8 @@ fs.writeFileSync(reviewPath, JSON.stringify(review, null, 2) + '\n');
     }
   }
 }
-reviewRef = review;
+const pages = items.filter(it => it.pageReady);
+const startedPage = it => it.pageReady && stateOf(it) !== '未开始';
 
 // ---- 工具 ----
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -234,7 +231,7 @@ function page(file, title, active, body, script = '', extraHead = '') {
 <nav class="mobile-dock" aria-label="手机主导航"><a class="dock-item${active === 'home' ? ' is-active' : ''}" href="${r('index.html')}"${active === 'home' ? ' aria-current="page"' : ''}>${DOCK_SUN_SVG}<span>今日</span></a><a class="dock-item${active === 'courses' ? ' is-active' : ''}" href="${r('courses/index.html')}"${active === 'courses' ? ' aria-current="page"' : ''}>${ic('graduation-cap', 16, 'ic')}<span>公开课</span></a><a class="dock-item${isDaily ? ' is-active' : ''}" href="${r(latestDigestHref)}"${isDaily ? ' aria-current="page"' : ''}>${ic('calendar', 16, 'ic')}<span>日更</span></a><button type="button" class="dock-item" data-open-atlas>${DOCK_GRID_SVG}<span>全站</span></button></nav>${script ? `<script>${script}</script>` : ''}<script>var __R='${r('index.html')}',__I=${JSON.stringify(Object.fromEntries(items.map(i=>[i.id,[i.href,stateOf(i)]]))).replace(/</g,'\\u003c')};(function(){const DONE=['已学完','已掌握'];const LP=new Set();const doneExpand=u=>{const out=[],vs=new Set([u]);if(u.endsWith('/index.html')){const d=u.slice(0,-10);vs.add(d);vs.add(d.replace(/\\/$/,'')||'/')}else if(u.endsWith('/')){vs.add(u+'index.html');vs.add(u.replace(/\\/$/,'')||'/')}else if(!/\\.[a-z0-9]+$/i.test(u)){vs.add(u+'/');vs.add(u+'/index.html')}for(const x of vs){out.push(x);const m=x.match(/^(.*)\\/courses\\/(.+)$/);if(m)out.push(m[1]+'/'+m[2]);const m2=x.match(/^(.*)\\/(cs146s)\\/(.+)$/);if(m2&&!x.includes('/courses/'))out.push(m2[1]+'/courses/'+m2[2]+'/'+m2[3])}return[...new Set(out)]};const doneHit=h=>{const keys=[];const add=u=>{for(const k of doneExpand(u))if(!keys.includes(k))keys.push(k)};try{add(new URL(h,new URL(__R,location.href)).pathname)}catch(e){}try{add(new URL(h,location.href).pathname)}catch(e){}for(const k of keys){if(LP.has(k))return 1;const d=localStorage.getItem('done:'+k);if(d)return d}return null};const st=id=>{const v=__I[id];if(!v)return null;let s=v[1];if(s!=='已掌握'&&!/^https?:/.test(v[0])){try{if(doneHit(v[0]))s='已学完'}catch(e){}}return s};const go=()=>{document.querySelectorAll('a[href]').forEach(a=>{const d=doneHit(a.getAttribute('href'));if(!d)return;const box=a.closest('.row,.card');if(!box)return;const t=box.querySelector('.tag.st');if(t&&!/已掌握/.test(t.textContent)){t.textContent='已学完';t.className='tag st green'}});document.querySelectorAll('[data-doing]').forEach(g=>{const dn=[];g.querySelectorAll('a.card').forEach(a=>{try{if(doneHit(a.getAttribute('href')))dn.push(a)}catch(e){}});if(!dn.length)return;const w=document.createElement('div');w.innerHTML='<div class="kicker">已学完 <span class="n">'+dn.length+'</span></div><div class="sub">加入复习后，到了复习日会出现在首页「今日」</div><div class="grid wide"></div>';const gd=w.querySelector('.grid');dn.forEach(a=>{a.querySelectorAll('.meta span').forEach(x=>{if(/开始学/.test(x.textContent))x.textContent='复习 →'});gd.appendChild(a)});g.after(...w.childNodes);if(!g.querySelector('a.card'))g.outerHTML='<div class="empty"><b>现在没有进行中的内容</b></div>'});document.querySelectorAll('[data-ids]').forEach(el=>{const ss=el.dataset.ids.split(',').filter(Boolean).map(st).filter(Boolean);const n=ss.length,c=x=>ss.filter(s=>s===x).length;const k=el.dataset.k,b=el.querySelector('b');if(k==='done'&&b)b.textContent=ss.filter(s=>DONE.includes(s)).length;else if(k==='doing'&&b)b.textContent=c('进行中');else if(k&&k.startsWith('st:')&&b)b.textContent=c(k.slice(3));else if(k==='prog'){const is=el.querySelectorAll('.bar i');const w=x=>(n?x/n*100:0)+'%';if(is.length>=3){is[0].style.width=w(c('已掌握'));is[1].style.width=w(c('已学完'));is[2].style.width=w(c('进行中'))}const sp=el.querySelector(':scope>span');const bb=el.querySelector(':scope>b');if(bb)bb.textContent=(n?Math.round((c('已学完')+c('已掌握'))/n*100):0)+'%';if(sp)sp.textContent='已学完 '+(c('已学完')+c('已掌握'))+'/'+n+(c('已掌握')?' · 已掌握 '+c('已掌握'):'')+(c('进行中')?' · 进行中 '+c('进行中'):'')}})};let ran=0;const once=()=>{if(!ran){ran=1;go()}};/* 已学完＝点过「学完了」：本机 done:<路径>，或仓库 review.json 里的 learned（别的设备点的） */try{const B=new URL(__R,location.href);fetch(new URL('data/review.json?t='+Date.now(),B).href,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{((j&&j.queue)||[]).forEach(q=>{const v=q&&__I[q.item];if(!v||!q.learned||/^https?:/.test(v[0]))return;try{for(const k of doneExpand(new URL(v[0],B).pathname))LP.add(k)}catch(e){}});once()}).catch(once)}catch(e){once()}setTimeout(once,1500)})();</script></body></html>`;
 }
 const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), s); console.log('wrote', f); };
-const statusTag = s => `<span class="tag st ${STATE_CLS[s] ?? ''}">${esc(s)}</span>`;
+const statusTag = s => `<span class="tag st ${STATE_CLS[s] ?? ''}">${s === '未开始' ? '未开始学' : esc(s)}</span>`;
 const tagOf = it => statusTag(stateOf(it));
 const countBy = arr => Object.fromEntries(STATES.map(k => [k, arr.filter(i => stateOf(i) === k).length]));
 const progBar = arr => { const n = arr.length, c = countBy(arr), done = c['已学完'] + c['已掌握']; return `<div class="prog" data-k="prog" data-ids="${arr.map(i=>i.id).join(',')}"><div class="bar"><i class="g" style="width:${n ? c['已掌握'] / n * 100 : 0}%"></i><i class="l" style="width:${n ? c['已学完'] / n * 100 : 0}%"></i><i class="b" style="width:${n ? c['进行中'] / n * 100 : 0}%"></i></div><span>已学完 ${done}/${n}${c['已掌握'] ? ` · 已掌握 ${c['已掌握']}` : ''}${c['进行中'] ? ` · 进行中 ${c['进行中']}` : ''}</span></div>`; };
@@ -529,7 +526,6 @@ const rdPick = (() => {
   const f = 'index.html';
   const md = d => d ? esc(String(d).slice(5).replace('-', '/')) : '';
   const ord = (a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.start || '').localeCompare(b.start || '');
-  const localPage = i => isPage(i) && !/^https?:/.test(i.href || '');
   const colTitle = id => (columns.find(c => c.id === id) || {}).title || '';
   const WD = '日一二三四五六';
   const CHECK_SVG = '<span class="chk-box" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>';
@@ -557,16 +553,16 @@ const rdPick = (() => {
   // 在学公开课数据（供砚墨案头次要项展示真实课程进度）
   const CR = groups.map(G => {
     const all = items.filter(i => i.group === G.id).sort(ord);
-    if (!all.some(isPage)) return null;
+    const pg = all.filter(startedPage);
+    if (!pg.length) return null;
     const n = all.length, cnt = countBy(all), done = cnt['已学完'] + cnt['已掌握'];
-    const pg = all.filter(localPage);
-    const nx = pg.find(i => stateOf(i) === '进行中') || pg.find(i => !['已学完', '已掌握'].includes(stateOf(i))) || pg[0] || null;
+    const nx = pg.find(i => stateOf(i) === '进行中') || pg[0];
     const parts = G.title.split(' · ');
     return { id: G.id, school: parts[0] || G.title, title: G.title, href: `${G.dir}/index.html`, n, done, doing: cnt['进行中'], ids: all.map(i => i.id), nx: nx ? { id: nx.id, label: nx.label, title: nx.title, href: nx.href } : null };
   }).filter(Boolean);
 
-  // 继续学候选：学习页已上线、review.json 还没有 learned（进行中），按开始日从新到旧
-  const contPool = items.filter(i => isPage(i) && stateOf(i) === '进行中').sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')))
+  // 继续学候选：有本地学习页且学习状态为进行中，按开始日从新到旧
+  const contPool = pages.filter(i => stateOf(i) === '进行中').sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')))
     .map(i => ({ id: i.id, href: i.href, title: i.title, label: i.label || '', col: colTitle(i.column), colId: i.column, start: i.start || '', secs: lessonSecs(i), sub: [colTitle(i.column), i.label, i.start ? `${i.start.slice(5).replace('-', '/')} 开始` : '', lessonSecs(i) ? `${lessonSecs(i)} 节` : ''].filter(Boolean).join(' · ') }));
 
   const doneCount = items.filter(i => ['已学完', '已掌握'].includes(stateOf(i))).length;
@@ -971,7 +967,8 @@ for (const c of columns) {
   const allCol = items.filter(i => i.column === c.id);
   const its = pages.filter(i => i.column === c.id);
   const gs = groups.filter(g => g.column === c.id);
-  const pending = items.filter(i => i.column === c.id && !i.group && !isPage(i)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const essays = allCol.filter(i => !i.group);
+  const pending = essays.filter(i => stateOf(i) === '未开始').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const doneN = its.filter(i => ['已学完', '已掌握'].includes(stateOf(i))).length;
   const doingN = its.filter(i => stateOf(i) === '进行中').length;
 
@@ -979,18 +976,18 @@ for (const c of columns) {
 <section class="page-intro">
   <div>
     <h1>${esc(c.title)}</h1>
-    <p class="intro-lead">${esc(c.desc)}${gs.length ? ` 共收录 ${gs.length} 个主题、${allCol.length} 讲（${its.length} 篇已做成学习页）。` : ` 共 ${allCol.length} 篇（${its.length} 篇已做成学习页${pending.length ? `，另有 ${pending.length} 篇待学` : ''}）。`}</p>
+    <p class="intro-lead">${esc(c.desc)}${gs.length ? ` 共收录 ${gs.length} 个主题、${allCol.length} 讲（${its.length} 篇已做成学习页）。` : ` 共 ${allCol.length} 篇（${its.length} 篇已做成学习页）。`}</p>
   </div>
   <div class="intro-stats" aria-label="${esc(c.title)}学习统计">
     ${gs.length ? `<div><b>${gs.length}</b><span>门主题课</span></div>` : `<div><b>${allCol.length}</b><span>篇总计</span></div>`}
     <div><b>${its.length}</b><span>篇学习页</span></div>
     <div class="st-ok" data-k="done" data-ids="${its.map(i => i.id).join(',')}"><b>${doneN}</b><span>已学完</span></div>
     <div class="st-doing" data-k="doing" data-ids="${its.map(i => i.id).join(',')}"><b>${doingN}</b><span>进行中</span></div>
-    ${pending.length ? `<div><b>${pending.length}</b><span>篇未开始</span></div>` : ''}
+    ${pending.length ? `<div><b>${pending.length}</b><span>篇未开始学</span></div>` : ''}
   </div>
 </section>`;
 
-  if (!its.length && !gs.length && !pending.length) {
+  if (!allCol.length && !gs.length) {
     body += emptyBox('还没有内容', `以后学到${esc(c.title)}的内容，会出现在这里。`);
   }
 
@@ -1012,8 +1009,7 @@ for (const c of columns) {
   if (gs.length) {
     body += `<section class="course-ledger" aria-label="全部 ${gs.length} 门主题课">${gs.map(g => {
       const gall = items.filter(i => i.group === g.id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-      const gi = gall.filter(isPage);
-      const gp = gall.filter(i => !isPage(i));
+      const gi = gall.filter(i => i.pageReady);
       const cnt = countBy(gall);
       const gDone = cnt['已学完'] + cnt['已掌握'];
       const gDoing = cnt['进行中'];
@@ -1021,11 +1017,11 @@ for (const c of columns) {
       const parts = g.title.split(' · ');
       const school = parts[0] || g.title;
       const thumbs = gi.filter(i => i.preview).slice(0, 2);
-      const nx = gi.find(i => stateOf(i) === '进行中') || gi[0];
+      const nx = gi.find(i => stateOf(i) === '进行中') || gi.find(startedPage);
       return `<a class="course-entry" href="${rel(f, g.dir + '/index.html')}">
   <div class="ce-code">
     <span class="ce-school">${esc(school)}</span>
-    <span class="ce-term">${n} 讲${gp.length ? ` · ${gp.length} 讲未开始` : ''}</span>
+    <span class="ce-term">${n} 讲${cnt['未开始'] ? ` · ${cnt['未开始']} 讲未开始学` : ''}</span>
   </div>
   <div class="ce-body">
     <h2 class="ce-title">${esc(g.title)}</h2>
@@ -1045,18 +1041,19 @@ for (const c of columns) {
   }
 
   // 散篇与待学：V4 可筛选文选目录（最新开始在前）
-  const loose = its.filter(i => !i.group).sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')) || (b.order ?? 0) - (a.order ?? 0));
+  const loose = essays.filter(i => stateOf(i) !== '未开始').sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')) || (b.order ?? 0) - (a.order ?? 0));
   const combined = [...loose, ...pending];
   if (combined.length) {
     const looseDone = loose.filter(i => ['已学完', '已掌握'].includes(stateOf(i))).length;
     const looseDoing = loose.filter(i => stateOf(i) === '进行中').length;
     const rowHtml = it => {
       const st = stateOf(it);
-      const isP = isPage(it);
-      const cat = !isP ? 'todo' : (['已学完', '已掌握'].includes(st) ? 'done' : 'doing');
+      const cat = st === '未开始' ? 'todo' : (['已学完', '已掌握'].includes(st) ? 'done' : 'doing');
       const href = /^https?:/.test(it.href) ? it.href : rel(f, it.href);
       const extAttr = /^https?:/.test(it.href) ? ' target="_blank" rel="noopener"' : '';
-      const secs = isP ? lessonSecs(it) : 0;
+      const start = st !== '未开始' && it.start;
+      const secs = it.pageReady && start ? lessonSecs(it) : 0;
+      const date = start ? `开始于 ${esc(start)}${secs ? ` · ${secs} 节` : ''}` : esc(it.date);
       const note = cleanNote(it.note);
       const hay = `${it.label || ''} ${it.title || ''} ${note} ${st}`;
       return `<article class="essay-row row${it.preview ? ' has-thumb' : ''}" data-filter-item data-cats="${cat}" data-hay="${esc(hay)}">
@@ -1065,20 +1062,20 @@ for (const c of columns) {
     <div class="essay-row-meta">
       <span class="essay-author">${esc(it.label)}</span>
       ${statusTag(st)}
-      ${it.start ? `<span class="tnum">开始于 ${esc(it.start)}${secs ? ` · ${secs} 节` : ''}</span>` : (it.date ? `<span class="tnum">${esc(it.date)}</span>` : '')}
+${date ? `      <span class="tnum">${date}</span>` : ''}
     </div>
     <h3><a href="${esc(href)}"${extAttr}>${esc(it.title)}</a></h3>
     ${note ? `<p class="essay-desc">${esc(note)}</p>` : ''}
   </div>
   <div class="syl-actions">
-    ${isP ? `<button type="button" class="rev-join" data-item="${esc(it.id)}">加入复习</button>` : ''}
-    <a class="text-link" href="${esc(href)}"${extAttr}>${isP ? (['已学完', '已掌握'].includes(st) ? '复习 →' : '打开阅读 →') : '看原文 →'}</a>
+    ${it.pageReady && cat !== 'todo' ? `<button type="button" class="rev-join" data-item="${esc(it.id)}">加入复习</button>` : ''}
+    <a class="text-link" href="${esc(href)}"${extAttr}>${it.pageReady ? (['已学完', '已掌握'].includes(st) ? '复习 →' : '打开阅读 →') : '看原文 →'}</a>
   </div>
 </article>`;
     };
     body += `<section data-filter-scope aria-labelledby="h-col-list" style="margin-top:${gs.length ? '44px' : '0'}">
   <div class="sec-head">
-    <h2 id="h-col-list">文选目录 <span class="sec-sub">${loose.length} 篇学习页${pending.length ? ` + ${pending.length} 篇待学` : ''}</span></h2>
+    <h2 id="h-col-list">文选目录 <span class="sec-sub">${essays.filter(i => i.pageReady).length} 篇学习页</span></h2>
     <span class="quiet-link tnum" data-filter-count>显示 ${combined.length} / ${combined.length}</span>
   </div>
   <div class="catalogue-controls">
@@ -1086,7 +1083,7 @@ for (const c of columns) {
       <button type="button" class="filter-tab" data-filter-tab="all" aria-pressed="true">全部（${combined.length}）</button>
       ${looseDoing ? `<button type="button" class="filter-tab" data-filter-tab="doing" aria-pressed="false">进行中（${looseDoing}）</button>` : ''}
       ${looseDone ? `<button type="button" class="filter-tab" data-filter-tab="done" aria-pressed="false">已学完（${looseDone}）</button>` : ''}
-      ${pending.length ? `<button type="button" class="filter-tab" data-filter-tab="todo" aria-pressed="false">未开始（${pending.length}）</button>` : ''}
+      ${pending.length ? `<button type="button" class="filter-tab" data-filter-tab="todo" aria-pressed="false">未开始学（${pending.length}）</button>` : ''}
     </div>
     <label class="search-line">
       ${ic('search', 15, 'ic')}
@@ -1109,13 +1106,22 @@ for (const g of groups) {
   const f = `${g.dir}/index.html`;
   const c = colById[g.column];
   const gall = items.filter(i => i.group === g.id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  const gi = gall.filter(isPage), gp = gall.filter(i => !isPage(i));
+  const gi = gall.filter(i => i.pageReady);
+  // 保持未开始的讲次在原来的紧凑列表中，逐讲判断入口。
+  const started = gall.filter(startedPage);
+  const gp = gall.filter(i => !startedPage(i));
+  const pendingN = gall.filter(i => stateOf(i) === '未开始').length;
+  const officialN = gall.length - gi.length;
   const ext = h => /^https?:/.test(h) ? h : rel(f, h);
   const doneN = gi.filter(i => ['已学完', '已掌握'].includes(stateOf(i))).length;
   const doingN = gi.filter(i => stateOf(i) === '进行中').length;
   const gConcepts = [...new Set(gi.flatMap(i => itemConcepts(i.id).map(x => x.id)))];
-  const featLecs = gi.filter(i => i.preview);
-  const sylLecs = gi.filter(i => !i.preview);
+  const featLecs = started.filter(i => i.preview);
+  const sylLecs = started.filter(i => !i.preview);
+  const lectureMeta = i => {
+    const secs = lessonSecs(i);
+    return [i.start ? `开始于 ${esc(i.start)}` : esc(i.date), secs && `${secs} 节`].filter(Boolean).join(' · ');
+  };
 
   const rowsHtml = rs => `<div class="list">${rs.map(r => `<div class="row">${r.tag ? `<span class="tag ${r.tagc || ''}">${esc(r.tag)}</span>` : ''}${r.st ? statusTag(r.st) : ''}<span class="t"><a href="${esc(ext(r.href))}"${/^https?:/.test(r.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(r.title)}</a>${r.note ? `<div style="font-weight:400;font-size:14px;color:var(--ink-2)">${esc(r.note)}</div>` : ''}</span>${r.d ? `<span class="d">${esc(r.d)}</span>` : ''}</div>`).join('')}</div>`;
 
@@ -1131,19 +1137,19 @@ for (const g of groups) {
     <div><b>${gi.length}</b><span>讲学习页</span></div>
     <div class="st-ok" data-k="done" data-ids="${gi.map(i => i.id).join(',')}"><b>${doneN}</b><span>已学完</span></div>
     <div class="st-doing" data-k="doing" data-ids="${gi.map(i => i.id).join(',')}"><b>${doingN}</b><span>进行中</span></div>
-    ${gp.length ? `<div><b>${gp.length}</b><span>讲未开始</span></div>` : `<div><b>${gConcepts.length}</b><span>相关概念卡</span></div>`}
+    ${pendingN ? `<div><b>${pendingN}</b><span>讲未开始学</span></div>` : `<div><b>${gConcepts.length}</b><span>相关概念卡</span></div>`}
   </div>
 </section>
 ${(g.intro || []).length ? `<section style="margin-bottom:36px"><div class="sec-head"><h2>课程简介 <span class="sec-sub">只写官方资料里有的</span></h2></div><div class="list">${g.intro.map(x => `<div class="row"><span class="t" style="font-weight:400">${esc(x.text)}</span>${x.cite ? `<a class="tag blue" href="${esc(x.cite)}" target="_blank" rel="noopener">出处</a>` : ''}</div>`).join('')}</div></section>` : ''}
 ${featLecs.length ? `<section aria-label="含交互预览图讲次"><div class="sec-head"><h2>含交互预览图讲次 <span class="sec-sub">实景预览图 · ${featLecs.length} 讲</span></h2></div><div class="featured-lectures">${featLecs.map(i => {
-    const st = stateOf(i), secs = lessonSecs(i), href = rel(f, i.href);
-    return `<article class="lec-visual-card card"><div class="lec-visual-img"><a href="${esc(href)}"><img src="${rel(f, i.preview)}" alt="${esc(i.label)} 预览图" loading="lazy"></a></div><div class="lec-visual-body"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="mono" style="font-size:13px;font-weight:700;color:var(--cinnabar)">${esc(i.label)}</span>${statusTag(st)}</div><h3><a href="${esc(href)}">${esc(i.title)}</a></h3><p>${esc(cleanNote(i.note))}</p><div class="lec-foot"><span class="tnum">开始于 ${esc(i.start)}${secs ? ` · ${secs} 节` : ''}</span><div style="display:flex;gap:10px;align-items:center"><button type="button" class="rev-join" data-item="${esc(i.id)}">加入复习</button><a class="text-link" href="${esc(href)}">${['已学完', '已掌握'].includes(st) ? '复习 →' : '继续学 →'}</a></div></div></div></article>`;
+    const st = stateOf(i), href = rel(f, i.href);
+    return `<article class="lec-visual-card card"><div class="lec-visual-img"><a href="${esc(href)}"><img src="${rel(f, i.preview)}" alt="${esc(i.label)} 预览图" loading="lazy"></a></div><div class="lec-visual-body"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="mono" style="font-size:13px;font-weight:700;color:var(--cinnabar)">${esc(i.label)}</span>${statusTag(st)}</div><h3><a href="${esc(href)}">${esc(i.title)}</a></h3><p>${esc(cleanNote(i.note))}</p><div class="lec-foot"><span class="tnum">${lectureMeta(i)}</span><div style="display:flex;gap:10px;align-items:center"><button type="button" class="rev-join" data-item="${esc(i.id)}">加入复习</button><a class="text-link" href="${esc(href)}">${['已学完', '已掌握'].includes(st) ? '复习 →' : '继续学 →'}</a></div></div></div></article>`;
   }).join('')}</div></section>` : ''}
 ${sylLecs.length ? `<section aria-label="讲次大纲"><div class="sec-head"><h2>${featLecs.length ? '后续讲次大纲' : '按讲次'} <span class="sec-sub">一讲一页，按顺序学 · ${sylLecs.length} 讲</span></h2></div><div class="syllabus-list">${sylLecs.map(i => {
-    const st = stateOf(i), secs = lessonSecs(i), href = rel(f, i.href);
-    return `<article class="syllabus-row row"><div class="syl-no">${esc(i.label)}</div><div class="syl-body"><h3><a href="${esc(href)}">${esc(i.title)}</a></h3><p>${esc(cleanNote(i.note))}</p><div class="syl-meta">${statusTag(st)}<span class="tnum">开始于 ${esc(i.start)}${secs ? ` · ${secs} 节` : ''}</span></div></div><div class="syl-actions"><button type="button" class="rev-join" data-item="${esc(i.id)}">加入复习</button><a class="text-link" href="${esc(href)}">${['已学完', '已掌握'].includes(st) ? '复习 →' : '开始学 →'}</a></div></article>`;
+    const st = stateOf(i), href = rel(f, i.href);
+    return `<article class="syllabus-row row"><div class="syl-no">${esc(i.label)}</div><div class="syl-body"><h3><a href="${esc(href)}">${esc(i.title)}</a></h3><p>${esc(cleanNote(i.note))}</p><div class="syl-meta">${statusTag(st)}<span class="tnum">${lectureMeta(i)}</span></div></div><div class="syl-actions"><button type="button" class="rev-join" data-item="${esc(i.id)}">加入复习</button><a class="text-link" href="${esc(href)}">${['已学完', '已掌握'].includes(st) ? '复习 →' : '开始学 →'}</a></div></article>`;
   }).join('')}</div></section>` : ''}
-${gp.length ? `<section style="margin-top:44px" aria-label="未开始讲次"><div class="sec-head"><h2>全部讲次 <span class="sec-sub">${gp.length} 讲未开始 · 先看官方原始资料</span></h2></div>${g.planNote ? `<p style="margin:-12px 0 16px;color:var(--ink-2);font-size:14px">${esc(g.planNote)}</p>` : ''}<div class="syllabus-list">${gp.map(i => `<article class="syllabus-row row"><div class="syl-no" style="color:var(--ink-3)">${esc(i.label)}</div><div class="syl-body"><h3><a href="${esc(ext(i.href))}"${/^https?:/.test(i.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(i.title)}</a></h3>${i.note ? `<p>${esc(cleanNote(i.note))}</p>` : ''}<div class="syl-meta">${statusTag('未开始')}${i.date ? `<span class="tnum">${esc(i.date)}</span>` : ''}</div></div><div class="syl-actions"><a class="quiet-link" href="${esc(ext(i.href))}"${/^https?:/.test(i.href) ? ' target="_blank" rel="noopener"' : ''}>官方资料 →</a></div></article>`).join('')}</div></section>` : ''}
+${gp.length ? `<section style="margin-top:44px" aria-label="待学讲次"><div class="sec-head"><h2>${started.length ? '其余讲次' : '全部讲次'} <span class="sec-sub">${gp.length} 讲${officialN ? ` · ${officialN} 讲仅有官方资料` : ''}</span></h2></div>${g.planNote ? `<p style="margin:-12px 0 16px;color:var(--ink-2);font-size:14px">${esc(g.planNote)}</p>` : ''}<div class="syllabus-list">${gp.map(i => `<article class="syllabus-row row"><div class="syl-no" style="color:var(--ink-3)">${esc(i.label)}</div><div class="syl-body"><h3><a href="${esc(ext(i.href))}"${/^https?:/.test(i.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(i.title)}</a></h3>${i.note ? `<p>${esc(cleanNote(i.note))}</p>` : ''}<div class="syl-meta">${tagOf(i)}${i.date ? `<span class="tnum">${esc(i.date)}</span>` : ''}</div></div><div class="syl-actions"><a class="quiet-link" href="${esc(ext(i.href))}"${/^https?:/.test(i.href) ? ' target="_blank" rel="noopener"' : ''}>${i.pageReady ? '开始学 →' : '官方资料 →'}</a></div></article>`).join('')}</div></section>` : ''}
 ${(g.sections || []).map(sec => `<section style="margin-top:44px"><div class="sec-head"><h2>${esc(sec.kicker)}${sec.sub ? ` <span class="sec-sub">${esc(sec.sub)}</span>` : ''}</h2></div>${sec.note ? `<p style="margin:-12px 0 16px;color:var(--ink-2);font-size:14px">${esc(sec.note)}</p>` : ''}${rowsHtml(sec.rows)}</section>`).join('')}
 ${gi.map(i => { const cs = itemConcepts(i.id); return cs.length ? `<section class="home-band"><div class="sec-head"><h2>${esc(i.label)} 本课概念 <span class="sec-sub">${cs.length} 张关联概念卡</span></h2><a class="quiet-link" href="${rel(f, 'glossary.html')}">概念卡栏目（${concepts.length} 张）→</a></div><div class="concept-strip">${cs.map(x => `<a class="concept-link" href="${rel(f, 'concepts/' + x.id + '.html')}">${esc(x.term)}</a>`).join('')}</div></section>` : ''; }).join('')}`;
   write(f, page(f, g.title, c.id, body));
