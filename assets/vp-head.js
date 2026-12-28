@@ -77,11 +77,22 @@ document.addEventListener('DOMContentLoaded',function(){
       ]}
     ];
   }
+  function validAtlas(groups){
+    function hasText(s){return typeof s==='string'&&s.trim().length>0}
+    function validItem(it){
+      // 只拼接站内相对路径，兼容旧目录中没有关键词的条目。
+      return it&&hasText(it.name)&&hasText(it.href)&&/^[\w-]/.test(it.href)&&!/:|\\/.test(it.href)&&
+        typeof it.meta==='string'&&(it.kw===undefined||typeof it.kw==='string');
+    }
+    return Array.isArray(groups)&&groups.length>0&&groups.every(function(g){
+      return g&&hasText(g.title)&&Array.isArray(g.items)&&g.items.length>0&&g.items.every(validItem);
+    });
+  }
   var atlasDialog=null;
   function ensureAtlas(){
     if(atlasDialog)return atlasDialog;
     var base=detectBase();
-    var groups=(Array.isArray(window.__ATLAS)&&window.__ATLAS.length)?window.__ATLAS:defaultAtlas();
+    var groups=validAtlas(window.__ATLAS)?window.__ATLAS:defaultAtlas();
     atlasDialog=document.createElement('dialog');
     atlasDialog.className='atlas-dialog';
     atlasDialog.setAttribute('aria-label','全站栏目目录索引');
@@ -122,7 +133,19 @@ document.addEventListener('DOMContentLoaded',function(){
         body.appendChild(empty);
       }
     }
+    // 首次打开先显示旧页数据或默认目录。请求期间仍可筛选，失败就保留原内容。
+    async function refreshAtlas(){
+      try{
+        var response=await fetch(base+'data/atlas.json',{cache:'no-cache'});
+        if(!response.ok)return;
+        var data=await response.json();
+        if(!validAtlas(data))return;
+        groups=data;
+        render(input.value);
+      }catch(e){ /* 离线、旧浏览器或 JSON 解析失败 */ }
+    }
     render('');
+    refreshAtlas();
     input.addEventListener('input',function(){render(input.value)});
     atlasDialog.querySelector('[data-atlas-close]').addEventListener('click',function(){atlasDialog.close()});
     atlasDialog.addEventListener('click',function(e){if(e.target===atlasDialog)atlasDialog.close()});
