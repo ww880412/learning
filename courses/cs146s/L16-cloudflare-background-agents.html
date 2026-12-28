@@ -1,0 +1,1065 @@
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
+(function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
+window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
+<title>CS146S · 11/12 客座 Rajesh Bhatia（Cloudflare）：走出笔记本的后台 Agent 架构</title><style>
+/* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
+:root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
+html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
+[data-theme=B]{--paper:#fbfbfc;--sheet:#fff;--card:#fff;--ink:#16171a;--ink2:#4a4c55;--meta:#6e707a;--hair:#ececf0;--hair2:#f2f2f5;--blue:#5e6ad2;--blue-soft:#eef0fb;--red:#d4483b;--red-soft:#fdf0ee;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=B]{--paper:#0e0f12;--sheet:#16171b;--card:#16171b;--ink:#e8e9ed;--ink2:#b3b5bd;--meta:#8b8d97;--hair:#26272d;--hair2:#1f2025;--blue:#8b93f0;--blue-soft:rgba(139,147,240,.14);--red:#f0776b}
+[data-theme=A]{--paper:#f7f4ee;--sheet:#fffdf9;--card:#fffdf9;--ink:#2b2722;--ink2:#5f574e;--meta:#8a8076;--hair:#e6dfd3;--hair2:#efe8dc;--blue:#b4532a;--blue-soft:#f6e1d6;--red:#a2461f;--red-soft:#f6e1d6;--green:#5f7a3a;--green-soft:#e7ecd9;--purple:#7a5a8c;--purple-soft:#eee4f1;--serif:"Noto Serif CJK SC","Noto Serif SC","Songti SC",serif;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=A]{--paper:#1b1814;--sheet:#23201b;--card:#23201b;--ink:#ede6da;--ink2:#c7bdaf;--meta:#9b9184;--hair:#3a342c;--hair2:#2d2923;--blue:#e08a5f;--blue-soft:rgba(224,138,95,.15);--red:#e8916a;--red-soft:rgba(232,145,106,.15)}
+[data-theme=C]{--paper:#f3f5fb;--sheet:#fff;--card:#fff;--ink:#1d2340;--ink2:#5a6185;--meta:#8a90ad;--hair:#e6e9f4;--hair2:#eef0f7;--blue:#3b5bfd;--blue-soft:#e8edff;--red:#d4483b;--red-soft:#ffe6e3;--green:#1f9d5c;--green-soft:#e3f7ec;--amber:#d9771e;--amber-soft:#fff1e0;--purple:#7a4bf5;--purple-soft:#f2eaff;--r-lg:20px;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;--sh:0 1px 2px rgba(30,40,90,.04),0 8px 24px rgba(30,40,90,.06)}
+html.dark[data-theme=C]{--paper:#0f1222;--sheet:#181c33;--card:#181c33;--ink:#e6e9fb;--ink2:#aab0d0;--meta:#7d84a8;--hair:#272c48;--hair2:#20253f;--blue:#7d93ff;--blue-soft:rgba(125,147,255,.15);--red:#ff8a7d;--red-soft:rgba(255,138,125,.15);--green-soft:rgba(31,157,92,.18);--amber-soft:rgba(217,119,30,.18);--purple-soft:rgba(122,75,245,.2);--sh:0 1px 2px rgba(0,0,0,.3)}
+:root{--acc2:#8b5cf6;--ease:cubic-bezier(.22,1,.36,1)}
+[data-theme=A]{--acc2:#c98a2b}
+html.dark[data-theme=A]{--paper:#181512;--sheet:#211d18;--card:#211d18;--meta:#a89d8f;--hair:#382f26;--acc2:#e3b15c}
+[data-theme=B]{--paper:#fafafb;--blue:#5b5bd6;--blue-soft:#efeffc;--acc2:#a855f7}
+html.dark[data-theme=B]{--paper:#0c0d10;--sheet:#14151a;--card:#14151a;--ink:#ececf1;--ink2:#babcc6;--meta:#9597a3;--hair:#262830;--hair2:#1c1d23;--blue:#9198ff;--blue-soft:rgba(145,152,255,.14);--acc2:#c084fc}
+[data-theme=C]{--acc2:#06b6d4}
+html.dark[data-theme=C]{--meta:#a3a9b8;--acc2:#22d3ee}
+html.dark{--meta:#a1a7b3}
+[data-theme=B]{--paper:#eef1f5;--hair:#dfe4ea;--hair2:#eef1f5;--green:#16a34a}
+html.dark[data-theme=B]{--paper:#0b0d12;--hair:#252a35;--hair2:#1a1e27}
+[data-theme=C]{--blue:#7b5cff;--blue-soft:#f0ecff;--acc2:#ff5e8a}
+html.dark[data-theme=C]{--paper:#0b0b0f;--sheet:#15151c;--card:#15151c;--ink:#f2f2f5;--ink2:#b8b8c6;--meta:#9a9aab;--hair:#26262f;--hair2:#1d1d25;--blue:#a08bff;--blue-soft:rgba(160,139,255,.14)}
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--fs-xs:12px;--fs-sm:13.5px;--fs-md:15px;--fs-lg:18px;--fs-xl:24px;--fs-2xl:32px;--r-xs:6px;--r-sm:8px;--r-md:10px;--r-lg:12px;--r-xl:18px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--sh-2:0 4px 16px -8px rgba(15,23,42,.22);--sh-3:0 14px 30px -12px rgba(15,23,42,.28);--dur-1:120ms;--dur-2:220ms;--dur-3:420ms;--ease:cubic-bezier(.22,1,.36,1);--ease-in-out:cubic-bezier(.65,0,.35,1);--spring:cubic-bezier(.34,1.3,.64,1);--icon-stroke:2}
+:root{--spring:linear(0,.0089,.0346,.0752,.1286,.1927,.2654,.3445,.4278,.5131,.5983,.6812,.7598,.8325,.8981,.9555,1.0042,1.0441,1.0753,1.0982,1.1134,1.1218,1.1243,1.1218,1.1155,1.1062,1.0949,1.0825,1.0697,1.0571,1.0451,1.034,1.0242,1.0157,1.0085,1.0027,.9982,.995,.9928,.9916,.9912,.9914,.9921,.9931,.9943,.9956,.9968,.998,.999,1)}
+html.dark{--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 4px 16px -8px rgba(0,0,0,.6);--sh-3:0 14px 30px -12px rgba(0,0,0,.7)}
+/* Five reading levels: title / section / subsection / body / note. */
+:root{--reading-width:680px;--toc-width:208px;--rail-width:180px;--reading-gap:28px;--top-height:56px;--body-size:18px;--body-leading:1.8;--finish-space:104px}
+*{box-sizing:border-box}html{scroll-padding-top:72px}html,body{margin:0;background:var(--paper);color:var(--ink);font:var(--body-size)/var(--body-leading) var(--font);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}a{color:var(--blue);text-underline-offset:3px;overflow-wrap:anywhere}a:hover{text-decoration-thickness:2px}button,input,textarea,select{font:inherit;color:inherit}button,a,summary{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}h1{font-size:var(--fs-2xl);margin:8px 0 16px}h2{font-size:var(--fs-xl);margin:8px 0 16px}h3{font-size:var(--fs-lg);margin:24px 0 8px}p{margin:0 0 12px}ul,ol{padding-left:24px}li{margin:4px 0}code{font:.88em var(--mono);background:var(--hair2);padding:1px 4px;border-radius:var(--r-xs)}pre{overflow:auto;white-space:pre;tab-size:4;font:14px/1.65 var(--mono);padding:16px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-md);margin:12px 0}pre code{font:inherit;white-space:inherit;background:none;padding:0}
+.i{display:inline-block;vertical-align:middle;flex:none;width:18px;height:18px;stroke-width:2}.btn,button.opt{min-height:44px;border:1px solid var(--hair);border-radius:var(--r-sm);background:var(--sheet);padding:8px 14px;font-size:var(--fs-md);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn:hover{border-color:var(--blue);background:var(--blue-soft)}.btn.main{background:var(--blue);color:var(--sheet)}.btn.sm{font-size:var(--fs-sm)}textarea{display:block;width:100%;padding:10px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm);resize:vertical}
+.top{position:fixed;inset:0 0 auto;height:var(--top-height);z-index:30;display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--paper);border-bottom:1px solid var(--hair)}.top .course{font-size:var(--fs-sm);font-weight:700;max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .track{flex:1;height:4px;background:var(--hair);border-radius:var(--r-pill);overflow:hidden}.top .track i{display:block;width:0;height:100%;background:var(--blue);transition:width var(--dur-2) var(--ease)}.top .count{font-size:var(--fs-sm);max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toc-toggle{min-width:44px}.top .theme-toggle{font-size:var(--fs-sm);min-height:44px}
+.layout-article .deck,.layout-pair .deck{padding:80px 20px calc(var(--finish-space) + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;min-width:0}.layout-article .sec{position:relative;margin:0 0 32px;padding-top:16px;border-top:1px solid var(--hair);scroll-margin-top:72px;min-width:0}.layout-article .hero{border:0;padding-top:0}.kicker,.meta,.src,.source-anchor,figcaption,caption,.aside{font-size:var(--fs-sm);line-height:1.65}.kicker{display:block;color:var(--blue);font-weight:700}.lede{font-size:var(--fs-lg);font-weight:600}.links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:var(--fs-sm)}.links a{display:inline-flex;align-items:center;min-height:44px}.src{margin:16px 0 0;padding-top:8px;border-top:1px solid var(--hair);color:var(--ink2)}.source-anchor{display:block;color:var(--ink2);margin-top:6px;overflow-wrap:anywhere}.source-anchor a{min-height:44px;display:inline-flex;align-items:center}.src.extra::before{content:'补充 · ';color:var(--amber)}.src.official::before{content:'官方 · ';color:var(--blue)}.src.article::before{content:'原文 · ';color:var(--blue)}
+.toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
+figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+.stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
+/* Shared interactive components. No fixed page/card height. */
+.flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
+/* Paired material stays inside its own container; highlighting never scrolls the page. */
+.pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
+/* A separate toolbar never shares the scrolling code viewport. */
+.heading-source{font-size:var(--fs-xs);margin:0 0 8px}
+.pair.codewalk{grid-template-columns:minmax(0,60%) minmax(0,1fr)}
+.code-panel{position:sticky;top:72px;display:flex;flex-direction:column;min-width:0;max-height:calc(100dvh - 160px);border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);overflow:hidden}
+.code-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex:none;border-bottom:1px solid var(--hair);font-size:var(--fs-xs);color:var(--ink2)}
+.code-panel .pair-source{position:static;max-height:none;min-height:0;flex:1 1 auto;border:0;border-radius:0;box-shadow:none;overflow:auto}
+.code-panel .pair-source pre{width:max-content;min-width:100%}
+dialog.image-dialog{width:calc(100vw - 24px);max-width:none;max-height:92dvh;padding:12px;border:1px solid var(--hair);background:var(--sheet);color:var(--ink);border-radius:var(--r-md);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.75)}.image-dialog img{max-width:none;width:max(100%,min(1400px,180vw));height:auto}.image-dialog .dialog-close{position:sticky;top:0;left:0}.image-open{min-height:44px;border:0;background:transparent;padding:0;display:block;cursor:zoom-in;max-width:100%}.image-open img{max-width:100%}
+/* Only CSS changes the unchanged finish.js button. High specificity beats injected styles. */
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px;z-index:35}html body #quiz-return{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:35;max-width:45vw}
+@media(min-width:1180px){.layout-article .deck{width:var(--reading-width);max-width:none;padding-left:0;padding-right:0;margin-left:max(260px,calc((100vw - 1192px)/2 + 236px));margin-right:0}.layout-article .sec>.doc-body>figure,.layout-article .sec>.doc-body>.table,.layout-article .sec>.codewalk{width:calc(100% + 120px);margin-left:0}.layout-article .aside{position:absolute;left:calc(100% + 28px);top:24px;width:var(--rail-width);margin:0}.layout-article .aside~figure{width:100%}html.layout-article body .fin-btn{left:max(20px,calc((100vw - 1192px)/2));right:auto;max-width:208px}.layout-pair .deck{max-width:1280px;margin-left:236px;margin-right:20px}.layout-pair .toc{width:188px;left:20px}html.layout-pair body .fin-btn{left:20px;right:auto;max-width:188px}}
+@media(max-width:1179px){.toc{display:none;visibility:hidden;left:0;top:var(--top-height);width:min(360px,90vw);max-height:calc(100dvh - 72px);background:var(--sheet);padding:16px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}html.toc-open .toc{display:block;visibility:visible}html.toc-open .toc-backdrop{display:block;position:fixed;inset:var(--top-height) 0 0;background:rgba(0,0,0,.3);z-index:24}}
+@media(max-width:820px){:root{--body-size:17px}.layout-article .deck,.layout-pair .deck{padding-left:18px;padding-right:18px}.top{gap:8px;padding:0 12px}.top .course{display:none}.top .count{max-width:44vw}.top .track{min-width:24px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stories,.compare,.roles{grid-template-columns:minmax(0,1fr)}.argmap ol{grid-template-columns:minmax(0,1fr)}table.data thead,.table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.data,table.data tbody,table.data tr,table.data td,.table table,.table tbody,.table tr,.table td{display:block;width:100%}table.data tr,.table tr{padding:8px 12px;margin-bottom:8px;border:1px solid var(--hair);background:var(--sheet);border-radius:var(--r-md)}table.data td,.table td{border:0;padding:4px 0}td[data-label]::before{content:attr(data-label)'：';font-size:var(--fs-sm);font-weight:700;color:var(--ink2)}.table caption,table.data caption{display:block;width:100%}.pair.codewalk,.pair.read-pair,.pair.material-pair{display:block}.pair-notes{margin-top:12px}.code-panel{top:var(--top-height);max-height:40dvh;z-index:15}.pair-source{top:var(--top-height);max-height:40dvh;z-index:15;box-shadow:var(--sh-1)}.pair-notes .step{scroll-margin-top:calc(40dvh + 80px)}.flow-scroll svg.flow{width:var(--flow-width);max-width:none;height:var(--flow-height)}.sim .flow-scroll svg.flow{width:100%;height:auto}.stack .row{grid-template-columns:22px 64px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.top,.toc,.fin-btn,#quiz-return,.toc-backdrop,.zoom-toggle,.code-toolbar{display:none!important}.layout-article .deck,.layout-pair .deck{margin:0;padding:0;max-width:100%;width:auto}.pair-source,.code-panel{position:static;max-height:none;overflow:visible}.sec{break-inside:auto}figure,.stat{break-inside:avoid}}
+/* Applies after legacy CSS too. Zoom is an intentional local viewport; non-zoom stays unnested. */
+html body .sim .flow-scroll.zoom{overflow:auto;max-height:40dvh;min-height:0;height:auto;overscroll-behavior:contain;scroll-padding:16px;padding:16px}
+html body .sim .flow-scroll.zoom svg.flow{width:var(--flow-width);min-width:var(--flow-width);height:var(--flow-height);max-height:none;flex:none}
+html body .sim .zoom-toggle{min-height:44px;justify-self:start}.layout-deck .sim .body{position:relative}.layout-deck .card{padding-bottom:8px}.layout-deck .deck{bottom:calc(92px + env(safe-area-inset-bottom))}
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px}html.layout-deck .bottom{padding-right:170px;padding-left:12px;height:76px}.layout-deck .btn,.layout-deck .sim .branches label{min-height:44px}.layout-deck details.more summary::before{content:none}.layout-deck .fl-edge.act{animation:none}
+@media(max-width:820px){html.layout-deck .bottom{padding-right:12px;gap:8px}.layout-deck .bottom .btn{padding:8px 10px;font-size:13px}html.layout-deck body .fin-btn{padding:8px 12px;font-size:13px}.layout-deck .card.full:has(.sim)>.head-full{position:sticky;top:0;z-index:4;background:var(--sheet);padding-top:12px;padding-bottom:12px}.layout-deck .sim .body{overflow:visible}.layout-deck .card .stage:has(.sim){overflow:visible}.layout-deck .sim .flow-scroll:not(.zoom){overflow:visible}}
+
+.layout-deck .card.doc.on{display:block;overflow:auto;padding:24px}.layout-deck .card.doc .doc-body{overflow:visible}.layout-deck .hero.card{height:auto}
+
+/* Legacy .stage svg also matches button icons: keep Lucide at its declared size. */
+html body svg.i{width:18px;height:18px;max-height:none;flex:none}
+
+/* Below the desktop sidebar breakpoint, finish lives in the opaque top bar.
+   Reserve its width before laying out the title; keep the deck footer for paging. */
+@media(max-width:1179px){
+ html body .top{gap:8px;padding:0 132px 0 12px;z-index:40;background:var(--paper)}
+ html body .top .course{display:none}
+ html body .top .count{flex:1;min-width:0;max-width:none;font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html body .top .track{position:absolute;left:12px;right:12px;bottom:0;height:2px;min-width:0}
+ html body .top .toc-toggle{width:44px;flex:none;padding:0}
+ html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
+ html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
+}
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精读'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
+
+/* Bunny · consistent columns, with body text separate from the compact view. */
+html[data-views=dual] {--blue:#1f5486;--blue-soft:#e0ecf8;--paper:#fbfaf7;--ink:#17273d;--ink2:#465b70;--hair:#dbe1e3}
+html.dark[data-views=dual] {--paper:#121921;--ink:#ecf2fb;--ink2:#bbcbdb;--sheet:#1b2634;--blue:#99c9ff;--blue-soft:#213956;--hair:#344359}
+.top .track{display:block}
+.deck .hero .kicker{color:var(--blue)}
+.deck .hero h1{font-size:clamp(28px,3.45vw,45px);text-wrap:balance}
+.deck .hero .links{margin:0}
+.deck .hero figure{margin-top:8px}
+.deck .hero #definition{font-size:18px;font-weight:400;margin-bottom:2px}
+.deck .hero .image-open,.deck figure .image-open{width:100%}
+.deck .hero .lenses{margin:14px 0 36px}
+.deck .sec .kicker{font-size:14px;letter-spacing:.06em}
+.deck .sec h2{text-wrap:pretty}
+.deck .callout.focus-text,.deck .callout.explanation,.deck .callout.entry{background:transparent;padding:0;border:none;margin:0}
+.deck .close>div:first-child{padding:16px 20px 18px;background:var(--wash);border-top:3px solid var(--tone);border-radius:0 0 6px 6px}
+.deck .close>div:first-child p{font-weight:400}
+.deck .close>div:first-child p:first-child{font-weight:600}
+.explanation h3{margin:0 0 3px;font-size:17px;color:var(--tone)}
+.deck .explanation+.explanation{margin-top:16px;padding-top:12px;border-top:1px solid var(--hair)}
+.deck .explanation p+p,.deck .focus-text p+p {margin-top:9px}
+.deck .entry{display:block}
+.deck .entry>b{display:block;color:var(--tone);margin-bottom:4px;font-size:15px}
+.deck .manual .entry p{font:15px/1.65 var(--font)}
+.deck .entry p+p{margin-top:4px}
+.deck .entry p b,.deck .explanation p b{color:var(--ink);font-weight:600}
+.deck .manual .matrix-wrap{padding:12px 16px;overflow:visible}
+.deck .manual .entry+.entry{margin-top:10px;padding-top:10px;border-top:1px solid var(--shade)}
+.deck .equation{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;justify-content:space-between;margin:8px 0 12px;border-block:1px solid var(--hair);padding:6px 0}
+.deck .equation code{color:var(--tone);font:700 clamp(16px,2vw,23px)/1.5 var(--book);background:none}
+.deck .equation .source-anchor{margin:0;font-size:13px}
+.deck .paradigms{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin-top:12px}
+.paradigms>div{font-size:16px;line-height:1.75;padding-top:10px;border-top:1px solid var(--hair)}
+.paradigms b{color:var(--tone)}
+.deck .rates{width:100%;border-collapse:collapse;font:15px/1.55 var(--font);font-variant-numeric:tabular-nums;margin:10px 0}
+.deck .rates caption{font:600 15px/1.55 var(--font);text-align:left;padding:0 0 6px}
+.deck .rates :is(td,th){padding:7px 4px;text-align:center;word-break:normal;overflow-wrap:anywhere;border-radius:0}
+.rates tr:last-child :is(th,td){background:var(--shade);color:var(--tone);font-weight:600}
+.deck .extra{font:15px/1.65 var(--font);color:var(--ink2)}
+.deck .bibliography li{font:16px/1.7 var(--font);margin-bottom:12px}
+.deck :is(.sec,.hero) {overflow-wrap:anywhere}
+.deck .sim .log:empty {display:none}
+.deck .sim .body{justify-items:center}
+.deck .sim .flow-scroll{width:100%}
+.deck .sim .flow-scroll:not(.zoom) svg.flow{width:100%;max-width:580px;margin:auto;display:block;height:auto}
+.deck #quiz{min-height:calc(100dvh - var(--view-offset) - 70px)}
+.deck .quiz .opt{line-height:1.55}
+.deck .quiz .fb .btn{margin-top:8px}
+.deck .sim .ctl {gap:6px 16px}
+.deck .sim .narr{min-height:80px}
+@media(min-width:1180px){.toc a{min-height:36px}.deck .sec{margin-bottom:40px}}
+@media(max-width:760px){
+ .deck .hero #definition{font-size:17px}
+ .deck .paradigms{grid-template-columns:1fr}
+ .deck .rates :is(td,th){font-size:13px;padding:6px 2px}
+ .deck .rates td:nth-child(2){max-width:82px}
+ .deck .manual .matrix-wrap{padding:10px 12px}
+ .deck .manual .matrix-wrap,.deck .manual .entry,.deck .manual .entries{min-width:0}
+ .deck .manual .entry{margin-inline:0}
+ .deck .sim .ctl{gap:4px 8px}
+ .deck .sim .branches label{min-height:36px}
+ .deck .sim .narr{font-size:15px}
+ .deck .quiz{padding:12px}
+ .deck .quiz .qt{font-size:18px}
+}
+
+/* Combined lesson · navigation, source timeline and decision boundaries */
+.deck .hero .lenses{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 12px;margin:12px 0 18px}
+.deck .hero .lenses a{font-size:14px;line-height:1.65;text-decoration:none;padding-block:10px}
+.deck .hero .lenses a:hover b{text-decoration:underline}
+.deck .hero .lenses b{font-size:16px}
+.toc a[href="#s22"]{margin-top:8px;border-top:1px solid var(--hair)}
+.deck .milestones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:20px 0 24px;font:15px/1.6 var(--font)}
+.milestones>div{position:relative;padding-top:10px;border-top:2px solid var(--shade)}
+.milestones b{display:block;color:var(--tone);font:700 17px/1.6 var(--font);font-variant-numeric:tabular-nums}
+.history-line>div:before{content:"";position:absolute;left:0;top:-5px;width:8px;height:8px;background:var(--tone);border-radius:50%}
+.history-line cite{font-style:normal}
+.deck .route-line,.source-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.route-line>div:first-child b{color:var(--amber)}
+.source-columns{display:grid;gap:0 30px}
+.source-columns h3{color:var(--tone);font-size:18px;border-top:1px solid var(--hair);padding-top:12px}
+.source-columns ul{padding-left:1.25em}
+.deck .layer-table{width:100%;border-collapse:collapse;font:16px/1.7 var(--font);table-layout:fixed;margin:16px 0}
+.layer-table caption{font:700 18px/1.6 var(--book);padding:8px 0 12px}
+.layer-table :is(th,td){padding:12px;text-align:left}
+.layer-table th:first-child{width:12%}
+.layer-table tbody th{background:transparent}
+.layer-table thead th{color:var(--tone);background:var(--wash)}
+.layer-table thead th:nth-child(2){color:var(--blue);background:var(--blue-soft)}
+.deck .rates.metrics :is(th,td){font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:760px){
+ .deck .hero .lenses,.deck .milestones{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .deck .hero .lenses a{padding:6px 0}
+ .deck .hero .lenses a:last-child{display:flex;grid-column:1/-1;align-items:center;gap:12px}
+ .deck .route-line,.source-columns{grid-template-columns:1fr}
+ .deck .hero .links{gap:0 12px}
+ .deck .layer-table,.layer-table :is(caption,tbody,tr,th,td){display:block;width:100%}
+ .layer-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .layer-table th:first-child{width:100%;background:var(--wash);padding:5px 10px}
+ .layer-table td{display:grid;grid-template-columns:4em 1fr;padding:8px 10px;border:0}
+ .layer-table td:before{content:attr(data-layer);font-weight:700;color:var(--tone)}
+ .layer-table td:nth-child(2):before{color:var(--blue)}
+ .layer-table tr{margin-bottom:10px}
+}
+@media(max-width:420px){
+ .deck .rates.metrics :is(th,td){font-size:clamp(11px,3.45vw,14px);padding:6px 1px}
+ .deck .manual .metrics{border-spacing:0}
+ .deck .milestones{font-size:14px;gap:14px 10px}
+ .deck .milestones b{font-size:16px}
+}
+.deck .hero h1 .subject{display:block;font-size:.82em;margin-top:.13em;color:var(--blue)}
+.deck .hero h1 .subject span,#s22 h2 span{display:inline-block}
+#s22 h2 span{font-size:.85em}
+.layer-table caption small{display:none}
+@media(max-width:760px){
+ .deck .hero h1 .subject span{display:block}
+ .layer-table caption small{display:block;font:14px/1.7 var(--font);color:var(--ink2);margin-top:6px}
+}
+@media(min-width:1180px){.top .course{max-width:56vw}}
+</style></head><body>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">CS146S · 11/12 客座 Rajesh Bhatia（Cloudflare）：走出笔记本的后台 Agent 架构</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精读</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section class="hero" id="intro" data-toc="本课导览">
+<div class="kicker">STANFORD　/　CS146S　·　FALL 2026　/　L16</div>
+<h1>走出笔记本的后台 Agent 架构</h1>
+<div class="byline">Rajesh Bhatia · Cloudflare　·　2026-11-12　·　全文讲解约 16 分钟</div>
+<div class="links"><a data-asset="slides" href="https://off-the-laptop.rajesh.workers.dev">查看官方课件 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a href="#quiz">进入小测</a></div>
+<div id="definition">合上笔记本，谁保存计划、执行代码、保管凭证，又由谁发现失败？Cloudflare 用持久的工作区接住任务，把运行代码的容器设计成可以替换的部件。</div><nav class="lenses"><a href="#s2"><b>交付</b>一次测试修复</a><a href="#s4"><b>架构</b>拆开六项职责</a><a href="#s8"><b>恢复</b>识别迟到事件</a><a href="#s11"><b>工具</b>缩小上下文</a><a href="#lab"><b>模拟</b>跟踪任务 41</a></nav></section>
+<section class="sec" id="s1" data-source-section="s1" data-toc="Cloudflare 的基础设施"><header class="doc-head"><div class="kicker">01　/　Cloudflare 的基础设施</div><h2>后台平台复用 Cloudflare 的计算、存储与模型</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#1">课件第 1–2 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p001" data-points="p001"><span data-source-section="s1"></span><h3>合上电脑后，任务在哪儿？</h3><p>2026 年 11 月 12 日，Cloudflare 生产力平台高级总监 Rajesh Bhatia 来到 Stanford 的 CS146S 第 8 周课堂。他要讲的是，合上电脑之后，怎样让后台 Agent 继续工作。</p></div>
+</div><div><div class="callout explanation" id="read-p002" data-points="p002"><span data-source-section="s2"></span><h3>平台从哪些部件搭起？</h3><p>Cloudflare 的底层是全球网络和 GPU。计算层提供 Workers、Durable Objects 和 Containers。存储层有 KV、R2 和 D1。后面的工作区就建立在这些部件之上。</p></div>
+<div class="callout explanation" id="read-p003" data-points="p003"><span data-source-section="s2"></span><h3>模型从哪里来？</h3><p>课件列出 Kimi、GLM 和 DeepSeek。Cloudflare 自有模型一栏是 Clef 和 Clairic。这一页引自 Michelle Chen 在 AI Engineer Code Summit 2026 的演讲。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p001" data-points="p001"><span data-source-section="s1"></span><strong>合上电脑后，任务在哪儿？</strong><p>Stanford 第 8 周，2026 年 11 月 12 日。Cloudflare 的 Rajesh Bhatia 讲解合上电脑后仍能工作的后台 Agent。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p002" data-points="p002"><span data-source-section="s2"></span><b>平台从哪些部件搭起？</b><p>基础是全球网络与 GPU。计算用 Workers、Durable Objects、Containers。存储用 KV、R2、D1。</p></div>
+<div class="callout entry" id="dense-p003" data-points="p003"><span data-source-section="s2"></span><b>模型从哪里来？</b><p>模型有 Kimi、GLM、DeepSeek。自有模型为 Clef、Clairic。来源为 Michelle Chen 的 2026 年演讲。</p></div>
+</div></div></div>
+<nav class="refs-grid"><a href="https://aie26.mchen.workers.dev" data-asset="asset-b0005">Michelle Chen · 演讲</a></nav>
+</section>
+<section class="sec" id="s2" data-source-section="s3" data-toc="一次测试修复"><header class="doc-head"><div class="kicker">02　/　一次测试修复</div><h2>后台任务交回草稿 PR 和验证证据</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#3">课件第 3–4 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p004" data-points="p004"><span data-source-section="s3"></span><h3>派发时说清交付方式</h3><p>上课前，Rajesh 在 cs146s-live-demo 线程用 <code>/code</code> 派发任务。找出 cs146s-demo-shop 最不稳定的测试，修复根因，开草稿 PR，再回原处通知。Agent 开始准备沙箱和克隆仓库。</p></div>
+</div><div><div class="callout explanation" id="read-p005" data-points="p005"><span data-source-section="s4"></span><h3>为什么偶尔失败？</h3><p>课件展示的是预演中晚上 10:52 的回复。在 main 分支上，<code>checkout.test.js</code> 运行 50 次，失败 21 次。</p><p>并发测试共用一个临时目录。每次调用都会清空它，测试于是删掉了彼此的收据。</p></div>
+<div class="callout explanation" id="read-p006" data-points="p006"><h3>两组复测分别是谁跑的？</h3><p>会话报告修复后 50 次全部通过。回复还单列一组自行运行的 checkout 测试，20 次中失败 0 次。草稿 PR 仍未合并。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p004" data-points="p004"><span data-source-section="s3"></span><strong>派发时说清交付方式</strong><p>在 cs146s-live-demo 用 <code>/code</code> 派发。克隆 cs146s-demo-shop，找最不稳定的测试，修根因，开草稿 PR，回原线程。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p005" data-points="p005"><span data-source-section="s4"></span><b>为什么偶尔失败？</b><p>预演 10:52 PM，main 上 <code>checkout.test.js</code> 跑 50 次失败 21 次。并发测试清空同一目录，互删收据。</p></div>
+<div class="callout entry" id="dense-p006" data-points="p006"><b>两组复测分别是谁跑的？</b><p>会话报告 50 次全过。回复另列自行复测 20 次、0 次失败。草稿 PR 未合并。</p></div>
+</div></div></div>
+<figure data-asset="asset-b0008"><div class="example-text" lang="en">/code In github.com/bhatiarajesh/cs146s-demo-shop: find the flakiest test and fix its root cause. Open a draft PR, then ping me here.</div><figcaption>原示例 1　任务指令</figcaption><div class="source-anchor">出处：Rajesh Bhatia · Cloudflare · <a href="https://off-the-laptop.rajesh.workers.dev#3">课件第 3 页</a></div></figure>
+<nav class="refs-grid"><a href="https://github.com/bhatiarajesh/cs146s-demo-shop" data-asset="asset-b0009">演示仓库</a></nav>
+</section>
+<section class="sec" id="s3" data-source-section="s5" data-toc="从辅助到委派"><header class="doc-head"><div class="kicker">03　/　从辅助到委派</div><h2>委派改变交付物，也让人的注意力变得稀缺</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#5">课件第 5–7 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p007" data-points="p007"><span data-source-section="s5"></span><span data-source-section="s6"></span><h3>工作单位变了</h3><p>辅助模式以一轮对话为单位。它在笔记本上运行，交给你一份代码差异。委派模式以整项任务为单位，运行在持续可用的基础设施上，交回带证据的 PR。</p></div>
+</div><div><div class="callout explanation" id="read-p008" data-points="p008"><span data-source-section="s6"></span><h3>谁会发现失败？</h3><p>人在每一步都参与时，打字速度限制进度，人也能看见失败。改为监督整项任务后，稀缺的是注意力。如果不专门设计发现失败的机制，出错时就没人知道。</p></div>
+<div class="callout explanation" id="read-p009" data-points="p009"><span data-source-section="s7"></span><h3>Cloudflare 卡在了哪里？</h3><p>Cloudflare 在 2026 年给出三项数据。研发人员中 97% 使用 AI 编程工具。过去 90 天，5,400 人用过公司的 AI 工具。自 3 月以来，AI 代码审查有 1M+ 次。</p><p>Bhatia 指出的瓶颈是笔记本。为了让任务继续，人得带着没合上的电脑走。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p007" data-points="p007"><span data-source-section="s5"></span><span data-source-section="s6"></span><strong>工作单位变了</strong><p>辅助是一轮对话、本机运行、代码差异。委派是一项任务、持续运行的基础设施、带证据的 PR。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p008" data-points="p008"><span data-source-section="s6"></span><b>谁会发现失败？</b><p>逐轮参与时，人能发现失败。改为监督任务后，注意力稀缺。缺少发现机制，失败就无人察觉。</p></div>
+<div class="callout entry" id="dense-p009" data-points="p009"><span data-source-section="s7"></span><b>Cloudflare 卡在了哪里？</b><p>Cloudflare 2026 年数据。研发使用率 97%，近 90 天 AI 工具用户 5,400 人，3 月以来 AI 审查 1M+ 次。任务依赖开着的笔记本。</p></div>
+</div></div></div>
+<table class="data orig" data-asset="asset-b0017"><caption>原表 1　辅助输入与委派任务的六项区别<div class="source-anchor">出处：Rajesh Bhatia · Cloudflare · <a href="https://off-the-laptop.rajesh.workers.dev#6">课件第 6 页</a></div></caption><thead><tr><th scope="col"></th><th scope="col">Assisted</th><th scope="col">Delegated</th></tr></thead><tbody><tr><td data-label="维度">Unit of work</td><td data-label="Assisted">A turn</td><td data-label="Delegated">A task</td></tr><tr><td data-label="维度">Output</td><td data-label="Assisted">A diff</td><td data-label="Delegated">A PR, with evidence</td></tr><tr><td data-label="维度">Runs on</td><td data-label="Assisted">Your laptop</td><td data-label="Delegated">Infrastructure that doesn't sleep</td></tr><tr><td data-label="维度">Your role</td><td data-label="Assisted">In the loop</td><td data-label="Delegated">On the loop</td></tr><tr><td data-label="维度">Scarce resource</td><td data-label="Assisted">Your typing</td><td data-label="Delegated">Your attention</td></tr><tr><td data-label="维度">When it fails</td><td data-label="Assisted">You notice</td><td data-label="Delegated">Nobody does, unless you design for it</td></tr></tbody></table>
+<nav class="refs-grid"><a href="https://cloudflare.com/connect/2026" data-asset="asset-b0020">Connect 2026</a><a href="https://blog.cloudflare.com/how-we-use-ai-with-cloudflare-os" data-asset="asset-b0021">Cloudflare OS 内部实践</a></nav>
+</section>
+<section class="sec" id="s4" data-source-section="s8" data-toc="六项职责"><header class="doc-head"><div class="kicker">04　/　六项职责</div><h2>一个工作区对应一段对话、一个沙箱和自己的工具与记忆</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#8">课件第 8–10 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p010" data-points="p010"><span data-source-section="s8"></span><h3>笔记本原来做了什么？</h3><p>按回车是触发。硬盘和终端历史保存状态。CPU 承担计算，密钥和 Cookie 代表身份。VPN 提供网络连接，人的眼睛负责监督。</p></div>
+</div><div><div class="callout explanation" id="read-p011" data-points="p011"><span data-source-section="s9"></span><span data-source-section="s10"></span><h3>在控制面里找工作区</h3><p>浏览器、CLI 和聊天线程接入同一控制面。图中把路由、工作区 Agent（Workspace Agent）和用户对象（User Object）分开画。</p><p>工作区是一项工作的单位，包含一段对话、一个沙箱、专属工具与记忆。</p></div>
+<div class="callout explanation" id="read-p012" data-points="p012"><span data-source-section="s10"></span><h3>哪一版架构？</h3><p>Cloudflare OS v1 于 2026 年 4 月试点，5 月扩到全公司。它以 Workers、Durable Objects、Containers 和 Agents SDK 搭建。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p010" data-points="p010"><span data-source-section="s8"></span><strong>笔记本原来做了什么？</strong><p>触发靠回车，状态靠磁盘与历史，计算靠 CPU，身份靠密钥与 Cookie，网络靠 VPN，监督靠人。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p011" data-points="p011"><span data-source-section="s9"></span><span data-source-section="s10"></span><b>在控制面里找工作区</b><p>浏览器、CLI、聊天线程共用控制面。路由、Workspace Agent、User Object 分工。每个工作区有一段对话、一个沙箱和自己的工具与记忆。</p></div>
+<div class="callout entry" id="dense-p012" data-points="p012"><span data-source-section="s10"></span><b>哪一版架构？</b><p>Cloudflare OS v1 在 2026 年 4 月试点，5 月全公司使用。基础为 Workers、Durable Objects、Containers、Agents SDK。</p></div>
+</div></div></div>
+<figure class="orig" id="fig1" data-asset="asset-b0034"><img src="L16-img/p-10.png" alt="Cloudflare OS v1 后台 Agent 架构总览"><figcaption>原图 1　左侧三个入口汇入控制面。跟着中间工作区的箭头，可以分别找到沙箱管理和模型调用路径。</figcaption><div class="source-anchor">出处：Rajesh Bhatia · Cloudflare · <a href="https://off-the-laptop.rajesh.workers.dev#10">课件第 10 页</a></div></figure>
+</section>
+<section class="sec" id="s5" data-source-section="s10" data-toc="触发、状态与计算"><header class="doc-head"><div class="kicker">05　/　触发、状态与计算</div><h2>工作区能休眠，执行代码的容器可以替换</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#10.1">课件第 10 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p013" data-points="p013"><h3>哪些事会启动工作？</h3><p>Workers 负责路由。浏览器、CLI、聊天、webhook 和内置调度器都能发起工作。它们交给 Agent 的都是事件。课件列出 Agents SDK 的 <code>schedule()</code>。</p></div>
+</div><div><div class="callout explanation" id="read-p014" data-points="p014"><h3>状态放在哪里？</h3><p>每个工作区对应一个 Durable Object，独享 SQLite 数据库。通过 Agents SDK 的 <code>this.sql</code> 使用它。对象休眠时几乎没有成本。</p></div>
+<div class="callout explanation" id="read-p015" data-points="p015"><h3>谁负责恢复运行？</h3><p>OpenCode 和开发服务器在容器中运行。Sandbox Supervisor 负责还原和备份运行环境。这里用到 Containers、Sandbox SDK 和 R2。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p013" data-points="p013"><strong>哪些事会启动工作？</strong><p>Workers 把浏览器、CLI、聊天、webhook、调度触发归为事件。调度入口是 Agents SDK 的 <code>schedule()</code>。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p014" data-points="p014"><b>状态放在哪里？</b><p>每工作区一个 Durable Object 和独享 SQLite。Agents SDK 提供 <code>this.sql</code>，休眠成本几乎为零。</p></div>
+<div class="callout entry" id="dense-p015" data-points="p015"><b>谁负责恢复运行？</b><p>容器运行 OpenCode 和开发服务器。Sandbox Supervisor 备份、恢复。组件含 Containers、Sandbox SDK、R2。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s6" data-source-section="s10" data-toc="身份、网络与监督"><header class="doc-head"><div class="kicker">06　/　身份、网络与监督</div><h2>凭证留在沙箱外，监督交给软件</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#10.4">课件第 10 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p016" data-points="p016"><h3>谁能拿到令牌？</h3><p>用户对象保存授权与配置。OAuth 网关保管令牌，沙箱始终拿不到。身份链涉及 Durable Objects、Cloudflare Access、OAuth 和 GitHub App。</p></div>
+</div><div><div class="callout explanation" id="read-p017" data-points="p017"><h3>请求出站时查什么？</h3><p>所有出站流量都经出站代理。代理给请求补凭证，并记录每次请求。未知主机绝不获得凭证。这里用到 Sandbox SDK 的出站处理器和 Workers。</p></div>
+<div class="callout explanation" id="read-p018" data-points="p018"><h3>谁看着执行过程？</h3><p>Agent 规划、派发并检查工作。监督部分使用 Agents SDK、MCP 和 Code Mode。所有模型调用都经过 AI Gateway。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p016" data-points="p016"><strong>谁能拿到令牌？</strong><p>用户对象存授权与配置，OAuth 网关持有令牌，沙箱无令牌。涉及 Durable Objects、Cloudflare Access、GitHub App。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p017" data-points="p017"><b>请求出站时查什么？</b><p>Sandbox SDK 出站处理器与 Workers 实现出站代理。逐次记录请求，按授权加凭证，未知主机绝不获得凭证。</p></div>
+<div class="callout entry" id="dense-p018" data-points="p018"><b>谁看着执行过程？</b><p>Agent 规划、派发、自检。组件有 Agents SDK、MCP、Code Mode。每次模型调用都过 AI Gateway。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s7" data-source-section="s11" data-toc="原则一与二"><header class="doc-head"><div class="kicker">07　/　原则一与二</div><h2>把等待成本降下来，结果回到原来的地方</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#11">课件第 11–13 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p019" data-points="p019"><span data-source-section="s11"></span><span data-source-section="s12"></span><h3>等待期间保留什么？</h3><p>七项原则先从等待讲起。Durable Objects 保存对话、计划和事件，等待时几乎不花钱。容器保存代码库、工具与开发服务器，运行才产生成本。空闲成本决定能维持多大的 Agent 群。</p></div>
+</div><div><div class="callout explanation" id="read-p020" data-points="p020"><span data-source-section="s13"></span><h3>回复送往哪里？</h3><p>聊天、CLI、webhook、定时任务和邮件都能触发工作。Agent 收到事件就醒来，规划并行动。结果沿原路回到同一线程、PR 或收件箱。</p></div>
+<div class="callout explanation" id="read-p021" data-points="p021"><span data-source-section="s13"></span><h3>怎样理解线程？</h3><p>对在聊天里交办任务的人来说，线程就是工作区。发起任务的地方，也能看到它的交付结果。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p019" data-points="p019"><span data-source-section="s11"></span><span data-source-section="s12"></span><strong>等待期间保留什么？</strong><p>Durable Objects 保存对话、计划与事件，等待几乎免费。容器运行仓库里的工具和服务，运行时计费。空闲成本决定规模。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p020" data-points="p020"><span data-source-section="s13"></span><b>回复送往哪里？</b><p>聊天、CLI、webhook、定时任务、邮件都转成事件。唤醒、规划、行动后，沿原路回复。</p></div>
+<div class="callout entry" id="dense-p021" data-points="p021"><span data-source-section="s13"></span><b>怎样理解线程？</b><p>线程就是工作区。回原线程、原 PR 或原收件箱取结果。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s8" data-source-section="s14" data-toc="原则三与迟到事件"><header class="doc-head"><div class="kicker">08　/　原则三与迟到事件</div><h2>每次唤醒都要核对当前状态</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#14">课件第 14 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p022" data-points="p022"><span data-source-section="s14"></span><h3>任务 41 交给了谁？</h3><p>工作区把任务 41 发给沙箱 7。沙箱 7 崩溃，沙箱 8 接替它。这时，旧沙箱的结果才到。</p></div>
+</div><div><div class="callout explanation" id="read-p023" data-points="p023"><span data-source-section="s14"></span><h3>任务号相同就能采纳吗？</h3><p>核对事件来源时，工作区发现沙箱 7 已经失效。它忽略这条迟到的回报，只把它当作历史记录。</p></div>
+<div class="callout explanation" id="read-p024" data-points="p024"><span data-source-section="s14"></span><h3>什么时候重新派发？</h3><p>醒来检查后，工作区仍没有有效结果。它再次派发任务 41，随后收到当前沙箱 8 发来的结果。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p022" data-points="p022"><span data-source-section="s14"></span><strong>任务 41 交给了谁？</strong><p>任务 41 派往沙箱 7。它崩溃后由沙箱 8 接替，随后旧结果才到。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p023" data-points="p023"><span data-source-section="s14"></span><b>任务号相同就能采纳吗？</b><p>沙箱 7 的结果来自失效实例。忽略这条迟到事件，保留为历史。</p></div>
+<div class="callout entry" id="dense-p024" data-points="p024"><span data-source-section="s14"></span><b>什么时候重新派发？</b><p>查无有效结果，再派任务 41，采纳沙箱 8 的回报。</p></div>
+</div></div></div>
+<figure class="orig" id="fig2" data-asset="asset-b0043"><img src="L16-img/p-14.png" alt="任务 41 在沙箱 7 与沙箱 8 之间的时序"><figcaption>原图 2　先看中间一行的实例更换，再看底行划掉的旧结果。两条结果的任务号相同，来源不同。</figcaption><div class="source-anchor">出处：Rajesh Bhatia · Cloudflare · <a href="https://off-the-laptop.rajesh.workers.dev#14.3">课件第 14 页</a></div></figure>
+</section>
+<section class="sec" id="s9" data-source-section="s15" data-toc="原则四与五"><header class="doc-head"><div class="kicker">09　/　原则四与五</div><h2>密钥留在沙箱外，安全策略在模型外执行</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#15">课件第 15–16 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p025" data-points="p025"><span data-source-section="s15"></span><h3>沙箱怎样代表用户推送？</h3><p>沙箱只运行普通的 <code>git push</code>。代理核对用户授权，加入密钥并记下这次操作。GitHub 看到的是用户发起的正常请求。即使有人控制沙箱，也拿不到用户密钥。</p></div>
+</div><div><div class="callout explanation" id="read-p026" data-points="p026"><span data-source-section="s15"></span><h3>在哪儿执行这段代码？</h3><p>下方是课件的简化示例。Sandbox SDK 的出站处理器运行在沙箱外的 Worker 里。它按主机名为 <code>api.github.com</code> 指定处理函数。</p></div>
+<div class="callout explanation" id="read-p027" data-points="p027"><span data-source-section="s16"></span><h3>如果模型受骗怎么办？</h3><p>设计时就假设模型会受骗。模型之外的系统依次处理请求、拦截、分类、防护、决策、注入和审计。先做决策，再注入凭证。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p025" data-points="p025"><span data-source-section="s15"></span><strong>沙箱怎样代表用户推送？</strong><p>沙箱发起 <code>git push</code>。代理核准授权、加密钥、记日志，GitHub 以用户身份接收。沙箱本身无密钥。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p026" data-points="p026"><span data-source-section="s15"></span><b>在哪儿执行这段代码？</b><p>简化示例用 Sandbox SDK。沙箱外的 Worker 按目标主机选择处理函数。</p></div>
+<div class="callout entry" id="dense-p027" data-points="p027"><span data-source-section="s16"></span><b>如果模型受骗怎么办？</b><p>假设模型会受骗。外部策略链按请求、拦截、分类、防护、决策、注入、审计的次序执行。</p></div>
+</div></div></div>
+<div class="callout extra"><b>补充</b>　原页写有「full code on B6」。本地网页只有主课件，未附 B6。这里保留原页提供的简化代码。</div>
+<figure data-asset="asset-b0046"><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code data-language="javascript">// runs in a Worker, outside the sandbox
+AgentSandbox.outboundByHost = {
+  "api.github.com": (req, env, ctx) =&gt; addYourKey(req, env, ctx),
+};</code></pre><div class="source-anchor">出处：Rajesh Bhatia · Cloudflare · <a href="https://off-the-laptop.rajesh.workers.dev#15">课件第 15 页</a></div></figure>
+<nav class="refs-grid"><a href="https://developers.cloudflare.com/sandbox/sdk/guides/outbound-traffic/" data-asset="asset-b0047">沙箱出站流量</a></nav>
+</section>
+<section class="sec" id="s10" data-source-section="s17" data-toc="原则六与通知"><header class="doc-head"><div class="kicker">10　/　原则六与通知</div><h2>只有决策和失败值得打断人</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#17">课件第 17 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p028" data-points="p028"><span data-source-section="s17"></span><h3>哪些事需要你？</h3><p>示例收件箱里有 2 项需要人、3 项运行中、4 项结束。待决事项要让人能在 30 秒内做决定。其余消息批量汇总。</p></div>
+</div><div><div class="callout explanation" id="read-p029" data-points="p029"><span data-source-section="s17"></span><h3>给出具体选择</h3><p>向 <code>payments-api</code> 推送前，请人审查。缺少 Drive 写权限时，提供一次性授权选项。这两条通知都告诉收件人可以做什么。</p></div>
+<div class="callout explanation" id="read-p030" data-points="p030"><span data-source-section="s17"></span><h3>哪些进展可以稍后看？</h3><p>不稳定的测试修好了，PR 可以打开查看。依赖升级还在运行，想看时再看。「到了第 4 步」这种进度不值得单发通知。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p028" data-points="p028"><span data-source-section="s17"></span><strong>哪些事需要你？</strong><p>收件箱中 2 项需人决定，3 项运行中，4 项结束。每个待决事项能在 30 秒内判断。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p029" data-points="p029"><span data-source-section="s17"></span><b>给出具体选择</b><p>推送到 <code>payments-api</code> 需审查。缺 Drive 写权限时，可选择授权一次。</p></div>
+<div class="callout entry" id="dense-p030" data-points="p030"><span data-source-section="s17"></span><b>哪些进展可以稍后看？</b><p>修复完成可看 PR，依赖升级可查进度。到第 4 步无需单发通知，其余批量汇总。</p></div>
+</div></div></div>
+<figure class="orig" id="fig3" data-asset="asset-b0052"><img src="L16-img/p-17.png" alt="多会话收件箱的状态与操作"><figcaption>原图 3　左侧每行右端都有动作。把需要授权的行和单纯汇报进展的行分开看。</figcaption><div class="source-anchor">出处：Rajesh Bhatia · Cloudflare · <a href="https://off-the-laptop.rajesh.workers.dev#17.3">课件第 17 页</a></div></figure>
+</section>
+<section class="sec" id="s11" data-source-section="s18" data-toc="原则七与 Code Mode"><header class="doc-head"><div class="kicker">11　/　原则七与 Code Mode</div><h2>让代码承担重复劳动，模型只读变化</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#18">课件第 18–19 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p031" data-points="p031"><span data-source-section="s18"></span><h3>每天都做的报告怎么办？</h3><p>每天重新生成同一份报告，会反复消耗相同的 token。把确定的部分写进脚本，模型只读发生变化的内容。课件给出的结果是答案相同，花费更低，速度更快。</p></div>
+</div><div><div class="callout explanation" id="read-p032" data-points="p032"><span data-source-section="s19"></span><h3>预先放入工具定义有多贵？</h3><p>常规调用先把全部工具定义放进上下文。若 Cloudflare API 的 2,500+ 个端点各做一个工具，约需 1.17M tokens。内部 GitLab MCP 服务的 34 个工具约需 15K tokens。</p></div>
+<div class="callout explanation" id="read-p033" data-points="p033"><h3>模型实际要看到什么？</h3><p>Code Mode 让模型写 API 调用。只暴露 2 个工具 <code>search()</code> 与 <code>execute()</code>，无论 API 规模多大，约 1K tokens。课件使用 tiktoken 计数，引用 2026 年 2 月的文章。</p></div>
+<div class="callout explanation" id="read-p034" data-points="p034"><h3>在隔离环境内过滤什么？</h3><p>示例读取处于 opened 状态的合并请求（MR）。隔离环境筛出超过 14 天没有更新且不属于草稿的记录。只返回 6 条，省去传回全部 400 条记录的开销。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p031" data-points="p031"><span data-source-section="s18"></span><strong>每天都做的报告怎么办？</strong><p>固定部分交给脚本，模型只读变化。相同答案，耗时和费用都降低。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p032" data-points="p032"><span data-source-section="s19"></span><b>预先放入工具定义有多贵？</b><p>Cloudflare API 每端点一个工具，2,500+ 个端点约 1.17M tokens。内部 GitLab MCP 的 34 个工具约 15K tokens。</p></div>
+<div class="callout entry" id="dense-p033" data-points="p033"><b>模型实际要看到什么？</b><p>Code Mode 用 2 个工具 <code>search()</code>、<code>execute()</code>，约 1K tokens，与 API 规模无关。tiktoken 计数，参考 2026 年 2 月文章。</p></div>
+<div class="callout entry" id="dense-p034" data-points="p034"><b>在隔离环境内过滤什么？</b><p>筛出打开中、非草稿、超过 14 天没更新的 MR。隔离环境从 400 条中只返回 6 条。</p></div>
+</div></div></div>
+<figure class="orig" id="fig4" data-asset="asset-b0058"><img src="L16-img/p-19.png" alt="三种工具定义的上下文用量与 GitLab 过滤示例"><figcaption>原图 4　先看数字对应的工具集合。下方代码展示另一处节省，筛选后只把所需记录交回模型。</figcaption><div class="source-anchor">出处：Rajesh Bhatia · Cloudflare · <a href="https://off-the-laptop.rajesh.workers.dev#19.1">课件第 19 页</a></div></figure>
+<figure data-asset="asset-b0059"><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code data-language="javascript">const mrs = await gitlab.mergeRequests.list({ state: "opened" });
+return mrs.filter(mr =&gt; daysSince(mr.updated_at) &gt; 14 &amp;&amp; !mr.draft);
+// runs in an isolate: 6 stale MRs come back, not 400</code></pre><div class="source-anchor">出处：Rajesh Bhatia · Cloudflare · <a href="https://off-the-laptop.rajesh.workers.dev#19.1">课件第 19 页</a></div></figure>
+<nav class="refs-grid"><a href="https://blog.cloudflare.com/code-mode-mcp" data-asset="asset-b0060">Code Mode 与 MCP</a></nav>
+</section>
+<section class="sec" id="s12" data-source-section="s20" data-toc="多会话编排"><header class="doc-head"><div class="kicker">12　/　多会话编排</div><h2>完成事件唤醒编排器，无需轮询</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#20">课件第 20 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p035" data-points="p035"><span data-source-section="s20"></span><h3>谁来统筹？</h3><p>等待成本低，一个人能同时运行数十个 Agent。编排器负责规划、派发、调整方向和验证。每一份工作独占一个会话。</p></div>
+</div><div><div class="callout explanation" id="read-p036" data-points="p036"><span data-source-section="s20"></span><h3>同时有哪些状态？</h3><p>迁移 API 客户端的会话仍在运行。修改数据结构的会话在等人批准。还有一个在等待持续集成（CI）时休眠。文档修复已经完成。</p></div>
+<div class="callout explanation" id="read-p037" data-points="p037"><span data-source-section="s20"></span><h3>什么时候再检查？</h3><p>会话送回完成事件，才唤醒编排器。编排器不用反复轮询每个会话，询问工作有没有结束。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p035" data-points="p035"><span data-source-section="s20"></span><strong>谁来统筹？</strong><p>一份工作一个会话。编排器规划、派发、调整、验证。低等待成本支持一人同时跑数十个 Agent。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p036" data-points="p036"><span data-source-section="s20"></span><b>同时有哪些状态？</b><p>迁移 API 运行中，结构变更待批准，等 CI 时休眠，文档修复结束。</p></div>
+<div class="callout entry" id="dense-p037" data-points="p037"><span data-source-section="s20"></span><b>什么时候再检查？</b><p>完成事件主动唤醒编排器，省去反复轮询。</p></div>
+</div></div></div>
+<figure class="orig" id="fig5" data-asset="asset-b0063"><img src="L16-img/p-20.png" alt="编排器向各会话派发工作并接收完成事件"><figcaption>原图 5　看中间方向相反的两支箭头。去程是派发，回程是完成事件。</figcaption><div class="source-anchor">出处：Rajesh Bhatia · Cloudflare · <a href="https://off-the-laptop.rajesh.workers.dev#20.1">课件第 20 页</a></div></figure>
+</section>
+<section class="sec" id="s13" data-source-section="s21" data-toc="从告警到草稿"><header class="doc-head"><div class="kicker">13　/　从告警到草稿</div><h2>试点流水线交回草稿，最终由人决定</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#21">课件第 21–23 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p038" data-points="p038"><span data-source-section="s21"></span><span data-source-section="s22"></span><h3>告警如何变成代码改动？</h3><p>Issue-to-PR 试点从告警开始。告警唤醒工作区。Agent 查看调用追踪、部署记录和负责相关功能的代码，复现问题，修复并添加测试。</p></div>
+</div><div><div class="callout explanation" id="read-p039" data-points="p039"><span data-source-section="s22"></span><h3>什么时候交还给人？</h3><p>Agent 跑测试、静态检查和 AI 审查，把草稿 MR 连同摘要交回。人可以审查、合并，或要求改变方向。</p></div>
+<div class="callout explanation" id="read-p040" data-points="p040"><span data-source-section="s23"></span><h3>可信的交接怎么说？</h3><p>课件转述了试点对话。报告缺陷时给证据，修复前 50 次失败 7 次，修复后 200 次失败 0 次，根因是共用临时目录。</p><p>要改范围外的公开 API，先问继续还是另开 issue。发现工作量是估计的 4 倍，就让人选缩小修复范围、重构或停止。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p038" data-points="p038"><span data-source-section="s21"></span><span data-source-section="s22"></span><strong>告警如何变成代码改动？</strong><p>Issue-to-PR 从告警唤醒工作区。查追踪、部署和相关代码，复现、修复、补测试。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p039" data-points="p039"><span data-source-section="s22"></span><b>什么时候交还给人？</b><p>测试、静态检查、AI 审查后，交草稿 MR 和摘要。人审查、合并或调整方向。</p></div>
+<div class="callout entry" id="dense-p040" data-points="p040"><span data-source-section="s23"></span><b>可信的交接怎么说？</b><p>试点转述另举共用临时目录案例。50 次失败 7 次，修后 200 次失败 0 次。改公开 API 先问是否另开 issue。工作量达预估 4 倍时，询问缩小范围、重构或停止。</p></div>
+</div></div></div>
+<div class="callout extra"><b>补充</b>　这里是讲者转述的试点对话。开场预演有自己单独的一组运行次数。</div>
+<figure class="orig" id="fig6" data-asset="asset-b0068"><img src="L16-img/p-22.png" alt="Cloudflare 试点从告警到人工审查的六步"><figcaption>原图 6　第五步交回草稿与摘要，第六步才由人审查、合并或要求调整。</figcaption><div class="source-anchor">出处：Rajesh Bhatia · Cloudflare · <a href="https://off-the-laptop.rajesh.workers.dev#22">课件第 22 页</a></div></figure>
+</section>
+<section class="sec" id="s14" data-source-section="s24" data-toc="Cloudflare OS v2"><header class="doc-head"><div class="kicker">14　/　Cloudflare OS v2</div><h2>从工程师扩展到更多人，能力默认关闭</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#24">课件第 24–26 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p041" data-points="p041"><span data-source-section="s24"></span><span data-source-section="s25"></span><h3>从容器走向操作系统</h3><p>Cloudflare OS 从 v1 容器内的 Agent 运行框架，发展到面向更多人的 v2 操作系统。起点是默认没有任何能力。</p></div>
+</div><div><div class="callout explanation" id="read-p042" data-points="p042"><span data-source-section="s25"></span><h3>策略怎样约束使用者？</h3><p>Gatekeeper Workers 对每项能力检查策略。策略随数据走，私有数据仍受保护。应用本身就是 Worker，各有自己的 SQLite。</p><p>实现使用 Dynamic Workers、Durable Object Facets 和 Gatekeepers。课件标注开源，引用 2026 年 8 月的文章。</p></div>
+<div class="callout explanation" id="read-p043" data-points="p043"><span data-source-section="s26"></span><h3>回看七项原则</h3><p>降低等待成本，沿原路回复，每次唤醒核对状态。把密钥留在沙箱外，把安全策略放在模型外。只为决策和失败打断人，把重复工作写成代码。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p041" data-points="p041"><span data-source-section="s24"></span><span data-source-section="s25"></span><strong>从容器走向操作系统</strong><p>Cloudflare OS v1 在容器中运行，v2 面向更多人，默认不授予任何能力。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p042" data-points="p042"><span data-source-section="s25"></span><b>策略怎样约束使用者？</b><p>Gatekeeper Workers 逐项检查能力。策略跟随数据。每个应用是独享 SQLite 的 Worker。开源实现涉及 Dynamic Workers、Durable Object Facets、Gatekeepers，参考 2026 年 8 月文章。</p></div>
+<div class="callout entry" id="dense-p043" data-points="p043"><span data-source-section="s26"></span><b>回看七项原则</b><p>等待近乎免费、原路回复、唤醒核对、密钥在沙箱外、策略在模型外、只为决策与失败打断人、重复工作写成代码。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s15" data-source-section="s27" data-toc="实现对照与开放问题"><header class="doc-head"><div class="kicker">15　/　实现对照与开放问题</div><h2>后台 Agent 要解决分布式系统的问题</h2><div class="source-anchor heading-source"><a href="https://off-the-laptop.rajesh.workers.dev#27">课件第 27–29 页</a></div></header>
+<div data-view="precision"><div class="compare close"><div><div class="callout focus-text" id="read-p044" data-points="p044"><span data-source-section="s27"></span><h3>两套系统在哪里相似？</h3><p>Justin Schroeder 在 Cloudflare Connect 2026 说，大家构建的系统大体类似。Standard Agents 每线程一个 Durable Object，Cloudflare OS v1 每工作区一个 Agent。</p></div>
+</div><div><div class="callout explanation" id="read-p045" data-points="p045"><span data-source-section="s27"></span><h3>怎样唤醒与恢复？</h3><p>Standard Agents 在 SQLite 排闹钟队列，部署后有看门狗重新触发闹钟。Cloudflare OS v1 用一个闹钟支持 <code>schedule()</code>，每次唤醒核对状态。</p><p>运行不可信代码时，前者用 Dynamic Workers，后者用 Code Mode 和沙箱。</p></div>
+<div class="callout explanation" id="read-p046" data-points="p046"><span data-source-section="s28"></span><h3>哪些问题仍然开放？</h3><p>不逐行阅读怎样验证结果？何时询问人，何时自行决定？数据能流向哪里？三人共用一个 Agent 时用谁的权限？</p><p>邮件和部署怎样安全重试，确保副作用只发生一次？工作区怎样自我修复？</p></div>
+<div class="callout explanation" id="read-p047" data-points="p047"><span data-source-section="s29"></span><h3>最后怎样定义这个系统？</h3><p>Bhatia 把后台 Agent 看成一个内部含有语言模型的分布式系统。课件最后列出实践文章、开发文档、开源仓库与实习招聘入口。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div><div class="callout entry" id="dense-p044" data-points="p044"><span data-source-section="s27"></span><strong>两套系统在哪里相似？</strong><p>Justin Schroeder 在 Cloudflare Connect 2026 指出，各家系统大体类似。Standard Agents 按线程保存状态，Cloudflare OS v1 按工作区保存状态。</p></div>
+</div><div class="matrix-wrap"><div class="callout entry" id="dense-p045" data-points="p045"><span data-source-section="s27"></span><b>怎样唤醒与恢复？</b><p>前者用 SQLite 闹钟队列、看门狗重触发和 Dynamic Workers。后者用单闹钟 <code>schedule()</code>、唤醒核对、Code Mode 和沙箱。</p></div>
+<div class="callout entry" id="dense-p046" data-points="p046"><span data-source-section="s28"></span><b>哪些问题仍然开放？</b><p>开放问题包括验证、打断时机、数据流向、多人权限、安全重试且副作用恰好一次、工作区自我修复。</p></div>
+<div class="callout entry" id="dense-p047" data-points="p047"><span data-source-section="s29"></span><b>最后怎样定义这个系统？</b><p>后台 Agent 是内含语言模型的分布式系统。下方链接可回查工程实践与开源实现。</p></div>
+</div></div></div>
+<table class="data orig" data-asset="asset-b0079"><caption>原表 2　两套系统怎样应对相同问题<div class="source-anchor">出处：Rajesh Bhatia · Cloudflare · <a href="https://off-the-laptop.rajesh.workers.dev#27">课件第 27 页</a></div></caption><thead><tr><th scope="col">Need</th><th scope="col">Standard Agents</th><th scope="col">Cloudflare OS v1</th></tr></thead><tbody><tr><td data-label="Need">Durable state</td><td data-label="Standard Agents">A Durable Object per thread</td><td data-label="Cloudflare OS v1">An agent per workspace</td></tr><tr><td data-label="Need">Wake on its own</td><td data-label="Standard Agents">An alarm queue in SQLite</td><td data-label="Cloudflare OS v1">schedule() on one alarm</td></tr><tr><td data-label="Need">Survive deploys</td><td data-label="Standard Agents">A watchdog re-fires alarms</td><td data-label="Cloudflare OS v1">Reconcile on every wake</td></tr><tr><td data-label="Need">Untrusted code</td><td data-label="Standard Agents">Dynamic Workers</td><td data-label="Cloudflare OS v1">Code Mode, sandboxes</td></tr></tbody></table>
+<nav class="refs-grid"><a href="https://youtube.com/watch?v=VBsqp3NutAE" data-asset="asset-b0080">Standard Agents 演讲</a></nav>
+<nav class="refs-grid"><a href="https://blog.cloudflare.com/internal-ai-engineering-stack" data-asset="asset-b0085">内部 AI 工程栈</a><a href="https://blog.cloudflare.com/how-we-use-ai-with-cloudflare-os" data-asset="asset-b0086">Cloudflare OS 实践</a><a href="https://blog.cloudflare.com/code-mode-mcp" data-asset="asset-b0087">Code Mode</a><a href="https://developers.cloudflare.com/agents/harnesses" data-asset="asset-b0088">Agents 文档</a><a href="https://developers.cloudflare.com/sandbox" data-asset="asset-b0089">沙箱文档</a><a href="https://github.com/cloudflare/cloudflare-os" data-asset="asset-b0090">Cloudflare OS 仓库</a><a href="https://www.linkedin.com/in/rajeshbh/" data-asset="asset-b0091">Rajesh · LinkedIn</a><a href="https://cloudflare.com/careers" data-asset="asset-b0092">实习招聘</a><a href="https://off-the-laptop.rajesh.workers.dev/off-the-laptop-slides.pdf" data-asset="asset-b0093">原课件 PDF</a><a href="https://x.com/rajesh_bh" data-asset="asset-b0094">Rajesh · X</a></nav>
+</section>
+<section class="sec" data-view="shared" id="lab" data-toc="互动模拟"><header><div class="kicker">补充　/　教学示例</div><h2>沙箱替换后的任务 41</h2></header><div class="sim"><script type="application/json">{"label": "旧结果迟到", "steps": [{"act": "0", "say": "工作区把任务 41 交给沙箱 7。"}, {"act": "1", "say": "沙箱 7 崩溃，沙箱 8 接替。此时收到来自沙箱 7 的迟到结果。", "edge": "0>1"}, {"act": "2", "say": "旧结果只作历史。唤醒时查不到有效结果，重新派发任务 41。", "edge": "1>2"}], "alts": [{"label": "新结果到达", "steps": [{"act": "0", "say": "工作区仍在等任务 41。沙箱 7 已经失效。"}, {"act": "1", "say": "唤醒时核对状态，仍没有结果。把任务 41 再交给沙箱 8。", "edge": "0>1"}, {"act": "2", "say": "新结果来自当前沙箱 8，核对后采纳这份结果。", "edge": "1>2"}]}], "predict": "任务号相同，两个沙箱的回报都能采纳吗？", "note": "教学示例", "flow": {"nodes": [{"id": "0", "x": 66, "y": 48, "w": 128, "t": "任务", "s": "41"}, {"id": "1", "x": 226, "y": 48, "w": 128, "t": "实例", "s": "核对来源"}, {"id": "2", "x": 386, "y": 48, "w": 128, "t": "事件", "s": "处置"}], "edges": [{"f": "0", "t": "1"}, {"f": "1", "t": "2"}]}}</script></div></section>
+<section class="sec" data-view="shared" id="quiz" data-toc="随堂小测"><header><div class="kicker">补充　/　应用练习</div><h2>随堂小测</h2></header><div class="quiz"><script type="application/json">[{"q": "开场预演结束后，如何准确汇报交付状态？", "opts": ["草稿 PR 已开，仍未合并", "改动已合并到主分支", "只复现问题，没有补丁"], "a": 0, "why": "预演回复同时给出了草稿状态和复测证据。", "back": 2}, {"q": "容器回收后，哪一层仍能保存工作区的计划？", "opts": ["开发服务器进程", "工作区的 Durable Object", "浏览器里的终端历史"], "a": 1, "why": "工作区状态独立于执行容器，休眠时仍能保留对话、计划和事件。", "back": 5}, {"q": "沙箱向未知主机发出请求，代理应当怎样对待凭证？", "opts": ["沿用上一个主机的凭证", "让模型临时决定加哪种凭证", "记录请求且不注入凭证"], "a": 2, "why": "未知主机绝不获得凭证，代理记录每次请求。", "back": 6}, {"q": "沙箱 7 崩溃后才收到它对任务 41 的回报。如何处理？", "opts": ["归入历史，再核对当前结果", "按任务号相同直接结束工作", "取消替代实例，恢复旧沙箱"], "a": 0, "why": "同一任务可以换实例。旧实例的迟到事件不能作为当前结果。", "back": 8}, {"q": "哪一项值得立即打断用户？", "opts": ["依赖升级仍在运行", "推送改动需要授权", "任务推进到第 4 步"], "a": 1, "why": "授权是人现在可以做的决定。普通进度可以批量汇报。", "back": 10}, {"q": "示例中只需要过期的非草稿 MR。在哪里过滤？", "opts": ["全部传给模型再筛选", "用户逐条阅读并挑选", "在隔离环境执行代码"], "a": 2, "why": "隔离环境内运行条件判断，只把筛出的 6 条交回。", "back": 11}, {"q": "一次文档修复结束后，谁让编排器继续工作？", "opts": ["定时扫描所有会话的任务", "文档修复会话的完成事件", "始终打开页面的用户"], "a": 1, "why": "完成事件会唤醒编排器，不用轮询。", "back": 12}, {"q": "修复会改变委派范围外的公开 API。如何交接？", "opts": ["询问继续还是另开 issue", "直接扩展范围并合并变更", "不提范围变化只报告测试"], "a": 0, "why": "试点对话在越过范围前把决定交还给人。", "back": 13}]</script></div></section></main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+if(!sections.length)return;
+const ids=new Set($$('[id]').map(n=>n.id));
+sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
+const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
+const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
+const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
+const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
+function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
+if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+const key='pos:'+location.pathname;let queued=false,restoring=true;
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
+}
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+});update();
+})();
+</script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
+(function(root){
+function delta(start,end,low,high,pad=16){if(start<low+pad)return start-low-pad;if(end>high-pad)return end-high+pad;return 0}
+function focus(svg,scroller){
+ let frame=scroller.getBoundingClientRect(),bottom=innerHeight-88;
+ const top=document.querySelector('.top')?.getBoundingClientRect().bottom||56;
+ if(frame.bottom<=top||frame.top+112>bottom){
+  scroller.closest('.sim').scrollIntoView({block:'start',behavior:'instant'});
+  frame=scroller.getBoundingClientRect();
+ }
+ for(let p=scroller.parentElement;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowY)){const r=p.getBoundingClientRect();bottom=Math.min(bottom,r.top+p.clientHeight)}}
+ const space=Math.max(112,Math.min(innerHeight*.4,bottom-frame.top));scroller.style.maxHeight=space+'px';
+ frame=scroller.getBoundingClientRect();const node=svg.querySelector('.fl-node.act');if(!node)return;const r=node.getBoundingClientRect();
+ scroller.scrollTop+=delta(r.top,r.bottom,frame.top,frame.top+scroller.clientHeight);
+ scroller.scrollLeft+=delta(r.left,r.right,frame.left,frame.left+scroller.clientWidth);
+}
+root.LessonGeometry={delta,focus};if(typeof module!=='undefined')module.exports={delta,focus};
+})(typeof window==='undefined'?globalThis:window);
+</script><script>/* Shared material/explanation pairing, original-image dialog and copy actions. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],ic=window.lessonIcon;
+window.lessonCopy=async(text,button)=>{try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);else{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();if(!document.execCommand('copy'))throw Error('copy');t.remove()}button.textContent='已复制'}catch(e){button.textContent='复制未成功，请选中文字复制'}};
+$$('.pair.codewalk,.pair.read-pair,.pair.material-pair').forEach(pair=>{
+ const source=$('.pair-source',pair),notes=$('.pair-notes',pair);if(!source||!notes)return;
+ const pre=$('pre[data-lines]',source),code=pre&&$('code',pre),steps=$$('.step',notes);let lines=[],raw='';
+ if(code){raw=code.textContent;const first=Number(pre.dataset.lines)||1;code.textContent='';const pieces=raw.replace(/\n$/,'').split('\n');pieces.forEach((text,i)=>{const line=document.createElement('span');line.className='code-line';line.dataset.line=String(first+i);line.textContent=text;code.appendChild(line);lines.push(line)});
+  const panel=document.createElement('div');panel.className='code-panel';source.before(panel);
+  const toolbar=document.createElement('div');toolbar.className='code-toolbar';
+  const hint=document.createElement('span');hint.className='code-scroll-hint';hint.textContent='长行可横向滚动';
+  const button=document.createElement('button');button.className='btn sm copy-code';button.innerHTML=ic('copy')+' 复制代码';button.onclick=()=>window.lessonCopy(raw,button);
+  toolbar.append(hint,button);panel.append(toolbar,source);
+ }
+ let active=null;
+ function select(step){if(!step||active===step)return;active=step;steps.forEach(s=>s.classList.toggle('is-active',s===step));let targets=[];
+  if(code){const ranges=(step.dataset.hl||'').split(',').map(v=>v.split('-').map(Number));lines.forEach(line=>{const n=Number(line.dataset.line),on=ranges.some(([a,b=a])=>n>=a&&n<=b);line.classList.toggle('hl',on);if(on)targets.push(line)})}
+  else{const ids=(step.dataset.explains||step.dataset.target||'').split(/\s+/);$$('.source-block,[data-material]',source).forEach(block=>{const on=ids.includes(block.dataset.sourceId||block.id);block.classList.toggle('is-active',on);if(on)targets.push(block)})}
+  if(targets.length){const a=targets[0].getBoundingClientRect(),b=targets[targets.length-1].getBoundingClientRect(),r=source.getBoundingClientRect();const bottom=r.top+source.clientHeight;source.scrollTop+=b.bottom-a.top>source.clientHeight-32?a.top-r.top-16:window.LessonGeometry.delta(a.top,b.bottom,r.top,bottom)}
+ }
+ const update=()=>{
+  const rect=notes.getBoundingClientRect(),material=source.closest('.code-panel')||source;
+  const top=Math.max(0,$(".top")?.getBoundingClientRect().bottom||0,innerWidth<=820?material.getBoundingClientRect().bottom:0),bottom=Math.min(innerHeight,rect.bottom);
+  if(bottom<=top)return;
+  const line=top+(bottom-top)*.4;let step=steps[0];
+  for(const s of steps)if(s.getBoundingClientRect().top<=line)step=s;
+  const last=steps.at(-1),lastRect=last?.getBoundingClientRect();
+  if(scrollY+innerHeight>=document.documentElement.scrollHeight-2&&lastRect?.top<bottom&&lastRect.bottom>top)step=last;
+  select(step);
+ };
+ let queued=false;addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;update()})}},{passive:true});addEventListener('resize',update);
+ steps.forEach(step=>{step.addEventListener('focusin',()=>select(step));step.addEventListener('click',e=>{select(step);const a=e.target.closest('a');if(a?.hash&&source.querySelector(a.hash)){e.preventDefault();source.focus()}})});select(steps[0]);addEventListener('load',update);
+});
+$$('figure img').forEach(img=>{const button=document.createElement('button');button.className='image-open';button.type='button';button.setAttribute('aria-label','放大图片：'+img.alt);img.replaceWith(button);button.appendChild(img);button.onclick=()=>{
+ const dialog=document.createElement('dialog');dialog.className='image-dialog';dialog.setAttribute('aria-label',img.alt);const close=document.createElement('button');close.className='btn dialog-close';close.innerHTML=ic('x')+' 关闭';const large=img.cloneNode();large.removeAttribute('loading');dialog.append(close,large);document.body.appendChild(dialog);close.onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>{dialog.remove();button.focus()});dialog.showModal();close.focus();
+}});
+$$('details.more summary').forEach(s=>{if(!s.textContent.trim())s.textContent='展开细节';s.insertAdjacentHTML('afterbegin',ic('chevron-right'))});
+})();
+</script><script>/* 学习搭子 固定组件库 — 不要在课程里改这个文件。 */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const data=(box,kind)=>JSON.parse(box.querySelector('script[type="application/json"]')?.textContent||box.dataset[kind]);
+const ic=window.lessonIcon;
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function component(selector,render){
+  $$(selector).forEach(box=>{try{render(box)}catch(error){
+    const message=document.createElement('p');message.className='component-error';
+    message.textContent='这张图的数据有误';message.setAttribute('role','status');
+    box.replaceWith(message);console.error('组件数据有误',error);
+  }});
+}
+
+/* ---------- flow：用 JSON 画流程图 ----------
+ spec = {w,h,nodes:[{id,x,y,t,s?,c?,w?}],edges:[{f,t,l?,bend?}]}  节点坐标是中心点 */
+function drawFlow(svg,spec){
+  svg.innerHTML='';
+  const defs=el('defs',{},svg);
+  [['a','var(--meta)'],['b','var(--blue)'],['red','var(--amber)'],['amber','var(--amber)'],['green','var(--green)']].forEach(([id,c])=>{const m=el('marker',{id:'ar'+id+svg.dataset.uid,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m)});
+  const N={};spec.nodes.forEach(n=>N[n.id]={...n,w:n.w||150,h:n.h||(n.s?70:56)});
+  const ns=Object.values(N);
+  let x0=Math.min(...ns.map(n=>n.x-n.w/2)),x1=Math.max(...ns.map(n=>n.x+n.w/2)),y0=Math.min(...ns.map(n=>n.y-n.h/2)),y1=Math.max(...ns.map(n=>n.y+n.h/2));
+  const B={x0,x1,y0,y1};
+  const eg=el('g',{},svg),ng=el('g',{},svg);svg._edges={};svg._nodes={};
+  const clip=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;const s=Math.min(Math.abs((a.w/2+6)/(dx||1e-9)),Math.abs((a.h/2+6)/(dy||1e-9)));return[a.x+dx*s,a.y+dy*s]};
+  spec.edges.forEach(e=>{const a=N[e.f],b=N[e.t];let d,lx,ly;
+    if(e.route){ /* 沿外圈走的直角线：top|bottom|left|right，lane 控制离外框的距离 */
+      const g=30+(e.lane||0)*30,oa=e.oa||0,ob=e.ob||0;
+      if(e.route==='top'||e.route==='bottom'){const t=e.route==='top',Y=t?B.y0-g:B.y1+g,ya=a.y+(t?-1:1)*(a.h/2+2),yb=b.y+(t?-1:1)*(b.h/2+8);
+        d=`M${a.x+oa},${ya} V${Y} H${b.x+ob} V${yb}`;lx=(a.x+oa+b.x+ob)/2;ly=Y+(t?-8:18);
+        t?(y0=Math.min(y0,Y-26)):(y1=Math.max(y1,Y+26));}
+      else{const l=e.route==='left',X=l?B.x0-g:B.x1+g,xa=a.x+(l?-1:1)*(a.w/2+2),xb=b.x+(l?-1:1)*(b.w/2+8);
+        d=`M${xa},${a.y+oa} H${X} V${b.y+ob} H${xb}`;lx=X+(l?-8:8);ly=(a.y+b.y)/2;
+        l?(x0=Math.min(x0,X-90)):(x1=Math.max(x1,X+90));}
+    }else{const[p1,q1]=clip(a,b),[p2,q2]=clip(b,a);const mx=(p1+p2)/2,my=(q1+q2)/2,len=Math.hypot(p2-p1,q2-q1)||1,bd=e.bend||0;
+      const cx=mx-(q2-q1)/len*bd,cy=my+(p2-p1)/len*bd;d=`M${p1},${q1} Q${cx},${cy} ${p2},${q2}`;
+      const qx=.25*p1+.5*cx+.25*p2,qy=.25*q1+.5*cy+.25*q2,sg=bd>=0?1:-1;lx=qx-(q2-q1)/len*sg*14;ly=qy+(p2-p1)/len*sg*14+4;}
+    const mk=e.c||'a';const p=el('path',{d,class:'fl-edge '+(e.c||''),'marker-end':`url(#ar${mk}${svg.dataset.uid})`},eg);p._mk=mk;
+    let lab=null;if(e.l){const anc=e.route==='left'?'end':e.route==='right'?'start':'middle';lab=el('text',{x:lx,y:ly,'text-anchor':anc,class:'fl-elab '+(e.c||''),stroke:'var(--paper)','stroke-width':5,'paint-order':'stroke'},eg);lab.textContent=e.l}
+    svg._edges[e.f+'>'+e.t]={p,lab}});
+  ns.forEach(n=>{const g=el('g',{class:'fl-node '+(n.c||'')},ng);
+    el('rect',{x:n.x-n.w/2,y:n.y-n.h/2,width:n.w,height:n.h,rx:14},g);
+    const t=el('text',{x:n.x,y:n.y+(n.s?-4:6),'text-anchor':'middle'},g);t.textContent=n.t;
+    if(n.s){const s=el('text',{x:n.x,y:n.y+18,'text-anchor':'middle',class:'sub'},g);s.textContent=n.s}
+    svg._nodes[n.id]=g});
+  /* 自动贴合：viewBox 只包住内容，图会放大填满面板 */
+  const P=spec.pad??8,W=x1-x0+2*P,H=y1-y0+2*P+20;
+  svg.setAttribute('viewBox',`${x0-P} ${y0-P-10} ${W} ${H}`);
+  svg.style.setProperty('--flow-width',W+'px');svg.style.setProperty('--flow-height',H+'px');
+  const scroll=document.createElement('div');scroll.className='flow-scroll';
+  svg.replaceWith(scroll);scroll.appendChild(svg);
+  if(!scroll.closest('.sim')&&W>innerWidth-78){const t=document.createElement('p');t.className='flow-tip';t.textContent='← 左右滑动看全图 →';scroll.after(t)}
+  svg._set=(act,edge)=>{for(const k in svg._nodes)svg._nodes[k].classList.toggle('act',k===act);
+    for(const k in svg._edges){const on=k===edge,E=svg._edges[k];E.p.classList.toggle('act',on);E.p.setAttribute('marker-end',`url(#ar${on?'b':E.p._mk}${svg.dataset.uid})`);E.lab&&E.lab.classList.toggle('act',on)}};
+  svg._set(svg.dataset.act,svg.dataset.edge);
+  svg._center=()=>{if(!matchMedia('(max-width:820px)').matches)return;
+    const active=Object.values(svg._nodes).find(n=>n.classList.contains('act'));if(!active)return;
+    const a=active.getBoundingClientRect(),r=scroll.getBoundingClientRect();
+    scroll.scrollLeft+=a.left+a.width/2-r.left-r.width/2;
+  };
+}
+let uid=0;
+component('svg.flow',s=>{s.dataset.uid=++uid;drawFlow(s,data(s,'flow'))});
+
+/* ---------- sim：一步步走的模拟器 ----------
+ data-sim = {flow:{...}, steps:[{act,edge,msg:{r:user|asst|tool|err|sys,n?,t},say}], alt?:{label,steps:[...]}} */
+component('.sim',box=>{
+  const spec=data(box,'sim');if(spec.alt&&!spec.alts)spec.alts=[spec.alt];const AL=spec.alts||[];const gname='br'+(++uid);
+  box.innerHTML=`<div class="ctl"><button class="btn sm" data-a="step">下一步</button><button class="btn sm" data-a="play">${ic("play")} 自动</button><button class="btn sm" data-a="reset">重置</button>
+   <label>速度 <input type="range" min="300" max="2500" step="100" value="1200"></label></div>${AL.length?`<div class="ctl branches"><label><input type="radio" name="${gname}" value="-1" checked> ${esc(spec.label||'正常路径')}</label>${AL.map((a,j)=>`<label><input type="radio" name="${gname}" value="${j}"> ${esc(a.label)}</label>`).join('')}</div>`:''}
+   <div class="body"><svg class="flow"></svg><div class="log"></div></div><div class="narr"></div>`;
+  if(spec.layout==='wide')box.classList.add('wide');
+  const svg=$('.body > svg.flow',box);svg.dataset.uid=++uid;drawFlow(svg,spec.flow);
+  const fs=svg.parentElement,tip=document.createElement('p');tip.className='flow-tip';tip.textContent='点图放大看字，再点回到全图';fs.after(tip);
+  const focus=()=>{if(!fs.classList.contains('zoom'))return svg._center();window.LessonGeometry.focus(svg,fs)};
+  const zoom=document.createElement('button');zoom.className='btn sm zoom-toggle';zoom.innerHTML=ic('zoom-in')+' 放大图';zoom.setAttribute('aria-pressed','false');tip.replaceWith(zoom);const toggle=()=>{const on=fs.classList.toggle('zoom');zoom.innerHTML=ic(on?'zoom-out':'zoom-in')+(on?' 返回全图':' 放大图');zoom.setAttribute('aria-pressed',String(on));if(!on){fs.style.maxHeight='';fs.scrollTop=0}focus()};fs.onclick=toggle;zoom.onclick=toggle;window.addEventListener('resize',focus);window.addEventListener('load',()=>requestAnimationFrame(()=>{const params=new URLSearchParams(location.search);if((params.has('sim')||params.has('zoom'))&&!(window.__H??location.hash)&&box===$('.sim')){const section=box.closest('.sec,.card');if(window.lessonNav.layout==='deck')window.goCard($$('.card').indexOf(section)+1);else section.scrollIntoView({block:'start',behavior:'instant'})}focus()}));window.addEventListener('lesson:navigate',()=>requestAnimationFrame(focus));
+  const log=$('.log',box),narr=$('.narr',box),radios=$$('input[type=radio]',box),spd=$('input[type=range]',box),play=$('[data-a=play]',box);
+  let i=0,timer=null,predicted=!spec.predict;const prediction=document.createElement('div');if(spec.predict){prediction.className='prediction callout';prediction.innerHTML='<p>先预测：'+esc(spec.predict)+'</p><label>你的判断<textarea rows="2"></textarea></label><button class="btn sm" data-a="predict">提交预测，再看过程</button>';box.prepend(prediction)};const sel=()=>{const r=radios.find(r=>r.checked);return r?+r.value:-1};const steps=()=>sel()>=0?AL[sel()].steps:spec.steps;
+  const hint=spec.note?esc(spec.note)+'　点「下一步」开始。':'点「下一步」开始。';const reset=()=>{i=0;log.innerHTML='';narr.innerHTML=hint;svg._set(null,null);stop()};
+  const stop=()=>{clearTimeout(timer);timer=null;play.innerHTML=ic('play')+' 自动'};
+  const step=()=>{const S=steps();if(i>=S.length){narr.textContent='流程结束。点「重置」再走一遍。';stop();return false}
+    const s=S[i++];svg._set(s.act,s.edge);focus();if(s.msg){const d=document.createElement('div');d.className='msg '+s.msg.r;
+      d.innerHTML=`<b>${esc(s.msg.n||({user:'用户',asst:'模型',tool:'工具结果',err:'出错',sys:'系统提示词'}[s.msg.r]))}</b>${esc(s.msg.t)}`;log.appendChild(d);log.scrollTop=1e9}
+    narr.innerHTML=`<b>第 ${i}/${S.length} 步</b>　${esc(s.say)}`;return true};
+  const loop=()=>{if(step())timer=setTimeout(loop,+spd.value);else stop()};
+  box.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a==='predict'){predicted=true;prediction.hidden=true;step()}if(a==='step'){stop();if(predicted)step();else prediction.querySelector('textarea').focus()}if(a==='reset')reset();if(a==='play'){if(!predicted){prediction.querySelector('textarea').focus();return}if(timer)stop();else{play.innerHTML=ic('pause')+' 暂停';loop()}}};
+  narr.innerHTML=hint;radios.forEach(r=>r.onchange=reset);
+  const P=new URLSearchParams(location.search);if(P.get('alt')&&radios[+P.get('alt')]){radios[+P.get('alt')].checked=true}for(let n=+P.get('sim')||0;n>0;n--)step();if(P.get('sim')){predicted=true;prediction.hidden=true}if(P.get('zoom')){fs.classList.add('zoom');zoom.setAttribute('aria-pressed','true');zoom.innerHTML=ic('zoom-out')+' 返回全图'} /* 自查用：?sim=5&alt=1&zoom=1 */
+});
+
+/* ---------- bars：横向条形图 ----------
+ data-bars = {unit, items:[{l,v,c?:blue|amber|green|red,note?}], caption?}  数字必须来自原文 */
+component('.bars',box=>{const B=data(box,'bars'),mx=Math.max(1,...B.items.filter(i=>i.v!=null).map(i=>i.v));
+  box.innerHTML=B.items.map(i=>`<div class="bar ${i.c||''}"><span class="bl">${esc(i.l)}</span>${i.v==null?`<span class="bmiss">${esc(i.miss||'原文未给数字')}</span>`:`<span class="bt"><i style="width:${(i.v/(B.axis==='independent'?Math.max(1,i.v):mx)*100).toFixed(1)}%"></i></span><span class="bv">${esc(i.v)}${esc(i.unit||B.unit||'')}</span>`}${i.note?`<span class="bn">${esc(i.note)}</span>`:''}</div>`).join('')+(B.caption?`<div class="bc">${esc(B.caption)}</div>`:'')});
+
+/* ---------- quiz：页内小测 ----------
+ data-quiz = [{q,opts:[...],a:正确下标,why,back:答错时回到第几张卡片}] */
+component('.quiz,.checkpoint',box=>{
+  const checkpoint=box.classList.contains('checkpoint');box.classList.add('quiz');const raw=data(box,checkpoint?'checkpoint':'quiz'),Q=Array.isArray(raw)?raw:[raw],P=new URLSearchParams(checkpoint?'':location.search);
+  let k=Math.max(0,Math.min(Q.length-1,(parseInt(P.get('q'))||1)-1));
+  const answers=Q.map(()=>({first:null,selected:null,retries:0}));
+  const score=()=>answers.filter((s,i)=>s.first===Q[i].a).length;
+  const complete=()=>answers.every(s=>s.selected!==null);
+  const reviewButton=i=>{
+    const target=window.lessonNav.layout==='deck'?$$('.card')[Q[i].back-1]:document.getElementById('s'+Q[i].back);
+    const title=target.dataset.toc||$('h2,h1,h3',target)?.textContent||'相关内容';
+    return `<button class="btn sm" data-review="${i}">回看：${esc(title)}</button>`;
+  };
+  function summary(){
+    const wrong=answers.map((s,i)=>s.first!==Q[i].a?i:-1).filter(i=>i>=0);
+    const recovered=wrong.filter(i=>answers[i].selected===Q[i].a).length;
+    box.innerHTML=`<div class="qt">小测总结</div><p>首次得分：${score()} / ${Q.length}。重试答对：${recovered} 题。</p>
+      <div>${wrong.length?wrong.map(i=>`<p>第 ${i+1} 题：${esc(Q[i].q)} ${reviewButton(i)} <button class="btn sm" data-question="${i}">回到此题</button></p>`).join(''):'没有首次错题。'}</div>
+      <p>用自己的话复述这页的核心机制，再举一个新场景。</p><label>你的复述<textarea class="retelling" rows="3"></textarea></label><button class="btn sm" data-copy-result="1">${ic("copy")} 复制学习结果 JSON</button><button class="btn sm" data-question="0">查看作答</button>`;
+  }
+  function render(){const q=Q[k],s=answers[k];
+    box.innerHTML=`<div class="qn">第 ${k+1} / ${Q.length} 题 ${checkpoint?'· 不计分':'· 首次答对 '+score()}</div><div class="qt">${esc(q.q)}</div>
+      ${q.opts.map((o,j)=>`<button class="opt ${s.selected===null?'':j===s.selected?(j===q.a?'ok':'no'):''}" data-j="${j}" aria-pressed="${j===s.selected}">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join('')}
+      <div class="fb" aria-live="polite">${s.selected===null?'':s.selected===q.a?ic('check')+' 对。'+esc(q.why):ic('x')+' 不对。先回去看看，或再试一次。'}
+      ${s.selected!==null&&s.selected!==q.a?reviewButton(k)+' <button class="btn sm" data-retry="1">再试一次</button>':''}</div>
+      <div class="nav"><button class="btn sm" data-n="-1" ${k?'':'disabled'}>上一题</button>
+      <button class="btn sm main" data-n="1" ${s.selected===null?'disabled':''}>${checkpoint?'完成检查':k===Q.length-1?'查看总结':'下一题'}</button></div>`;
+  }
+  box.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.review!==undefined){const i=+t.dataset.review;window.lessonNav.go(Q[i].back);
+      let ret=$('#quiz-return');if(!ret){ret=document.createElement('button');ret.id='quiz-return';ret.className='btn sm';document.body.appendChild(ret)}
+      ret.textContent='回到小测';ret.onclick=()=>{window.lessonNav.returnTo(box);ret.remove()};return;
+    }
+    if(t.dataset.copyResult!==undefined){const result={path:location.pathname,firstScore:score(),total:Q.length,answers:answers.map((s,i)=>({question:i+1,first:s.first,selected:s.selected,retries:s.retries,wrong:s.first!==Q[i].a,review:'#s'+Q[i].back})),retelling:$('.retelling',box).value};window.lessonCopy(JSON.stringify(result,null,2),t);return}
+    if(t.dataset.question!==undefined){k=+t.dataset.question;render();return}
+    if(t.dataset.retry){answers[k].selected=null;answers[k].retries++;render();return}
+    if(t.dataset.n){if(checkpoint&&+t.dataset.n===1){box.querySelector('.nav').hidden=true;return}if(k===Q.length-1&&+t.dataset.n===1){if(complete())summary();else{k=answers.findIndex(s=>s.selected===null);render()}return}k+=+t.dataset.n;render();return}
+    if(t.dataset.j===undefined||answers[k].selected!==null)return;
+    const j=+t.dataset.j;answers[k].selected=j;if(answers[k].first===null)answers[k].first=j;render();const nv=$('.nav',box);nv&&nv.scrollIntoView&&nv.scrollIntoView({block:'nearest'});
+  };
+  render();
+  const pk=P.get('pick'),pick=pk==='wrong'?Q[k].opts.findIndex((_,i)=>i!==Q[k].a):pk!==null&&/^\d+$/.test(pk)?+pk:-1;
+  if(pick>=0&&$$('.opt',box)[pick])$$('.opt',box)[pick].click();
+
+});
+
+})();
+</script><script>/* End-of-build readiness marker, used by the screenshot harness. */
+document.querySelector('.theme-toggle').onclick=window.__tt;
+window.__lessonReady=true;
+</script><script>/* ---------- 学完了：点一下记为已学完（存在本机浏览器） ---------- */
+(function(){if(window.__finish)return;window.__finish=1;
+if(!document.querySelector('.deck'))return;
+const st=document.createElement('style');st.textContent=`.fin-btn{position:fixed;right:16px;bottom:76px;z-index:50;padding:10px 16px;border-radius:999px;border:0;background:#16a34a;color:#fff;font:600 15px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}.fin-btn.done{background:#e5e7eb;color:#166534}`;document.head.appendChild(st);
+const p=n=>String(n).padStart(2,'0');
+const doneKeys=()=>{const out=new Set();const seed=location.pathname;const vs=new Set([seed]);if(seed.endsWith('/index.html')){const d=seed.slice(0,-10);vs.add(d);vs.add(d.replace(/\/$/,'')||'/')}else if(seed.endsWith('/')){vs.add(seed+'index.html');vs.add(seed.replace(/\/$/,'')||'/')}else if(!/\.[a-z0-9]+$/i.test(seed)){vs.add(seed+'/');vs.add(seed+'/index.html')}for(const u of vs){out.add(u);const m=u.match(/^(.*)\/courses\/(.+)$/);if(m)out.add(m[1]+'/'+m[2]);const m2=u.match(/^(.*)\/(cs146s)\/(.+)$/);if(m2&&!u.includes('/courses/'))out.add(m2[1]+'/courses/'+m2[2]+'/'+m2[3])}return[...out]};
+const getDone=()=>{for(const k of doneKeys()){const d=localStorage.getItem('done:'+k);if(d)return d}return null};
+const setDone=v=>{for(const k of doneKeys())localStorage.setItem('done:'+k,v)};
+const clearDone=()=>{for(const k of doneKeys())localStorage.removeItem('done:'+k)};
+const b=document.createElement('button');b.className='fin-btn';document.body.appendChild(b);
+const show=()=>{const d=getDone();b.classList.toggle('done',!!d);b.textContent=d?'✓ 已学完 '+d:'✓ 学完了';b.title=d?'再点一下取消':''};show();
+b.onclick=()=>{if(getDone()){if(confirm('取消「已学完」记录？'))clearDone()}else{const x=new Date();setDone(x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate()))}show()};
+})();
+</script></body></html>

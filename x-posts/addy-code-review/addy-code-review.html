@@ -1,0 +1,1271 @@
+<!DOCTYPE html><html lang="zh-CN" class="layout-article" data-layout="article" data-views="dual"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var v;try{v=localStorage.getItem('site-theme')}catch(e){}document.documentElement.dataset.theme=/^[ABC]$/.test(v||'')?v:'C'})();
+(function(){var k='theme',s=localStorage.getItem(k);if(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
+window.__tt=function(){var f=function(){var d=document.documentElement.classList.toggle('dark');localStorage.setItem(k,d?'dark':'light')};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(f);else f()}})();</script>
+<title>Addy Osmani：Claude Code 团队怎样做代码审查</title><style>
+/* Site tokens copied verbatim, in cascade order, from ref/site-assets/site.css. */
+:root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
+html.dark{--paper:#0f1115;--sheet:#171a21;--card:#171a21;--ink:#e5e7eb;--ink2:#b6bcc6;--meta:#9ca3af;--hair:#2a2f3a;--hair2:#20242c;--blue:#7aa2ff;--blue-soft:rgba(122,162,255,.12);--red:#f87171;--red-soft:rgba(248,113,113,.12);--green:#4ade80;--green-soft:rgba(74,222,128,.12);--amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);--purple:#c4b5fd;--purple-soft:rgba(196,181,253,.14);color-scheme:dark}
+[data-theme=B]{--paper:#fbfbfc;--sheet:#fff;--card:#fff;--ink:#16171a;--ink2:#4a4c55;--meta:#6e707a;--hair:#ececf0;--hair2:#f2f2f5;--blue:#5e6ad2;--blue-soft:#eef0fb;--red:#d4483b;--red-soft:#fdf0ee;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=B]{--paper:#0e0f12;--sheet:#16171b;--card:#16171b;--ink:#e8e9ed;--ink2:#b3b5bd;--meta:#8b8d97;--hair:#26272d;--hair2:#1f2025;--blue:#8b93f0;--blue-soft:rgba(139,147,240,.14);--red:#f0776b}
+[data-theme=A]{--paper:#f7f4ee;--sheet:#fffdf9;--card:#fffdf9;--ink:#2b2722;--ink2:#5f574e;--meta:#8a8076;--hair:#e6dfd3;--hair2:#efe8dc;--blue:#b4532a;--blue-soft:#f6e1d6;--red:#a2461f;--red-soft:#f6e1d6;--green:#5f7a3a;--green-soft:#e7ecd9;--purple:#7a5a8c;--purple-soft:#eee4f1;--serif:"Noto Serif CJK SC","Noto Serif SC","Songti SC",serif;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html.dark[data-theme=A]{--paper:#1b1814;--sheet:#23201b;--card:#23201b;--ink:#ede6da;--ink2:#c7bdaf;--meta:#9b9184;--hair:#3a342c;--hair2:#2d2923;--blue:#e08a5f;--blue-soft:rgba(224,138,95,.15);--red:#e8916a;--red-soft:rgba(232,145,106,.15)}
+[data-theme=C]{--paper:#f3f5fb;--sheet:#fff;--card:#fff;--ink:#1d2340;--ink2:#5a6185;--meta:#8a90ad;--hair:#e6e9f4;--hair2:#eef0f7;--blue:#3b5bfd;--blue-soft:#e8edff;--red:#d4483b;--red-soft:#ffe6e3;--green:#1f9d5c;--green-soft:#e3f7ec;--amber:#d9771e;--amber-soft:#fff1e0;--purple:#7a4bf5;--purple-soft:#f2eaff;--r-lg:20px;--font:"Inter","PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;--sh:0 1px 2px rgba(30,40,90,.04),0 8px 24px rgba(30,40,90,.06)}
+html.dark[data-theme=C]{--paper:#0f1222;--sheet:#181c33;--card:#181c33;--ink:#e6e9fb;--ink2:#aab0d0;--meta:#7d84a8;--hair:#272c48;--hair2:#20253f;--blue:#7d93ff;--blue-soft:rgba(125,147,255,.15);--red:#ff8a7d;--red-soft:rgba(255,138,125,.15);--green-soft:rgba(31,157,92,.18);--amber-soft:rgba(217,119,30,.18);--purple-soft:rgba(122,75,245,.2);--sh:0 1px 2px rgba(0,0,0,.3)}
+:root{--acc2:#8b5cf6;--ease:cubic-bezier(.22,1,.36,1)}
+[data-theme=A]{--acc2:#c98a2b}
+html.dark[data-theme=A]{--paper:#181512;--sheet:#211d18;--card:#211d18;--meta:#a89d8f;--hair:#382f26;--acc2:#e3b15c}
+[data-theme=B]{--paper:#fafafb;--blue:#5b5bd6;--blue-soft:#efeffc;--acc2:#a855f7}
+html.dark[data-theme=B]{--paper:#0c0d10;--sheet:#14151a;--card:#14151a;--ink:#ececf1;--ink2:#babcc6;--meta:#9597a3;--hair:#262830;--hair2:#1c1d23;--blue:#9198ff;--blue-soft:rgba(145,152,255,.14);--acc2:#c084fc}
+[data-theme=C]{--acc2:#06b6d4}
+html.dark[data-theme=C]{--meta:#a3a9b8;--acc2:#22d3ee}
+html.dark{--meta:#a1a7b3}
+[data-theme=B]{--paper:#eef1f5;--hair:#dfe4ea;--hair2:#eef1f5;--green:#16a34a}
+html.dark[data-theme=B]{--paper:#0b0d12;--hair:#252a35;--hair2:#1a1e27}
+[data-theme=C]{--blue:#7b5cff;--blue-soft:#f0ecff;--acc2:#ff5e8a}
+html.dark[data-theme=C]{--paper:#0b0b0f;--sheet:#15151c;--card:#15151c;--ink:#f2f2f5;--ink2:#b8b8c6;--meta:#9a9aab;--hair:#26262f;--hair2:#1d1d25;--blue:#a08bff;--blue-soft:rgba(160,139,255,.14)}
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--fs-xs:12px;--fs-sm:13.5px;--fs-md:15px;--fs-lg:18px;--fs-xl:24px;--fs-2xl:32px;--r-xs:6px;--r-sm:8px;--r-md:10px;--r-lg:12px;--r-xl:18px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--sh-2:0 4px 16px -8px rgba(15,23,42,.22);--sh-3:0 14px 30px -12px rgba(15,23,42,.28);--dur-1:120ms;--dur-2:220ms;--dur-3:420ms;--ease:cubic-bezier(.22,1,.36,1);--ease-in-out:cubic-bezier(.65,0,.35,1);--spring:cubic-bezier(.34,1.3,.64,1);--icon-stroke:2}
+:root{--spring:linear(0,.0089,.0346,.0752,.1286,.1927,.2654,.3445,.4278,.5131,.5983,.6812,.7598,.8325,.8981,.9555,1.0042,1.0441,1.0753,1.0982,1.1134,1.1218,1.1243,1.1218,1.1155,1.1062,1.0949,1.0825,1.0697,1.0571,1.0451,1.034,1.0242,1.0157,1.0085,1.0027,.9982,.995,.9928,.9916,.9912,.9914,.9921,.9931,.9943,.9956,.9968,.998,.999,1)}
+html.dark{--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 4px 16px -8px rgba(0,0,0,.6);--sh-3:0 14px 30px -12px rgba(0,0,0,.7)}
+/* Five reading levels: title / section / subsection / body / note. */
+:root{--reading-width:680px;--toc-width:208px;--rail-width:180px;--reading-gap:28px;--top-height:56px;--body-size:18px;--body-leading:1.8;--finish-space:104px}
+*{box-sizing:border-box}html{scroll-padding-top:72px}html,body{margin:0;background:var(--paper);color:var(--ink);font:var(--body-size)/var(--body-leading) var(--font);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}a{color:var(--blue);text-underline-offset:3px;overflow-wrap:anywhere}a:hover{text-decoration-thickness:2px}button,input,textarea,select{font:inherit;color:inherit}button,a,summary{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3{color:var(--ink);font-family:var(--serif);line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}h1{font-size:var(--fs-2xl);margin:8px 0 16px}h2{font-size:var(--fs-xl);margin:8px 0 16px}h3{font-size:var(--fs-lg);margin:24px 0 8px}p{margin:0 0 12px}ul,ol{padding-left:24px}li{margin:4px 0}code{font:.88em var(--mono);background:var(--hair2);padding:1px 4px;border-radius:var(--r-xs)}pre{overflow:auto;white-space:pre;tab-size:4;font:14px/1.65 var(--mono);padding:16px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-md);margin:12px 0}pre code{font:inherit;white-space:inherit;background:none;padding:0}
+.i{display:inline-block;vertical-align:middle;flex:none;width:18px;height:18px;stroke-width:2}.btn,button.opt{min-height:44px;border:1px solid var(--hair);border-radius:var(--r-sm);background:var(--sheet);padding:8px 14px;font-size:var(--fs-md);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn:hover{border-color:var(--blue);background:var(--blue-soft)}.btn.main{background:var(--blue);color:var(--sheet)}.btn.sm{font-size:var(--fs-sm)}textarea{display:block;width:100%;padding:10px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm);resize:vertical}
+.top{position:fixed;inset:0 0 auto;height:var(--top-height);z-index:30;display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--paper);border-bottom:1px solid var(--hair)}.top .course{font-size:var(--fs-sm);font-weight:700;max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .track{flex:1;height:4px;background:var(--hair);border-radius:var(--r-pill);overflow:hidden}.top .track i{display:block;width:0;height:100%;background:var(--blue);transition:width var(--dur-2) var(--ease)}.top .count{font-size:var(--fs-sm);max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toc-toggle{min-width:44px}.top .theme-toggle{font-size:var(--fs-sm);min-height:44px}
+.layout-article .deck,.layout-pair .deck{padding:80px 20px calc(var(--finish-space) + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;min-width:0}.layout-article .sec{position:relative;margin:0 0 32px;padding-top:16px;border-top:1px solid var(--hair);scroll-margin-top:72px;min-width:0}.layout-article .hero{border:0;padding-top:0}.kicker,.meta,.src,.source-anchor,figcaption,caption,.aside{font-size:var(--fs-sm);line-height:1.65}.kicker{display:block;color:var(--blue);font-weight:700}.lede{font-size:var(--fs-lg);font-weight:600}.links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:var(--fs-sm)}.links a{display:inline-flex;align-items:center;min-height:44px}.src{margin:16px 0 0;padding-top:8px;border-top:1px solid var(--hair);color:var(--ink2)}.source-anchor{display:block;color:var(--ink2);margin-top:6px;overflow-wrap:anywhere}.source-anchor a{min-height:44px;display:inline-flex;align-items:center}.src.extra::before{content:'补充 · ';color:var(--amber)}.src.official::before{content:'官方 · ';color:var(--blue)}.src.article::before{content:'原文 · ';color:var(--blue)}
+.toc{position:fixed;left:max(20px,calc((100vw - 1192px)/2));top:76px;width:var(--toc-width);max-height:calc(100dvh - 180px);overflow:auto;font-size:var(--fs-sm);line-height:1.5;z-index:25}.toc ol{list-style:none;margin:0;padding:0}.toc a{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;color:var(--ink2);text-decoration:none;border-radius:var(--r-sm)}.toc a[aria-current=true]{background:var(--blue-soft);color:var(--blue);font-weight:700}.toc b{display:block;margin:0 10px 8px}.toc-backdrop{display:none}.tldr,.argmap{padding:16px;background:var(--blue-soft);border-radius:var(--r-lg);margin:16px 0}.tldr a,.argmap a{display:block;min-height:44px;align-content:center}.argmap ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0}.points{padding:12px 16px 12px 36px;background:var(--hair2);border-radius:var(--r-md)}
+figure.orig,figure.redraw,.figure{margin:20px 0;min-width:0}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--hair);border-radius:var(--r-md);cursor:zoom-in;background:var(--sheet)}figcaption{margin-top:8px;color:var(--ink2)}figcaption b{color:var(--ink)}.how{margin-top:6px}.table{margin:20px 0;overflow-x:auto}.table table,table.data{width:100%;border-collapse:collapse;background:var(--sheet);font-size:var(--fs-md)}th,td{border-bottom:1px solid var(--hair);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--hair2)}caption{text-align:left;font-weight:700;padding:8px 0}.table-note{font-size:var(--fs-sm);color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.stat{padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet)}.stat b{display:block;font-size:var(--fs-xl);line-height:1.35;color:var(--blue);font-variant-numeric:tabular-nums}.stat span{display:block;font-size:var(--fs-sm);color:var(--ink2)}.stat .source-anchor{font-size:var(--fs-xs)}
+blockquote.quote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--blue);background:var(--sheet)}.quote cite{display:block;font-style:normal;font-size:var(--fs-sm);color:var(--ink2)}.callout{padding:12px 16px;margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}.callout.limit{border-color:var(--amber);background:var(--amber-soft)}.callout.extra{border:1px dashed var(--meta);background:var(--sheet)}.callout.myth{border-color:var(--amber);background:var(--hair2)}.callout.limit::before{content:'作者的限定 · ';font-weight:700}.collection-notes{padding:12px 16px;margin:16px 0;border-left:3px solid var(--meta);background:var(--sheet);color:var(--ink2);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}.collection-notes::before{content:'采集说明 · ';font-weight:700}.aside{padding:12px;border-left:2px solid var(--hair);color:var(--ink2);margin:12px 0}
+.stories,.compare,.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.story,.compare>div,.roles>div{padding:12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);font-size:var(--fs-md)}.story b,.roles b{display:block}.story dt{font-weight:700;color:var(--ink2);font-size:var(--fs-sm)}.story dd{margin:0 0 8px}.story p,.story .fix{display:block;margin:8px 0}.steps,.ladder{display:grid;gap:8px;padding:0;list-style:none;counter-reset:step}.steps>li,.ladder>li{padding:10px 14px;background:var(--hair2);border-radius:var(--r-sm);counter-increment:step}.steps>li::before{content:counter(step)'. ';color:var(--blue);font-weight:700}.ladder i{font-style:normal;font-weight:700;margin-right:8px}.matrix{border:1px solid var(--hair);padding:16px;border-radius:var(--r-md)}.matrix .axes{font-size:var(--fs-sm);color:var(--ink2)}.matrix ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:1px;background:var(--hair)}.matrix li{margin:0;padding:16px;background:var(--sheet)}.refs{font-size:var(--fs-sm);line-height:1.7}.refs a{display:inline-block;min-height:44px;align-content:center}.thread{border-left:2px solid var(--hair);padding-left:16px}.formula{padding:16px;border:1px solid var(--hair);overflow:auto}.formula math{font-size:var(--fs-xl)}details.more{margin:12px 0;border-top:1px solid var(--hair);font-size:var(--fs-md)}summary{min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}summary .i{transition:transform var(--dur-1)}details[open] summary .i{transform:rotate(90deg)}
+/* Shared interactive components. No fixed page/card height. */
+.flow-scroll{max-width:100%;overflow-x:auto;min-width:0;touch-action:pan-x pan-y}.flow-scroll svg.flow{display:block;width:100%;height:auto;min-height:0}.flow-tip{font-size:var(--fs-sm);color:var(--ink2)}.fl-node rect{fill:var(--sheet);stroke:var(--hair);stroke-width:2}.fl-node text{font:600 17px var(--font);fill:var(--ink)}.fl-node .sub{font-size:13px;font-weight:400;fill:var(--ink2)}.fl-node.act rect{stroke:var(--blue);fill:var(--blue-soft);stroke-width:3}.fl-node.blue rect{stroke:var(--blue)}.fl-node.amber rect,.fl-node.red rect{stroke:var(--amber)}.fl-node.green rect{stroke:var(--green)}.fl-edge{fill:none;stroke:var(--meta);stroke-width:2}.fl-edge.act{stroke:var(--blue);stroke-width:3}.fl-elab{font:13px var(--font);fill:var(--ink2)}
+.sim{margin:16px 0;padding:12px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet);display:flex;flex-direction:column;gap:12px}.sim .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sim .ctl label{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}.sim .ctl input[type=range]{min-width:110px}.sim .body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.sim .narr{order:-1;background:var(--blue-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:var(--fs-md)}.sim .log{max-height:none;overflow:visible;font:var(--fs-sm)/1.6 var(--mono)}.sim .msg{border-left:3px solid var(--hair);padding:8px;margin:6px 0;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}.msg b{display:block;font-family:var(--font)}.sim .msg.err{border-color:var(--amber)}.prediction{order:-2}.component-error{padding:16px;border:1px solid var(--amber);color:var(--amber)}
+.quiz{margin:16px 0;padding:16px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--sheet)}.quiz .qn{font-size:var(--fs-sm);color:var(--ink2)}.quiz .qt{font-size:var(--fs-lg);font-weight:700;margin-bottom:12px}.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:400}.quiz .opt.ok{border-color:var(--green);background:var(--green-soft)}.quiz .opt.no{border-color:var(--amber);background:var(--amber-soft)}.quiz .fb{margin:12px 0;font-size:var(--fs-md)}.quiz .nav{display:flex;gap:8px;margin-top:12px}.quiz label{display:block;font-size:var(--fs-sm)}.stack{display:grid;gap:6px;font-size:var(--fs-sm)}.stack .row{display:grid;grid-template-columns:28px 80px minmax(0,1fr);gap:8px;padding:8px;background:var(--sheet);border:1px solid var(--hair);border-radius:var(--r-sm)}.stack .t{overflow-wrap:anywhere;white-space:pre-wrap}.stack .new{background:var(--blue-soft)}.bar{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;gap:8px;margin:8px 0;align-items:center;font-size:var(--fs-sm)}.bar .bt{height:20px;background:var(--hair2);border-radius:var(--r-xs);overflow:hidden}.bar .bt i{display:block;height:100%;background:var(--blue)}.bar .bn,.bar .bmiss{grid-column:2/4}.bars .bc{font-size:var(--fs-sm);color:var(--ink2)}
+/* Paired material stays inside its own container; highlighting never scrolls the page. */
+.pair.codewalk,.pair.read-pair,.pair.material-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:20px 0;position:relative;min-width:0}.pair-source{position:sticky;top:72px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;min-width:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);padding:12px;scroll-padding:16px}.pair-notes{min-width:0}.pair-notes .step{padding:16px 0 24px;border-top:1px solid var(--hair);scroll-margin-top:84px}.pair-notes .step.is-active{border-color:var(--blue)}.pair-source .source-block{padding:12px 8px;border-left:3px solid transparent}.pair-source .source-block.is-active{background:var(--blue-soft);border-color:var(--blue)}.source-text{overflow-wrap:anywhere}.pair-source pre{border:0;padding:0;margin:8px 0;overflow:visible}.code-line{display:block;min-height:1.65em;white-space:pre;padding-left:48px;position:relative}.code-line::before{content:attr(data-line);position:absolute;left:0;width:36px;text-align:right;color:var(--meta);user-select:none}.code-line.hl{background:var(--blue-soft)}.copy-code{position:static;flex:none;white-space:nowrap}.pair-source .source-anchor{font-size:var(--fs-xs)}
+/* A separate toolbar never shares the scrolling code viewport. */
+.heading-source{font-size:var(--fs-xs);margin:0 0 8px}
+.pair.codewalk{grid-template-columns:minmax(0,60%) minmax(0,1fr)}
+.code-panel{position:sticky;top:72px;display:flex;flex-direction:column;min-width:0;max-height:calc(100dvh - 160px);border:1px solid var(--hair);border-radius:var(--r-md);background:var(--sheet);overflow:hidden}
+.code-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex:none;border-bottom:1px solid var(--hair);font-size:var(--fs-xs);color:var(--ink2)}
+.code-panel .pair-source{position:static;max-height:none;min-height:0;flex:1 1 auto;border:0;border-radius:0;box-shadow:none;overflow:auto}
+.code-panel .pair-source pre{width:max-content;min-width:100%}
+dialog.image-dialog{width:calc(100vw - 24px);max-width:none;max-height:92dvh;padding:12px;border:1px solid var(--hair);background:var(--sheet);color:var(--ink);border-radius:var(--r-md);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.75)}.image-dialog img{max-width:none;width:max(100%,min(1400px,180vw));height:auto}.image-dialog .dialog-close{position:sticky;top:0;left:0}.image-open{min-height:44px;border:0;background:transparent;padding:0;display:block;cursor:zoom-in;max-width:100%}.image-open img{max-width:100%}
+/* Only CSS changes the unchanged finish.js button. High specificity beats injected styles. */
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px;z-index:35}html body #quiz-return{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:35;max-width:45vw}
+@media(min-width:1180px){.layout-article .deck{width:var(--reading-width);max-width:none;padding-left:0;padding-right:0;margin-left:max(260px,calc((100vw - 1192px)/2 + 236px));margin-right:0}.layout-article .sec>.doc-body>figure,.layout-article .sec>.doc-body>.table,.layout-article .sec>.codewalk{width:calc(100% + 120px);margin-left:0}.layout-article .aside{position:absolute;left:calc(100% + 28px);top:24px;width:var(--rail-width);margin:0}.layout-article .aside~figure{width:100%}html.layout-article body .fin-btn{left:max(20px,calc((100vw - 1192px)/2));right:auto;max-width:208px}.layout-pair .deck{max-width:1280px;margin-left:236px;margin-right:20px}.layout-pair .toc{width:188px;left:20px}html.layout-pair body .fin-btn{left:20px;right:auto;max-width:188px}}
+@media(max-width:1179px){.toc{display:none;visibility:hidden;left:0;top:var(--top-height);width:min(360px,90vw);max-height:calc(100dvh - 72px);background:var(--sheet);padding:16px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}html.toc-open .toc{display:block;visibility:visible}html.toc-open .toc-backdrop{display:block;position:fixed;inset:var(--top-height) 0 0;background:rgba(0,0,0,.3);z-index:24}}
+@media(max-width:820px){:root{--body-size:17px}.layout-article .deck,.layout-pair .deck{padding-left:18px;padding-right:18px}.top{gap:8px;padding:0 12px}.top .course{display:none}.top .count{max-width:44vw}.top .track{min-width:24px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stories,.compare,.roles{grid-template-columns:minmax(0,1fr)}.argmap ol{grid-template-columns:minmax(0,1fr)}table.data thead,.table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.data,table.data tbody,table.data tr,table.data td,.table table,.table tbody,.table tr,.table td{display:block;width:100%}table.data tr,.table tr{padding:8px 12px;margin-bottom:8px;border:1px solid var(--hair);background:var(--sheet);border-radius:var(--r-md)}table.data td,.table td{border:0;padding:4px 0}td[data-label]::before{content:attr(data-label)'：';font-size:var(--fs-sm);font-weight:700;color:var(--ink2)}.table caption,table.data caption{display:block;width:100%}.pair.codewalk,.pair.read-pair,.pair.material-pair{display:block}.pair-notes{margin-top:12px}.code-panel{top:var(--top-height);max-height:40dvh;z-index:15}.pair-source{top:var(--top-height);max-height:40dvh;z-index:15;box-shadow:var(--sh-1)}.pair-notes .step{scroll-margin-top:calc(40dvh + 80px)}.flow-scroll svg.flow{width:var(--flow-width);max-width:none;height:var(--flow-height)}.sim .flow-scroll svg.flow{width:100%;height:auto}.stack .row{grid-template-columns:22px 64px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.top,.toc,.fin-btn,#quiz-return,.toc-backdrop,.zoom-toggle,.code-toolbar{display:none!important}.layout-article .deck,.layout-pair .deck{margin:0;padding:0;max-width:100%;width:auto}.pair-source,.code-panel{position:static;max-height:none;overflow:visible}.sec{break-inside:auto}figure,.stat{break-inside:avoid}}
+/* Applies after legacy CSS too. Zoom is an intentional local viewport; non-zoom stays unnested. */
+html body .sim .flow-scroll.zoom{overflow:auto;max-height:40dvh;min-height:0;height:auto;overscroll-behavior:contain;scroll-padding:16px;padding:16px}
+html body .sim .flow-scroll.zoom svg.flow{width:var(--flow-width);min-width:var(--flow-width);height:var(--flow-height);max-height:none;flex:none}
+html body .sim .zoom-toggle{min-height:44px;justify-self:start}.layout-deck .sim .body{position:relative}.layout-deck .card{padding-bottom:8px}.layout-deck .deck{bottom:calc(92px + env(safe-area-inset-bottom))}
+html body .fin-btn{bottom:calc(16px + env(safe-area-inset-bottom));right:16px;min-height:44px}html.layout-deck .bottom{padding-right:170px;padding-left:12px;height:76px}.layout-deck .btn,.layout-deck .sim .branches label{min-height:44px}.layout-deck details.more summary::before{content:none}.layout-deck .fl-edge.act{animation:none}
+@media(max-width:820px){html.layout-deck .bottom{padding-right:12px;gap:8px}.layout-deck .bottom .btn{padding:8px 10px;font-size:13px}html.layout-deck body .fin-btn{padding:8px 12px;font-size:13px}.layout-deck .card.full:has(.sim)>.head-full{position:sticky;top:0;z-index:4;background:var(--sheet);padding-top:12px;padding-bottom:12px}.layout-deck .sim .body{overflow:visible}.layout-deck .card .stage:has(.sim){overflow:visible}.layout-deck .sim .flow-scroll:not(.zoom){overflow:visible}}
+
+.layout-deck .card.doc.on{display:block;overflow:auto;padding:24px}.layout-deck .card.doc .doc-body{overflow:visible}.layout-deck .hero.card{height:auto}
+
+/* Legacy .stage svg also matches button icons: keep Lucide at its declared size. */
+html body svg.i{width:18px;height:18px;max-height:none;flex:none}
+
+/* Below the desktop sidebar breakpoint, finish lives in the opaque top bar.
+   Reserve its width before laying out the title; keep the deck footer for paging. */
+@media(max-width:1179px){
+ html body .top{gap:8px;padding:0 132px 0 12px;z-index:40;background:var(--paper)}
+ html body .top .course{display:none}
+ html body .top .count{flex:1;min-width:0;max-width:none;font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html body .top .track{position:absolute;left:12px;right:12px;bottom:0;height:2px;min-width:0}
+ html body .top .toc-toggle{width:44px;flex:none;padding:0}
+ html body .top .theme-toggle{flex:none;padding:8px;font-size:var(--fs-sm)}
+ html body .fin-btn{top:6px;bottom:auto;left:auto;right:12px;width:112px;max-width:112px;height:44px;padding:8px;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:41;box-shadow:none}
+}
+html[data-views="dual"] { scroll-padding-top: 0; --view-header-height: var(--top-height); --view-offset: calc(var(--top-height) + 12px); }
+.view-switch {
+  position: sticky;
+  top: var(--view-header-height);
+  margin-top: var(--view-header-height);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px;
+  gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hair);
+}
+.view-switch[hidden], html[data-views="dual"] [data-view][hidden] { display: none; }
+.view-switch .btn { min-width: 88px; }
+.view-switch [aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+html[data-active-view] main.deck { padding-top: 20px; }
+html[data-views="dual"] main.deck [id] { scroll-margin-top: var(--view-offset); }
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before,
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before {
+  display: block;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 8px 0;
+}
+html[data-views="dual"]:not([data-active-view]) [data-view="precision"]::before { content: '精读'; }
+html[data-views="dual"]:not([data-active-view]) [data-view="dense"]::before { content: '高密度'; }
+@media (min-width: 1180px) {
+  html[data-views="dual"] .sec > figure.orig { width: calc(100% + 120px); margin-left: 0; }
+}
+.dense-compare { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.dense-compare p { margin: 0; }
+.dense-links { display: flex; flex-wrap: wrap; column-gap: 13px; }
+.dense-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--fs-sm); }
+.dense-table { min-width: 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--hair2); }
+.dense-table table { width: 100%; margin: 0; font-size: var(--fs-sm); }
+.dense-table caption { font-weight: 700; text-align: left; padding: 8px 12px; color: var(--ink2); }
+.dense-table th, .dense-table td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--hair); }
+.dense-table th { width: 32%; text-align: left; background: var(--blue-soft); overflow-wrap:normal; }
+.dense-table td { background: var(--sheet); overflow-wrap:normal; }
+@media (max-width: 820px) {
+  .dense-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-active-view] .toc { top: var(--view-offset); z-index: 26; }
+html[data-active-view] .toc-backdrop { inset-block-start: var(--view-offset); }
+
+/* LangChain 白皮书。用同一版心对齐标题、原图和两种编法。 */
+html[data-views=dual] { --book:"Noto Serif CJK SC","Songti SC",serif; --blue:#17586b; --blue-soft:#e1eff0; --paper:#fafaf8; --hair:#dce2e0 }
+html.dark[data-views=dual] { --paper:#14191d; --blue:#95d8e0; --blue-soft:#223b40; --hair:#344246 }
+.layout-article main.deck {max-width:950px}
+@media(min-width:1180px){
+ .layout-article main.deck {width:min(900px,calc(100vw - 305px));margin-left:max(268px,calc((100vw - 1192px)/2 + 246px))}
+}
+html[data-views=dual] .sec>figure.orig{width:100%;margin:24px 0 0}
+figure.orig img {width:100%;border-radius:5px}
+figure.orig .source-anchor{margin-top:0;font-size:13px}
+figure.orig figcaption{color:var(--ink);font-size:15px}
+.sec {--tone:#276558;--wash:color-mix(in srgb,var(--tone) 10%,var(--paper));--shade:color-mix(in srgb,var(--tone) 18%,var(--paper));overflow-wrap:normal}
+.sec:nth-of-type(4n+3){--tone:#785329}
+.sec:nth-of-type(4n){--tone:#655077}
+.sec:nth-of-type(4n+1){--tone:#345d87}
+.dark .sec {--tone:#93cec4}
+.dark .sec:nth-of-type(4n+3){--tone:#eac48e}
+.dark .sec:nth-of-type(4n){--tone:#cbade7}
+.dark .sec:nth-of-type(4n+1){--tone:#9cbeec}
+.deck h1,.deck h2{font-family:var(--book);line-height:1.42;text-wrap:pretty}
+.deck h2{font-size:clamp(23px,2.18vw,31px)}
+.deck h1{font-size:clamp(30px,3.9vw,49px);margin-bottom:8px}
+.deck .kicker{letter-spacing:.07em;font-size:14px;color:var(--tone)}
+.byline,.hero .links{font-size:15px;color:var(--ink2);align-items:center}
+.hero .links{margin:4px 0 16px}
+#definition{font-size:19px;font-weight:600}
+.lenses,.launch,.refs-grid{display:flex;gap:4px 16px;flex-wrap:wrap;margin:12px 0}
+.lenses a,.launch a,.refs-grid a{padding:8px 0;font-size:15px;font-weight:600}
+.lenses{border-block:1px solid var(--hair);justify-content:space-around}
+.refs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.refs-grid a{border-bottom:1px solid var(--hair)}
+.compare.close,.compare.manual{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:28px;margin:20px 0;align-items:start}
+.compare.close>div,.compare.manual>div{background:none;border:0;padding:0;border-radius:0;min-width:0}
+.close>div:first-child{background:var(--wash);padding:18px 20px;border-top:3px solid var(--tone)}
+.close>div:first-child p{font-weight:600}
+.close p:last-child,.further p:last-child{margin-bottom:0}
+.further{max-width:740px;margin:18px auto;padding:0 0 0 20px;border-left:2px solid var(--shade)}
+.further h3{margin:0 0 8px;color:var(--tone);font-size:18px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.stat{background:var(--wash);border:0;border-radius:5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.stat b{font:700 32px/1.25 var(--book);color:var(--tone)}
+.stat span{flex:1 1 150px;color:var(--ink2);font-size:15px}
+html[data-active-view=dense] .sec:not([data-view]) h2{color:var(--tone);margin-bottom:10px}
+.manual.compare{margin:14px 0 0;gap:4%;grid-template-columns:minmax(0,37fr) minmax(0,63fr)}
+.manual p{margin:0;font:17px/1.8 var(--book)}
+.manual small{display:block;font:600 14px/1.6 var(--font);color:var(--ink2)}
+.manual strong{display:block;margin:8px 0 10px;color:var(--tone);font:700 clamp(20px,1.8vw,25px)/1.52 var(--book)}
+.manual.compare>.matrix-wrap{padding:10px;background:var(--wash);border-radius:6px;overflow:auto}
+.manual table{width:100%;border-collapse:separate;border-spacing:3px;font:15px/1.5 var(--font);color:var(--ink);table-layout:auto}
+.manual caption{text-align:center;padding:0 4px 6px;font:700 17px/1.5 var(--book);color:var(--tone)}
+.manual th,.manual td{padding:7px 10px;vertical-align:middle;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--paper));border-radius:3px;overflow-wrap:normal}
+.manual tbody th{background:color-mix(in srgb,var(--tone) 13%,var(--paper));font-weight:600}
+.manual thead th{background:var(--shade);color:var(--tone)}
+.manual .stats{margin:0 3px 9px}
+.manual .stat{background:var(--shade);padding:10px 12px}
+.manual .stat b{font-size:36px}
+.manual .stat span{color:var(--ink)}
+.dense-links{gap:0 22px;margin:10px 0 0;border-bottom:1px solid var(--hair)}
+.dense-links a{color:var(--tone);font-weight:600}
+.view-switch .btn{border-radius:6px;font-size:15px;min-width:100px}
+.view-switch [aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.toc a{font-size:14px}
+@media(max-width:760px){
+ .compare.close,.compare.manual{grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}
+ .manual.compare>.matrix-wrap{padding:6px}
+ .manual th,.manual td{padding:6px;font-size:14px}
+ .manual strong{margin:4px 0}
+ .manual p{font-size:16px}
+ .manual .stat b{font-size:29px}
+ .stat{gap:8px}
+ .further{padding-left:14px}
+ .dense-links{gap:0 12px}
+ .dense-links a{font-size:14px}
+ .lenses{justify-content:start}
+ .close>div:first-child{padding:14px}
+ #definition{font-size:17px}
+}
+.manual td[data-label]::before{content:none}
+.close p{font-size:17px;line-height:1.8}
+.manual strong,.doc-head h2{text-wrap:balance}
+.manual td,.manual th{word-break:keep-all}
+.lenses p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;width:100%;margin:0}
+.lenses a{flex:1 1 218px;color:var(--ink);font-weight:400;font-size:16px}
+.lenses b{display:block;color:var(--blue);font-size:17px}
+@media(max-width:760px){
+ .lenses p{gap:0}
+ .lenses a{padding:6px 0;flex-basis:100%}
+ .manual .stat{flex-wrap:nowrap}
+ .manual .stat b{flex-shrink:0}
+}
+@media(min-width:1180px){html[data-active-view] .toc{max-height:calc(100dvh - var(--view-offset) - 78px)}}
+
+/* 手册按内容分块，箭头只表示有先后顺序的步骤。 */
+.dense-table :is(th,td),.manual :is(th,td,caption,.stat span){word-break:keep-all;overflow-wrap:normal}
+.manual .diagram{margin:10px 3px 3px;border-top:1px solid var(--shade);padding-top:8px}
+.manual .label{display:block;font:700 16px/1.5 var(--book);color:var(--tone);text-align:center;margin-bottom:7px}
+.sequence,.relations{display:flex;gap:20px;align-items:stretch}
+.sequence>.node,.relations>.node{position:relative;display:grid;align-content:center;text-align:center;flex:1;background:var(--shade);padding:9px 5px;border-radius:4px;font:600 15px/1.5 var(--font);color:var(--tone);text-wrap:balance}
+.sequence>.node+.node:before{content:'→';position:absolute;left:-20px;width:20px;top:50%;transform:translateY(-50%)}
+.relations{gap:4px}
+.relations .node span+span{font-weight:400;color:var(--ink);font-size:14px}
+.manual .tools{margin:10px 4px 2px;font:14px/1.7 var(--font)}
+.tools b{color:var(--tone)}
+.manual .stats{display:flex;gap:5px}
+.manual .stat{flex:1;gap:5px 12px}
+#s15 .manual .stat{flex-direction:column;align-items:flex-start}
+#s15 .manual .stat span{flex:auto}
+#s15 .manual .stat b{white-space:nowrap}
+@media(max-width:540px){
+ .manual .stat span{font-size:14px;line-height:1.55}
+ .manual .stat{padding:8px}
+
+ .manual th,.manual td{padding:6px 4px}
+ .sequence>.node,.relations>.node{font-size:14px;padding:7px 3px}
+ .manual table[role=table]{display:block}
+ .manual table[role=table] :is(thead){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .manual table[role=table] :is(caption,tbody){display:block}
+ .manual table[role=table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:4px 0}
+ .manual table[role=table] tbody th{grid-column:1/-1;color:var(--tone);padding-inline:8px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] td:only-of-type{grid-column:1/-1}
+ .manual table[role=table] td[data-label]::before{content:attr(data-label);display:block;font-weight:600;font-size:13px;color:var(--tone)}
+}
+.manual .entries{font:15px/1.55 var(--font);margin:3px}
+.entries .group{display:grid;gap:4px}
+.entry{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;background:color-mix(in srgb,var(--tone) 6%,var(--paper));padding:8px 10px;border-radius:4px}
+.entry b{color:var(--tone)}
+.entry>span:last-child{color:var(--ink2)}
+.signals .group{grid-template-columns:1fr 1fr}
+.scopes .group,.recovery .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.scopes,.signals,.recovery) .entry{display:grid;align-content:start}
+.questions .entry,.layers .entry{justify-content:space-between}
+.layers .entry:last-child{background:var(--shade)}
+#s15 .manual .stat b{font-size:clamp(17px,1.7vw,21px)}
+html[data-active-view=dense] :is(#s4,#s15,#s18) .doc-head h2{text-wrap:pretty}
+.sequence .node span{word-break:keep-all}
+@media(max-width:540px){
+ .manual .entries{font-size:14px}
+ .scopes .group,.recovery .group{grid-template-columns:1fr}
+ :is(.scopes,.recovery) .entry{display:flex}
+ .entry{gap:2px 8px;padding:6px}
+ #s15 .manual .stats{display:grid;grid-template-columns:2fr 3fr}
+ #s15 .manual .stat b{font-size:clamp(15px,4.5vw,20px);white-space:normal;word-break:keep-all}
+ .manual .node span{text-wrap:balance}
+}
+
+/* 案例按使用场景分组，运营环节并列，避免误读为先后步骤。 */
+.manual .examples{font:14px/1.55 var(--font)}
+.examples .case-row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:6px 4px}
+.examples .case-row+.case-row{border-top:1px solid var(--shade)}
+.examples .case-row strong{font:700 14px/1.55 var(--font);margin:0;word-break:keep-all}
+.case-row span span{display:block;word-break:keep-all;overflow-wrap:normal}
+.case-row b{font-weight:600}
+@media(max-width:950px){
+ .examples .case-row{grid-template-columns:1fr;gap:3px}
+}
+
+/* 五个阶段共用一条时间轴。窄屏把相邻标注分放在轴的两侧。 */
+.manual .timeline{margin:4px 0 14px;font:14px/1.45 var(--font)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;word-break:keep-all;overflow-wrap:normal}
+.stage-point{display:grid;grid-template-rows:40px 28px auto;position:relative}
+.stage-point b{align-self:end;color:var(--tone);text-wrap:balance}
+.axis{position:relative;display:grid;place-items:center;color:var(--tone)}
+.axis:before{content:"";width:9px;height:9px;border:2px solid;border-radius:50%;background:var(--paper)}
+.stage-point:not(:last-child) .axis:after{content:"";position:absolute;left:calc(50% + 9px);width:calc(100% - 18px);height:10px;background:currentColor;clip-path:polygon(0 40%,calc(100% - 7px) 40%,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,calc(100% - 7px) 60%,0 60%)}
+.stage-point:last-child .axis:before{background:currentColor;box-shadow:0 0 0 5px var(--shade)}
+.here,.fork>b{display:block;background:var(--tone);color:var(--paper);border-radius:4px;text-align:center}
+.here{width:max-content;padding:2px 7px;margin:5px auto 0;font-size:13px}
+:is(#s1,#s6,#s7,#s10,#s11,#s16,#s17) .manual .matrix-wrap{container-type:inline-size}
+@container (max-width:465px){
+ .track{padding:0 max(5%,calc(60px - 12.5%));font-size:13px}
+ .stage-point{min-width:0;grid-template-rows:90px 26px 110px}
+ .stage-point>b,.stage-point>span:last-child{position:absolute;left:50%;transform:translateX(-50%);width:92px}
+ .axis{grid-row:2}
+ .stage-point:nth-child(odd) b{top:116px}
+ .stage-point:nth-child(odd)>span:last-child{top:155px}
+ .stage-point:nth-child(even) b{bottom:176px}
+ .stage-point:nth-child(even)>span:last-child{bottom:136px}
+ .stage-point:nth-child(odd) b{height:38px;display:grid;align-items:center}
+}
+.manual .network{font:14px/1.5 var(--font);--wire:color-mix(in srgb,var(--tone) 74%,transparent);word-break:keep-all;overflow-wrap:normal}
+.fork,.handoff{display:grid;grid-template-columns:24% 1fr;align-items:center;gap:36px}
+.fork>b{padding:9px 3px;position:relative}
+.fork>b:after{content:"";position:absolute;left:100%;top:50%;width:18px;border-top:2px solid var(--wire)}
+.fork>span{display:grid}
+.vertex{display:grid;gap:3px 10px;padding:6px 0}
+.vertex b{color:var(--tone)}
+.fork .vertex{position:relative;grid-template-columns:8em 1fr;align-items:center}
+.fork .vertex:before{content:"";position:absolute;right:calc(100% + 5px);width:13px;top:50%;border-top:2px solid var(--wire)}
+.fork .vertex:after{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:2px solid var(--wire)}
+.fork .vertex:first-child:after{top:50%}
+.fork .vertex:last-child:after{bottom:50%}
+.handoff{grid-template-columns:30% 1fr;margin-top:6px}
+.handoff>span:first-child{background:var(--shade);color:var(--tone);font-weight:600;padding:6px;text-align:center;border-radius:4px}
+.handoff>span+span{position:relative}
+.handoff>span+span:before{content:"⟶";color:var(--tone);position:absolute;right:100%;width:36px;text-align:center;top:50%;transform:translateY(-50%);font-size:21px}
+#dense-s11-diagram .handoff{grid-template-columns:1.25fr 1fr;text-align:center}
+#dense-s11-diagram .vertex>span{color:var(--ink);font-weight:400}
+@container(max-width:465px){
+ .fork .vertex{grid-template-columns:1fr}
+ .fork,.handoff{grid-template-columns:32% 1fr}
+}
+
+/* opt4 样式收紧：只改高密度右栏的间距、内边距和行距，不改内容与结构。 */
+.manual.compare>.matrix-wrap{padding:7px 8px}
+.manual caption{padding:0 4px 4px;line-height:1.4}
+.manual th,.manual td{padding:5px 9px}
+.manual table{border-spacing:3px 2px}
+.manual .stats{margin:0 3px 6px}
+.manual .stat{padding:7px 12px}
+.manual .label{margin-bottom:5px;line-height:1.4}
+.manual .diagram{margin:7px 3px 2px;padding-top:6px}
+.manual .entries{margin:2px 3px}
+.entries .group{gap:3px}
+.entry{padding:5px 10px}
+.sequence>.node,.relations>.node{padding:7px 5px}
+.manual .tools{margin:7px 4px 1px;line-height:1.6}
+.manual .timeline{margin:2px 0 8px}
+.stage-point{grid-template-rows:36px 24px auto}
+.here{margin-top:3px}
+.examples .case-row{padding:4px 4px;gap:6px}
+.vertex{padding:4px 0}
+.fork,.handoff{gap:28px}
+.fork>b{padding:7px 3px}
+.fork>b:after{width:14px}
+.fork .vertex:before{right:calc(100% + 4px);width:10px}
+.fork .vertex:after{left:-14px}
+.handoff{margin-top:4px}
+.handoff>span:first-child{padding:5px 6px}
+.handoff>span+span:before{width:28px}
+@media(max-width:760px){
+ .manual.compare>.matrix-wrap{padding:5px}
+ .manual th,.manual td{padding:5px 6px}
+ .entry{padding:5px 6px}
+}
+@media(max-width:540px){
+ .manual th,.manual td{padding:5px 4px}
+ .manual table[role=table] td{padding-inline:8px}
+ .manual table[role=table] tr{margin:3px 0}
+ .sequence>.node,.relations>.node{padding:6px 3px}
+ .entry{padding:5px 6px}
+ .manual .stat{padding:6px 8px}
+}
+/* 窄屏时间轴的上下交错标注依赖原行高，恢复第三轮设置。 */
+@container (max-width:465px){
+ .stage-point{grid-template-rows:90px 26px 110px}
+}
+
+/* Bunny · consistent columns, with body text separate from the compact view. */
+html[data-views=dual] {--blue:#1f5486;--blue-soft:#e0ecf8;--paper:#fbfaf7;--ink:#17273d;--ink2:#465b70;--hair:#dbe1e3}
+html.dark[data-views=dual] {--paper:#121921;--ink:#ecf2fb;--ink2:#bbcbdb;--sheet:#1b2634;--blue:#99c9ff;--blue-soft:#213956;--hair:#344359}
+.top .track{display:block}
+.deck .hero .kicker{color:var(--blue)}
+.deck .hero h1{font-size:clamp(28px,3.45vw,45px);text-wrap:balance}
+.deck .hero .links{margin:0}
+.deck .hero figure{margin-top:8px}
+.deck .hero #definition{font-size:18px;font-weight:400;margin-bottom:2px}
+.deck .hero .image-open,.deck figure .image-open{width:100%}
+.deck .hero .lenses{margin:14px 0 36px}
+.deck .sec .kicker{font-size:14px;letter-spacing:.06em}
+.deck .sec h2{text-wrap:pretty}
+.deck .callout.focus-text,.deck .callout.explanation,.deck .callout.entry{background:transparent;padding:0;border:none;margin:0}
+.deck .close>div:first-child{padding:16px 20px 18px;background:var(--wash);border-top:3px solid var(--tone);border-radius:0 0 6px 6px}
+.deck .close>div:first-child p{font-weight:400}
+.deck .close>div:first-child p:first-child{font-weight:600}
+.explanation h3{margin:0 0 3px;font-size:17px;color:var(--tone)}
+.deck .explanation+.explanation{margin-top:16px;padding-top:12px;border-top:1px solid var(--hair)}
+.deck .explanation p+p,.deck .focus-text p+p {margin-top:9px}
+.deck .entry{display:block}
+.deck .entry>b{display:block;color:var(--tone);margin-bottom:4px;font-size:15px}
+.deck .manual .entry p{font:15px/1.65 var(--font)}
+.deck .entry p+p{margin-top:4px}
+.deck .entry p b,.deck .explanation p b{color:var(--ink);font-weight:600}
+.deck .manual .matrix-wrap{padding:12px 16px;overflow:visible}
+.deck .manual .entry+.entry{margin-top:10px;padding-top:10px;border-top:1px solid var(--shade)}
+.deck .equation{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;justify-content:space-between;margin:8px 0 12px;border-block:1px solid var(--hair);padding:6px 0}
+.deck .equation code{color:var(--tone);font:700 clamp(16px,2vw,23px)/1.5 var(--book);background:none}
+.deck .equation .source-anchor{margin:0;font-size:13px}
+.deck .paradigms{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin-top:12px}
+.paradigms>div{font-size:16px;line-height:1.75;padding-top:10px;border-top:1px solid var(--hair)}
+.paradigms b{color:var(--tone)}
+.deck .rates{width:100%;border-collapse:collapse;font:15px/1.55 var(--font);font-variant-numeric:tabular-nums;margin:10px 0}
+.deck .rates caption{font:600 15px/1.55 var(--font);text-align:left;padding:0 0 6px}
+.deck .rates :is(td,th){padding:7px 4px;text-align:center;word-break:normal;overflow-wrap:anywhere;border-radius:0}
+.rates tr:last-child :is(th,td){background:var(--shade);color:var(--tone);font-weight:600}
+.deck .extra{font:15px/1.65 var(--font);color:var(--ink2)}
+.deck .bibliography li{font:16px/1.7 var(--font);margin-bottom:12px}
+.deck :is(.sec,.hero) {overflow-wrap:anywhere}
+.deck .sim .log:empty {display:none}
+.deck .sim .body{justify-items:center}
+.deck .sim .flow-scroll{width:100%}
+.deck .sim .flow-scroll:not(.zoom) svg.flow{width:100%;max-width:580px;margin:auto;display:block;height:auto}
+.deck #quiz{min-height:calc(100dvh - var(--view-offset) - 70px)}
+.deck .quiz .opt{line-height:1.55}
+.deck .quiz .fb .btn{margin-top:8px}
+.deck .sim .ctl {gap:6px 16px}
+.deck .sim .narr{min-height:80px}
+@media(min-width:1180px){.toc a{min-height:36px}.deck .sec{margin-bottom:40px}}
+@media(max-width:760px){
+ .deck .hero #definition{font-size:17px}
+ .deck .paradigms{grid-template-columns:1fr}
+ .deck .rates :is(td,th){font-size:13px;padding:6px 2px}
+ .deck .rates td:nth-child(2){max-width:82px}
+ .deck .manual .matrix-wrap{padding:10px 12px}
+ .deck .manual .matrix-wrap,.deck .manual .entry,.deck .manual .entries{min-width:0}
+ .deck .manual .entry{margin-inline:0}
+ .deck .sim .ctl{gap:4px 8px}
+ .deck .sim .branches label{min-height:36px}
+ .deck .sim .narr{font-size:15px}
+ .deck .quiz{padding:12px}
+ .deck .quiz .qt{font-size:18px}
+}
+
+/* Combined lesson · navigation, source timeline and decision boundaries */
+.deck .hero .lenses{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 12px;margin:12px 0 18px}
+.deck .hero .lenses a{font-size:14px;line-height:1.65;text-decoration:none;padding-block:10px}
+.deck .hero .lenses a:hover b{text-decoration:underline}
+.deck .hero .lenses b{font-size:16px}
+.toc a[href="#s22"]{margin-top:8px;border-top:1px solid var(--hair)}
+.deck .milestones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:20px 0 24px;font:15px/1.6 var(--font)}
+.milestones>div{position:relative;padding-top:10px;border-top:2px solid var(--shade)}
+.milestones b{display:block;color:var(--tone);font:700 17px/1.6 var(--font);font-variant-numeric:tabular-nums}
+.history-line>div:before{content:"";position:absolute;left:0;top:-5px;width:8px;height:8px;background:var(--tone);border-radius:50%}
+.history-line cite{font-style:normal}
+.deck .route-line,.source-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.route-line>div:first-child b{color:var(--amber)}
+.source-columns{display:grid;gap:0 30px}
+.source-columns h3{color:var(--tone);font-size:18px;border-top:1px solid var(--hair);padding-top:12px}
+.source-columns ul{padding-left:1.25em}
+.deck .layer-table{width:100%;border-collapse:collapse;font:16px/1.7 var(--font);table-layout:fixed;margin:16px 0}
+.layer-table caption{font:700 18px/1.6 var(--book);padding:8px 0 12px}
+.layer-table :is(th,td){padding:12px;text-align:left}
+.layer-table th:first-child{width:12%}
+.layer-table tbody th{background:transparent}
+.layer-table thead th{color:var(--tone);background:var(--wash)}
+.layer-table thead th:nth-child(2){color:var(--blue);background:var(--blue-soft)}
+.deck .rates.metrics :is(th,td){font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:760px){
+ .deck .hero .lenses,.deck .milestones{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .deck .hero .lenses a{padding:6px 0}
+ .deck .hero .lenses a:last-child{display:flex;grid-column:1/-1;align-items:center;gap:12px}
+ .deck .route-line,.source-columns{grid-template-columns:1fr}
+ .deck .hero .links{gap:0 12px}
+ .deck .layer-table,.layer-table :is(caption,tbody,tr,th,td){display:block;width:100%}
+ .layer-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .layer-table th:first-child{width:100%;background:var(--wash);padding:5px 10px}
+ .layer-table td{display:grid;grid-template-columns:4em 1fr;padding:8px 10px;border:0}
+ .layer-table td:before{content:attr(data-layer);font-weight:700;color:var(--tone)}
+ .layer-table td:nth-child(2):before{color:var(--blue)}
+ .layer-table tr{margin-bottom:10px}
+}
+@media(max-width:420px){
+ .deck .rates.metrics :is(th,td){font-size:clamp(11px,3.45vw,14px);padding:6px 1px}
+ .deck .manual .metrics{border-spacing:0}
+ .deck .milestones{font-size:14px;gap:14px 10px}
+ .deck .milestones b{font-size:16px}
+}
+.deck .hero h1 .subject{display:block;font-size:.82em;margin-top:.13em;color:var(--blue)}
+.deck .hero h1 .subject span,#s22 h2 span{display:inline-block}
+#s22 h2 span{font-size:.85em}
+.layer-table caption small{display:none}
+@media(max-width:760px){
+ .deck .hero h1 .subject span{display:block}
+ .layer-table caption small{display:block;font:14px/1.7 var(--font);color:var(--ink2);margin-top:6px}
+}
+@media(min-width:1180px){.top .course{max-width:56vw}}
+</style></head><body>
+<header class="top"><button class="btn toc-toggle" aria-label="打开目录" aria-expanded="false"><svg class="i i-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><span class="course">Addy Osmani：Claude Code 团队怎样做代码审查</span><span class="track" role="presentation"><i></i></span><span class="count"></span><button class="btn theme-toggle" aria-label="切换深浅色">深浅色</button></header><nav class="view-switch" aria-label="讲解视图" hidden><button class="btn" type="button" value="precision">精读</button><button class="btn" type="button" value="dense">高密度</button></nav><main class="deck">
+<section id="intro" class="hero" data-toc="文章与导览">
+<header><div class="kicker">工程实践　／　代码审查</div>
+<h1>Claude Code 团队怎样做代码审查</h1>
+<div class="links"><span>Addy Osmani　@addyosmani</span><time datetime="2026-10-26">2026 年 10 月 26 日</time><span>全文讲解约 16 分钟</span><a data-asset="post" href="https://x.com/addyosmani/status/2114604912520921136">阅读原文 <svg class="i i-external-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></div>
+<p id="definition">把常规检查交给工具，把人的时间留给高风险判断。遇到漏检，能多快发现并撤销？</p></header>
+<nav class="lenses" aria-label="学习路径"><a href="#s4"><b>六层检查</b>哪里会漏检</a><a href="#s11"><b>风险分级</b>谁来批准</a><a href="#s16"><b>复审收敛</b>何时停下来</a><a href="#lab"><b>互动模拟</b>试走三条路径</a><a href="#quiz"><b>情境小测</b>八题检验理解</a></nav>
+<figure class="orig" data-asset="img-1" id="fig-1"><img src="images/cover.jpg" alt="橙色文章封面，左边是代码审查标题，右边是螺旋线">
+<figcaption>原图 1 · <b>文章封面</b>　<span class="how">读下去，跟踪一次改动从验证到回滚的全过程。</span></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2114604912520921136">文章开篇</a></div></figure>
+</section>
+<section class="sec" id="s1" data-toc="合并量与撤销率" data-source-section="s1">
+<header class="doc-head"><div class="kicker">01　／　合并量与撤销率</div><h2>合并量增至两倍多，撤销率下降超过 40%</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p001" data-points="p001"><h3>Claude 写了多少代码？</h3><p>Claude Code <b>约 90%</b> 的代码由 Claude 编写。面对这么多改动，谁来读代码？出了错，谁来补救？</p></div>
+</div><div>
+<div id="read-p002" data-points="p002" class="callout explanation"><h3>合并与撤销</h3><p>团队用拉取请求（PR）提出待合并的改动。6 月到 9 月，Claude Code 合并的 PR 数增至<b>两倍多</b>。同期，合并后又要撤销的 PR 占比下降<b>超过 40%</b>。</p></div>
+<div id="read-p003" data-points="p003" class="callout explanation"><h3>如何省下人力</h3><p>团队保留了代码审查，把大部分阅读工作交给自动化工具。他们还投入人力，让错误改动更容易、更快撤销。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p001" data-points="p001"><small>代码来源</small><strong>先分清两个分母</strong><p>Claude 编写 Claude Code <b>约 90%</b> 的代码。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p002" data-points="p002"><b>合并与撤销</b><p>6 月到 9 月，Claude Code 合并的拉取请求（PR）数增至<b>两倍多</b>。须撤销的占比下降<b>超过 40%</b>。</p></div>
+<div class="callout entry" id="dense-p003" data-points="p003"><b>如何省下人力</b><p>自动化承担大部分阅读，团队加快撤销错误改动的速度。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s2" data-toc="审查的目标" data-source-section="s2">
+<header class="doc-head"><div class="kicker">02　／　审查的目标</div><h2>先判断哪里会出错，再选检查方法</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p004" data-points="p004"><h3>逐行读完就够了吗？</h3><p>智能体能执行编程任务，改动量随之上升。团队的单体仓库合入了多少改动？5 月日均<b>约 2,500 项</b>，9 月日均<b>超过 30,000 项</b>。</p><p>Claude Code 不在这个单体仓库里。它也面临相似压力，人工逐行读越来越难。</p></div>
+</div><div>
+<div id="read-p005" data-points="p005" class="callout explanation"><h3>两项目标</h3><p>审查既要在发布前找到并修正缺陷，也要让团队对代码库形成共同理解。文章先谈前者，后面再回到团队怎样学代码。</p><div class="meta" lang="en">bugs · shared understanding</div></div>
+<div id="read-p006" data-points="p006" class="callout explanation"><h3>审查时机</h3><p>「有人读过吗」很难衡量风险。更实用的问题是哪里会出错，自动检查和人工判断各能发现什么。</p><p>过去，写完代码开 PR 才排队等人看。现在，审查贯穿编写过程。人工介入前，大多数改动都经过 Claude 至少一次审查和修正。常规缺陷大多在这时解决。人可以专注于更高层的判断。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p004" data-points="p004"><small>日均规模</small><strong>按风险选择检查</strong><p>单体仓库合入量从 5 月日均<b>约 2,500 项</b>增至 9 月日均<b>超过 30,000 项</b>。Claude Code 不在其中，也有逐行审查的压力。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p005" data-points="p005"><b>两项目标</b><p>发布前修正缺陷，团队形成共同理解。本文先看前者。</p><div class="meta" lang="en">bugs · shared understanding</div></div>
+<div class="callout entry" id="dense-p006" data-points="p006"><b>审查时机</b><p>按出错方式选检查，把审查从开 PR 后移到编写时。人工介入前，大多数改动经 Claude 至少一次审查和修正。机器处理常规缺陷，人做更高层判断。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s3" data-toc="人的时间成本" data-source-section="s3">
+<header class="doc-head"><div class="kicker">03　／　人的时间成本</div><h2>审查和修错都要算人工成本</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p007" data-points="p007"><h3>少花在审查上的时间去了哪里？</h3><p>团队几乎每天都碰到新挑战，想把时间留给只有人能判断的事。能自动查的就交给工具。</p><p>少花时间审查，却把时间都花在修错上，人力就没有省下来。</p></div>
+</div><div>
+<div id="read-p008" data-points="p008" class="callout explanation"><h3>合并目标</h3><p>目标覆盖 Claude Code 的命令行工具（CLI）。也包括桌面、网页和移动应用。大多数 PR 从提交到合并最多一人参与，可以就是作者。同时不能增加撤销或事故。</p></div>
+<div id="read-p009" data-points="p009" class="callout explanation"><h3>监测指标</h3><p>团队看每个 PR 的人工批准次数，记录中位数和<b>第 95 百分位</b>。也看人工评论数和等待人响应的时长。</p><p>再看撤销率和事故率。如果它们上升，省下来的时间只是转移到了事后。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p007" data-points="p007"><small>两笔时间</small><strong>同时看投入和后果</strong><p>把时间留给只有人能判断的新问题，团队几乎每天都会遇到。审查和修错一起计时。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p008" data-points="p008"><b>合并目标</b><p>Claude Code 的 CLI、桌面、网页和移动应用都以此为目标。大多数 PR 最多一人参与，可为作者，撤销或事故不增加。</p></div>
+<div class="callout entry" id="dense-p009" data-points="p009"><b>监测指标</b><p>每个 PR 的人工批准次数看中位数和<b>第 95 百分位</b>，另计人工评论数与等待时长。撤销率或事故率上升，说明成本转移了。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s4" data-toc="改动全程" data-source-section="s4">
+<header class="doc-head"><div class="kicker">04　／　改动全程</div><h2>六层检查各有盲点，漏过的错误靠回滚补救</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p010" data-points="p010"><h3>一处错误会在哪里停下？</h3><p>工程师可以在电脑上修改 Claude Code。也可以从 Slack 里的 Claude 会话发起改动。到生产环境之前，多数步骤由自动化工具执行。人重点看高风险部分。</p></div>
+</div><div>
+<div id="read-p011" data-points="p011" class="callout explanation"><h3>如何补漏</h3><p>六层检查各能抓住一部分缺陷，也各有漏检。很少有问题能穿过全部六层。真漏过去了，团队还能回滚，让用户脱离有问题的版本。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p010" data-points="p010"><small>改动从哪里来</small><strong>沿着一次改动看分工</strong><p>Claude Code 的改动来自电脑或 Slack 里的 Claude 会话。多数步骤自动化，人盯高风险处。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p011" data-points="p011"><b>如何补漏</b><p>六层互补，各有漏检。少数穿过全部检查的错误，靠回滚恢复。</p></div>
+</div></div></div>
+<figure class="orig" data-asset="img-2" id="fig-2"><img src="images/fig01.jpg" alt="从提交前验证、每个 PR 的检查和批准，到合并、分阶段发布与恢复的流程图">
+<figcaption>原图 2 · <b>一次改动的全程</b>　<span class="how">圆圈标出自动检查，菱形标出按风险作出的人工决定。最后一行是上线后的监测、修复或回滚。</span></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2114604912520921136">改动的全程</a></div></figure>
+</section>
+<section class="sec" id="s5" data-toc="第一层 · 提交前验证" data-source-section="s5">
+<header class="doc-head"><div class="kicker">05　／　第一层 · 提交前验证</div><h2>开 PR 前，先让 Claude 拿出运行结果</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p012" data-points="p012"><h3>怎样知道任务真的做完了？</h3><p>大部分审查发生在开 PR 之前。让 Claude 跑测试、执行构建，或拿截图对照设计稿。请它展示结果，口头说做完了还不够。</p><p>再让一个子智能体用新上下文审查代码差异（diff）。这两步都写进了团队的最佳实践指南。</p></div>
+</div><div>
+<div id="read-p013" data-points="p013" class="callout explanation"><h3>内部技能</h3><p>开 PR 前，很多人还会运行内部技能。用它们查找缺陷、缩减 diff、做端到端验证。他们也核对用户界面（UI）是否符合设计规范。</p></div>
+<div id="read-p014" data-points="p014" class="callout explanation"><h3>验证因项目而异</h3><p>Claude Code 创建者 Boris Cherny 认为，验证流程可能最能改善结果。他估计，有验证时 Claude 的输出质量可达原来的两到三倍。</p><p>验证方法取决于任务。有时只需一条 bash 命令。有时要跑整套测试，或在浏览器、手机模拟器中操作应用。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p012" data-points="p012"><small>验证与复查</small><strong>先验结果，再看改动</strong><p>开 PR 前完成大部分审查。Claude 展示测试、构建或截图对比结果。子智能体用新上下文审查代码差异（diff）。两步都见于团队指南。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p013" data-points="p013"><b>内部技能</b><p>开 PR 前用内部技能查缺陷、缩小 diff、做端到端验证，核对 UI 规范。</p></div>
+<div class="callout entry" id="dense-p014" data-points="p014"><b>验证因项目而异</b><p>Claude Code 创建者 Boris Cherny 认为验证可能最关键。他估计质量可达原来的两到三倍。按任务选 bash 命令、测试套件、浏览器或手机模拟器。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s6" data-toc="两份规则文件" data-source-section="s5">
+<header class="doc-head"><div class="kicker">06　／　两份规则文件</div><h2>同类问题反复出现，就把规则写回项目</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p015" data-points="p015"><h3>审查器为什么总在提醒同一件事？</h3><p>如果审查器总报同一类问题，团队就修改技能、静态检查规则（lint）或项目文档。让下一次写代码和审查代码都有依据。</p></div>
+</div><div>
+<div id="read-p016" data-points="p016" class="callout explanation"><h3>项目约定</h3><p><b>CLAUDE.md</b> 写项目背景，包括技术栈、约定、目标与非目标。Claude Code 每次审查都读取它。大仓库要写得简短，细节链接到其他文档。</p><p>代码违反约定，或改动让文件内容过时，审查器都会指出。</p></div>
+<div id="read-p017" data-points="p017" class="callout explanation"><h3>审查要求</h3><p>代码负责人在 <b>REVIEW.md</b> 里简写本区域的审查要求。团队另行验证审查器是否遵守。</p><p>先定义失败，例如文档失实或配置把请求导错。限制挑细枝末节，列明忽略路径。报告必须给真实文件名和行号，不能猜。顶部汇总列出数量，没发现也明说「无问题」。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p015" data-points="p015"><small>修正源头</small><strong>区分项目约定和审查要求</strong><p>重复问题回到源头解决。改技能、lint 规则或项目文档。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p016" data-points="p016"><b>项目约定</b><p><b>CLAUDE.md</b> 供 Claude Code 每次审查读取。简写技术栈、约定、目标和非目标，详文另链。违反约定或说明过时都要指出。</p></div>
+<div class="callout entry" id="dense-p017" data-points="p017"><b>审查要求</b><p><b>REVIEW.md</b> 由负责人简写失败条件，如文档失实、配置导错。限制琐碎意见，列忽略路径，给出真实文件名与行号。顶部汇总数量，明确写「无问题」。另验是否遵守。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s7" data-toc="第二层 · 逐项审查" data-source-section="s6">
+<header class="doc-head"><div class="kicker">07　／　第二层 · 逐项审查</div><h2>每个 PR 都先由 Claude 对照全库和意图审查</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p018" data-points="p018"><h3>修复真的解决了问题吗？</h3><p>每个 PR 都先由 Claude 做 AI 审查，再交给人看。它把 diff 放回全库，对照作者写下的意图。</p><p>改动解决了原问题吗？和系统其他部分合得来吗？会破坏别处吗？如果是修缺陷，还要追查根因。</p></div>
+</div><div>
+<div id="read-p019" data-points="p019" class="callout explanation"><h3>产品与本地命令</h3><p>所有 Team 和 Enterprise 客户都能用正式产品。产品名为 Code Review for Claude Code。本地有轻量命令 <code>/code-review</code>。</p></div>
+<div id="read-p020" data-points="p020" class="callout explanation"><h3>评论与审查深度</h3><p>自研究预览发布，内部 PR 收到实质性审查评论的比例从 <b>16% 升至 54%</b>。对超过 1,000 行的 PR，Code Review 多数能检出问题。较小的 PR 多数没报问题。</p><p>管理员按仓库选 Quick、Standard 或 Deep。漏掉一个缺陷的代价高于审查耗时，适合用 Deep 深查。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p018" data-points="p018"><small>审查范围</small><strong>判断改动是否符合意图</strong><p>每个 PR 先经 Claude 的 AI 审查。对照全库与作者意图，查问题是否解决、系统是否兼容、别处是否受损。修错还追根因。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p019" data-points="p019"><b>产品与本地命令</b><p>产品名为 Code Review for Claude Code。所有 Team 和 Enterprise 客户可用。本地轻量版用 <code>/code-review</code>。</p></div>
+<div class="callout entry" id="dense-p020" data-points="p020"><b>评论与审查深度</b><p>研究预览后，内部 PR 获实质性评论的比例从 <b>16% 升至 54%</b>。Code Review 对超过 1,000 行的 PR 多数有发现，较小的多数无报告。管理员按仓库选 Quick、Standard、Deep，漏检代价高时适用 Deep。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s8" data-toc="筛选审查意见" data-source-section="s6">
+<header class="doc-head"><div class="kicker">08　／　筛选审查意见</div><h2>多名智能体先核实，再把问题交给作者</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p021" data-points="p021"><h3>怎样防止误报淹没作者？</h3><p>多名智能体并行找缺陷。另一次投票把真问题与误报分开，只有票数足够才确认。</p><p>仅涉及风格、诊断或清理的意见会被滤掉。团队先在自己的 PR 上做 A/B 测试，再启用过滤。</p><div class="meta" lang="en">parallel agents · vote</div></div>
+</div><div>
+<div id="read-p022" data-points="p022" class="callout explanation"><h3>行内标签</h3><p>保留的意见按严重程度排列，贴在相应代码行旁。Important 指重要问题，Nit 指小问题。Pre-existing 标出原有问题，避免算在本次 PR 作者头上。</p></div>
+<div id="read-p023" data-points="p023" class="callout explanation"><h3>逐条解决</h3><p>所有问题都必须有结果。作者修复，或写明理由后结束讨论。许多时候，智能体在夜间修好，作者回来时 PR 又经过一轮复审。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p021" data-points="p021"><small>筛选依据</small><strong>从候选问题到解决记录</strong><p>并行查错，另行投票，仅确认票数足够的发现。用内部 PR 做 A/B 测试后，过滤仅涉风格、诊断、清理的意见。</p><div class="meta" lang="en">parallel agents · vote</div></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p022" data-points="p022"><b>行内标签</b><p>按严重程度给行内评论加标签。Important 重要，Nit 轻微。Pre-existing 是旧问题，不归咎于本次 PR。</p></div>
+<div class="callout entry" id="dense-p023" data-points="p023"><b>逐条解决</b><p>每条必须修复或写理由结帖。智能体常在夜间修复，作者回来时 PR 已完成复审。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s9" data-toc="第三层 · 安全审查" data-source-section="s7">
+<header class="doc-head"><div class="kicker">09　／　第三层 · 安全审查</div><h2>代码或安全审查有未结问题，就不能合并</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p024" data-points="p024"><h3>如果审查器判断错了呢？</h3><p>团队单独运行自动安全审查。只要代码审查或安全审查还有一条未结问题，PR 就不能合并。</p><p>作者可以修复。如果判断为误报，就给出简短理由并关闭讨论。</p></div>
+</div><div>
+<div id="read-p025" data-points="p025" class="callout explanation"><h3>自动复核</h3><p>后续提交如果修复了问题，系统会自动关闭对应记录。团队可以用开源的安全审查 GitHub Action 配置这一步。也可以运行 <code>/security-review</code>。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p024" data-points="p024"><small>阻断与解除</small><strong>两种审查共用阻断条件</strong><p>代码审查或自动安全审查任一问题未结，PR 就不能合并。修复，或为误报写明理由再关闭。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p025" data-points="p025"><b>自动复核</b><p>后续提交解决问题就自动关闭。可用开源 GitHub Action 或 <code>/security-review</code>。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s10" data-toc="第四层 · 必过检查" data-source-section="s8">
+<header class="doc-head"><div class="kicker">10　／　第四层 · 必过检查</div><h2>自动检查必须通过，作者还要核对测试与撤销方案</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p026" data-points="p026"><h3>人工介入前，哪些检查可以先跑？</h3><p>持续集成（CI）包括 lint、类型检查、全平台测试和构建。检查失败会阻止合并。典型的 CLI 改动在有人看之前就可能跑数十项检查。</p></div>
+</div><div>
+<div id="read-p027" data-points="p027" class="callout explanation"><h3>模板责任</h3><p>PR 模板还问两件事。怎么测试的？怎么撤销？Claude 可以代答，作者负责核对答案。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p026" data-points="p026"><small>自动检查</small><strong>区分执行和负责</strong><p>持续集成（CI）要求 lint、类型检查、全平台测试、构建通过。CLI 改动在人工介入前可跑数十项检查。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p027" data-points="p027"><b>模板责任</b><p>PR 模板问测试与撤销方法。Claude 可代答，作者负责核对。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s11" data-toc="第五层 · 按风险批准" data-source-section="s9">
+<header class="doc-head"><div class="kicker">11　／　第五层 · 按风险批准</div><h2>改动决定风险等级，作者资格影响批准要求</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p028" data-points="p028"><h3>受信任的作者能绕过敏感路径吗？</h3><p>改文档和改自动更新器，出错的代价不同。第一个分类器按改动定级，作者身份不改变等级。</p><p>另一个分类器独立判断是否要额外批准，即便等级本身没要求。负责人标为敏感的路径和所有 CI 工作流文件始终要额外批准。</p></div>
+</div><div>
+<div id="read-p029" data-points="p029" class="callout explanation"><h3>资格限制</h3><p>只有在仓库信任名单上的作者才享受宽松规则，通常是维护团队。其他作者必须有第二人批准。</p><p>低风险改动可以由自动审查放行。凡要求人工批准的地方，智能体的批准都不算。</p></div>
+<div id="read-p030" data-points="p030" class="callout explanation"><h3>谁负责哪一版</h3><p>作者对改动负责。智能体开 PR 时，它的操作者始终算一名必需的审查人。</p><p>批准仅对一次提交有效。若有不可信的新提交，如智能体又推送或有人手动解决合并冲突，必须重新批准。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p028" data-points="p028"><small>两次判断</small><strong>先定风险，再核对例外</strong><p>分类器按改动定级，另查是否要额外批准。作者不决定等级。负责人标为敏感的路径及所有 CI 工作流始终要额外批准。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p029" data-points="p029"><b>资格限制</b><p>只有信任名单内的作者可放宽，通常是维护团队。其他作者须第二人批准。自动审查可放行低风险改动，智能体不能抵人工批准。</p></div>
+<div class="callout entry" id="dense-p030" data-points="p030"><b>谁负责哪一版</b><p>智能体开 PR，操作者算一名必需审查人。批准仅对一次提交有效。智能体再推送、手动解冲突这类不可信提交必须重新批准。</p></div>
+</div></div></div>
+<figure class="orig" data-asset="img-3" id="fig-3"><img src="images/fig06.jpg" alt="低、中、高风险改动的示例和人工批准人数，依次为有条件免批、一人和两人">
+<figcaption>原图 3 · <b>风险等级与人工批准</b>　<span class="how">低风险如文档、文案、仅内部使用的功能、开关后的增量改动，自动审查和安全检查通过可免人工批准。中风险如常规产品、缓存、自动更新器或系统提示词改动，需一人。最高风险代码和指定路径需两人。另须核对正文中的作者资格和路径例外。</span></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2114604912520921136">按风险批准</a></div></figure>
+</section>
+<section class="sec" id="s12" data-toc="第六层 · 合并与发布" data-source-section="s10">
+<header class="doc-head"><div class="kicker">12　／　第六层 · 合并与发布</div><h2>合并前在最新主分支重跑检查，发布时逐步扩大范围</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p031" data-points="p031"><h3>两个 PR 单独通过，合在一起呢？</h3><p>两个 PR 各自通过，合在一起仍可能破坏主分支。合并队列把改动应用到最新的 main，再重跑全部检查，验证组合后的结果。</p></div>
+</div><div>
+<div id="read-p032" data-points="p032" class="callout explanation"><h3>发布顺序</h3><p>新功能通常放在功能开关后，由开关控制谁能使用。Anthropic 员工先用。因为内部大量使用，团队往往比用户先发现原来正常的功能出了问题。</p><p>公开发布也分先后。先到 latest 渠道，stable 渠道随后跟进。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p031" data-points="p031"><small>合并验证</small><strong>先验证组合，再扩大范围</strong><p>两个 PR 分别通过仍可能冲突。合并队列把改动应用到最新 main，重跑全部检查。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p032" data-points="p032"><b>发布顺序</b><p>通常用功能开关先给 Anthropic 员工试用。内部频繁使用，往往先发现回归。公开发布先到 latest，再到 stable。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s13" data-toc="漏检与回滚" data-source-section="s11">
+<header class="doc-head"><div class="kicker">13　／　漏检与回滚</div><h2>合并出错后，优先缩短发现和修复时间</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p033" data-points="p033"><h3>六层都漏掉的问题怎么办？</h3><p>有问题的改动终究会混进主分支。团队争取尽快发现。如果改动受功能开关控制，关掉即可停用，无需重新部署。</p></div>
+</div><div>
+<div id="read-p034" data-points="p034" class="callout explanation"><h3>责任与现状</h3><p>Claude Code 每周轮换值班。作者和值班人员既要看撤销与事故看板，也要主动留意合并后的异常。复盘要追问哪一层本该发现它。</p><p>团队尚未依据看板指标自动调整批准要求。随着人工干预减少，他们正在研究这种机制。</p></div>
+<div id="read-p035" data-points="p035" class="callout explanation"><h3>速度取舍</h3><p>一名成员指出，放慢节奏、减产可能提高准确性，但主要是因为总工作量变小。团队优先提升快速发现和修正错误的能力。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p033" data-points="p033"><small>快速恢复</small><strong>缩短从发现到恢复的时间</strong><p>漏检后尽快发现。有功能开关时可直接停用，无需重新部署。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p034" data-points="p034"><b>责任与现状</b><p>Claude Code 每周轮值。作者和值班人员监看撤销和事故，也主动查异常。复盘追问漏在哪一层。根据指标自动调整批准要求尚未实施。</p></div>
+<div class="callout entry" id="dense-p035" data-points="p035"><b>速度取舍</b><p>一名成员认为减产可能提高准确性，主要缘于工作量减少。团队优先快速发现和修复。</p></div>
+</div></div></div>
+<figure class="orig" data-asset="img-4" id="fig-4"><img src="images/fig03.jpg" alt="六层检查分别拦下不同的错误，一条橙色虚线贯穿六层落到快速回滚处">
+<figcaption>原图 4 · <b>六层检查与回滚</b>　<span class="how">沿中间的虚线往下看。每层都有盲点，最下面的弧线代表漏检后的快速回滚。</span></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2114604912520921136">快速反馈与回滚</a></div></figure>
+</section>
+<section class="sec" id="s14" data-toc="用事故评测" data-source-section="s12">
+<header class="doc-head"><div class="kicker">14　／　用事故评测</div><h2>每天用真实事故评测，还要检查误报的代价</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p036" data-points="p036"><h3>多报几个问题就代表审查器更好吗？</h3><p>团队把引发事故的 PR、后续修复和撤销记录做成评测集。熟悉代码的工程师核实缺陷是否成立、位置是否准确。</p><p>每次事故补一个案例。审查器每天跑这套题，每次修改审查器也要跑全量案例。</p></div>
+</div><div>
+<div id="read-p037" data-points="p037" class="callout explanation"><h3>噪声测试</h3><p>多报不存在的缺陷也能提高查出率。团队看人怎样回应每条评论。是修复、拒绝、说明行为有意为之，还是判断无关紧要？</p><p>还拿已知干净的 PR 做测试，看会引发有害改动的建议出现得多频繁。</p></div>
+<div id="read-p038" data-points="p038" class="callout explanation"><h3>优先级</h3><p>首要目标是找到真实缺陷，其次才是减少审查轮次。人仅用一秒就能略过的琐碎意见，智能体可能为此再次提交，触发新一轮审查。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p036" data-points="p036"><small>评测集</small><strong>把漏检和误报分开测</strong><p>工程师核实事故 PR 的缺陷和位置，连同修复、撤销记录入集。每起事故补例，每天和每次改审查器都做全量评测。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p037" data-points="p037"><b>噪声测试</b><p>按修复、拒绝、有意为之、无关紧要分类。另用干净 PR 测量可能引发有害改动的误报频率。</p></div>
+<div class="callout entry" id="dense-p038" data-points="p038"><b>优先级</b><p>先找真实缺陷，再减轮次。人仅花一秒就能略过的小事，智能体可能再次提交，触发复审。</p></div>
+</div></div></div>
+<figure class="orig" data-asset="img-5" id="fig-5"><img src="images/fig02.jpg" alt="从事故和撤销记录到专家核实、纳入评测集、每日评测和保留或舍弃修改">
+<figcaption>原图 5 · <b>事故怎样进入评测集</b>　<span class="how">上排补充案例，下排修改审查器。两条线汇到每日评测，按全量得分决定是否保留修改。</span></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2114604912520921136">如何改进审查器</a></div></figure>
+</section>
+<section class="sec" id="s15" data-toc="复审为何失控" data-source-section="s12">
+<header class="doc-head"><div class="kicker">15　／　复审为何失控</div><h2>复审反复发现旧问题，智能体会陷入循环</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p039" data-points="p039"><h3>为什么修完一条又来一条？</h3><p>复审必须收敛，也就是反复查改能走到终点。一个 CLI 项目的 PR 在一夜之间反复审查<b>超过 50 轮</b>。</p><p>写代码和审查代码的都是智能体。最后靠人工叫停，否则可能一直循环。</p></div>
+</div><div>
+<div id="read-p040" data-points="p040" class="callout explanation"><h3>追溯来源</h3><p>团队用 <code>git blame</code> 追溯反复被指出的代码。其中<b>约 59%</b> 的代码在首轮审查时就存在。审查器很少找到新缺陷，倒是每轮又翻出几个旧问题。</p></div>
+<div id="read-p041" data-points="p041" class="callout explanation"><h3>评判标准</h3><p>每轮可能找出不同缺陷，团队一度默认多跑几轮，反而加剧循环。高风险改动有时值得多轮，但每个 PR 都这么做没有必要。</p><p>团队除了记录召回率，即实际缺陷中查出的比例，也开始记录通过所需轮次。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p039" data-points="p039"><small>失控案例</small><strong>区分新缺陷和旧代码</strong><p>复审必须收敛。一个 CLI PR 在一夜之间<b>超过 50 轮</b>，两个智能体来回查改，靠人工叫停。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p040" data-points="p040"><b>追溯来源</b><p>用 <code>git blame</code> 追溯，被指出的内容中，<b>约 59%</b> 的代码在首轮就存在。每轮多找出的是旧问题，新缺陷少。</p></div>
+<div class="callout entry" id="dense-p041" data-points="p041"><b>评判标准</b><p>默认多轮加剧循环。高风险改动可多查，不必每个 PR 都多查。召回率看真实缺陷查出多少，另记通过所需轮次。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s16" data-toc="复审如何收敛" data-source-section="s12">
+<header class="doc-head"><div class="kicker">16　／　复审如何收敛</div><h2>三轮后重新评估方案，后续复审缩小范围</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p042" data-points="p042"><h3>怎样让审查有结束条件？</h3><p>团队给连续复审设限。<b>3 轮后</b>，审查器要求作者重新评估方案。过了最初几轮，复审只看新增 diff，把注意力放在刚改的代码上。</p><div class="meta" lang="en">cycles · diff</div></div>
+</div><div>
+<div id="read-p043" data-points="p043" class="callout explanation"><h3>旧问题另查</h3><p>报告指出问题类别，让作者一次修完同类问题，别只改一行。已经见过的问题避免重复报告。</p><p>团队另在夜间对现有代码库运行审查智能体，争取在历史缺陷传播前找出来。</p><div class="meta" lang="en">class of bugs · re-reporting · overnight</div></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p042" data-points="p042"><small>何时停下来</small><strong>限制轮次和复审范围</strong><p><b>3 轮后</b>要求作者重新评估方案。最初几轮过后只审新增 diff。</p><div class="meta" lang="en">cycles · diff</div></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p043" data-points="p043"><b>旧问题另查</b><p>按类别修完同类问题，避免重复报告。夜间另查现有代码库，尽早发现历史缺陷。</p><div class="meta" lang="en">class of bugs · re-reporting · overnight</div></div>
+</div></div></div>
+<figure class="orig" data-asset="img-6" id="fig-6"><img src="images/fig05.jpg" alt="内部 PR 在治理前后的首轮通过比例、至少五轮比例以及通过所需平均轮次">
+<figcaption>原图 6 · <b>复审收敛前后</b>　<span class="how">灰色为改进前，橙色为改进后。内部 PR 一轮审查和修复后通过的比例从 65% 升至 78%。至少五轮的比例从 8.9% 降到 1.5%。通过所需平均轮次从 2.08 降到 1.32。</span></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2114604912520921136">如何改进审查器</a></div></figure>
+</section>
+<section class="sec" id="s17" data-toc="人工判断" data-source-section="s13">
+<header class="doc-head"><div class="kicker">17　／　人工判断</div><h2>人决定方向、核验证据并为上线负责</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p044" data-points="p044"><h3>哪些判断值得打断资深工程师？</h3><p>为常见错误打断资深工程师，成本高于自动检查。人更适合判断产品方向、品味和目标，先问这件事值不值得做。</p><p>有个团队说自己解决了审查瓶颈。遇到团队外的改动，他们仍请人确认方向。</p><div class="meta" lang="en">build · vision</div></div>
+</div><div>
+<div id="read-p045" data-points="p045" class="callout explanation"><h3>高代价决策</h3><p>计费、自动更新器、CI 工作流这类高风险代码要由人审查。架构决定也要人看，因为后续开发者会把它当成约定。</p><div class="meta" lang="en">billing · architecture</div></div>
+<div id="read-p046" data-points="p046" class="callout explanation"><h3>证明与责任</h3><p>人要核对测试输出、实际运行的命令、截图和审查意见。说不清检查会漏检什么，就要请人认真审查，别只求点头。</p><p>不论代码是谁写的，每次上线都要有人负责。</p><div class="meta" lang="en">proofs · responsibility</div></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p044" data-points="p044"><small>产品判断</small><strong>把人工时间用在判断上</strong><p>常见错误交给自动化。人判断产品方向、品味与目标。有团队自称解决了瓶颈，仍人工审查团队外提案。</p><div class="meta" lang="en">build · vision</div></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p045" data-points="p045"><b>高代价决策</b><p>人审计计费、自动更新器、CI 工作流。架构选择会成为约定，也由人把关。</p><div class="meta" lang="en">billing · architecture</div></div>
+<div class="callout entry" id="dense-p046" data-points="p046"><b>证明与责任</b><p>核验测试输出、命令、截图和审查意见。说不清漏检范围就请人细审。每次上线都有人负责。</p><div class="meta" lang="en">proofs · responsibility</div></div>
+</div></div></div>
+</section>
+<section class="sec" id="s18" data-toc="团队如何学代码" data-source-section="s14">
+<header class="doc-head"><div class="kicker">18　／　团队如何学代码</div><h2>按需讲解将改的模块，帮助团队理解代码</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p047" data-points="p047"><h3>机器读了大部分改动，同事怎么学？</h3><p>大家通常靠读同事的 diff 了解变化和代码结构。如果机器读了大半，人从哪里学？团队没有正式机制。</p><p>没人掌握整个 Claude Code，团队也觉得没必要。想了解哪一块，就请 Claude 仅用几分钟生成基于最新代码的讲解。</p></div>
+</div><div>
+<div id="read-p048" data-points="p048" class="callout explanation"><h3>学习方式</h3><p>有些成员还请 Claude 做一个小型可视化作品，按自己的学习习惯讲解。相比逐行读一行文案的改动，弄懂即将修改的模块收获更大。</p></div>
+<div id="read-p049" data-points="p049" class="callout explanation"><h3>日常协作</h3><p>团队通常在 Slack 公开频道工作。大家可以在同事动手的同时了解对方在做什么。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p047" data-points="p047"><small>知识来源</small><strong>从将要动手的模块学起</strong><p>通常靠同事的 diff 学习。团队没有正式机制，也不要求谁掌握整个 Claude Code。按需让 Claude 仅用几分钟讲解最新代码。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p048" data-points="p048"><b>学习方式</b><p>有人让 Claude 按偏好做可视化。理解将改的模块比读一行文案改动更有收获。</p></div>
+<div class="callout entry" id="dense-p049" data-points="p049"><b>日常协作</b><p>Slack 公开频道让同事随时看见彼此在做什么。</p></div>
+</div></div></div>
+<figure class="orig" data-asset="img-7" id="fig-7"><img src="images/fig04.jpg" alt="代码库中的托管设置模块被单独选中，Claude 为它生成讲解或可视化作品">
+<figcaption>原图 7 · <b>只问即将改动的模块</b>　<span class="how">橙色方块是托管设置。沿箭头看，询问 Claude Code 怎样读取这些设置，可以得到文字讲解或可视化作品。</span></figcaption>
+<div class="source-anchor">出处：Addy Osmani · <a href="https://x.com/addyosmani/status/2114604912520921136">团队如何理解代码</a></div></figure>
+</section>
+<section class="sec" id="s19" data-toc="合并者的责任" data-source-section="s15">
+<header class="doc-head"><div class="kicker">19　／　合并者的责任</div><h2>中小改动出错，通常由合并者修复</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p050" data-points="p050"><h3>谁最了解这次改动？</h3><p>中小改动合并后出了问题，通常由合并者自己修。把改动做小，审查、调试和撤销都更容易。</p><p>团队要求一切改动都能撤销。借助功能开关、撤销提交和分阶段发布，多数错误在几分钟内就能逆转。</p><div class="meta" lang="en">small changes · feature flags</div></div>
+</div><div>
+<div id="read-p051" data-points="p051" class="callout explanation"><h3>发现和复盘</h3><p>影响范围越大、出错代价越高，越要多人看、多验证。遥测数据和内部使用能迅速暴露回归。</p><p>修复交给最了解上下文的人。复盘研究系统怎样失手，不追究谁该挨骂。</p><div class="meta" lang="en">Blast radius · telemetry · Incident reviews</div></div>
+<div id="read-p052" data-points="p052" class="callout explanation"><h3>共享责任</h3><p>在公开频道，任何人都能加入讨论，或请 Claude 查漏。代码负责人以外的同事也能及时反馈。这样不必逐行等人放行，也能共同维护质量。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p050" data-points="p050"><small>限制改动规模</small><strong>把修复责任和追责分开</strong><p>中小改动通常由合并者修。小改动易审查、调试和撤销。全部要能撤销，靠功能开关、撤销提交和分阶段发布，多数错误几分钟内可逆转。</p><div class="meta" lang="en">small changes · feature flags</div></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p051" data-points="p051"><b>发现和复盘</b><p>按影响范围增加人手和验证。靠遥测与内部使用发现回归。熟悉上下文的人修复，复盘看系统。</p><div class="meta" lang="en">Blast radius · telemetry · Incident reviews</div></div>
+<div class="callout entry" id="dense-p052" data-points="p052"><b>共享责任</b><p>在公开频道共同负责。负责人以外的人也能看进展、给反馈，或请 Claude 查漏。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s20" data-toc="尽早改方向" data-source-section="s16">
+<header class="doc-head"><div class="kicker">20　／　尽早改方向</div><h2>发现方向不对，尽早改方案或关闭 PR</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p053" data-points="p053"><h3>写完了，为什么还愿意放弃？</h3><p>智能体让开工变得便宜，有些改动却不值得继续。通常是有人在频道里援引先前决策，或提出更好的替代方案。作者就会关闭 PR 或改写实现。</p></div>
+</div><div>
+<div id="read-p054" data-points="p054" class="callout explanation"><h3>调整时机</h3><p>写代码的成本低，放弃一份 PR 也就没那么可惜。讨论刚开始就指出方向问题，别等方案定稿才留阻断合并的评论。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p053" data-points="p053"><small>谁在何时指出</small><strong>在讨论初期纠偏</strong><p>通常有人在频道引用先前决策或提出替代方案，作者随即关闭 PR 或改写实现。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p054" data-points="p054"><b>调整时机</b><p>起步成本低，放弃更容易。早提异议，别等 PR 定稿才阻断。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s21" data-toc="实践 · 开 PR 前" data-source-section="s17">
+<header class="doc-head" data-source-section="s18"><div class="kicker">21　／　实践 · 开 PR 前</div><h2>开 PR 前，把可执行检查交给智能体</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p055" data-points="p055"><h3>从哪里开始试？</h3><p>文中的大多数做法现在就能采用。开 PR 前，把智能体能执行的检查列成清单，写进简短的 <b>CLAUDE.md</b>。</p></div>
+</div><div>
+<div id="read-p056" data-points="p056" class="callout explanation"><h3>接入工具</h3><p>用 hooks（自动触发的钩子）调用格式化和 lint 工具。本地跑 <code>/code-review</code> 和 <code>/security-review</code>。也可以交给带新上下文的子智能体审查。</p><p>创建 <b>REVIEW.md</b>，持续记录反复出现的审查问题。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p055" data-points="p055"><small>列出检查</small><strong>提交前的准备清单</strong><p>大多数做法现在就能用。把智能体可执行的检查清单写入简短的 <b>CLAUDE.md</b>。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p056" data-points="p056"><b>接入工具</b><p>用 hooks 触发格式化和 lint。本地跑 <code>/code-review</code>、<code>/security-review</code>。也可用新上下文的子智能体。用 <b>REVIEW.md</b> 追踪重复问题。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s22" data-toc="实践 · 每个 PR" data-source-section="s19">
+<header class="doc-head"><div class="kicker">22　／　实践 · 每个 PR</div><h2>先在一个仓库试用，调几周再推广</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p057" data-points="p057"><h3>团队准备好扩大范围了吗？</h3><p>强制执行 CI。PR 模板加上测试（Testing）和风险（Risk）两栏。另设一栏写撤销方法（How to revert）。</p><p>先在一个仓库试用 AI 审查器。可以选 Code Review for Claude Code。也可以选 Claude Code GitHub Action。用几周迭代 <b>REVIEW.md</b>，再扩展到更多仓库。</p></div>
+</div><div>
+<div id="read-p058" data-points="p058" class="callout explanation"><h3>合并条件</h3><p>每个 PR 都加自动安全审查。合并前必须解决所有讨论中的问题。</p><div class="meta" lang="en">security review · review threads</div></div>
+<div id="read-p059" data-points="p059" class="callout explanation"><h3>深度与轮次</h3><p>常规改动快速检查，漏检代价大的高风险区域彻查。Code Review 提供 Quick、Standard 和 Deep。</p><p>限制复审轮次，几轮后只看新增 diff。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p057" data-points="p057"><small>试点范围</small><strong>一个仓库先跑通</strong><p>强制 CI。PR 增设 Testing、Risk 和 How to revert。在一个仓库试用 AI 审查器。可选 Code Review for Claude Code。另一个选择是 Claude Code GitHub Action。调整 <b>REVIEW.md</b> 几周后再推广。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p058" data-points="p058"><b>合并条件</b><p>加自动安全审查，合并前解决所有讨论中的问题。</p><div class="meta" lang="en">security review · review threads</div></div>
+<div class="callout entry" id="dense-p059" data-points="p059"><b>深度与轮次</b><p>常规快查，高风险深查。Code Review 可选 Quick、Standard、Deep。限制轮次，几轮后只查新增 diff。</p></div>
+</div></div></div>
+</section>
+<section class="sec" id="s23" data-toc="实践 · 批准策略" data-source-section="s20">
+<header class="doc-head"><div class="kicker">23　／　实践 · 批准策略</div><h2>批准规则先从严，有证据再放宽</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p060" data-points="p060"><h3>谁有权批准关键改动？</h3><p>按改动定风险等级，作者资历不参与定级。先把规则设严，看到证据再逐步放宽。宽松路径仅限受信任的作者。</p><div class="meta" lang="en">risk levels · trusted authors</div></div>
+</div><div>
+<div id="read-p061" data-points="p061" class="callout explanation"><h3>批准有效期</h3><p>机器人批准不能抵必需的批准。实践清单建议，每次推送新提交都撤销旧批准。</p><div class="meta" lang="en">Bot approvals</div></div>
+<div id="read-p062" data-points="p062" class="callout explanation"><h3>指定人工批准</h3><p>身份认证、计费、CI、发布工作流的代码和策略都要指定人批准。安装程序也一样。用 <code>CODEOWNERS</code> 指定负责人，再配合分支保护执行。</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p060" data-points="p060"><small>放宽条件</small><strong>先设规则，再划权限</strong><p>风险看改动。先严后松，以证据为准。宽松路径仅限受信任的作者。</p><div class="meta" lang="en">risk levels · trusted authors</div></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p061" data-points="p061"><b>批准有效期</b><p>机器人不能代批。清单建议每次推送新提交都撤销旧批准。</p><div class="meta" lang="en">Bot approvals</div></div>
+<div class="callout entry" id="dense-p062" data-points="p062"><b>指定人工批准</b><p>用 <code>CODEOWNERS</code> 和分支保护指定人批准。覆盖身份认证、计费、CI、发布工作流的代码及策略，还有安装程序。</p></div>
+</div></div></div>
+<div class="callout extra"><b>补充 · 两处规则的范围</b>　<a href="#s11">团队流程</a>明确列出不可信提交必须重批。这里是作者给读者的实践建议，范围是每次新推送。</div>
+</section>
+<section class="sec" id="s24" data-toc="实践 · 合并后" data-source-section="s21">
+<header class="doc-head"><div class="kicker">24　／　实践 · 合并后</div><h2>分阶段发布，记录事故和撤销，持续复测</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p063" data-points="p063"><h3>上线后怎样检验审查器？</h3><p>建立合并队列，试用功能开关。先向内部用户开放，再分阶段发布。提前准备好一步撤销的办法。</p><div class="meta" lang="en">merge queue · feature flags · internal users · stages · revert</div></div>
+</div><div>
+<div id="read-p064" data-points="p064" class="callout explanation"><h3>复测条件</h3><p>记录事故和撤销，用它们建立评测集。每次更改审查器的提示词、工具或模型，都重新打分。</p><p>跟踪人工投入时，一起看撤销率和事故率，防止把工作推到事后。</p><div class="meta" lang="en">evals · rescore · human effort</div></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p063" data-points="p063"><small>发布与恢复</small><strong>把发布结果带回评测</strong><p>建合并队列，试功能开关。内部先用，分阶段发布，备好一步撤销。</p><div class="meta" lang="en">merge queue · feature flags · internal users · stages · revert</div></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p064" data-points="p064"><b>复测条件</b><p>事故、撤销入评测集。提示词、工具或模型一改就复测。人工投入与撤销率、事故率一起看。</p><div class="meta" lang="en">evals · rescore · human effort</div></div>
+</div></div></div>
+</section>
+<section class="sec" id="s25" data-toc="自动合并的边界" data-source-section="s22">
+<header class="doc-head"><div class="kicker">25　／　自动合并的边界</div><h2>仓库负责人决定哪些低风险改动可自动合并</h2></header>
+<div data-view="precision"><div class="compare close"><div>
+<div class="callout focus-text" id="read-p065" data-points="p065"><h3>产品和内部仓库各自决定什么？</h3><p>Code Review 发布时设想由人工最终决定，产品只发审查意见。内部仓库走得更远。</p><p>负责人决定哪些低风险改动可以在自动检查通过后自动合并。这条边界还会变化。</p></div>
+</div><div>
+<div id="read-p066" data-points="p066" class="callout explanation"><h3>下一步</h3><p>每次漏检，团队都会问模型缺了什么上下文。把答案写进 <b>CLAUDE.md</b>，做成技能，或增加一项检查。</p><p>目标一直是降低每次改动的人工投入，同时让撤销率不高于当前水平。文章也邀请用智能体开 PR 的团队反馈。哪些检查交给机器？哪些留给人？这套做法哪里有错？</p></div>
+</div></div></div>
+<div data-view="dense"><div class="compare manual"><div>
+<div class="callout focus-text" id="dense-p065" data-points="p065"><small>权限边界</small><strong>区分产品能力与仓库政策</strong><p>Code Review 只发意见，原设想由人工最终决定。内部仓库由负责人划定低风险范围，自动检查通过可自动合并。边界还会变。</p></div>
+</div><div class="matrix-wrap">
+<div class="callout entry" id="dense-p066" data-points="p066"><b>下一步</b><p>漏检就补上下文，更新 <b>CLAUDE.md</b>、技能或检查。降低每次改动的人工投入，撤销率不高于现水平。邀请同行反馈自动化分工和问题。</p></div>
+</div></div></div>
+</section>
+<section id="lab" data-view="shared" class="sec" data-toc="互动模拟"><header class="doc-head"><div class="kicker">补充　／　互动模拟 · 教学示例</div><h2>改动的风险决定审查要求</h2></header>
+<div class="sim"><script type="application/json">{"label": "低风险 · 文案", "note": "补充 · 教学示例。选择改动，判断下一步需要谁来处理。", "flow": {"nodes": [{"id": "check", "x": 80, "y": 44, "t": "检查改动", "w": 132, "h": 56}, {"id": "decide", "x": 268, "y": 44, "t": "评估风险", "w": 132, "h": 56}, {"id": "revise", "x": 80, "y": 154, "t": "修复与复审", "w": 132, "h": 56}, {"id": "human", "x": 268, "y": 154, "t": "人工判断", "w": 132, "h": 56}, {"id": "queue", "x": 456, "y": 44, "t": "合并队列", "w": 132, "h": 56}], "edges": [{"f": "check", "t": "decide"}, {"f": "decide", "t": "queue"}, {"f": "decide", "t": "human"}, {"f": "check", "t": "revise"}, {"f": "revise", "t": "human"}]}, "steps": [{"act": "check", "say": "受信任的作者改了一行文案。先核对界面截图，再跑 PR 检查。代码和安全审查都没有未结问题。", "edge": ""}, {"act": "decide", "say": "改动为低风险，未触及特殊路径。另一分类器也没要求额外批准，仓库负责人允许此类改动自动合并。", "edge": "check>decide"}, {"act": "queue", "say": "自动检查通过，可以不再等人工批准。进入合并队列后，仍须把改动放到最新 main 上重跑检查。", "edge": "decide>queue"}], "alts": [{"label": "高风险 · CI", "steps": [{"act": "check", "say": "受信任的作者修改了 CI 工作流。验证、代码审查、安全审查和必过检查都通过了。", "edge": ""}, {"act": "decide", "say": "这次判为高风险。即使分类结果更低，改动 CI 工作流也始终需要额外批准。", "edge": "check>decide"}, {"act": "human", "say": "按图中的高风险档，需要两人批准。智能体的赞同不计入人数。人要核对测试证据和撤销方案。", "edge": "decide>human"}]}, {"label": "复审 · 第三轮", "steps": [{"act": "check", "say": "智能体提交修复。审查器又指出一处首轮就存在的问题，讨论还没解决，合并暂停。", "edge": ""}, {"act": "revise", "say": "修完后，审查器又报出同类问题。请它说明问题类别，让作者一起修正，并避免重复报告。", "edge": "check>revise"}, {"act": "human", "say": "完成第 3 轮后，审查器要求重新评估方案。示例中操作者接手判断。未结问题仍会阻止合并。", "edge": "revise>human"}]}]}</script></div>
+</section>
+<section id="quiz" data-view="shared" class="sec" data-toc="情境小测"><header class="doc-head"><div class="kicker">补充　／　情境小测 · 教学示例</div><h2>每次改动都要选对检查方法</h2></header>
+<div class="quiz"><script type="application/json">[{"q": "一份周报引用「9 月每天超过 30,000 项」。这项数据统计了什么？", "opts": ["Claude Code 每天新开的 PR", "团队单体仓库每天合入的改动", "Claude Code 每天收到的审查意见"], "a": 1, "why": "这是单体仓库的合入量。Claude Code 不在该仓库里。", "back": 2}, {"q": "一项新规则减少了人工评论，但事故率上升。怎样判断是否节省了人力？", "opts": ["评论数下降，说明总投入减少", "只看人工批准次数的中位数", "把事后修错的时间一起算入"], "a": 2, "why": "修错也占用人的时间。事故率是检验成本有无转移的指标。", "back": 3}, {"q": "负责人希望审查器忽略指定路径，并要求报告带行号。怎样设置并验证？", "opts": ["写入 REVIEW.md，另查是否遵守", "只更新项目技术栈和架构说明", "把要求填在每个 PR 的测试栏"], "a": 0, "why": "REVIEW.md 记录局部审查要求，团队还会验证执行情况。", "back": 6}, {"q": "构建通过，作者认为一条安全审查意见是误报。此时怎样做才符合流程？", "opts": ["只要构建成功就进入合并队列", "简述误报理由并关闭该讨论", "请另一位智能体批准这次提交"], "a": 1, "why": "两类审查的未结问题都会阻止合并。确认误报后可以写明理由结帖。", "back": 9}, {"q": "受信任的作者只改动一个 CI 工作流文件。自动检查通过，还缺什么？", "opts": ["一条智能体的批准记录", "一次更深的自动代码审查", "另一位审查人批准"], "a": 2, "why": "CI 工作流始终需要额外批准。自动审查无法代替必需的人工批准。", "back": 11}, {"q": "两个 PR 单独跑测试都通过，合在一起却出错。哪一步专门降低这种风险？", "opts": ["在最新 main 上应用改动再重跑检查", "各自多跑几轮相同的分支测试", "合并后把两个改动同时发到 stable"], "a": 0, "why": "合并队列检验改动与最新主分支组合后的行为。", "back": 12}, {"q": "智能体反复发现旧问题，第三轮复审结束后仍有未结讨论。下一步怎么做？", "opts": ["暂停循环，要求作者重新评估方案", "关闭未结讨论，直接进入合并队列", "继续做全库复审，直到没有新评论"], "a": 0, "why": "三轮是重新评估的节点。未结问题仍阻止合并，后续复审要缩小范围。", "back": 16}, {"q": "换了审查模型，报告的问题数变多。哪组证据最能判断这次更换是否有效？", "opts": ["评论总量和每条评论的平均长度", "事故集的检出情况与干净 PR 上的有害误报", "审查器运行时间和每次运行消耗的资源"], "a": 1, "why": "真实事故检验查错能力，干净样本揭示误报代价。只数报告会鼓励多报。", "back": 14}]</script></div>
+</section>
+</main><script>var __H=location.hash;window.lessonIcons={"menu": "<svg class=\"i i-menu\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/><\/svg>", "play": "<svg class=\"i i-play\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/><\/svg>", "pause": "<svg class=\"i i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><\/svg>", "check": "<svg class=\"i i-check\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/><\/svg>", "x": "<svg class=\"i i-x\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/><\/svg>", "zoom-in": "<svg class=\"i i-zoom-in\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"11\" x2=\"11\" y1=\"8\" y2=\"14\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "zoom-out": "<svg class=\"i i-zoom-out\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/><line x1=\"8\" x2=\"14\" y1=\"11\" y2=\"11\"/><\/svg>", "copy": "<svg class=\"i i-copy\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/><\/svg>", "chevron-right": "<svg class=\"i i-chevron-right\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/><\/svg>", "book-open": "<svg class=\"i i-book-open\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/><\/svg>", "external-link": "<svg class=\"i i-external-link\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><\/svg>"};window.lessonIcon=n=>window.lessonIcons[n]||"";</script><script>/* Installed before article navigation so the first anchor is already visible. */
+(() => {
+  const root = document.documentElement;
+  const toolbar = document.querySelector('.view-switch');
+  const top = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main.deck > section')];
+  const blocks = [...document.querySelectorAll('main.deck > section > [data-view]')]
+    .filter(block => block.dataset.view !== 'shared');
+  const buttons = [...toolbar.querySelectorAll('button')];
+
+  function locate(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    return /^\d+$/.test(id) ? sections[Number(id) - 1] : document.getElementById(id);
+  }
+
+  function preferred(url) {
+    return url.searchParams.get('view') === 'dense' ? 'dense' : 'precision';
+  }
+
+  function reveal(view) {
+    root.dataset.activeView = view;
+    for (const block of blocks) block.hidden = block.dataset.view !== view;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === view));
+    }
+  }
+
+  function measure() {
+    root.style.setProperty('--view-header-height', top.offsetHeight + 'px');
+    root.style.setProperty('--view-offset', (top.offsetHeight + toolbar.offsetHeight + 12) + 'px');
+  }
+
+  function privateView(target) {
+    const value = target?.closest('[data-view]')?.dataset.view;
+    return value === 'precision' || value === 'dense' ? value : null;
+  }
+
+  function syncAnchor(url, target) {
+    const view = privateView(target);
+    if (view) url.searchParams.set('view', view);
+    reveal(view || preferred(url));
+  }
+
+  function push(url) {
+    const section = window.lessonNav?.refresh();
+    if (section) history.replaceState({...history.state, dualSection: section.id}, '');
+    history.pushState(null, '', url);
+  }
+
+  function navigate(target, {write = false, focus = false} = {}) {
+    const url = new URL(location.href);
+    if (write && target) {
+      url.hash = target.id;
+      url.searchParams.set('view', root.dataset.activeView);
+    }
+    syncAnchor(url, target);
+    if (url.href !== location.href) {
+      if (write) push(url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (target) {
+      root.classList.remove('toc-open');
+      top.querySelector('.toc-toggle')?.setAttribute('aria-expanded', 'false');
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (focus) {
+        const destination = sections.includes(target) ? target.querySelector('h1,h2') || target : target;
+        if (!destination.matches('a[href], button, [tabindex]')) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    }
+    window.lessonNav?.refresh();
+    dispatchEvent(new Event('lesson:navigate'));
+  }
+
+  let pendingHistory;
+  function restoreHistory() {
+    cancelAnimationFrame(pendingHistory);
+    pendingHistory = requestAnimationFrame(() => {
+      const target = locate(location.hash) || document.getElementById(history.state?.dualSection || 'intro');
+      navigate(target, {focus: !!privateView(target)});
+    });
+  }
+
+  history.scrollRestoration = 'manual';
+  syncAnchor(new URL(location.href), locate(location.hash));
+  toolbar.hidden = false;
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(top);
+  observer.observe(toolbar);
+
+  toolbar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === root.dataset.activeView) return;
+    const current = window.lessonNav.refresh();
+    const url = new URL(location.href);
+    url.searchParams.set('view', button.value);
+    url.hash = current.id;
+    push(url);
+    navigate(current);
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+    const target = locate(anchor.hash);
+    if (!target) return;
+    event.preventDefault();
+    navigate(target, {write: true, focus: true});
+  });
+  addEventListener('popstate', restoreHistory);
+  addEventListener('hashchange', restoreHistory);
+  window.lessonViews = {
+    locate,
+    navigate,
+    line: () => toolbar.getBoundingClientRect().bottom + 16,
+    isPrivate: target => !!privateView(target),
+  };
+})();
+</script><script>/* Article/pair navigation only. No global swipe or arrow-key paging. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const H=document.documentElement, views=window.lessonViews, sections=$$('main.deck > .sec, main.deck > .hero, .pair-notes > .sec');
+if(!sections.length)return;
+const ids=new Set($$('[id]').map(n=>n.id));
+sections.forEach((s,i)=>{if(!s.id){let n=i+1,id=s.classList.contains('hero')?'intro':'s'+n;while(ids.has(id))id='s'+(++n);s.id=id;ids.add(id)}});
+const title=s=>s.dataset.toc||$('h2,h1,h3',s)?.textContent||s.id;
+const toc=document.createElement('nav');toc.className='toc';toc.id='lesson-toc';toc.setAttribute('aria-label','目录');
+const heading=document.createElement('b');heading.textContent='目录';toc.appendChild(heading);const ol=document.createElement('ol');toc.appendChild(ol);
+sections.forEach((s,i)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#'+s.id;a.textContent=(views ? (/^s\d+$/.test(s.id) ? s.id.slice(1).padStart(2,'0')+'　' : '') : (i+1)+'. ')+title(s);li.appendChild(a);ol.appendChild(li)});document.body.appendChild(toc);
+const links=$$('a',toc),toggle=$('.toc-toggle'),count=$('.count'),bar=$('.track i');
+const shade=document.createElement('div');shade.className='toc-backdrop';document.body.appendChild(shade);
+function open(value){H.classList.toggle('toc-open',value);toggle?.setAttribute('aria-expanded',String(value));if(value)links.find(a=>a.getAttribute('aria-current')==='true')?.focus();else toggle?.focus()}
+if(toggle){toggle.setAttribute('aria-controls',toc.id);toggle.onclick=()=>open(!H.classList.contains('toc-open'))}shade.onclick=()=>open(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&H.classList.contains('toc-open'))open(false)});
+function locate(hash){if(views)return views.locate(hash);let id;try{id=decodeURIComponent(hash.replace(/^#/,''))}catch(e){return null}if(/^\d+$/.test(id))return sections[+id-1];return document.getElementById(id)}
+function jump(target){if(!target)return;if(views)return views.navigate(target,{write:true,focus:true});H.classList.remove('toc-open');toggle?.setAttribute('aria-expanded','false');target.scrollIntoView({block:'start',behavior:'instant'});history.replaceState(null,'','#'+target.id);update();dispatchEvent(new Event('lesson:navigate'))}
+window.lessonNav={layout:H.dataset.layout,go:n=>jump(document.getElementById('s'+n)||sections[n-1]),returnTo:box=>jump(box.closest('.sec')||box),jump,refresh:update};window.goCard=n=>window.lessonNav.go(n);
+if(!views)toc.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();jump(locate(a.hash))};
+const key='pos:'+location.pathname;let queued=false,restoring=true;
+function update(){queued=false;let current=sections[0];const line=views ? views.line() : H.dataset.layout==='pair'&&innerWidth<=820?innerHeight*.4+90:100;for(const s of sections)if(s.getBoundingClientRect().top<=line)current=s;
+ if(views && window.scrollY+innerHeight>=H.scrollHeight-1)current=sections.at(-1);
+ count.textContent=title(current);links.forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));if(views && innerWidth>=1180){
+ const active=links[sections.indexOf(current)], box=toc.getBoundingClientRect(), row=active.getBoundingClientRect();
+ if(row.bottom>box.bottom)toc.scrollTop+=row.bottom-box.bottom;
+ else if(row.top<box.top)toc.scrollTop-=box.top-row.top;
+ }
+ const max=H.scrollHeight-innerHeight;bar.style.width=Math.max(0,Math.min(100,max>0?scrollY/max*100:100))+'%';
+ if(!restoring)try{localStorage.setItem(key,JSON.stringify({id:current.id,offset:views?0:-current.getBoundingClientRect().top}))}catch(e){}
+ return current;
+}
+addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update)}},{passive:true});addEventListener('resize',update);if(!views)addEventListener('hashchange',()=>jump(locate(location.hash)));
+addEventListener('load',()=>{const hash=window.__H||location.hash;let target=locate(hash),offset=0;if(!hash){try{const pos=JSON.parse(localStorage.getItem(key)||'null');if(pos){target=document.getElementById(pos.id);offset=Number(pos.offset)||0}}catch(e){}}
+ if(views)views.navigate(target,{focus:views.isPrivate(target)});else if(target){target.scrollIntoView({block:'start',behavior:'instant'});if(!hash)scrollBy(0,offset+72)}restoring=false;update();
+});update();
+})();
+</script><script>/* Reveal an offscreen simulator first, then move only its local SVG viewport. */
+(function(root){
+function delta(start,end,low,high,pad=16){if(start<low+pad)return start-low-pad;if(end>high-pad)return end-high+pad;return 0}
+function focus(svg,scroller){
+ let frame=scroller.getBoundingClientRect(),bottom=innerHeight-88;
+ const top=document.querySelector('.top')?.getBoundingClientRect().bottom||56;
+ if(frame.bottom<=top||frame.top+112>bottom){
+  scroller.closest('.sim').scrollIntoView({block:'start',behavior:'instant'});
+  frame=scroller.getBoundingClientRect();
+ }
+ for(let p=scroller.parentElement;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowY)){const r=p.getBoundingClientRect();bottom=Math.min(bottom,r.top+p.clientHeight)}}
+ const space=Math.max(112,Math.min(innerHeight*.4,bottom-frame.top));scroller.style.maxHeight=space+'px';
+ frame=scroller.getBoundingClientRect();const node=svg.querySelector('.fl-node.act');if(!node)return;const r=node.getBoundingClientRect();
+ scroller.scrollTop+=delta(r.top,r.bottom,frame.top,frame.top+scroller.clientHeight);
+ scroller.scrollLeft+=delta(r.left,r.right,frame.left,frame.left+scroller.clientWidth);
+}
+root.LessonGeometry={delta,focus};if(typeof module!=='undefined')module.exports={delta,focus};
+})(typeof window==='undefined'?globalThis:window);
+</script><script>/* Shared material/explanation pairing, original-image dialog and copy actions. */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],ic=window.lessonIcon;
+window.lessonCopy=async(text,button)=>{try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);else{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();if(!document.execCommand('copy'))throw Error('copy');t.remove()}button.textContent='已复制'}catch(e){button.textContent='复制未成功，请选中文字复制'}};
+$$('.pair.codewalk,.pair.read-pair,.pair.material-pair').forEach(pair=>{
+ const source=$('.pair-source',pair),notes=$('.pair-notes',pair);if(!source||!notes)return;
+ const pre=$('pre[data-lines]',source),code=pre&&$('code',pre),steps=$$('.step',notes);let lines=[],raw='';
+ if(code){raw=code.textContent;const first=Number(pre.dataset.lines)||1;code.textContent='';const pieces=raw.replace(/\n$/,'').split('\n');pieces.forEach((text,i)=>{const line=document.createElement('span');line.className='code-line';line.dataset.line=String(first+i);line.textContent=text;code.appendChild(line);lines.push(line)});
+  const panel=document.createElement('div');panel.className='code-panel';source.before(panel);
+  const toolbar=document.createElement('div');toolbar.className='code-toolbar';
+  const hint=document.createElement('span');hint.className='code-scroll-hint';hint.textContent='长行可横向滚动';
+  const button=document.createElement('button');button.className='btn sm copy-code';button.innerHTML=ic('copy')+' 复制代码';button.onclick=()=>window.lessonCopy(raw,button);
+  toolbar.append(hint,button);panel.append(toolbar,source);
+ }
+ let active=null;
+ function select(step){if(!step||active===step)return;active=step;steps.forEach(s=>s.classList.toggle('is-active',s===step));let targets=[];
+  if(code){const ranges=(step.dataset.hl||'').split(',').map(v=>v.split('-').map(Number));lines.forEach(line=>{const n=Number(line.dataset.line),on=ranges.some(([a,b=a])=>n>=a&&n<=b);line.classList.toggle('hl',on);if(on)targets.push(line)})}
+  else{const ids=(step.dataset.explains||step.dataset.target||'').split(/\s+/);$$('.source-block,[data-material]',source).forEach(block=>{const on=ids.includes(block.dataset.sourceId||block.id);block.classList.toggle('is-active',on);if(on)targets.push(block)})}
+  if(targets.length){const a=targets[0].getBoundingClientRect(),b=targets[targets.length-1].getBoundingClientRect(),r=source.getBoundingClientRect();const bottom=r.top+source.clientHeight;source.scrollTop+=b.bottom-a.top>source.clientHeight-32?a.top-r.top-16:window.LessonGeometry.delta(a.top,b.bottom,r.top,bottom)}
+ }
+ const update=()=>{
+  const rect=notes.getBoundingClientRect(),material=source.closest('.code-panel')||source;
+  const top=Math.max(0,$(".top")?.getBoundingClientRect().bottom||0,innerWidth<=820?material.getBoundingClientRect().bottom:0),bottom=Math.min(innerHeight,rect.bottom);
+  if(bottom<=top)return;
+  const line=top+(bottom-top)*.4;let step=steps[0];
+  for(const s of steps)if(s.getBoundingClientRect().top<=line)step=s;
+  const last=steps.at(-1),lastRect=last?.getBoundingClientRect();
+  if(scrollY+innerHeight>=document.documentElement.scrollHeight-2&&lastRect?.top<bottom&&lastRect.bottom>top)step=last;
+  select(step);
+ };
+ let queued=false;addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;update()})}},{passive:true});addEventListener('resize',update);
+ steps.forEach(step=>{step.addEventListener('focusin',()=>select(step));step.addEventListener('click',e=>{select(step);const a=e.target.closest('a');if(a?.hash&&source.querySelector(a.hash)){e.preventDefault();source.focus()}})});select(steps[0]);addEventListener('load',update);
+});
+$$('figure img').forEach(img=>{const button=document.createElement('button');button.className='image-open';button.type='button';button.setAttribute('aria-label','放大图片：'+img.alt);img.replaceWith(button);button.appendChild(img);button.onclick=()=>{
+ const dialog=document.createElement('dialog');dialog.className='image-dialog';dialog.setAttribute('aria-label',img.alt);const close=document.createElement('button');close.className='btn dialog-close';close.innerHTML=ic('x')+' 关闭';const large=img.cloneNode();large.removeAttribute('loading');dialog.append(close,large);document.body.appendChild(dialog);close.onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>{dialog.remove();button.focus()});dialog.showModal();close.focus();
+}});
+$$('details.more summary').forEach(s=>{if(!s.textContent.trim())s.textContent='展开细节';s.insertAdjacentHTML('afterbegin',ic('chevron-right'))});
+})();
+</script><script>/* 学习搭子 固定组件库 — 不要在课程里改这个文件。 */
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const data=(box,kind)=>JSON.parse(box.querySelector('script[type="application/json"]')?.textContent||box.dataset[kind]);
+const ic=window.lessonIcon;
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function component(selector,render){
+  $$(selector).forEach(box=>{try{render(box)}catch(error){
+    const message=document.createElement('p');message.className='component-error';
+    message.textContent='这张图的数据有误';message.setAttribute('role','status');
+    box.replaceWith(message);console.error('组件数据有误',error);
+  }});
+}
+
+/* ---------- flow：用 JSON 画流程图 ----------
+ spec = {w,h,nodes:[{id,x,y,t,s?,c?,w?}],edges:[{f,t,l?,bend?}]}  节点坐标是中心点 */
+function drawFlow(svg,spec){
+  svg.innerHTML='';
+  const defs=el('defs',{},svg);
+  [['a','var(--meta)'],['b','var(--blue)'],['red','var(--amber)'],['amber','var(--amber)'],['green','var(--green)']].forEach(([id,c])=>{const m=el('marker',{id:'ar'+id+svg.dataset.uid,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m)});
+  const N={};spec.nodes.forEach(n=>N[n.id]={...n,w:n.w||150,h:n.h||(n.s?70:56)});
+  const ns=Object.values(N);
+  let x0=Math.min(...ns.map(n=>n.x-n.w/2)),x1=Math.max(...ns.map(n=>n.x+n.w/2)),y0=Math.min(...ns.map(n=>n.y-n.h/2)),y1=Math.max(...ns.map(n=>n.y+n.h/2));
+  const B={x0,x1,y0,y1};
+  const eg=el('g',{},svg),ng=el('g',{},svg);svg._edges={};svg._nodes={};
+  const clip=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;const s=Math.min(Math.abs((a.w/2+6)/(dx||1e-9)),Math.abs((a.h/2+6)/(dy||1e-9)));return[a.x+dx*s,a.y+dy*s]};
+  spec.edges.forEach(e=>{const a=N[e.f],b=N[e.t];let d,lx,ly;
+    if(e.route){ /* 沿外圈走的直角线：top|bottom|left|right，lane 控制离外框的距离 */
+      const g=30+(e.lane||0)*30,oa=e.oa||0,ob=e.ob||0;
+      if(e.route==='top'||e.route==='bottom'){const t=e.route==='top',Y=t?B.y0-g:B.y1+g,ya=a.y+(t?-1:1)*(a.h/2+2),yb=b.y+(t?-1:1)*(b.h/2+8);
+        d=`M${a.x+oa},${ya} V${Y} H${b.x+ob} V${yb}`;lx=(a.x+oa+b.x+ob)/2;ly=Y+(t?-8:18);
+        t?(y0=Math.min(y0,Y-26)):(y1=Math.max(y1,Y+26));}
+      else{const l=e.route==='left',X=l?B.x0-g:B.x1+g,xa=a.x+(l?-1:1)*(a.w/2+2),xb=b.x+(l?-1:1)*(b.w/2+8);
+        d=`M${xa},${a.y+oa} H${X} V${b.y+ob} H${xb}`;lx=X+(l?-8:8);ly=(a.y+b.y)/2;
+        l?(x0=Math.min(x0,X-90)):(x1=Math.max(x1,X+90));}
+    }else{const[p1,q1]=clip(a,b),[p2,q2]=clip(b,a);const mx=(p1+p2)/2,my=(q1+q2)/2,len=Math.hypot(p2-p1,q2-q1)||1,bd=e.bend||0;
+      const cx=mx-(q2-q1)/len*bd,cy=my+(p2-p1)/len*bd;d=`M${p1},${q1} Q${cx},${cy} ${p2},${q2}`;
+      const qx=.25*p1+.5*cx+.25*p2,qy=.25*q1+.5*cy+.25*q2,sg=bd>=0?1:-1;lx=qx-(q2-q1)/len*sg*14;ly=qy+(p2-p1)/len*sg*14+4;}
+    const mk=e.c||'a';const p=el('path',{d,class:'fl-edge '+(e.c||''),'marker-end':`url(#ar${mk}${svg.dataset.uid})`},eg);p._mk=mk;
+    let lab=null;if(e.l){const anc=e.route==='left'?'end':e.route==='right'?'start':'middle';lab=el('text',{x:lx,y:ly,'text-anchor':anc,class:'fl-elab '+(e.c||''),stroke:'var(--paper)','stroke-width':5,'paint-order':'stroke'},eg);lab.textContent=e.l}
+    svg._edges[e.f+'>'+e.t]={p,lab}});
+  ns.forEach(n=>{const g=el('g',{class:'fl-node '+(n.c||'')},ng);
+    el('rect',{x:n.x-n.w/2,y:n.y-n.h/2,width:n.w,height:n.h,rx:14},g);
+    const t=el('text',{x:n.x,y:n.y+(n.s?-4:6),'text-anchor':'middle'},g);t.textContent=n.t;
+    if(n.s){const s=el('text',{x:n.x,y:n.y+18,'text-anchor':'middle',class:'sub'},g);s.textContent=n.s}
+    svg._nodes[n.id]=g});
+  /* 自动贴合：viewBox 只包住内容，图会放大填满面板 */
+  const P=spec.pad??8,W=x1-x0+2*P,H=y1-y0+2*P+20;
+  svg.setAttribute('viewBox',`${x0-P} ${y0-P-10} ${W} ${H}`);
+  svg.style.setProperty('--flow-width',W+'px');svg.style.setProperty('--flow-height',H+'px');
+  const scroll=document.createElement('div');scroll.className='flow-scroll';
+  svg.replaceWith(scroll);scroll.appendChild(svg);
+  if(!scroll.closest('.sim')&&W>innerWidth-78){const t=document.createElement('p');t.className='flow-tip';t.textContent='← 左右滑动看全图 →';scroll.after(t)}
+  svg._set=(act,edge)=>{for(const k in svg._nodes)svg._nodes[k].classList.toggle('act',k===act);
+    for(const k in svg._edges){const on=k===edge,E=svg._edges[k];E.p.classList.toggle('act',on);E.p.setAttribute('marker-end',`url(#ar${on?'b':E.p._mk}${svg.dataset.uid})`);E.lab&&E.lab.classList.toggle('act',on)}};
+  svg._set(svg.dataset.act,svg.dataset.edge);
+  svg._center=()=>{if(!matchMedia('(max-width:820px)').matches)return;
+    const active=Object.values(svg._nodes).find(n=>n.classList.contains('act'));if(!active)return;
+    const a=active.getBoundingClientRect(),r=scroll.getBoundingClientRect();
+    scroll.scrollLeft+=a.left+a.width/2-r.left-r.width/2;
+  };
+}
+let uid=0;
+component('svg.flow',s=>{s.dataset.uid=++uid;drawFlow(s,data(s,'flow'))});
+
+/* ---------- sim：一步步走的模拟器 ----------
+ data-sim = {flow:{...}, steps:[{act,edge,msg:{r:user|asst|tool|err|sys,n?,t},say}], alt?:{label,steps:[...]}} */
+component('.sim',box=>{
+  const spec=data(box,'sim');if(spec.alt&&!spec.alts)spec.alts=[spec.alt];const AL=spec.alts||[];const gname='br'+(++uid);
+  box.innerHTML=`<div class="ctl"><button class="btn sm" data-a="step">下一步</button><button class="btn sm" data-a="play">${ic("play")} 自动</button><button class="btn sm" data-a="reset">重置</button>
+   <label>速度 <input type="range" min="300" max="2500" step="100" value="1200"></label></div>${AL.length?`<div class="ctl branches"><label><input type="radio" name="${gname}" value="-1" checked> ${esc(spec.label||'正常路径')}</label>${AL.map((a,j)=>`<label><input type="radio" name="${gname}" value="${j}"> ${esc(a.label)}</label>`).join('')}</div>`:''}
+   <div class="body"><svg class="flow"></svg><div class="log"></div></div><div class="narr"></div>`;
+  if(spec.layout==='wide')box.classList.add('wide');
+  const svg=$('.body > svg.flow',box);svg.dataset.uid=++uid;drawFlow(svg,spec.flow);
+  const fs=svg.parentElement,tip=document.createElement('p');tip.className='flow-tip';tip.textContent='点图放大看字，再点回到全图';fs.after(tip);
+  const focus=()=>{if(!fs.classList.contains('zoom'))return svg._center();window.LessonGeometry.focus(svg,fs)};
+  const zoom=document.createElement('button');zoom.className='btn sm zoom-toggle';zoom.innerHTML=ic('zoom-in')+' 放大图';zoom.setAttribute('aria-pressed','false');tip.replaceWith(zoom);const toggle=()=>{const on=fs.classList.toggle('zoom');zoom.innerHTML=ic(on?'zoom-out':'zoom-in')+(on?' 返回全图':' 放大图');zoom.setAttribute('aria-pressed',String(on));if(!on){fs.style.maxHeight='';fs.scrollTop=0}focus()};fs.onclick=toggle;zoom.onclick=toggle;window.addEventListener('resize',focus);window.addEventListener('load',()=>requestAnimationFrame(()=>{const params=new URLSearchParams(location.search);if((params.has('sim')||params.has('zoom'))&&!(window.__H??location.hash)&&box===$('.sim')){const section=box.closest('.sec,.card');if(window.lessonNav.layout==='deck')window.goCard($$('.card').indexOf(section)+1);else section.scrollIntoView({block:'start',behavior:'instant'})}focus()}));window.addEventListener('lesson:navigate',()=>requestAnimationFrame(focus));
+  const log=$('.log',box),narr=$('.narr',box),radios=$$('input[type=radio]',box),spd=$('input[type=range]',box),play=$('[data-a=play]',box);
+  let i=0,timer=null,predicted=!spec.predict;const prediction=document.createElement('div');if(spec.predict){prediction.className='prediction callout';prediction.innerHTML='<p>先预测：'+esc(spec.predict)+'</p><label>你的判断<textarea rows="2"></textarea></label><button class="btn sm" data-a="predict">提交预测，再看过程</button>';box.prepend(prediction)};const sel=()=>{const r=radios.find(r=>r.checked);return r?+r.value:-1};const steps=()=>sel()>=0?AL[sel()].steps:spec.steps;
+  const hint=spec.note?esc(spec.note)+'　点「下一步」开始。':'点「下一步」开始。';const reset=()=>{i=0;log.innerHTML='';narr.innerHTML=hint;svg._set(null,null);stop()};
+  const stop=()=>{clearTimeout(timer);timer=null;play.innerHTML=ic('play')+' 自动'};
+  const step=()=>{const S=steps();if(i>=S.length){narr.textContent='流程结束。点「重置」再走一遍。';stop();return false}
+    const s=S[i++];svg._set(s.act,s.edge);focus();if(s.msg){const d=document.createElement('div');d.className='msg '+s.msg.r;
+      d.innerHTML=`<b>${esc(s.msg.n||({user:'用户',asst:'模型',tool:'工具结果',err:'出错',sys:'系统提示词'}[s.msg.r]))}</b>${esc(s.msg.t)}`;log.appendChild(d);log.scrollTop=1e9}
+    narr.innerHTML=`<b>第 ${i}/${S.length} 步</b>　${esc(s.say)}`;return true};
+  const loop=()=>{if(step())timer=setTimeout(loop,+spd.value);else stop()};
+  box.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a==='predict'){predicted=true;prediction.hidden=true;step()}if(a==='step'){stop();if(predicted)step();else prediction.querySelector('textarea').focus()}if(a==='reset')reset();if(a==='play'){if(!predicted){prediction.querySelector('textarea').focus();return}if(timer)stop();else{play.innerHTML=ic('pause')+' 暂停';loop()}}};
+  narr.innerHTML=hint;radios.forEach(r=>r.onchange=reset);
+  const P=new URLSearchParams(location.search);if(P.get('alt')&&radios[+P.get('alt')]){radios[+P.get('alt')].checked=true}for(let n=+P.get('sim')||0;n>0;n--)step();if(P.get('sim')){predicted=true;prediction.hidden=true}if(P.get('zoom')){fs.classList.add('zoom');zoom.setAttribute('aria-pressed','true');zoom.innerHTML=ic('zoom-out')+' 返回全图'} /* 自查用：?sim=5&alt=1&zoom=1 */
+});
+
+/* ---------- bars：横向条形图 ----------
+ data-bars = {unit, items:[{l,v,c?:blue|amber|green|red,note?}], caption?}  数字必须来自原文 */
+component('.bars',box=>{const B=data(box,'bars'),mx=Math.max(1,...B.items.filter(i=>i.v!=null).map(i=>i.v));
+  box.innerHTML=B.items.map(i=>`<div class="bar ${i.c||''}"><span class="bl">${esc(i.l)}</span>${i.v==null?`<span class="bmiss">${esc(i.miss||'原文未给数字')}</span>`:`<span class="bt"><i style="width:${(i.v/(B.axis==='independent'?Math.max(1,i.v):mx)*100).toFixed(1)}%"></i></span><span class="bv">${esc(i.v)}${esc(i.unit||B.unit||'')}</span>`}${i.note?`<span class="bn">${esc(i.note)}</span>`:''}</div>`).join('')+(B.caption?`<div class="bc">${esc(B.caption)}</div>`:'')});
+
+/* ---------- quiz：页内小测 ----------
+ data-quiz = [{q,opts:[...],a:正确下标,why,back:答错时回到第几张卡片}] */
+component('.quiz,.checkpoint',box=>{
+  const checkpoint=box.classList.contains('checkpoint');box.classList.add('quiz');const raw=data(box,checkpoint?'checkpoint':'quiz'),Q=Array.isArray(raw)?raw:[raw],P=new URLSearchParams(checkpoint?'':location.search);
+  let k=Math.max(0,Math.min(Q.length-1,(parseInt(P.get('q'))||1)-1));
+  const answers=Q.map(()=>({first:null,selected:null,retries:0}));
+  const score=()=>answers.filter((s,i)=>s.first===Q[i].a).length;
+  const complete=()=>answers.every(s=>s.selected!==null);
+  const reviewButton=i=>{
+    const target=window.lessonNav.layout==='deck'?$$('.card')[Q[i].back-1]:document.getElementById('s'+Q[i].back);
+    const title=target.dataset.toc||$('h2,h1,h3',target)?.textContent||'相关内容';
+    return `<button class="btn sm" data-review="${i}">回看：${esc(title)}</button>`;
+  };
+  function summary(){
+    const wrong=answers.map((s,i)=>s.first!==Q[i].a?i:-1).filter(i=>i>=0);
+    const recovered=wrong.filter(i=>answers[i].selected===Q[i].a).length;
+    box.innerHTML=`<div class="qt">小测总结</div><p>首次得分：${score()} / ${Q.length}。重试答对：${recovered} 题。</p>
+      <div>${wrong.length?wrong.map(i=>`<p>第 ${i+1} 题：${esc(Q[i].q)} ${reviewButton(i)} <button class="btn sm" data-question="${i}">回到此题</button></p>`).join(''):'没有首次错题。'}</div>
+      <p>用自己的话复述这页的核心机制，再举一个新场景。</p><label>你的复述<textarea class="retelling" rows="3"></textarea></label><button class="btn sm" data-copy-result="1">${ic("copy")} 复制学习结果 JSON</button><button class="btn sm" data-question="0">查看作答</button>`;
+  }
+  function render(){const q=Q[k],s=answers[k];
+    box.innerHTML=`<div class="qn">第 ${k+1} / ${Q.length} 题 ${checkpoint?'· 不计分':'· 首次答对 '+score()}</div><div class="qt">${esc(q.q)}</div>
+      ${q.opts.map((o,j)=>`<button class="opt ${s.selected===null?'':j===s.selected?(j===q.a?'ok':'no'):''}" data-j="${j}" aria-pressed="${j===s.selected}">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join('')}
+      <div class="fb" aria-live="polite">${s.selected===null?'':s.selected===q.a?ic('check')+' 对。'+esc(q.why):ic('x')+' 不对。先回去看看，或再试一次。'}
+      ${s.selected!==null&&s.selected!==q.a?reviewButton(k)+' <button class="btn sm" data-retry="1">再试一次</button>':''}</div>
+      <div class="nav"><button class="btn sm" data-n="-1" ${k?'':'disabled'}>上一题</button>
+      <button class="btn sm main" data-n="1" ${s.selected===null?'disabled':''}>${checkpoint?'完成检查':k===Q.length-1?'查看总结':'下一题'}</button></div>`;
+  }
+  box.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.review!==undefined){const i=+t.dataset.review;window.lessonNav.go(Q[i].back);
+      let ret=$('#quiz-return');if(!ret){ret=document.createElement('button');ret.id='quiz-return';ret.className='btn sm';document.body.appendChild(ret)}
+      ret.textContent='回到小测';ret.onclick=()=>{window.lessonNav.returnTo(box);ret.remove()};return;
+    }
+    if(t.dataset.copyResult!==undefined){const result={path:location.pathname,firstScore:score(),total:Q.length,answers:answers.map((s,i)=>({question:i+1,first:s.first,selected:s.selected,retries:s.retries,wrong:s.first!==Q[i].a,review:'#s'+Q[i].back})),retelling:$('.retelling',box).value};window.lessonCopy(JSON.stringify(result,null,2),t);return}
+    if(t.dataset.question!==undefined){k=+t.dataset.question;render();return}
+    if(t.dataset.retry){answers[k].selected=null;answers[k].retries++;render();return}
+    if(t.dataset.n){if(checkpoint&&+t.dataset.n===1){box.querySelector('.nav').hidden=true;return}if(k===Q.length-1&&+t.dataset.n===1){if(complete())summary();else{k=answers.findIndex(s=>s.selected===null);render()}return}k+=+t.dataset.n;render();return}
+    if(t.dataset.j===undefined||answers[k].selected!==null)return;
+    const j=+t.dataset.j;answers[k].selected=j;if(answers[k].first===null)answers[k].first=j;render();const nv=$('.nav',box);nv&&nv.scrollIntoView&&nv.scrollIntoView({block:'nearest'});
+  };
+  render();
+  const pk=P.get('pick'),pick=pk==='wrong'?Q[k].opts.findIndex((_,i)=>i!==Q[k].a):pk!==null&&/^\d+$/.test(pk)?+pk:-1;
+  if(pick>=0&&$$('.opt',box)[pick])$$('.opt',box)[pick].click();
+
+});
+
+})();
+</script><script>/* End-of-build readiness marker, used by the screenshot harness. */
+document.querySelector('.theme-toggle').onclick=window.__tt;
+window.__lessonReady=true;
+</script><script>/* ---------- 学完了：点一下记为已学完（存在本机浏览器） ---------- */
+(function(){if(window.__finish)return;window.__finish=1;
+if(!document.querySelector('.deck'))return;
+const st=document.createElement('style');st.textContent=`.fin-btn{position:fixed;right:16px;bottom:76px;z-index:50;padding:10px 16px;border-radius:999px;border:0;background:#16a34a;color:#fff;font:600 15px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}.fin-btn.done{background:#e5e7eb;color:#166534}`;document.head.appendChild(st);
+const p=n=>String(n).padStart(2,'0');
+const doneKeys=()=>{const out=new Set();const seed=location.pathname;const vs=new Set([seed]);if(seed.endsWith('/index.html')){const d=seed.slice(0,-10);vs.add(d);vs.add(d.replace(/\/$/,'')||'/')}else if(seed.endsWith('/')){vs.add(seed+'index.html');vs.add(seed.replace(/\/$/,'')||'/')}else if(!/\.[a-z0-9]+$/i.test(seed)){vs.add(seed+'/');vs.add(seed+'/index.html')}for(const u of vs){out.add(u);const m=u.match(/^(.*)\/courses\/(.+)$/);if(m)out.add(m[1]+'/'+m[2]);const m2=u.match(/^(.*)\/(cs146s)\/(.+)$/);if(m2&&!u.includes('/courses/'))out.add(m2[1]+'/courses/'+m2[2]+'/'+m2[3])}return[...out]};
+const getDone=()=>{for(const k of doneKeys()){const d=localStorage.getItem('done:'+k);if(d)return d}return null};
+const setDone=v=>{for(const k of doneKeys())localStorage.setItem('done:'+k,v)};
+const clearDone=()=>{for(const k of doneKeys())localStorage.removeItem('done:'+k)};
+const b=document.createElement('button');b.className='fin-btn';document.body.appendChild(b);
+const show=()=>{const d=getDone();b.classList.toggle('done',!!d);b.textContent=d?'✓ 已学完 '+d:'✓ 学完了';b.title=d?'再点一下取消':''};show();
+b.onclick=()=>{if(getDone()){if(confirm('取消「已学完」记录？'))clearDone()}else{const x=new Date();setDone(x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate()))}show()};
+})();
+</script></body></html>

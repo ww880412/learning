@@ -12,3 +12,9 @@
 | L07 | 10/13 定制 agent 配置：AGENTS.md、hooks、skills、subagents、MCP 服务器 | L07-agent-setup.html | 课件（Google Slides 导出 PDF 14 页，网站无实录）；原始资料在 _private/cs146s/（不发布） |
 | L09 | 10/20 agent-ready 仓库与后台编码 agent 工作流 | L09-agent-ready-repos.html | 课件（Google Slides 导出 PDF 15 页，网站无实录）；原始资料在 _private/cs146s/（不发布） |
 | L11 | 10/27 Agentic 代码审查：成熟度阶梯、多层检查、按风险路由、审查器设计 | L11-agentic-code-review.html | 课件（Google Slides 导出 PDF 16 页，网站无实录）；原始资料在 _private/cs146s/（不发布） |
+| L10 | 10/22 客座 Eno Reyes（Factory）：可验证即可解 | L10-verifiable-agents.html | 课件 PDF（原图 10 张）；原始资料在 _private/cs146s/sources/new-1226/（不发布） |
+| L15 | 11/10 后台 Agent：异步派发与云端流水线 | L15-background-agents.html | 课件 PDF（原图 7 张）；原始资料在 _private/cs146s/sources/new-1226/（不发布） |
+| L16 | 11/12 客座 Rajesh Bhatia（Cloudflare）：走出笔记本的后台 Agent 架构 | L16-cloudflare-background-agents.html | 课件 PDF（原图 6 张）；原始资料在 _private/cs146s/sources/new-1226/（不发布） |
+| L17 | 11/17 软件工厂与自我改进软件系统 | L17-software-factory.html | 课件 PDF（原图 7 张）；原始资料在 _private/cs146s/sources/new-1226/（不发布） |
+| L19 | 12/1 打造 AI 原生团队：MCP 门户、LLM 网关与成本路由 | L19-ai-native-team.html | 课件 PDF（原图 11 张）；原始资料在 _private/cs146s/sources/new-1226/（不发布） |
+| L20 | 12/3 软件品味与留给人类的未来 | L20-software-taste.html | 课件 PDF（原图 8 张）；原始资料在 _private/cs146s/sources/new-1226/（不发布） |
