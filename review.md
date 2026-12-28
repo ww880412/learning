@@ -104,3 +104,4 @@
 | Addy Osmani Addy Osmani：Claude Code 团队怎样做代码审查 | — | — | 2026-12-27 | — | — | — | — | — |
 | Addy Osmani Addy Osmani：我怎样用 Claude Code 做完整应用 | — | — | 2026-12-27 | — | — | — | — | — |
 | Addy Osmani · 专题总览 专题总览：Addy Osmani 的 Agent 时代人机协作 8 讲 | — | — | 2026-12-27 | — | — | — | — | — |
+| Prayag Prayag：给 Claude Code 搭一套能自己验证并开草稿 PR 的闭环 | — | — | 2026-12-28 | — | — | — | — | — |
