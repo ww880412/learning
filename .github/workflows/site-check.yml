@@ -1,0 +1,30 @@
+name: Site check
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node build.mjs
+      - run: node scripts/test-guards.mjs
+      - run: node scripts/test-progress.mjs
+      - run: node scripts/check-lesson-scripts.mjs
+      - run: node scripts/check-public-materials.mjs
+      - run: node scripts/check-site-size.mjs
+        env:
+          SITE_SIZE_LIMIT_MB: ${{ vars.SITE_SIZE_LIMIT_MB }}
+      - run: node scripts/test-publish.mjs
