@@ -56,8 +56,8 @@ function stateOf(it) {
 
 // ---- 复习队列：学完不排复习。只有用户点过「加入复习」（joined）才保留 reviews ----
 // 没有 joined 的 reviews 是旧的自动排期，构建时清掉。learned 一律保留。
-const reviewPath = path.join(ROOT, 'data', 'review.json');
-let review = fs.existsSync(reviewPath) ? readJson('data/review.json') : { intervals: INTERVALS, queue: [] };
+const reviewFile = 'data/review.json';
+let review = fs.existsSync(path.join(ROOT, reviewFile)) ? readJson(reviewFile) : { intervals: INTERVALS, queue: [] };
 const addDays = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 // ---- 入口校验：写任何文件之前，检查 ID 唯一、引用存在、日期是真实的 YYYY-MM-DD。出错就逐条报出文件、条目、字段，非零退出 ----
 {
@@ -171,9 +171,10 @@ for (const it of items) {
   if (!it.pageReady || review.queue.some(q => q.item === it.id)) continue;
   review.queue.push({ item: it.id, ...(it.start ? { start: it.start } : {}), reviews: [] });
 }
-fs.writeFileSync(reviewPath, JSON.stringify(review, null, 2) + '\n');
+// 校验即将写入的 JSON，避免排期重算丢掉已有的复习记录后才报错。
+const reviewJson = JSON.stringify(review, null, 2) + '\n';
 {
-  const back = JSON.parse(fs.readFileSync(reviewPath, 'utf8'));
+  const back = JSON.parse(reviewJson);
   for (const k of keptReview) {
     const q = back.queue.find(x => x.item === k.item);
     if (!q) throw new Error('review.json 丢失条目 ' + k.item);
@@ -191,6 +192,26 @@ fs.writeFileSync(reviewPath, JSON.stringify(review, null, 2) + '\n');
     }
   }
 }
+const grp = n => Number(n).toLocaleString('en-US');
+if (DSH) {
+  const exp = DSH.expect || {};
+  if (dshVerified !== exp.verified) throw new Error(`dsh verify rows ${dshVerified} != ${exp.verified}`);
+  if (DSH.highlights.length !== exp.highlights) throw new Error(`dsh highlights ${DSH.highlights.length} != ${exp.highlights}`);
+  if (DSH.mechanisms.length !== exp.mechanisms) throw new Error(`dsh mechanisms ${DSH.mechanisms.length} != ${exp.mechanisms}`);
+  if (DSH.categories.length !== exp.categoriesListed) throw new Error(`dsh categories ${DSH.categories.length} != ${exp.categoriesListed}`);
+  if (String(DSH.kpis[0].value) !== String(dshVerified)) throw new Error('dsh kpi verified');
+  if (DSH.kpis[1].value !== grp(DSH.indexEntries)) throw new Error('dsh kpi index');
+  if (String(DSH.kpis[2].value) !== String(DSH.categoryTotal)) throw new Error('dsh kpi categories');
+  if (String(DSH.kpis[3].value) !== String(DSH.mechanisms.length)) throw new Error('dsh kpi mechanisms');
+  const nums = DSH.verify.flatMap(g => g.rows.map(r => r.n));
+  if (nums.join(',') !== Array.from({ length: exp.verified }, (_, i) => i + 1).join(',')) throw new Error('dsh verify numbering');
+  for (const r of [...DSH.highlights, ...DSH.verify.flatMap(g => g.rows)]) {
+    if (!/^https:\/\/github\.com\//.test(r.url || '')) throw new Error('dsh url ' + (r.name || r.n));
+    if (r.downloads == null || r.downloads === '') throw new Error('dsh downloads ' + r.name);
+  }
+}
+if (RADAR && RADAR.themes.reduce((n, t) => n + t.n, 0) !== RADAR.entries.length) throw new Error('radar theme counts');
+
 const pages = items.filter(it => it.pageReady);
 const startedPage = it => it.pageReady && stateOf(it) !== '未开始';
 
@@ -230,7 +251,19 @@ function page(file, title, active, body, script = '', extraHead = '') {
 <main class="page-shell">${body}<footer class="site-footer"><span>王玮的学习库 · 活版书房 · 由 build.mjs 从 data/ 生成</span><span><a href="${r('index.html')}">首页</a> · <a href="${r('favorites/index.html')}">收藏与同步</a> · <a href="${r('glossary.html')}">概念卡</a></span></footer></main>
 <nav class="mobile-dock" aria-label="手机主导航"><a class="dock-item${active === 'home' ? ' is-active' : ''}" href="${r('index.html')}"${active === 'home' ? ' aria-current="page"' : ''}>${DOCK_SUN_SVG}<span>今日</span></a><a class="dock-item${active === 'courses' ? ' is-active' : ''}" href="${r('courses/index.html')}"${active === 'courses' ? ' aria-current="page"' : ''}>${ic('graduation-cap', 16, 'ic')}<span>公开课</span></a><a class="dock-item${isDaily ? ' is-active' : ''}" href="${r(latestDigestHref)}"${isDaily ? ' aria-current="page"' : ''}>${ic('calendar', 16, 'ic')}<span>日更</span></a><button type="button" class="dock-item" data-open-atlas>${DOCK_GRID_SVG}<span>全站</span></button></nav>${script ? `<script>${script}</script>` : ''}<script>var __R='${r('index.html')}',__I=${JSON.stringify(Object.fromEntries(items.map(i=>[i.id,[i.href,stateOf(i)]]))).replace(/</g,'\\u003c')};(function(){const DONE=['已学完','已掌握'];const LP=new Set();const doneExpand=u=>{const out=[],vs=new Set([u]);if(u.endsWith('/index.html')){const d=u.slice(0,-10);vs.add(d);vs.add(d.replace(/\\/$/,'')||'/')}else if(u.endsWith('/')){vs.add(u+'index.html');vs.add(u.replace(/\\/$/,'')||'/')}else if(!/\\.[a-z0-9]+$/i.test(u)){vs.add(u+'/');vs.add(u+'/index.html')}for(const x of vs){out.push(x);const m=x.match(/^(.*)\\/courses\\/(.+)$/);if(m)out.push(m[1]+'/'+m[2]);const m2=x.match(/^(.*)\\/(cs146s)\\/(.+)$/);if(m2&&!x.includes('/courses/'))out.push(m2[1]+'/courses/'+m2[2]+'/'+m2[3])}return[...new Set(out)]};const doneHit=h=>{const keys=[];const add=u=>{for(const k of doneExpand(u))if(!keys.includes(k))keys.push(k)};try{add(new URL(h,new URL(__R,location.href)).pathname)}catch(e){}try{add(new URL(h,location.href).pathname)}catch(e){}for(const k of keys){if(LP.has(k))return 1;const d=localStorage.getItem('done:'+k);if(d)return d}return null};const st=id=>{const v=__I[id];if(!v)return null;let s=v[1];if(s!=='已掌握'&&!/^https?:/.test(v[0])){try{if(doneHit(v[0]))s='已学完'}catch(e){}}return s};const go=()=>{document.querySelectorAll('a[href]').forEach(a=>{const d=doneHit(a.getAttribute('href'));if(!d)return;const box=a.closest('.row,.card');if(!box)return;const t=box.querySelector('.tag.st');if(t&&!/已掌握/.test(t.textContent)){t.textContent='已学完';t.className='tag st green'}});document.querySelectorAll('[data-doing]').forEach(g=>{const dn=[];g.querySelectorAll('a.card').forEach(a=>{try{if(doneHit(a.getAttribute('href')))dn.push(a)}catch(e){}});if(!dn.length)return;const w=document.createElement('div');w.innerHTML='<div class="kicker">已学完 <span class="n">'+dn.length+'</span></div><div class="sub">加入复习后，到了复习日会出现在首页「今日」</div><div class="grid wide"></div>';const gd=w.querySelector('.grid');dn.forEach(a=>{a.querySelectorAll('.meta span').forEach(x=>{if(/开始学/.test(x.textContent))x.textContent='复习 →'});gd.appendChild(a)});g.after(...w.childNodes);if(!g.querySelector('a.card'))g.outerHTML='<div class="empty"><b>现在没有进行中的内容</b></div>'});document.querySelectorAll('[data-ids]').forEach(el=>{const ss=el.dataset.ids.split(',').filter(Boolean).map(st).filter(Boolean);const n=ss.length,c=x=>ss.filter(s=>s===x).length;const k=el.dataset.k,b=el.querySelector('b');if(k==='done'&&b)b.textContent=ss.filter(s=>DONE.includes(s)).length;else if(k==='doing'&&b)b.textContent=c('进行中');else if(k&&k.startsWith('st:')&&b)b.textContent=c(k.slice(3));else if(k==='prog'){const is=el.querySelectorAll('.bar i');const w=x=>(n?x/n*100:0)+'%';if(is.length>=3){is[0].style.width=w(c('已掌握'));is[1].style.width=w(c('已学完'));is[2].style.width=w(c('进行中'))}const sp=el.querySelector(':scope>span');const bb=el.querySelector(':scope>b');if(bb)bb.textContent=(n?Math.round((c('已学完')+c('已掌握'))/n*100):0)+'%';if(sp)sp.textContent='已学完 '+(c('已学完')+c('已掌握'))+'/'+n+(c('已掌握')?' · 已掌握 '+c('已掌握'):'')+(c('进行中')?' · 进行中 '+c('进行中'):'')}})};let ran=0;const once=()=>{if(!ran){ran=1;go()}};/* 已学完＝点过「学完了」：本机 done:<路径>，或仓库 review.json 里的 learned（别的设备点的） */try{const B=new URL(__R,location.href);fetch(new URL('data/review.json?t='+Date.now(),B).href,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{((j&&j.queue)||[]).forEach(q=>{const v=q&&__I[q.item];if(!v||!q.learned||/^https?:/.test(v[0]))return;try{for(const k of doneExpand(new URL(v[0],B).pathname))LP.add(k)}catch(e){}});once()}).catch(once)}catch(e){once()}setTimeout(once,1500)})();</script></body></html>`;
 }
-const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), s); console.log('wrote', f); };
+// 只暂存内容有变化的文件，全部校验和渲染成功后再统一落盘。
+const pending = new Map();
+let skipped = 0;
+function write(file, content) {
+  const dest = path.join(ROOT, file);
+  const bytes = Buffer.from(content);
+  if (fs.existsSync(dest) && fs.readFileSync(dest).equals(bytes)) {
+    skipped++;
+    return;
+  }
+  pending.set(dest, bytes);
+}
+write(reviewFile, reviewJson);
 const statusTag = s => `<span class="tag st ${STATE_CLS[s] ?? ''}">${s === '未开始' ? '未开始学' : esc(s)}</span>`;
 const tagOf = it => statusTag(stateOf(it));
 const countBy = arr => Object.fromEntries(STATES.map(k => [k, arr.filter(i => stateOf(i) === k).length]));
@@ -427,17 +460,13 @@ const DG = (() => {
 }
 {
   const SITE = 'https://ww880412.github.io/learning/';
-  const keep = new Set(DG.list.map(x => x.date + '.json'));
-  fs.mkdirSync(path.join(ROOT, 'data', 'digest'), { recursive: true });
-  for (const x of fs.readdirSync(path.join(ROOT, 'data', 'digest'))) if (/^\d{4}-\d\d-\d\d\.json$/.test(x) && !keep.has(x)) fs.rmSync(path.join(ROOT, 'data', 'digest', x));
   const rule = '汇总日 D 是北京时间。简报文件名是美东日期，北京时间 D 日 09:00 发布，那时美东还是 D−1 日，所以 D 一般对应 x-brief/(D−1).html（页面若有带时区的发布时间，则改用该时间换算到 Asia/Shanghai；链接仍是原文件）。海报是 x-posters/D/。产品灵感是最新一份榜单日 ≤ D−2 的那组（太平洋时间的 Product Hunt 日榜，北京时间 D 日 09:00 前能入库的最新一份），并标出实际榜单日。某一来源没有就是 null。';
   const rule0 = '汇总日 D 是北京时间。简报文件名是美东日期，美东 21:00 发布等于北京时间次日 09:00，所以 D 一般对应 x-brief/(D−1).html（页面若有带时区的发布时间，则改用该时间换算到 Asia/Shanghai；链接仍是原文件）。海报是 x-posters/D/。产品灵感是最新一份榜单日 ≤ D−2 的那组（太平洋时间的 Product Hunt 日榜，北京时间 D 日 09:00 前能入库的最新一份），并标出实际榜单日。某一来源没有就是 null。';
   // 2026-10-27 起的汇总用新说法（定时任务改按北京时间触发）；更早的汇总保留当时的说法，不改写历史 json
   const ruleOf = d => d >= '2026-10-27' ? rule : rule0;
-  for (const x of DG.list) fs.writeFileSync(path.join(ROOT, 'data', 'digest', x.date + '.json'), JSON.stringify({ ...x, url: SITE + x.href, rule: ruleOf(x.date) }, null, 1) + '\n');
-  fs.writeFileSync(path.join(ROOT, 'data', 'digest', 'index.json'), JSON.stringify({ _readme: '由 build.mjs 生成。北京时间 9:00 的汇总推送直接链接 url，或读 json。', rule, site: SITE, latest: DG.list[0]?.date || null,
+  for (const x of DG.list) write(x.json, JSON.stringify({ ...x, url: SITE + x.href, rule: ruleOf(x.date) }, null, 1) + '\n');
+  write('data/digest/index.json', JSON.stringify({ _readme: '由 build.mjs 生成。北京时间 9:00 的汇总推送直接链接 url，或读 json。', rule, site: SITE, latest: DG.list[0]?.date || null,
     days: DG.list.map(x => ({ date: x.date, url: SITE + x.href, json: x.json, brief: !!x.brief, posters: x.posters?.n || 0, ph: x.ph?.n || 0 })) }, null, 1) + '\n');
-  console.log('wrote data/digest/*.json', DG.list.length);
   const none = t => `<div class="dg-none">${t}</div>`;
   const gap = (x, settled) => x.date === DG.list[0]?.date ? '今天的还没出' : settled;
   const zhNum = ['一', '二', '三', '四', '五'];
@@ -1420,22 +1449,6 @@ ${days}<div class="empty" id="pi-none" hidden><b>没有符合条件的产品</b>
 // ---- DSH 插件市场盘点（数据 data/dsh-plugins.json） ----
 if (DSH) {
   const f = 'dsh-plugins/index.html';
-  const exp = DSH.expect || {};
-  const grp = n => Number(n).toLocaleString('en-US');
-  if (dshVerified !== exp.verified) throw new Error(`dsh verify rows ${dshVerified} != ${exp.verified}`);
-  if (DSH.highlights.length !== exp.highlights) throw new Error(`dsh highlights ${DSH.highlights.length} != ${exp.highlights}`);
-  if (DSH.mechanisms.length !== exp.mechanisms) throw new Error(`dsh mechanisms ${DSH.mechanisms.length} != ${exp.mechanisms}`);
-  if (DSH.categories.length !== exp.categoriesListed) throw new Error(`dsh categories ${DSH.categories.length} != ${exp.categoriesListed}`);
-  if (String(DSH.kpis[0].value) !== String(dshVerified)) throw new Error('dsh kpi verified');
-  if (DSH.kpis[1].value !== grp(DSH.indexEntries)) throw new Error('dsh kpi index');
-  if (String(DSH.kpis[2].value) !== String(DSH.categoryTotal)) throw new Error('dsh kpi categories');
-  if (String(DSH.kpis[3].value) !== String(DSH.mechanisms.length)) throw new Error('dsh kpi mechanisms');
-  const nums = DSH.verify.flatMap(g => g.rows.map(r => r.n));
-  if (nums.join(',') !== Array.from({ length: exp.verified }, (_, i) => i + 1).join(',')) throw new Error('dsh verify numbering');
-  for (const r of [...DSH.highlights, ...DSH.verify.flatMap(g => g.rows)]) {
-    if (!/^https:\/\/github\.com\//.test(r.url || '')) throw new Error('dsh url ' + (r.name || r.n));
-    if (r.downloads == null || r.downloads === '') throw new Error('dsh downloads ' + r.name);
-  }
   const inline = s => {
     const re = /`([^`]+)`|\[([^\]]+)\]\((https?:[^)\s]+|sources\/[^)\s]+)\)/g;
     let out = '', i = 0, m;
@@ -1538,9 +1551,7 @@ if (RADAR) {
   });
   const wkBlock = WK.length ? `<div class="kicker" id="weekly">周报 <span class="n">${WK.length}</span></div><div class="sub">每周一的雷达周报原文，含结论、各方向新东西、最值得抄的作业</div>
 <div class="list rd-wk">${WK.map((w, k) => `<div class="row"><span class="tag${k ? '' : ' green'}">${esc(w.d)}</span><span class="t"><a href="weekly/${esc(w.d)}.html">${wkInline(w.title)}</a></span>${k ? '' : '<span class="d">最新</span>'}</div>`).join('')}</div>` : '';
-  if (TH.reduce((n, t) => n + t.n, 0) !== E.length) throw new Error('radar theme counts');
   const latest = E.filter(e => e.added === RADAR.updated);
-  const grp = n => Number(n).toLocaleString('en-US');
   const md = d => d ? esc(d.slice(5).replace('-', '/')) : '';
   const ext = ' target="_blank" rel="noopener"';
   // V4 雷达行卷条目：minmax(0, 1fr) + min-width:0 + 长路径/代码可读折行，390px/320px 零裁切
@@ -1601,4 +1612,16 @@ ${secs}<div class="empty" id="rd-none" hidden><b>没有符合条件的条目</b>
   let md = `# 间隔复习队列\n\n> 由 build.mjs 从 data/review.json 生成，不要手改本文件。\n> 跨设备以本文件为准。\`learned\` 是「学完了」的北京日期，点学完不会自动排复习。只有 \`joined\`（用户点「加入复习」的北京日期）存在时才有 \`reviews\`。间隔 ${review.intervals.join('、')} 天，从 \`joined\` 当天算起，不从学完日算。取消复习会去掉 \`joined\` 和 \`reviews\`，留下 \`joinAt\`，\`learned\` 保留。\n> 浏览器：\`done:<路径>\` 只记学完；\`rev-join:<条目 id>\` 是待上传的加入或取消（\`{joined, at}\`）；\`rev-op:<条目 id>\` / \`rev-done:<条目 id>\` 只作用在已经加入的条目上。没加入的旧操作不会把复习写回来。有令牌时这些操作写入 \`data/review.json\`。勾完的那一行当天还留在「今日」里，算进「已看」，第二天消失。地址加 \`?today=YYYY-MM-DD\` 可以自查。\n> 内容 bot 加新篇时写 \`{item, start, reviews: []}\`，没有开始日期就省略 \`start\`。不要写 \`joined\`，不要预填 \`reviews\`。构建会把没有 \`joined\` 的 \`reviews\` 清掉。\n\n| 内容 | 学完 | 加入复习 | 开始 | ${review.intervals.map(n => `第 ${n} 天`).join(' | ')} |\n|---|---|---|---|${review.intervals.map(() => '---').join('|')}|\n`;
   for (const q of review.queue) { const it = itemById[q.item]; const cells = review.intervals.map(n => { const r = (q.reviews || []).find(x => x.day === n); return r ? `${r.date}${r.done ? ' ✅' : ''}` : '—'; }); md += `| ${it ? `${it.label} ${it.title}` : q.item} | ${q.learned || '—'} | ${q.joined || '—'} | ${q.start || '—'} | ${cells.join(' | ')} |\n`; }
   write('review.md', md);
+}
+
+// ---- 所有输出就绪，清理过期汇总并写入变更 ----
+{
+  const keep = new Set(DG.list.map(x => x.date + '.json'));
+  fs.mkdirSync(path.join(ROOT, 'data', 'digest'), { recursive: true });
+  for (const x of fs.readdirSync(path.join(ROOT, 'data', 'digest'))) if (/^\d{4}-\d\d-\d\d\.json$/.test(x) && !keep.has(x)) fs.rmSync(path.join(ROOT, 'data', 'digest', x));
+  for (const [dest, bytes] of pending) {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, bytes);
+  }
+  console.log(`写入 ${pending.size} 个，跳过 ${skipped} 个（内容未变）`);
 }

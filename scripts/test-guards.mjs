@@ -1,8 +1,9 @@
 // node scripts/test-guards.mjs —— 坏数据拦截的反向测试，全部通过打印 ok。不联网、不用真令牌、不改本仓库文件。
 // 1. 仓库里的 JSON 存在但损坏：gh.js 报错，不发 PUT（收藏列表不会被覆盖成只剩一条）；404 仍可初始化。
-// 2. build.mjs 在写任何文件之前校验数据：坏 JSON、概念卡引用不存在的条目、非法链接、非法日期都非零退出，报出具体条目，且一个文件都不写。
+// 2. build.mjs 校验失败时不增删或改写文件，输入不变时再次构建零写入。
 // 3. 检查学习页的同步脚本，并用临时页面验证漏引、错路径和缺文件会被拦截。
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -45,7 +46,16 @@ for (const [label, text] of [['截断的 JSON', '{"version":1,"items":[{"url":"/
 // ---------- 2. build.mjs 入口校验 ----------
 function snapshot(dir) {
   const out = {};
-  (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { const st = fs.statSync(p); out[path.relative(dir, p)] = st.size + ':' + st.mtimeMs; } } })(dir);
+  function walk(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { walk(p); continue; }
+      const { size, mtimeNs } = fs.statSync(p, { bigint: true });
+      const sha256 = createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+      out[path.relative(dir, p)] = { size, mtimeNs, sha256 };
+    }
+  }
+  walk(dir);
   return out;
 }
 function sandbox() {
@@ -60,12 +70,37 @@ function sandbox() {
   return dir;
 }
 const edit = (dir, f, fn) => { const p = path.join(dir, 'data', f); const j = JSON.parse(fs.readFileSync(p, 'utf8')); fn(j); fs.writeFileSync(p, JSON.stringify(j, null, 2) + '\n'); };
-function expectFail(label, mutate, re) {
+function runScript(dir, file = 'build.mjs') {
+  // 部分沙箱不支持 Node 子进程的管道，日志放在快照目录之外。
+  const logs = fs.mkdtempSync(path.join(os.tmpdir(), 'learning-logs-'));
+  const out = path.join(logs, 'stdout'), err = path.join(logs, 'stderr');
+  const fds = [];
+  try {
+    for (const name of [out, err]) fds.push(fs.openSync(name, 'w'));
+    const r = spawnSync(process.execPath, [file], { cwd: dir, stdio: ['ignore', ...fds] });
+    if (r.error) throw r.error;
+    assert.equal(r.signal, null, file + ' 被信号终止');
+    return { status: r.status, stdout: fs.readFileSync(out, 'utf8'), stderr: fs.readFileSync(err, 'utf8') };
+  } finally {
+    for (const fd of fds) fs.closeSync(fd);
+    fs.rmSync(logs, { recursive: true, force: true });
+  }
+}
+function expectFail(label, mutate, re, { prebuild = false } = {}) {
   const dir = sandbox();
   try {
+    if (prebuild) {
+      const first = runScript(dir);
+      assert.equal(first.status, 0, first.stderr);
+      // 让正常构建确实需要改写、补建和删除文件，避免「跳过未变」掩盖晚校验。
+      fs.appendFileSync(path.join(dir, 'data/review.json'), '\n');
+      fs.appendFileSync(path.join(dir, 'index.html'), '\n');
+      fs.unlinkSync(path.join(dir, 'glossary.html'));
+      fs.writeFileSync(path.join(dir, 'data/digest/2000-01-01.json'), '{}');
+    }
     mutate(dir);
     const before = snapshot(dir);
-    const r = spawnSync(process.execPath, ['build.mjs'], { cwd: dir, encoding: 'utf8' });
+    const r = runScript(dir);
     assert.notEqual(r.status, 0, `${label}：应当非零退出`);
     assert.match(r.stderr, re, `${label}：错误信息应指出具体条目，实际：${r.stderr}`);
     assert.deepEqual(snapshot(dir), before, `${label}：失败时不应写任何文件`);
@@ -77,12 +112,27 @@ expectFail('坏 JSON', d => fs.writeFileSync(path.join(d, 'data', 'concepts.json
 expectFail('ID 重复', d => edit(d, 'items.json', j => { j.items[1].id = j.items[0].id; }), /data\/items\.json items\[1\] \(id=[^)]+\)：id 重复/);
 expectFail('javascript: 链接', d => edit(d, 'items.json', j => { j.items[0].href = 'javascript:alert(1)'; }), /data\/items\.json items\[0\] \(id=[^)]+\)：href 不是 http\/https/);
 expectFail('不存在的日期', d => edit(d, 'review.json', j => { j.queue[0].learned = '2026-02-30'; }), /data\/review\.json queue\[0\] \(item=[^)]+\)：learned 不是合法日期/);
+expectFail('DSH 核实数不符', d => edit(d, 'dsh-plugins.json', j => { j.expect.verified++; }),
+  /dsh verify rows \d+ != \d+/, { prebuild: true });
+expectFail('雷达方向总数不符', d => edit(d, 'radar.json', j => { j.themes[0].n++; }),
+  /radar theme counts/, { prebuild: true });
+expectFail('复习排期会丢失完成记录', d => edit(d, 'review.json', j => {
+  j.queue[0].joined = '2026-11-01';
+  j.queue[0].reviews = [{ day: 2, date: '2026-11-03', done: true }];
+}), /review\.json 丢掉了 done：.* 第 2 天/);
 { // 好数据：校验通过。没 joined 的自动复习清成空数组，条目和 learned 都留着，不把第 14 天标成 done
   const dir = sandbox();
   try {
+    // 临时简报让连续构建同时覆盖单日汇总 JSON 和汇总索引。
+    fs.mkdirSync(path.join(dir, 'x-brief'));
+    fs.writeFileSync(path.join(dir, 'x-brief/2026-11-01.html'), '<h1>测试简报</h1>');
+    const stale = path.join(dir, 'data/digest/2000-01-01.json');
+    fs.writeFileSync(stale, '{}');
     const before = JSON.parse(fs.readFileSync(path.join(dir, 'data/review.json'), 'utf8'));
-    const r = spawnSync(process.execPath, ['build.mjs'], { cwd: dir, encoding: 'utf8' });
+    const r = runScript(dir);
     assert.equal(r.status, 0, r.stderr);
+    assert.ok(!fs.existsSync(stale), '成功构建应删除过期汇总');
+    assert.ok(fs.existsSync(path.join(dir, 'data/digest/2026-11-02.json')));
     const after = JSON.parse(fs.readFileSync(path.join(dir, 'data/review.json'), 'utf8'));
     assert.ok(after.queue.length >= before.queue.length, '不能删队列条目，否则学完写不上去');
     for (const q of before.queue) {
@@ -97,6 +147,11 @@ expectFail('不存在的日期', d => edit(d, 'review.json', j => { j.queue[0].l
     const l01 = after.queue.find((q) => q.item === 'cs146s-L01');
     assert.equal(l01.learned, before.queue.find((q) => q.item === 'cs146s-L01').learned);
     assert.equal(l01.reviews.some((row) => row.done), false, '清积压不能把旧复习标成 done');
+    const built = snapshot(dir);
+    const again = runScript(dir);
+    assert.equal(again.status, 0, again.stderr);
+    assert.match(again.stdout, /写入 0 个，跳过 [1-9]\d* 个（内容未变）/);
+    assert.deepEqual(snapshot(dir), built, '连续构建不应改变文件或 mtime');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 { // 用户已经加入的复习：构建保留 done，并补齐 1/3/7/14/30，不把没做的标成完成
@@ -108,7 +163,7 @@ expectFail('不存在的日期', d => edit(d, 'review.json', j => { j.queue[0].l
       q.joinAt = '2026-11-01T00:00:00.000Z';
       q.reviews = [{ day: 14, date: '2026-11-15', done: true, doneOn: '2026-11-15', at: '2026-11-15T00:00:00.000Z' }];
     });
-    const r = spawnSync(process.execPath, ['build.mjs'], { cwd: dir, encoding: 'utf8' });
+    const r = runScript(dir);
     assert.equal(r.status, 0, r.stderr);
     const after = JSON.parse(fs.readFileSync(path.join(dir, 'data/review.json'), 'utf8'));
     const l01 = after.queue.find((q) => q.item === 'cs146s-L01');
@@ -128,7 +183,7 @@ execFileSync(process.execPath, ['scripts/check-lesson-scripts.mjs'], { cwd: ROOT
 {
   const dir = sandbox();
   try {
-    const run = file => spawnSync(process.execPath, [file], { cwd: dir, encoding: 'utf8' });
+    const run = file => runScript(dir, file);
     const check = () => run('scripts/check-lesson-scripts.mjs');
     const page = path.join(dir, 'lesson.html');
     const ghTag = '<script src="assets/gh.js" defer></script>';
