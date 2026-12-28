@@ -5,6 +5,7 @@
 import fs from 'node:fs'; import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { lessonPath, siteFile } from './scripts/lesson-paths.mjs';
 const PROG = createRequire(import.meta.url)('./assets/progress.js');
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 // 数据文件没有日期字段时，用该文件最近一次提交日（YYYY-MM-DD）。查不到则返回 null。
@@ -40,7 +41,7 @@ const DSH = fs.existsSync(path.join(ROOT, 'data', 'dsh-plugins.json')) ? J('dsh-
 const RADAR = fs.existsSync(path.join(ROOT, 'data', 'radar.json')) ? J('radar.json') : null;
 const dshVerified = DSH ? DSH.verify.reduce((n, g) => n + g.rows.length, 0) : 0;
 const INTERVALS = [1, 3, 7, 14, 30];
-// status「未开始」= 待学条目（href 指向原文/官方资料），不算学习页、不进复习队列、不进正在学/最近学过；无 group 时列在栏目页
+// 展示仍按 status 区分待学条目。复习队列单独按站内学习页是否存在补齐。
 const isPage = i => i.status !== '未开始';
 const pages = items.filter(isPage);
 // ---- 状态体系（规则见 README.md）----
@@ -136,7 +137,7 @@ const addDays = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t
   uniq('data/review.json', review.queue, 'queue', 'item');
   review.queue.forEach((q, i) => { const w = `queue[${i}] (item=${q.item})`;
     if (!itIds.has(q.item)) bad('data/review.json', w, `item 引用了不存在的条目 ${JSON.stringify(q.item)}`);
-    dayField('data/review.json', w, 'start', q.start, false); dayField('data/review.json', w, 'learned', q.learned); dayField('data/review.json', w, 'joined', q.joined);
+    dayField('data/review.json', w, 'start', q.start); dayField('data/review.json', w, 'learned', q.learned); dayField('data/review.json', w, 'joined', q.joined);
     if (q.joinAt != null && !(typeof q.joinAt === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(q.joinAt) && !Number.isNaN(Date.parse(q.joinAt)))) bad('data/review.json', w, `joinAt 不是 ISO 时间：${JSON.stringify(q.joinAt)}`);
     if (!Array.isArray(q.reviews)) { bad('data/review.json', w, 'reviews 应为数组'); return; }
     q.reviews.forEach((r, k) => { dayField('data/review.json', `${w} reviews[${k}] (day=${r.day})`, 'date', r.date, false); dayField('data/review.json', `${w} reviews[${k}] (day=${r.day})`, 'doneOn', r.doneOn);
@@ -169,8 +170,10 @@ for (const q of review.queue) {
   }
 }
 for (const it of items) {
-  if (!isPage(it) || !it.start || review.queue.some(q => q.item === it.id)) continue;
-  review.queue.push({ item: it.id, start: it.start, reviews: [] });
+  if (review.queue.some(q => q.item === it.id)) continue;
+  const file = lessonPath(it.href);
+  if (!file || !siteFile(ROOT, file)) continue;
+  review.queue.push({ item: it.id, ...(it.start ? { start: it.start } : {}), reviews: [] });
 }
 fs.writeFileSync(reviewPath, JSON.stringify(review, null, 2) + '\n');
 {
@@ -1589,7 +1592,7 @@ ${secs}<div class="empty" id="rd-none" hidden><b>没有符合条件的条目</b>
 }
 // ---- review.md（人读版） ----
 {
-  let md = `# 间隔复习队列\n\n> 由 build.mjs 从 data/review.json 生成，不要手改本文件。\n> 跨设备以本文件为准。\`learned\` 是「学完了」的北京日期，点学完不会自动排复习。只有 \`joined\`（用户点「加入复习」的北京日期）存在时才有 \`reviews\`。间隔 ${review.intervals.join('、')} 天，从 \`joined\` 当天算起，不从学完日算。取消复习会去掉 \`joined\` 和 \`reviews\`，留下 \`joinAt\`，\`learned\` 保留。\n> 浏览器：\`done:<路径>\` 只记学完；\`rev-join:<条目 id>\` 是待上传的加入或取消（\`{joined, at}\`）；\`rev-op:<条目 id>\` / \`rev-done:<条目 id>\` 只作用在已经加入的条目上。没加入的旧操作不会把复习写回来。有令牌时这些操作写入 \`data/review.json\`。勾完的那一行当天还留在「今日」里，算进「已看」，第二天消失。地址加 \`?today=YYYY-MM-DD\` 可以自查。\n> 内容 bot 加新篇时写 \`{item, start, reviews: []}\`，不要写 \`joined\`，不要预填 \`reviews\`。构建会把没有 \`joined\` 的 \`reviews\` 清掉。\n\n| 内容 | 学完 | 加入复习 | 开始 | ${review.intervals.map(n => `第 ${n} 天`).join(' | ')} |\n|---|---|---|---|${review.intervals.map(() => '---').join('|')}|\n`;
-  for (const q of review.queue) { const it = itemById[q.item]; const cells = review.intervals.map(n => { const r = (q.reviews || []).find(x => x.day === n); return r ? `${r.date}${r.done ? ' ✅' : ''}` : '—'; }); md += `| ${it ? `${it.label} ${it.title}` : q.item} | ${q.learned || '—'} | ${q.joined || '—'} | ${q.start} | ${cells.join(' | ')} |\n`; }
+  let md = `# 间隔复习队列\n\n> 由 build.mjs 从 data/review.json 生成，不要手改本文件。\n> 跨设备以本文件为准。\`learned\` 是「学完了」的北京日期，点学完不会自动排复习。只有 \`joined\`（用户点「加入复习」的北京日期）存在时才有 \`reviews\`。间隔 ${review.intervals.join('、')} 天，从 \`joined\` 当天算起，不从学完日算。取消复习会去掉 \`joined\` 和 \`reviews\`，留下 \`joinAt\`，\`learned\` 保留。\n> 浏览器：\`done:<路径>\` 只记学完；\`rev-join:<条目 id>\` 是待上传的加入或取消（\`{joined, at}\`）；\`rev-op:<条目 id>\` / \`rev-done:<条目 id>\` 只作用在已经加入的条目上。没加入的旧操作不会把复习写回来。有令牌时这些操作写入 \`data/review.json\`。勾完的那一行当天还留在「今日」里，算进「已看」，第二天消失。地址加 \`?today=YYYY-MM-DD\` 可以自查。\n> 内容 bot 加新篇时写 \`{item, start, reviews: []}\`，没有开始日期就省略 \`start\`。不要写 \`joined\`，不要预填 \`reviews\`。构建会把没有 \`joined\` 的 \`reviews\` 清掉。\n\n| 内容 | 学完 | 加入复习 | 开始 | ${review.intervals.map(n => `第 ${n} 天`).join(' | ')} |\n|---|---|---|---|${review.intervals.map(() => '---').join('|')}|\n`;
+  for (const q of review.queue) { const it = itemById[q.item]; const cells = review.intervals.map(n => { const r = (q.reviews || []).find(x => x.day === n); return r ? `${r.date}${r.done ? ' ✅' : ''}` : '—'; }); md += `| ${it ? `${it.label} ${it.title}` : q.item} | ${q.learned || '—'} | ${q.joined || '—'} | ${q.start || '—'} | ${cells.join(' | ')} |\n`; }
   write('review.md', md);
 }

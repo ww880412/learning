@@ -1,10 +1,11 @@
 // node scripts/test-guards.mjs —— 坏数据拦截的反向测试，全部通过打印 ok。不联网、不用真令牌、不改本仓库文件。
 // 1. 仓库里的 JSON 存在但损坏：gh.js 报错，不发 PUT（收藏列表不会被覆盖成只剩一条）；404 仍可初始化。
 // 2. build.mjs 在写任何文件之前校验数据：坏 JSON、概念卡引用不存在的条目、非法链接、非法日期都非零退出，报出具体条目，且一个文件都不写。
+// 3. 检查学习页的同步脚本，并用临时页面验证漏引、错路径和缺文件会被拦截。
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
 const gh = require('../assets/gh.js');
 const fav = require('../assets/favorites.js');
@@ -50,6 +51,10 @@ function snapshot(dir) {
 function sandbox() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'learning-guard-'));
   fs.copyFileSync(path.join(ROOT, 'build.mjs'), path.join(dir, 'build.mjs'));
+  fs.mkdirSync(path.join(dir, 'scripts'));
+  for (const file of ['lesson-paths.mjs', 'check-lesson-scripts.mjs']) {
+    fs.copyFileSync(path.join(ROOT, 'scripts', file), path.join(dir, 'scripts', file));
+  }
   fs.cpSync(path.join(ROOT, 'assets'), path.join(dir, 'assets'), { recursive: true });
   fs.cpSync(path.join(ROOT, 'data'), path.join(dir, 'data'), { recursive: true });
   return dir;
@@ -116,6 +121,48 @@ expectFail('不存在的日期', d => edit(d, 'review.json', j => { j.queue[0].l
     assert.ok(l01.reviews.filter((row) => row.day !== 14).every((row) => row.done === false));
     const other = after.queue.find((q) => q.item !== 'cs146s-L01' && !q.joined);
     assert.deepEqual(other.reviews, []);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+// ---------- 3. 公开学习页同步脚本与空队列 ----------
+execFileSync(process.execPath, ['scripts/check-lesson-scripts.mjs'], { cwd: ROOT, stdio: 'inherit' });
+{
+  const dir = sandbox();
+  try {
+    const run = file => spawnSync(process.execPath, [file], { cwd: dir, encoding: 'utf8' });
+    const check = () => run('scripts/check-lesson-scripts.mjs');
+    const page = path.join(dir, 'lesson.html');
+    const ghTag = '<script src="assets/gh.js" defer></script>';
+    const progTag = '<script src="assets/progress.js" defer></script>';
+    const item = { id: 'test-lesson', column: 'courses', label: '测试', title: '临时学习页', status: '未开始', href: 'lesson.html' };
+    const dated = { ...item, id: 'test-dated', href: 'dated.html', start: '2026-12-01' };
+    edit(dir, 'items.json', j => j.items.push(item, dated, { ...dated, id: 'test-missing', href: 'missing.html' }));
+    fs.writeFileSync(page, ghTag + progTag);
+    fs.writeFileSync(path.join(dir, dated.href), ghTag + progTag);
+    const build = run('build.mjs');
+    assert.equal(build.status, 0, build.stderr);
+    const { queue } = JSON.parse(fs.readFileSync(path.join(dir, 'data/review.json'), 'utf8'));
+    assert.deepEqual(queue.slice(-2), [{ item: item.id, reviews: [] }, { item: dated.id, start: dated.start, reviews: [] }]);
+    assert.ok(!queue.some(q => q.item === 'test-missing'));
+    assert.doesNotMatch(fs.readFileSync(path.join(dir, 'review.md'), 'utf8'), /undefined/);
+
+    // 临时站只保留待测条目，避免依赖真实学习页。
+    edit(dir, 'items.json', j => { j.items = [item]; });
+    assert.equal(check().status, 0);
+    function rejected(pattern) {
+      const result = check();
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /lesson\.html/);
+      assert.match(result.stderr, pattern);
+    }
+    fs.writeFileSync(page, ghTag + '<!--' + progTag + '-->');
+    rejected(/progress\.js/);
+    fs.writeFileSync(page, ghTag.replace('assets/', '../assets/') + progTag);
+    rejected(/gh\.js/);
+    fs.writeFileSync(page, ghTag + progTag);
+    fs.unlinkSync(path.join(dir, 'assets/progress.js'));
+    rejected(/缺少站内文件 assets\/progress\.js/);
+    fs.unlinkSync(page);
+    rejected(/找不到站内学习页/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 console.log('ok');

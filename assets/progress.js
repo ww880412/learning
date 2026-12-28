@@ -72,6 +72,11 @@
     doc.queue[hit.i] = rebuilt;
     return { doc: doc, message: 'learn: ' + itemId + ' ' + next };
   }
+  // commitJson 跳过写入时会返回最后一次读取的文档（包含冲突重试后的结果）。
+  function learnedMessage(res, itemId) {
+    if (!findQueue(res.doc, itemId)) return '复习队列里没有这篇，学完日期只记在本机，没有写入仓库';
+    return res.skipped ? '云端已有相同或更早的学完日期，未改动' : '已同步学完日期';
+  }
   // changes: [{day, done, doneOn}]。done false 只改这一次复习，不动 learned。
   function applyReviews(doc, itemId, changes) {
     if (!itemId || !changes || !changes.length) return null;
@@ -277,7 +282,7 @@
     }
     return null;
   }
-  var api = { isDate: isDate, earlier: earlier, beijingToday: beijingToday, okPath: okPath, okId: okId, okDay: okDay, doneExpand: doneExpand, pathsMatch: pathsMatch, matchItem: matchItem, applyLearned: applyLearned, applyReviews: applyReviews, diffRev: diffRev, mergeLocal: mergeLocal, atMs: atMs, effReview: effReview, applyOps: applyOps, pruneOps: pruneOps, nextContinue: nextContinue, INTERVALS: INTERVALS, addDays: addDays, effectiveJoin: effectiveJoin, readJoinOp: readJoinOp, applyEnroll: applyEnroll, pruneJoin: pruneJoin };
+  var api = { isDate: isDate, earlier: earlier, beijingToday: beijingToday, okPath: okPath, okId: okId, okDay: okDay, doneExpand: doneExpand, pathsMatch: pathsMatch, matchItem: matchItem, applyLearned: applyLearned, learnedMessage: learnedMessage, applyReviews: applyReviews, diffRev: diffRev, mergeLocal: mergeLocal, atMs: atMs, effReview: effReview, applyOps: applyOps, pruneOps: pruneOps, nextContinue: nextContinue, INTERVALS: INTERVALS, addDays: addDays, effectiveJoin: effectiveJoin, readJoinOp: readJoinOp, applyEnroll: applyEnroll, pruneJoin: pruneJoin };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PROG = api;
   if (typeof document === 'undefined' || !GH) return;
@@ -405,7 +410,7 @@
       var id = matchItem(location.pathname, items, SITE);
       if (!id) { GH.toast('已记在本机。复习队列里没有这个地址，没有写入仓库', 5000); return null; }
       return commitReview(function (doc) { return applyLearned(doc, id, date); }).then(function (res) {
-        GH.toast(!res || res.skipped ? '云端已有更早的学完日期，未改动' : '已同步学完日期');
+        GH.toast(learnedMessage(res, id));
         return res;
       });
     })).catch(function (e) { GH.toast('没保存成功：' + e.message, 5000); });

@@ -272,4 +272,21 @@ await gh.commitJson('data/review.json', 'github_pat_x', (doc) => prog.applyLearn
 });
 assert.equal(learnedPuts, 1);
 
+// 两种跳过写入都不发 PUT，提示取决于最终读到的队列。
+async function skippedLearned(id, date) {
+  const res = await gh.commitJson('data/review.json', 'test', doc => prog.applyLearned(doc, id, date), async (_, opts) => {
+    assert.equal(opts.method || 'GET', 'GET');
+    return jsonResp(200, { sha: 'r', content: gh.b64enc(JSON.stringify(base)) });
+  });
+  assert.equal(res.skipped, true);
+  assert.deepEqual(res.doc, base);
+  return prog.learnedMessage(res, id);
+}
+const missingMessage = await skippedLearned('missing', '2026-10-24');
+const earlierMessage = await skippedLearned('cs146s-L01', '2026-10-24');
+assert.notEqual(missingMessage, earlierMessage);
+assert.match(missingMessage, /复习队列里没有.*只记在本机.*没有写入仓库/);
+assert.match(earlierMessage, /云端已有相同或更早的学完日期，未改动/);
+assert.equal(await skippedLearned('cs146s-L01', '2026-10-12'), earlierMessage);
+
 console.log('ok');
