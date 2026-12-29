@@ -20,6 +20,8 @@ node build.mjs
 ```
 生成：`index.html`、各栏目 `*/index.html`、主题页（如 `courses/cs146s/index.html`）、`glossary.html`、`concepts/*.html`、`review.md`；新学习页只补一条空的复习队列（`reviews: []`，不排日期，写回 `data/review.json`）。学习页本身（如 `L01-agent-loop.html`）不由它生成，仍用 xuexi-template 的 `build.sh` 制作。同时重写 `digest/YYYY-MM-DD.html` 和 `data/digest/`。
 
+产品灵感首页保留最近 3 天和最新的「先看 3 款」，按榜单月生成 `ph-inspo/YYYY-MM.html`。雷达首页列出方向和周报，按方向生成 `radar/<方向 key>.html`。筛选和搜索只查当前页。新链接直接指向分页面，旧的 `index.html#条目` 和 `radar/index.html#t-方向` 会自动跳转，本页已有的锚点保持不变。发布时请连同栏目首页一起提交对应的分页面。
+
 主导航、手机底栏和全站目录统一在 `lib/navigation.mjs` 定义。X 简报和海报通过 `header()` 调用同一模块，按页面深度缓存结果，页面仍只外引 `favorites.js`。
 
 全站目录由构建生成到 `data/atlas.json`，栏目数量变化时要一起提交。页面首次打开目录时读取它，离线或本地 `file://` 无法读取时使用同源生成的无计数目录。修改 `assets/site.css` 或 `assets/vp-head.js` 后要重建并提交受影响的页面，外链版本取各文件 SHA-256 的前 10 位。X 简报和海报仍由各自的生成器内联这两个文件。

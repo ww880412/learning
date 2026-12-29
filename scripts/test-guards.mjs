@@ -4,6 +4,7 @@
 // 3. 检查学习页的同步脚本，并用临时页面验证漏引、错路径和缺文件会被拦截。
 // 4. 雷达同步清理内部路径，保留权限名称和开源项目文件路径。
 // 5. 单次构建的缓存边界与「另见」匹配规则。
+// 6. PH 和雷达分页面、体积、旧锚点和直达链接。
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
@@ -141,6 +142,8 @@ expectFail('javascript: 链接', d => edit(d, 'items.json', j => { j.items[0].hr
 expectFail('不存在的日期', d => edit(d, 'review.json', j => { j.queue[0].learned = '2026-02-30'; }), /data\/review\.json queue\[0\] \(item=[^)]+\)：learned 不是合法日期/);
 expectFail('DSH 核实数不符', d => edit(d, 'dsh-plugins.json', j => { j.expect.verified++; }),
   /dsh verify rows \d+ != \d+/, { prebuild: true });
+expectFail('雷达方向覆盖首页', d => edit(d, 'radar.json', j => { j.themes[0].key = 'index'; }),
+  /方向 key 不能用作页面文件名/);
 expectFail('雷达方向总数不符', d => edit(d, 'radar.json', j => { j.themes[0].n++; }),
   /radar theme counts/, { prebuild: true });
 // 雷达页在首页、术语表等页面之后才渲染。此时出错也不能写入暂存内容或删除过期汇总。
@@ -373,11 +376,14 @@ execFileSync(process.execPath, ['scripts/check-lesson-scripts.mjs'], { cwd: ROOT
     { id: 9, name: 'Alpha（工具）' }, { id: 5, name: 'Tiny', url: repo },
     { id: 2, name: 'alpha', repo: 'org/tool' },
   ];
+  for (const e of entries) e.theme = 'plugin';
   const titles = ['xAlpha', 'Alpha1', ' '.repeat(16) + 'Alpha', ' '.repeat(15) + 'Alpha', 'Alpha', 'alpha'];
   const refs = () => createCrossRefs({ days: [{ date: '2026-12-27', items }] }, { entries }, {
     list: [{ date: '2026-12-28', posters: { items: titles.map((title, i) => ({ title, href: 'poster#' + i })) } }],
   });
   const xr = refs();
+  assert.match(xr.ph(items[0])[0], /href="\.\.\/radar\/plugin\.html#r9"/);
+  assert.match(xr.radar(entries[0])[0], /href="\.\.\/ph-inspo\/2026-12\.html#name"/);
   const ids = links => links.map(link => link.match(/#([^"]+)"/)[1]);
   assert.deepEqual(ids(xr.ph(items[2])), ['r9', 'r5', 'r2'], '按原序合并仓库和名称，双命中不重复');
   assert.deepEqual(ids(xr.ph(items[3])), ['r9', 'r2']);
@@ -391,5 +397,83 @@ execFileSync(process.execPath, ['scripts/check-lesson-scripts.mjs'], { cwd: ROOT
   assert.deepEqual(ids(legacy.radar(entries[2])), ['unnamed']);
   assert.deepEqual(legacy.radar({ name: 'Tiny' }), []);
   assert.throws(() => legacy.radar(entries[0]), TypeError, '需要按名称匹配时仍应报错');
+}
+// ---------- 6. 对实际生成的页面执行旧链接跳转，核对所有条目归属 ----------
+{
+  const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
+  const ph = JSON.parse(read('data/ph-inspo.json'));
+  const radar = JSON.parse(read('data/radar.json'));
+  const targets = new Map();
+  const legacy = new Set();
+  function checkSection(dir, expected, local) {
+    const index = read(dir + '/index.html');
+    assert.ok(Buffer.byteLength(index) < 500_000, dir + ' 首页达到 500 KB');
+    const pages = new Set(expected.values());
+    for (const key of ['index', ...pages]) {
+      const file = dir + '/' + key + '.html';
+      const html = read(file);
+      const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+      const unique = new Set(ids);
+      assert.equal(ids.length, unique.size, file + ' 存在重复 id');
+      targets.set(file, unique);
+      if (key === 'index') continue;
+      assert.ok(index.includes('href="' + key + '.html"'), file + ' 缺少首页入口');
+      assert.ok(html.includes('href="index.html"'), file + ' 缺少返回链接');
+      const cards = [...html.matchAll(/<article class="(?:pi-card|radar-entry)" id="([^"]+)"/g)].map(m => m[1]);
+      const items = [...expected].filter(([id, page]) => page === key && !(dir === 'radar' && id === 't-' + key));
+      assert.deepEqual(cards.sort(), items.map(([id]) => id).sort(), file + ' 条目与数据源不符');
+      for (const id of ids) {
+        if (expected.has(id)) assert.equal(expected.get(id), key, file + '#' + id + ' 归属错误');
+      }
+    }
+    const onIndex = targets.get(dir + '/index.html');
+    const script = index.match(/<script id="archive-redirect">([\s\S]*?)<\/script>/)[1];
+    const calls = [];
+    let change;
+    const location = { hash: '', replace: href => calls.push(href) };
+    const moved = [...expected.keys()].find(id => !onIndex.has(id));
+    if (moved) location.hash = '#' + encodeURIComponent(moved);
+    runInNewContext(script, {
+      location, document: { getElementById: id => onIndex.has(id) },
+      addEventListener(event, fn) { if (event === 'hashchange') change = fn; },
+    });
+    if (moved) assert.deepEqual(calls, [expected.get(moved) + '.html' + location.hash], dir + ' 初次加载');
+    for (const id of local) assert.ok(onIndex.has(id), dir + ' 缺少 #' + id);
+    for (const id of [...expected.keys(), ...local]) {
+      const key = expected.get(id);
+      if (key) assert.ok(targets.get(dir + '/' + key + '.html').has(id), key + ' 缺少 #' + id);
+      calls.length = 0;
+      location.hash = '#' + encodeURIComponent(id);
+      change();
+      assert.deepEqual(calls, onIndex.has(id) ? [] : [key + '.html' + location.hash], dir + location.hash);
+      legacy.add(dir + '/index.html#' + id);
+    }
+  }
+  checkSection('ph-inspo', new Map(ph.days.flatMap(d => d.items.map(i => [i.id, d.date.slice(0, 7)]))),
+    ['h-picks', ...ph.days[0].items.map(i => i.id)]);
+  checkSection('radar', new Map([
+    ...radar.entries.map(e => ['r' + e.id, e.theme]), ...radar.themes.map(t => ['t-' + t.key, t.key]),
+  ]), ['weekly']);
+
+  // 海报不由 build.mjs 重写。旧链接必须属于上面已逐一验证的锚点。
+  const postersDir = path.join(ROOT, 'x-posters');
+  const posterDays = fs.existsSync(postersDir) ? fs.readdirSync(postersDir) : [];
+  for (const day of posterDays.filter(d => /^\d{4}-\d\d-\d\d$/.test(d))) {
+    const file = 'x-posters/' + day + '/index.html';
+    for (const [, link] of read(file).matchAll(/href="(?:\.\.\/)*((?:ph-inspo|radar)\/index\.html#[^"]+)"/g)) {
+      assert.ok(legacy.has(decodeURIComponent(link)), file + ' 未知旧链接 ' + link);
+    }
+  }
+
+  // 新生成的另见、首页、汇总链接和周报回链不依赖跳转脚本。
+  const pages = dir => fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.html')).map(f => dir + '/' + f);
+  for (const file of ['index.html', ...targets.keys(), ...pages('digest'), ...pages('radar/weekly')]) {
+    for (const [, href] of read(file).matchAll(/\shref="([^"]*#[^"]+)"/g)) {
+      const url = new URL(href, 'https://example.org/' + file);
+      if (url.origin !== 'https://example.org' || !/^\/(ph-inspo|radar)\/[^/]+\.html$/.test(url.pathname)) continue;
+      const ids = targets.get(url.pathname.slice(1));
+      assert.ok(ids?.has(decodeURIComponent(url.hash.slice(1))), file + ' 链接失效 ' + href);
+    }
+  }
 }
 console.log('ok');
