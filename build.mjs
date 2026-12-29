@@ -2,7 +2,7 @@
 // 用法：node build.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { validatePicks, validateInputs, validateReview, validateCounts } from './lib/validate.mjs';
+import { validatePicks, validateInputs, validateReview, validateRadarCounts } from './lib/validate.mjs';
 import { createLearningState, INTERVALS, renderReview } from './lib/state.mjs';
 import { createNavigation, createPracticeLink } from './lib/navigation.mjs';
 import { createShell, renderAtlas } from './lib/shell.mjs';
@@ -14,7 +14,7 @@ import { renderColumns } from './lib/render/columns.mjs';
 import { renderPractices } from './lib/render/practices.mjs';
 import { renderConcepts } from './lib/render/concepts.mjs';
 import { renderPh } from './lib/render/ph.mjs';
-import { renderDsh } from './lib/render/dsh.mjs';
+import { renderTopics } from './lib/render/topics.mjs';
 import { radarWeeks, readRadarPick, renderRadar } from './lib/render/radar.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
@@ -41,16 +41,15 @@ const practiceCards = readData('practice-cards.json');
 const practiceLink = createPracticeLink(practices, practiceCards);
 const PHI = readData('ph-inspo.json', { statuses: ['新发现', '在跟进', '已试用', '归档'], tags: [], days: [] });
 validatePicks(PHI);
-const DSH = readData('dsh-plugins.json', null);
+const topics = readData('topics.json');
 const RADAR = readData('radar.json', null);
-const dshVerified = DSH ? DSH.verify.reduce((n, g) => n + g.rows.length, 0) : 0;
 const review = readData('review.json', { intervals: INTERVALS, queue: [] });
 
-validateInputs({ columns, groups, items, concepts, inbox, practices, practiceCards, review, PHI, RADAR });
+validateInputs({ topics, columns, groups, items, concepts, inbox, practices, practiceCards, review, PHI, RADAR });
 const state = createLearningState(ROOT, items, review);
 const reviewJson = JSON.stringify(state.review, null, 2) + '\n';
 validateReview(review, reviewJson);
-validateCounts(DSH, dshVerified, RADAR);
+validateRadarCounts(RADAR);
 
 const catalog = {
   columns, groups, items, concepts, inbox,
@@ -59,9 +58,9 @@ const catalog = {
 };
 const DG = collectDigests(ROOT, PHI);
 const { stage, flush } = createWriter(ROOT);
-const navigation = createNavigation({ columns, practiceLink, radar: RADAR, dsh: DSH, latestDigestHref: DG.list[0]?.href });
+const navigation = createNavigation({ columns, practiceLink, radar: RADAR, topics, latestDigestHref: DG.list[0]?.href });
 const view = { ROOT, stage, ...createShell(ROOT, { items, stateOf: state.stateOf, navigation }) };
-const directory = { PHI, DSH, RADAR, dshVerified, DG, practiceLink };
+const directory = { PHI, RADAR, DG, practiceLink, topicLinks: navigation.topicLinks };
 
 stage('data/review.json', reviewJson);
 renderAtlas(view, navigation, catalog, state.stateOf, directory);
@@ -75,7 +74,7 @@ renderPractices(view, practices, practiceCards, practiceLink);
 renderConcepts(view, catalog, state.pages);
 renderFavorites(view);
 renderPh(view, PHI, XR);
-if (DSH) renderDsh(view, DSH, dshVerified);
+renderTopics(view, catalog, state, topics);
 if (RADAR) renderRadar(view, RADAR, XR, rdPick, weeks);
 stage('review.md', renderReview({ review: state.review, itemById: catalog.itemById }));
 

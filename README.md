@@ -13,6 +13,8 @@
 - 数据：`data/columns.json`（栏目）、`data/items.json`（主题和学习页）、`data/concepts.json`（概念卡）、`data/review.json`（复习队列）、`data/inbox.json`（收件箱）
 - 不发布的私有文件：`_private/`（学习搭子设定草稿、奥义文章、模板样例、CS146S 原始课件 `_private/cs146s/sources/`、文章原文 `_private/x-articles/`）
 - 旧路径仍可用（相对软链接）：`cs146s/` → `courses/cs146s/`，`x-articles/*` → 新位置，根目录 `aoyi-article.md` 等 → `_private/`
+- 跨栏目专题从[主动式与常驻 Agent](topics/proactive-agents.html)试点。在 `data/topics.json` 里设置专题 ID、标题和导读，按 `stages` 编排阶段。每个阶段的 `readings` 只填已有公开学习页的 `item` ID 和看点 `point`。构建生成 `topics/<id>.html` 和目录入口，沿用原学习页地址与进度。
+- [Bots 与 Agent 工作台参考手册](bots-reference/index.html)是独立快照。[DSH 插件盘点](dsh-plugins/index.html)与根目录 `INDEX.md` 已归档，日常构建不会改写。
 
 ## 重新生成
 ```
@@ -20,7 +22,7 @@ node build.mjs
 ```
 生成：`index.html`、各栏目 `*/index.html`、主题页（如 `courses/cs146s/index.html`）、`glossary.html`、`concepts/*.html`、`review.md`；新学习页只补一条空的复习队列（`reviews: []`，不排日期，写回 `data/review.json`）。学习页本身（如 `L01-agent-loop.html`）不由它生成，仍用 xuexi-template 的 `build.sh` 制作。同时重写 `digest/YYYY-MM-DD.html` 和 `data/digest/`。
 
-产品灵感首页保留最近 3 天和最新的「先看 3 款」，按榜单月生成 `ph-inspo/YYYY-MM.html`。雷达首页列出方向和周报，按方向生成 `radar/<方向 key>.html`。筛选和搜索只查当前页。新链接直接指向分页面，旧的 `index.html#条目` 和 `radar/index.html#t-方向` 会自动跳转，本页已有的锚点保持不变。发布时请连同栏目首页一起提交对应的分页面。
+产品灵感首页保留最近 3 天和最新的「先看 3 款」，按榜单月生成 `ph-inspo/YYYY-MM.html`。雷达首页列出方向和周报，按方向生成 `radar/<方向 key>.html`。筛选和搜索只查当前页。产品灵感仅在本页出现多种状态时显示状态筛选和卡片状态标签。新链接直接指向分页面，旧的 `index.html#条目` 和 `radar/index.html#t-方向` 会自动跳转，本页已有的锚点保持不变。发布时请连同栏目首页一起提交对应的分页面。
 
 主导航、手机底栏和全站目录统一在 `lib/navigation.mjs` 定义。X 简报和海报通过 `header()` 调用同一模块，按页面深度缓存结果，页面仍只外引 `favorites.js`。
 

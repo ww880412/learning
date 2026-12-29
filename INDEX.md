@@ -1,4 +1,6 @@
-# 学习资料索引
+# 学习资料索引（已退役）
+
+> **已归档**。本页保留早期条目，不再作为日常维护索引。维护说明请看 [README.md](README.md)，最新内容请查[首页馆藏总目](https://ww880412.github.io/learning/#catalogue)或[全站目录数据](data/atlas.json)。
 
 网站首页：`index.html`（`node build.mjs` 生成）。栏目：courses/ 公开课 · x-posts/ X 好文 · research/ 技术研究 · wechat/ 微信公众号。
 
