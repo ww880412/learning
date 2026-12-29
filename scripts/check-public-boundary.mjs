@@ -81,15 +81,14 @@ function pages(dir, from) {
     check(file, body(read(file)));
   }
 }
-function phDays() {
-  const file = 'ph-inspo/index.html';
+function phDays(file) {
   const html = body(read(file));
   const days = [...html.matchAll(/<section\b(?=[^>]*\bclass=["']pi-day["'])[^>]*\bdata-day=["']([^"']+)["'][^>]*>/gi)];
   if (!days.length && html.includes('pi-day')) throw new Error('无法识别 PH 榜单日，请核对页面结构');
   // 最新一天可能没有 picks。取推荐卡的目标 id，不能把页头算在第一天里。
   const header = html.slice(0, days[0]?.index);
-  const date = header.match(/href=["']#(\d{4}-\d{2}-\d{2})-/)?.[1];
-  if (!previous || !date || date >= previous) check(file, header, { section: '页头 picks', date });
+  const date = header.match(/href=["'](?:\d{4}-\d{2}\.html)?#(\d{4}-\d{2}-\d{2})-/)?.[1];
+  if (!previous || !date || date >= previous) check(file, header, { section: date ? '页头 picks' : '页头', date });
   for (const [i, day] of days.entries()) {
     const date = day[1];
     if (!validDay(date)) throw new Error('PH 榜单日无效 ' + date);
@@ -100,8 +99,11 @@ function phDays() {
 
 pages('x-brief', previous);
 pages('x-brief/weekly', previous);
-phDays();
-check('radar/index.html', body(read('radar/index.html')));
+for (const file of fs.readdirSync(path.join(root, 'ph-inspo')).sort()) {
+  if (previous && file.slice(0, 7) < previous.slice(0, 7)) continue;
+  if (/^(index|\d{4}-\d{2})\.html$/.test(file)) phDays('ph-inspo/' + file);
+}
+pages('radar');
 pages('radar/weekly', since);
 
 if (json) {
