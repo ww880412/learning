@@ -3,11 +3,14 @@
 // 2. build.mjs 校验失败时不增删或改写文件，输入不变时再次构建零写入。
 // 3. 检查学习页的同步脚本，并用临时页面验证漏引、错路径和缺文件会被拦截。
 // 4. 雷达同步清理内部路径，保留权限名称和开源项目文件路径。
+// 5. 单次构建的缓存边界与「另见」匹配规则。
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createLearningState } from '../lib/state.mjs';
+import { createCrossRefs } from '../lib/render/shared.mjs';
 const require = createRequire(import.meta.url);
 const gh = require('../assets/gh.js');
 const fav = require('../assets/favorites.js');
@@ -287,5 +290,53 @@ execFileSync(process.execPath, ['scripts/check-lesson-scripts.mjs'], { cwd: ROOT
     assert.equal(fs.readFileSync(path.join(dir, 'data/radar-weekly/2026-12-07.md'), 'utf8'),
       'X 简报已收录相关长文。\n记录见 `内部文件`，实现见 `src/workspace/api.ts`。\n');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+// ---------- 5. 构建内复用，跨构建重读 ----------
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'learning-sections-'));
+  try {
+    const file = path.join(dir, 'lesson.html');
+    const state = () => createLearningState(dir, [], { queue: [] });
+    const first = state();
+    const a = { href: 'lesson.html#a' }, b = { href: './lesson.html#b' };
+    fs.writeFileSync(file, '<section class="sec"><section class="sec extra"><section class="section">');
+    assert.equal(first.lessonSecs(a), 2);
+    fs.writeFileSync(file, '');
+    assert.equal(first.lessonSecs({ threads: [b, a] }), 4, '同一路径只读一次，主线分别计数');
+    const second = state();
+    assert.equal(second.lessonSecs(a), 0);
+    fs.writeFileSync(file, '<section class="sec">');
+    assert.equal(second.lessonSecs(b), 0, '0 节也要缓存');
+    assert.equal(state().lessonSecs(a), 1);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+{
+  const repo = 'https://github.com/Org/Tool.git?ref=main';
+  const items = [
+    { id: 'name', name: 'Alpha' }, { id: 'repo', name: 'Other', repo },
+    { id: 'both', name: 'ALPHA', repo }, { id: 'suffix', name: 'Alpha (Beta)' },
+  ];
+  const entries = [
+    { id: 9, name: 'Alpha（工具）' }, { id: 5, name: 'Tiny', url: repo },
+    { id: 2, name: 'alpha', repo: 'org/tool' },
+  ];
+  const titles = ['xAlpha', 'Alpha1', ' '.repeat(16) + 'Alpha', ' '.repeat(15) + 'Alpha', 'Alpha', 'alpha'];
+  const refs = () => createCrossRefs({ days: [{ date: '2026-12-27', items }] }, { entries }, {
+    list: [{ date: '2026-12-28', posters: { items: titles.map((title, i) => ({ title, href: 'poster#' + i })) } }],
+  });
+  const xr = refs();
+  const ids = links => links.map(link => link.match(/#([^"]+)"/)[1]);
+  assert.deepEqual(ids(xr.ph(items[2])), ['r9', 'r5', 'r2'], '按原序合并仓库和名称，双命中不重复');
+  assert.deepEqual(ids(xr.ph(items[3])), ['r9', 'r2']);
+  assert.deepEqual(xr.ph({ name: 'Tiny' }), []);
+  assert.deepEqual(ids(xr.radar(entries[2])), ['name', 'repo', 'both', '3'], '反向用 PH 全名，海报排最后');
+  titles.push('Alpha');
+  assert.deepEqual(ids(refs().radar(entries[2])), ['name', 'repo', 'both'], '新构建重新判断 3 张上限');
+  const unnamed = { id: 'unnamed', repo };
+  const legacy = createCrossRefs({ days: [{ date: '2026-12-27', items: [unnamed] }] }, { entries }, { list: [] });
+  assert.deepEqual(ids(legacy.ph(unnamed)), ['r5', 'r2']);
+  assert.deepEqual(ids(legacy.radar(entries[2])), ['unnamed']);
+  assert.deepEqual(legacy.radar({ name: 'Tiny' }), []);
+  assert.throws(() => legacy.radar(entries[0]), TypeError, '需要按名称匹配时仍应报错');
 }
 console.log('ok');
