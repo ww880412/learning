@@ -144,6 +144,24 @@ assert.equal(prog.pathsMatch('/learning/cs146s/L02-harness-anatomy.html', 'cours
   assert.deepEqual(injected({ done: true, doneOn: '2026-10-26', at: new Date(T1).toISOString() }, '', undefined), { done: true, on: '2026-10-26' });
 }
 
+// 学完只触发询问。暂不加入时不产生操作，确认后才走已有的加入流程。
+{
+  const id = 'cs146s-L02', date = '2026-12-29';
+  const doc = { queue: [{ item: id, reviews: [] }] };
+  prog.applyLearned(doc, id, date);
+  const q = doc.queue[0];
+  assert.equal(prog.shouldAskReview(null, date, false), true);
+  assert.equal(prog.shouldAskReview(date, null, false), false, '取消学完不询问');
+  assert.equal(prog.shouldAskReview(date, date, false), false, '完成状态没变不询问');
+  assert.deepEqual(q, { item: id, learned: date, reviews: [] });
+  const op = { joined: date, at: Date.parse(date) };
+  assert.equal(prog.shouldAskReview(null, date, prog.effectiveJoin(q, op)), false, '本机已加入不重复问');
+  prog.applyEnroll(doc, id, op);
+  assert.equal(prog.shouldAskReview(null, date, prog.effectiveJoin(q, null)), false, '云端已加入不重复问');
+  assert.deepEqual(q.reviews.map(r => r.day), [1, 3, 7, 14, 30]);
+  assert.equal(q.learned, date);
+}
+
 // ---------- 加入复习和学完分开存；排期从加入日算，不把旧复习标成 done ----------
 {
   const items = [{ id: 'cs146s-L01', href: 'courses/cs146s/L01-agent-loop.html' }, { id: 'cs146s-L02', href: 'courses/cs146s/L02-harness-anatomy.html' }];
@@ -216,8 +234,18 @@ assert.equal(prog.pathsMatch('/learning/cs146s/L02-harness-anatomy.html', 'cours
   const doneOfPath = (href) => prog.pathsMatch('/learning/cs146s/L02-harness-anatomy.html', href, '/learning/') ? '2026-11-10' : '';
   assert.equal(prog.nextContinue([{ id: 'cs146s-L02', href: 'courses/cs146s/L02-harness-anatomy.html' }], [{ item: 'cs146s-L02' }], {}, doneOfPath), null, '课程软链路径上的 done 也算学完');
   assert.equal(prog.nextContinue([], queue, {}, doneOf), null);
-  const injectedNext = new Function('return (' + prog.nextContinue.toString() + ')')();
-  assert.equal(injectedNext(list, queue, {}, doneOf).id, 'addy-agents-manager', '注入首页的源码与导出版一致');
+  const rank = new Function('return (' + prog.rankContinue.toString() + ')')();
+  assert.deepEqual(rank(list, queue, {}, doneOf), [list[2]], '首页注入版同样排除已学完');
+  const candidates = [
+    { id: 'late', start: '2026-11-03' }, { id: 'undated' },
+    { id: 'early', start: '2026-11-01' }, { id: 'same', start: '2026-11-01' },
+    { id: 'new', unstarted: true },
+  ];
+  const order = history => rank(candidates.concat(list.slice(0, 2)), queue, {}, doneOf, id => history[id]).map(c => c.id);
+  assert.deepEqual(order({}), ['early', 'same', 'late', 'undated']);
+  assert.deepEqual(order({ late: 2, same: 3, [list[0].id]: 5, [list[1].id]: 4 }), ['same', 'late', 'early', 'undated']);
+  assert.deepEqual(order({ new: 4, late: 3, same: 3 }), ['new', 'same', 'late', 'early', 'undated']);
+  assert.equal(candidates[0].id, 'late', '不改动原始目录顺序');
 }
 
 function jsonResp(status, obj) { return { status, json: async () => obj }; }
