@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { validatePicks, validateInputs, validateReview, validateCounts } from './lib/validate.mjs';
 import { createLearningState, INTERVALS, renderReview } from './lib/state.mjs';
-import { createShell, createPracticeLink, renderAtlas } from './lib/shell.mjs';
+import { createNavigation, createPracticeLink } from './lib/navigation.mjs';
+import { createShell, renderAtlas } from './lib/shell.mjs';
 import { createWriter } from './lib/write.mjs';
 import { collectDigests, renderDigests } from './lib/render/digest.mjs';
 import { createCrossRefs } from './lib/render/shared.mjs';
@@ -58,11 +59,12 @@ const catalog = {
 };
 const DG = collectDigests(ROOT, PHI);
 const { stage, flush } = createWriter(ROOT);
-const view = { ROOT, stage, ...createShell(ROOT, { items, stateOf: state.stateOf, RADAR, DG }) };
+const navigation = createNavigation({ columns, practiceLink, radar: RADAR, dsh: DSH, latestDigestHref: DG.list[0]?.href });
+const view = { ROOT, stage, ...createShell(ROOT, { items, stateOf: state.stateOf, navigation }) };
 const directory = { PHI, DSH, RADAR, dshVerified, DG, practiceLink };
 
 stage('data/review.json', reviewJson);
-renderAtlas(view, catalog, state.stateOf, directory);
+renderAtlas(view, navigation, catalog, state.stateOf, directory);
 renderDigests(view, DG);
 const XR = createCrossRefs(PHI, RADAR, DG);
 const weeks = radarWeeks(ROOT);

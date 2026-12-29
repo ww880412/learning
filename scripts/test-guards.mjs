@@ -6,6 +6,7 @@
 // 5. 单次构建的缓存边界与「另见」匹配规则。
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
+import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -14,8 +15,28 @@ import { createCrossRefs } from '../lib/render/shared.mjs';
 const require = createRequire(import.meta.url);
 const gh = require('../assets/gh.js');
 const fav = require('../assets/favorites.js');
+const prog = require('../assets/progress.js');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const TOKEN = 'github_pat_fake_for_tests';
+
+// 简报和海报只加载 favorites.js。模拟没有预载 GH / PROG 的浏览器。
+{
+  const base = 'https://example.org/learning/assets/';
+  const scripts = [];
+  const document = {
+    currentScript: { src: base + 'favorites.js' }, readyState: 'loading',
+    head: { appendChild(el) { if (el.src) scripts.push(el); } },
+    createElement: () => ({}), querySelector: () => null, addEventListener() {},
+  };
+  const window = {};
+  const run = file => runInNewContext(fs.readFileSync(path.join(ROOT, 'assets', file), 'utf8'), { window, document, URL });
+  run('favorites.js');
+  assert.deepEqual(scripts.map(s => s.src), [base + 'gh.js']);
+  run('gh.js');
+  scripts[0].onload();
+  assert.ok(window.FAV);
+  assert.deepEqual(scripts.map(s => s.src), [base + 'gh.js', base + 'progress.js']);
+}
 
 // ---------- 1. 坏 JSON 不写 ----------
 function fakeApi(getStatus, text) {
@@ -135,6 +156,7 @@ expectFail('复习排期会丢失完成记录', d => edit(d, 'review.json', j =>
     // 临时简报让连续构建同时覆盖单日汇总 JSON 和汇总索引。
     fs.mkdirSync(path.join(dir, 'x-brief'));
     fs.writeFileSync(path.join(dir, 'x-brief/2026-11-01.html'), '<h1>测试简报</h1>');
+    edit(dir, 'columns.json', cols => { cols.find(c => c.id === 'courses').title = '课程 & 讲义'; });
     const stale = path.join(dir, 'data/digest/2000-01-01.json');
     fs.writeFileSync(stale, '{}');
     const before = JSON.parse(fs.readFileSync(path.join(dir, 'data/review.json'), 'utf8'));
@@ -148,6 +170,24 @@ expectFail('复习排期会丢失完成记录', d => edit(d, 'review.json', j =>
     const version = text => createHash('sha256').update(text).digest('hex').slice(0, 10);
     const css = fs.readFileSync(path.join(dir, 'assets/site.css'), 'utf8');
     const js = fs.readFileSync(path.join(dir, 'assets/vp-head.js'), 'utf8');
+    assert.doesNotMatch(js, /每日信号与参考|长期精学|索引与个人/);
+    const offline = atlas.map(({ title, items }) => ({
+      title, items: items.map(({ name, href }) => ({ name, href, meta: '' })),
+    }));
+    assert.ok(offline.some(group => group.items.some(i => i.href === 'practices/index.html')));
+    const directory = html => JSON.parse(html.match(/id="atlas-fallback">([\s\S]*?)<\/script>/)[1]);
+    const primary = html => html.match(/<nav class="primary-nav".*?<\/nav>/)[0];
+    const daily = fs.readFileSync(path.join(dir, 'ph-inspo/index.html'), 'utf8');
+    assert.deepEqual([...primary(daily).matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map(m => m[1]),
+      ['今日', '课程 &amp; 讲义', 'X 好文', '每日汇总', '雷达']);
+    assert.match(primary(daily), /href="\.\.\/digest\/2026-11-02.html" class="is-active" aria-current="page"/);
+    for (const section of ['X 简报', 'X 海报']) {
+      const bot = runScript(dir, 'lib/navigation.mjs', '../', section);
+      assert.equal(bot.status, 0, bot.stderr);
+      assert.equal(primary(bot.stdout), primary(daily));
+      assert.deepEqual(directory(bot.stdout), offline);
+      assert.match(bot.stdout, /class="hdr-btn icon-only dm"/);
+    }
     for (const file of ['index.html', 'digest/2026-11-02.html', 'courses/cs146s/index.html']) {
       const html = fs.readFileSync(path.join(dir, file), 'utf8');
       const head = html.split('</head>')[0];
@@ -156,6 +196,19 @@ expectFail('复习排期会丢失完成记录', d => edit(d, 'review.json', j =>
       assert.ok(head.includes(`<script src="${root}assets/vp-head.js?v=${version(js)}"></script>`), file);
       assert.doesNotMatch(head, /window\.__ATLAS/, file);
       assert.ok(!head.includes(css) && !head.includes(js), file);
+      assert.deepEqual(directory(html), offline);
+      // 首页脚本在 defer 之前读取进度。每页只能有一份展开逻辑，且必须来自 progress.js。
+      assert.equal(html.split(prog.doneExpand.toString()).length, 2, file);
+      assert.equal(html.match(/const doneExpand\s*=/g)?.length, 1, file);
+      const helper = html.match(/<script>\s*(var __R=[\s\S]*?)<\/script>/)[1];
+      const ctx = {
+        URL, location: { href: 'https://example.org/learning/' + file },
+        localStorage: { getItem: key => key === 'done:/learning/cs146s/unit/' ? '2026-11-01' : null },
+      };
+      runInNewContext(helper, ctx);
+      assert.equal(ctx.doneOf('courses/cs146s/unit/index.html'), '2026-11-01', file);
+      assert.equal(ctx.doneOf(root + 'courses/cs146s/unit'), '2026-11-01', file);
+      assert.equal(ctx.doneOf('cs146s/L01.html', new Set(['/learning/courses/cs146s/L01.html'])), 1);
     }
     const after = JSON.parse(fs.readFileSync(path.join(dir, 'data/review.json'), 'utf8'));
     assert.ok(after.queue.length >= before.queue.length, '不能删队列条目，否则学完写不上去');
