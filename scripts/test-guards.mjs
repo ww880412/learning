@@ -2,6 +2,7 @@
 // 1. 仓库里的 JSON 存在但损坏：gh.js 报错，不发 PUT（收藏列表不会被覆盖成只剩一条）；404 仍可初始化。
 // 2. build.mjs 校验失败时不增删或改写文件，输入不变时再次构建零写入。
 // 3. 检查学习页的同步脚本，并用临时页面验证漏引、错路径和缺文件会被拦截。
+// 4. 雷达同步清理内部路径，保留权限名称和开源项目文件路径。
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -70,14 +71,14 @@ function sandbox() {
   return dir;
 }
 const edit = (dir, f, fn) => { const p = path.join(dir, 'data', f); const j = JSON.parse(fs.readFileSync(p, 'utf8')); fn(j); fs.writeFileSync(p, JSON.stringify(j, null, 2) + '\n'); };
-function runScript(dir, file = 'build.mjs') {
+function runScript(dir, file = 'build.mjs', ...args) {
   // 部分沙箱不支持 Node 子进程的管道，日志放在快照目录之外。
   const logs = fs.mkdtempSync(path.join(os.tmpdir(), 'learning-logs-'));
   const out = path.join(logs, 'stdout'), err = path.join(logs, 'stderr');
   const fds = [];
   try {
     for (const name of [out, err]) fds.push(fs.openSync(name, 'w'));
-    const r = spawnSync(process.execPath, [file], { cwd: dir, stdio: ['ignore', ...fds] });
+    const r = spawnSync(process.execPath, [file, ...args], { cwd: dir, stdio: ['ignore', ...fds] });
     if (r.error) throw r.error;
     assert.equal(r.signal, null, file + ' 被信号终止');
     return { status: r.status, stdout: fs.readFileSync(out, 'utf8'), stderr: fs.readFileSync(err, 'utf8') };
@@ -251,6 +252,36 @@ execFileSync(process.execPath, ['scripts/check-lesson-scripts.mjs'], { cwd: ROOT
     rejected(/缺少站内文件 assets\/progress\.js/);
     fs.unlinkSync(page);
     rejected(/找不到站内学习页/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+// ---------- 4. 雷达公开数据 ----------
+{
+  const dir = sandbox();
+  try {
+    const script = 'scripts/sync-radar.mjs';
+    fs.copyFileSync(path.join(ROOT, script), path.join(dir, script));
+    const src = path.join(dir, 'workspace', 'agent-workbench');
+    fs.mkdirSync(path.join(src, 'weekly'), { recursive: true });
+    const entry = {
+      id: 318, theme_key: 'harness', sources: [], name: 'Weftrix readonly/workspace/full',
+      what: '见：/workspace/internal/draft.md。', borrow: '参考：/workspace/docs/a.txt、backend/app/core/rbac.py',
+      note: '已在 /workspace/x-brief/saved.md 收录',
+    };
+    const weekly = '/workspace/x-brief/saved.md 已收录相关长文。\n记录见 `/workspace/internal/draft.md`，实现见 `src/workspace/api.ts`。\n';
+    fs.writeFileSync(path.join(src, 'refs.json'), JSON.stringify({ meta: { generated: '2026-12-07', entries: 1 }, entries: [entry] }));
+    fs.writeFileSync(path.join(src, 'refs.md'), '');
+    fs.writeFileSync(path.join(src, 'weekly/2026-12-07.md'), weekly);
+    const result = runScript(dir, script, src);
+    assert.equal(result.status, 0, result.stderr);
+    const json = fs.readFileSync(path.join(dir, 'data/radar.json'), 'utf8');
+    assert.doesNotMatch(json, /\/workspace\//);
+    const [e] = JSON.parse(json).entries;
+    assert.equal(e.name, 'Weftrix readonly / workspace / full');
+    assert.equal(e.note, '已在 X 简报收录');
+    assert.equal(e.what, '见：内部文件。');
+    assert.equal(e.borrow, '参考：内部文件、backend/app/core/rbac.py');
+    assert.equal(fs.readFileSync(path.join(dir, 'data/radar-weekly/2026-12-07.md'), 'utf8'),
+      'X 简报已收录相关长文。\n记录见 `内部文件`，实现见 `src/workspace/api.ts`。\n');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 console.log('ok');
