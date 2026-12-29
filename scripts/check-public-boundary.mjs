@@ -1,5 +1,5 @@
 // node scripts/check-public-boundary.mjs [--since YYYY-MM-DD] [--strict] [--json]
-// 只读本地成品。按出现次数报告线索，是否指向站长由制作方结合上下文判断。
+// 只读本地页面和 PH 源数据。按出现次数报告线索，同一文案在不同文件中分别计数。
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -57,11 +57,12 @@ function visible(html) {
 const hits = [];
 const counts = Object.fromEntries(Object.keys(rules).map(k => [k, 0]));
 const scanned = [];
-function check(file, html, info = {}) {
-  const text = visible(html);
+function check(file, text, info = {}) {
   scanned.push({ file, ...info });
   const found = [];
   for (const [category, pattern] of Object.entries(rules)) {
+    // 雷达保留 @ww880412 来源标注，同段的姓名、个人判断等仍须检查。
+    if (file.startsWith('radar/') && category === '来源标注/账号提及') continue;
     for (const { 0: term, index } of text.matchAll(pattern)) {
       const context = text.slice(Math.max(0, index - 36), index + term.length + 48).replace(/\n/g, ' ');
       found.push({ file, ...info, category, term, index, context });
@@ -78,7 +79,7 @@ function pages(dir, from) {
     const date = name.slice(0, -5);
     if (from && validDay(date) && date < from) continue;
     const file = dir + '/' + name;
-    check(file, body(read(file)));
+    check(file, visible(body(read(file))));
   }
 }
 function phDays(file) {
@@ -88,12 +89,29 @@ function phDays(file) {
   // 最新一天可能没有 picks。取推荐卡的目标 id，不能把页头算在第一天里。
   const header = html.slice(0, days[0]?.index);
   const date = header.match(/href=["'](?:\d{4}-\d{2}\.html)?#(\d{4}-\d{2}-\d{2})-/)?.[1];
-  if (!previous || !date || date >= previous) check(file, header, { section: date ? '页头 picks' : '页头', date });
+  if (!previous || !date || date >= previous) check(file, visible(header), { section: date ? '页头 picks' : '页头', date });
   for (const [i, day] of days.entries()) {
     const date = day[1];
     if (!validDay(date)) throw new Error('PH 榜单日无效 ' + date);
     if (previous && date < previous) continue;
-    check(file, html.slice(day.index, days[i + 1]?.index), { date });
+    check(file, visible(html.slice(day.index, days[i + 1]?.index)), { date });
+  }
+}
+
+// 页头只展示一期 picks。逐日检查源文案，保留纯文本中的尖括号，排除链接和标识符。
+function phSource(file) {
+  for (const { date, note, picks = [], items } of JSON.parse(read(file)).days) {
+    if (!validDay(date)) throw new Error('PH 榜单日无效 ' + date);
+    if (previous && date < previous) continue;
+    if (note) check(file, note, { date, section: 'note' });
+    for (const { id, why, limit } of picks) {
+      check(file, [why, limit].join('\n'), { date, section: 'picks', id });
+    }
+    for (const item of items) {
+      const fields = [item.name, item.tagline, item.what, item.problem, item.highlight, item.inspo,
+        ...(item.tags || []), ...(item.followups || []).map(x => x.text)];
+      check(file, fields.join('\n'), { date, section: 'items', id: item.id });
+    }
   }
 }
 
@@ -103,6 +121,7 @@ for (const file of fs.readdirSync(path.join(root, 'ph-inspo')).sort()) {
   if (previous && file.slice(0, 7) < previous.slice(0, 7)) continue;
   if (/^(index|\d{4}-\d{2})\.html$/.test(file)) phDays('ph-inspo/' + file);
 }
+phSource('data/ph-inspo.json');
 pages('radar');
 pages('radar/weekly', since);
 
