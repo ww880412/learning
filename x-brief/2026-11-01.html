@@ -1514,6 +1514,57 @@ a.cat-row.card .fav-b {
 .intro-stats .st-doing b { color: var(--indigo); }
 .intro-stats .st-cinnabar b { color: var(--cinnabar); }
 
+/* 跨栏目专题：左侧导读，右侧沿用学习页状态。 */
+.page-intro.topic-intro { margin-bottom: 0; }
+.topic-intro h1, .topic-stage h2 { margin-top: var(--sp-2); }
+.topic-intro .prog { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.topic-intro .prog .bar { width: 100%; }
+.topic-jumps, .topic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.topic-jumps { padding: var(--sp-4) 0; }
+.topic-jumps a { color: var(--ink-2); }
+.topic-jumps span { font-family: var(--mono); color: var(--cinnabar); margin-right: var(--sp-2); }
+.topic-stage {
+  scroll-margin-top: var(--header-h);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr);
+  gap: 6%;
+  padding: var(--sp-6) 0;
+  border-top: 1px solid var(--rule-strong);
+  overflow-wrap: anywhere;
+}
+.topic-stage > * { min-width: 0; }
+.topic-stage h2, .topic-reading h3 {
+  font-family: var(--serif);
+  font-size: var(--fs-xl);
+  line-height: 1.35;
+  margin-bottom: var(--sp-2);
+}
+.topic-stage p { margin: 0; color: var(--ink-2); font-size: var(--fs-md); }
+.topic-stage ol { margin: 0; padding: 0; list-style: none; }
+.topic-reading + .topic-reading {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--sp-4);
+  margin-top: var(--sp-4);
+}
+.topic-reading h3 { margin: var(--sp-1) 0; font-size: var(--fs-lg); text-wrap: balance; }
+.topic-reading a { color: var(--ink); }
+.topic-reading a:hover, .topic-jumps a:hover { color: var(--cinnabar); }
+@media (max-width: 780px) {
+  .topic-intro .prog { width: 100%; }
+  .topic-stage { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-5) 0; }
+  .topic-jumps { justify-content: flex-start; }
+  .topic-stage h2 { font-size: var(--fs-lg); }
+  .topic-stage p { font-size: var(--fs-sm); }
+}
+
 /* 公开课参考清单条（独立于 5 门课程） */
 .catalog-ref-bar {
   display: flex;
@@ -2950,30 +3001,14 @@ document.addEventListener('DOMContentLoaded',function(){
     if(brand){var h=brand.getAttribute('href')||'';return h.replace(/index\.html$/,'');}
     return '';
   }
-  function defaultAtlas(){
-    return [
-      {title:'每日信号与参考',items:[
-        {name:'首页 · 今日',href:'index.html',meta:'今日与总目'},
-        {name:'每日汇总',href:'digest/index.html',meta:'早间合刊'},
-        {name:'X 简报',href:'x-brief/index.html',meta:'每日更新'},
-        {name:'X 海报',href:'x-posters/index.html',meta:'每日更新'},
-        {name:'产品灵感',href:'ph-inspo/index.html',meta:'PH 日榜'},
-        {name:'雷达',href:'radar/index.html',meta:'开源参考'}
-      ]},
-      {title:'长期精学',items:[
-        {name:'公开课',href:'courses/index.html',meta:'大学公开课'},
-        {name:'X 好文',href:'x-posts/index.html',meta:'长文精读'},
-        {name:'技术研究',href:'research/index.html',meta:'专题调研'},
-        {name:'微信公众号',href:'wechat/index.html',meta:'深度长文'},
-        {name:'视频',href:'video/index.html',meta:'讲座工作坊'},
-        {name:'最佳实践',href:'practices/index.html',meta:'提示词与工作流'}
-      ]},
-      {title:'索引与个人',items:[
-        {name:'概念卡',href:'glossary.html',meta:'跨栏目术语'},
-        {name:'DSH 插件',href:'dsh-plugins/index.html',meta:'市场盘点'},
-        {name:'收藏与同步设置',href:'favorites/index.html',meta:'个人索引'}
-      ]}
-    ];
+  function offlineAtlas(){
+    if(validAtlas(window.__ATLAS))return window.__ATLAS;
+    var el=document.getElementById('atlas-fallback');
+    if(el)try{
+      var groups=JSON.parse(el.textContent);
+      if(validAtlas(groups))return groups;
+    }catch(e){}
+    return [];
   }
   function validAtlas(groups){
     function hasText(s){return typeof s==='string'&&s.trim().length>0}
@@ -2990,7 +3025,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function ensureAtlas(){
     if(atlasDialog)return atlasDialog;
     var base=detectBase();
-    var groups=validAtlas(window.__ATLAS)?window.__ATLAS:defaultAtlas();
+    var groups=offlineAtlas();
     atlasDialog=document.createElement('dialog');
     atlasDialog.className='atlas-dialog';
     atlasDialog.setAttribute('aria-label','全站栏目目录索引');
@@ -3146,7 +3181,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash)setTimeout(go,0)});
 })();
 </script><script src="../assets/favorites.js" defer></script></head><body>
-<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html">王玮的学习库</a><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas>全站目录</button><button class="hdr-btn icon-only dm" onclick="__tt()" aria-label="切换深浅色"><svg class="i i-sun-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></svg></button></div></div></header>
+<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">王玮的学习库</span></a><nav class="primary-nav" aria-label="主导航"><a href="../index.html">今日</a><a href="../courses/index.html">公开课</a><a href="../x-posts/index.html">X 好文</a><a href="../digest/2026-12-30.html" class="is-active" aria-current="page">每日汇总</a><a href="../radar/index.html">雷达</a></nav><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas aria-label="打开全站栏目目录"><span>全站目录</span><kbd>/</kbd></button><button type="button" class="hdr-btn icon-only dm" data-theme-toggle onclick="__tt()" aria-label="切换深浅色" aria-pressed="false"><svg class="ic i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="ic i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></header><script type="application/json" id="atlas-fallback">[{"title":"每日信号与参考","items":[{"name":"首页 · 今日","href":"index.html","meta":""},{"name":"每日汇总","href":"digest/2026-12-30.html","meta":""},{"name":"X 简报","href":"x-brief/index.html","meta":""},{"name":"X 海报","href":"x-posters/index.html","meta":""},{"name":"产品灵感","href":"ph-inspo/index.html","meta":""},{"name":"雷达","href":"radar/index.html","meta":""}]},{"title":"长期精学","items":[{"name":"公开课","href":"courses/index.html","meta":""},{"name":"X 好文","href":"x-posts/index.html","meta":""},{"name":"技术研究","href":"research/index.html","meta":""},{"name":"微信公众号","href":"wechat/index.html","meta":""},{"name":"视频","href":"video/index.html","meta":""},{"name":"主动式与常驻 Agent","href":"topics/proactive-agents.html","meta":""},{"name":"最佳实践","href":"practices/index.html","meta":""}]},{"title":"索引与个人","items":[{"name":"概念卡","href":"glossary.html","meta":""},{"name":"Bots 与 Agent 工作台参考手册","href":"bots-reference/index.html","meta":""},{"name":"收藏与同步设置","href":"favorites/index.html","meta":""},{"name":"每日汇总归档","href":"digest/index.html","meta":""}]}]</script><nav class="mobile-dock" aria-label="手机主导航"><a class="dock-item" href="../index.html"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg><span>今日</span></a><a class="dock-item" href="../courses/index.html"><svg class="i i-graduation-cap ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><span>公开课</span></a><a class="dock-item is-active" href="../digest/2026-12-30.html" aria-current="page"><svg class="i i-calendar ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg><span>日更</span></a><button type="button" class="dock-item" data-open-atlas><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>全站</span></button></nav>
 <main><div class="crumb"><a href="../index.html">首页</a> / <a href="index.html">X 简报</a> / 2026-11-02（周一）</div><section class="sheet"><span class="kk">DAILY · 2026-11-02（周一） · 北京时间</span><h1>X 简报 · 11/2（周一）</h1><div class="kk" style="color:var(--ink2);margin-bottom:8px">今日主线</div><ol class="quick"><li><b>Grok Bot 这周额度用得特别快，马斯克回应：服务成本相对收入「高得不可持续」</b>：有用户在 X 上问能不能重置 Grok Bot 用量，说很多人这周提前用光；马斯克北京时间 11/2 凌晨回复「The cost of serving Grok Bot was unsustainably high relative to revenue」，Sawyer Merritt 转发时把它解读为这一周期部分用户更快撞到上限的原因（<a href="https://x.com/elonmusk/status/2116992258520064397" target="_blank" rel="noopener">马斯克原帖</a>、<a href="https://x.com/SawyerMerritt/status/2116996456204640264" target="_blank" rel="noopener">Sawyer 原帖</a>、<a href="https://teslanorth.com/2026/11/01/elon-musk-grok-bot-cost-usage-limits/" target="_blank" rel="noopener">TeslaNorth 报道</a>）<div class="qd">前提或争议：只有马斯克一句回复。具体改了什么（每周额度变小，还是计费权重变了）、会不会给受影响用户重置、会不会调价，都没说，也没看到 xAI 或 Cursor 的公告；「限额收紧是有意调整」是媒体从他用过去时推出来的</div><div class="qd">为什么值得看：你的 Grok Bot 上跑着简报、海报、课程监控这些 routine，额度变紧会直接影响能不能按时跑完。先看一眼设置里的 Usage，把高频 routine 和长时间浏览器操作排个优先级；工作台的额度计量要能按 Bot 和 routine 拆开看</div></li><li><b>Linux 内核 TCP 漏洞 CVE-2026-98432：只要开着一个 IPv4 TCP 端口就可能被远程拿 root，Ubuntu 还没出补丁</b>：levelsio 转引的帖子说，任何没打补丁、对公网开着一个 TCP 端口（HTTP 或 SSH 都算）、并启用了多路径 TCP（MPTCP，很多 Go 服务默认开）的 Linux 服务器都可能被完全接管；他再次建议 VPS 端口全关，SSH 只走 Tailscale，网站流量走 Cloudflare Tunnel。原始资料：内核 CNA 10/15 发布 CVE，CVSS 9.8，漏洞在 IPv4 TCP 握手里，4.4 起所有版本都受影响，上游 10/11–10/15 已修；报告人是 Anthropic 的 Xinyang Ge，Anthropic 称 Claude 写出了能在「带 MPTCP 监听的服务器」上远程拿 root 的利用代码（levelsio <a href="https://x.com/levelsio/status/2116949634111115348" target="_blank" rel="noopener">原帖</a>、alive_ <a href="https://x.com/alive_/status/2116902936185889188" target="_blank" rel="noopener">原帖</a>、<a href="https://lists.openwall.net/linux-cve-announce/2026/10/15/1" target="_blank" rel="noopener">内核 CVE 公告</a>、<a href="https://atlasum.net/blog/cve-2026-98432-linux-ipv4-tcp-uaf" target="_blank" rel="noopener">Atlas 报告</a>、<a href="https://aws.amazon.com/security/security-bulletins/2026-160-aws/" target="_blank" rel="noopener">AWS 公告</a>）<div class="qd">前提或争议：Anthropic 演示的利用需要 MPTCP 监听，但漏洞本身在普通 IPv4 TCP 里，关掉 MPTCP 只是缓解；Go 1.24 起程序默认对监听开 MPTCP（Go 安全团队）。截至北京时间 11/2 08:15（Atlas 更新），Red Hat、Debian、Amazon Linux、Oracle UEK 已出补丁，Ubuntu 各版本仍标「Vulnerable」；AWS 称没发现在野利用，CISA KEV 未收录；GitHub 上已有至少 7 个仓库自称带竞态触发或 PoC（Atlas 统计，未验证）。打完补丁要重启才生效，容器看的是宿主机内核</div><div class="qd">为什么值得看：你的 Mac 不受影响，但 VPS、开发机、跑 Agent 的云沙箱和 Kubernetes 节点都在范围里。可以直接抄的三步：<code>ss -Mlnp</code> 看有没有 MPTCP 监听、<code>sysctl net.mptcp.enabled</code> 不用就关；在 nftables 加一条丢弃带 IPv4 选项的 TCP 包；换补丁内核后重启。工作台给 Agent 开云机器时，内核补丁状态应该是可见字段</div></li><li><b>Claude Code 终端版恢复 <code>ultrathink</code>：输入这个词，本轮升到 xhigh，干到一半也能加</b>：Addy Osmani 提醒，任务比预想难时，在 Claude 干活时打 <code>ultrathink</code>，这一轮剩下的部分会提高 effort，需要终端最新版；转引的 dmwlff 说这个功能之前因为「怪、容易让人困惑」关过一阵，现在回来了，他平时用 Opus 5.5 medium，个别轮次再加码。swyx 补充 Karpathy 做 HackerTube 也是默认 Opus 5.5 medium，他认为 effort 档位之争就像「tab 还是空格」，按口味调就行（Addy <a href="https://x.com/addyosmani/status/2116986087390486816" target="_blank" rel="noopener">原帖</a>、dmwlff <a href="https://x.com/dmwlff/status/2115614417689944066" target="_blank" rel="noopener">原帖</a>、swyx <a href="https://x.com/swyx/status/2116773135668404286" target="_blank" rel="noopener">原帖</a>、<a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">Claude Code 更新日志</a>）<div class="qd">前提或争议：官方已确认：更新日志写明 2.1.311 起，交互终端里的 <code>ultrathink</code> 会把本轮跑在 xhigh，只对通过 Anthropic API 的 Opus 5.5、Sonnet 5.5、Haiku 5.5 和 Fable 5.1 生效，Bedrock 上要用 <code>/effort</code>；<code>CLAUDE_CODE_EFFORT_LEVEL</code> 或 <code>maxEffortLevel</code> 设得比 xhigh 低时不会生效，可以用 <code>CLAUDE_CODE_DISABLE_ULTRATHINK</code> 关掉。同一份日志还加了 <code>CLAUDE_CODE_SUBAGENT_EFFORT</code>，让子 Agent 单独设 effort</div><div class="qd">为什么值得看：「默认 medium、难的轮次临时加码」是省额度的直接做法；工作台如果用 headless 或 SDK 驱动 Claude Code，记得这个关键词只在交互终端生效，子 Agent 的 effort 可以用新变量单独压低</div></li><li><b>Anthropic 每天合并约 3 万个 PR，靠的是「证据包」而不是人逐行读 diff</b>：meng shao 整理 Addy Osmani 和 Manish 在 AI Engineer 的分享：Addy 称 Anthropic 日合并量从 5 月约 2500 涨到约 30000。流程是 Claude 先审一轮，再像真用户一样试产品（浏览器、lint、测试），用 hooks 盯编辑和 diff，团队约定写进 CLAUDE.md / AGENTS.md，人最后核对 Agent 交上来的端到端测试、截图和录屏。他强调只说「verify」太空，要落到端到端、property、视觉验证这些具体测法，才谈得上自动合并（meng shao <a href="https://x.com/shao__meng/status/2116887381001248970" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：转述，3 万这个数字是 Addy 在台上说的，没有公开数据；CircleCI 那边的观察是 CI 吞吐大涨，但约三成合并尝试仍失败；SonarSource 提醒受监管场景里仍有相当比例代码没经过充分审查就进了生产。责任仍在发起人：「你让 Claude 跑完的，出事还是你修」</div><div class="qd">为什么值得看：工作台的评审页可以照这个改：每个 Agent PR 必须附一个证据包（测试结果、截图或录屏、跑过哪些检查），人审证据，不审全部 diff；Agent 写的 PR 打标，加额外检查清单</div></li><li><b>编排 Bot 不写代码，只管「第一公里和最后一公里」；信任按倒金字塔往上堆</b>：meng shao 整理 Rob 的视频（基于 poteto 和 Theo 的用法）：Grok Bot 这类编排 Bot 负责从 Slack、邮件、Linear 收齐「要做什么」，再追进度和验收；写代码交给有独立机器的 Claude Code、Cursor、Codex。Lauren 的日常环：Slack 发现 bug → 开 Linear 单 → Cursor 云 Agent 在独立机器复现 → 开「fix and fuzz」PR，让一小群 Agent 用随机点击和 Playwright 去打破修复 → 干净就通知，约一小时没人反对就自动合；支付这类关键路径按爆炸半径分红黄绿，不自动合（meng shao <a href="https://x.com/shao__meng/status/2116888552411746697" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：观点和个人做法，「上千 PR、自动合」是视频里的转述，没有数据。Rob 提醒两点：编排 Bot 自己写代码会和 Cursor/Grok 共用额度池，容易烧光；Grok Bot 多个 Bot 共用一台云电脑（文件、浏览器会话、CLI 凭证），一个 Bot 登录的 key 别的 Bot 也可能用到</div><div class="qd">为什么值得看：和你「Claude Code 出方案验收、Codex 实现」的分工是一个思路。倒金字塔可以直接当工作台的信任设计：代码库结构 → lint/测试/CI → AGENTS.md 和 skill → 人审放最后；每次纠正 Agent，就把修复往上挪一层</div></li><li><b>Matt Pocock 预告 Sandcastle v1：把他的每个 skill 变成一个可调用的 <code>Agent()</code> 函数</b>：Matt 征求意见的定位是「帮你搭软件工厂」：内置 6 种 harness（Claude Code、Codex 等）也能接自己的，接 Daytona、Vercel、E2B 等主流沙箱，带 Inngest / Trigger.dev 模板做可恢复的长流程，支持经 Slack 和 Discord 的人工审批，也支持无人值守；skills 仓库里每个 skill 会变成 <code>CodeReview()</code>、<code>ImplementSpec()</code>、<code>Retro()</code> 这样的函数（Matt <a href="https://x.com/mattpocockuk/status/2116805878187794740" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/mattpocockuk/status/2116988157933560144" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/mattpocockuk/status/2116989261551436046" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：只是 pitch，v1 还没发布，Matt 自己说会大改；同一天他还说 Redux 式「状态只放一个地方」对 Agent 可能有好处，但承认状态总会分散在 URL 和服务端</div><div class="qd">为什么值得看：你在做的 Matt 插件和工作台，正好对应这条路线：skill 不只是给模型读的说明，而是带输入输出、能编排、能放进可恢复工作流的函数。可以先抄「skill → 函数签名 → 跑在你自己的沙箱上」这一层</div></li><li><b>微软开源 4B 桌面 Agent 模型 Mage-VL-Cowork：模型自己决定这一步点界面还是写脚本</b>：一笔整理：视觉布局、画布这类操作走 computer_use（11 个 GUI 原语），表格、文档这类结构化编辑和完成后的校验走 bash 加 Python；OSWorld-Verified 66.0%，高于同表 Qwen3.6-27B 的 63.9%，但低于 ScaleCUA-Qwen3.5-9B 的 68.7%。训练里最值得抄的一步：先修老师的 harness，删掉 xdotool、冗长无障碍树这类重复通道、预装领域 Python 库，GPT-5.4 老师升到 92.0%、步骤少 29.2%，学生对应高 12.5 个百分点（一笔 <a href="https://x.com/yibie/status/2116843639423074765" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/yibie/status/2116843670880305322" target="_blank" rel="noopener">原帖</a>、<a href="https://huggingface.co/microsoft/Mage-VL-Cowork" target="_blank" rel="noopener">Hugging Face 模型页</a>）<div class="qd">前提或争议：分数是厂商自报，还没看到外部在相同条件下重跑；调用次数和 token 减少不等于用户等待时间缩短；训练用了 32 张 B200，小模型省的是推理钱。Apache-2.0，权重约 9.48 GB</div><div class="qd">为什么值得看：两条能直接用在工作台：一是工具越多不一定越好，重复工具会教坏模型，先删冗余通道；二是评测别只看成功率，还要看 Agent 选的路径是否合理、交付的文件是否真的对</div></li><li><b>字节扣子企业版分阶段下线：11/30 停止新售，旧版套餐 12/31 下线</b>：火山引擎 10/29 发公告，因「产品整合安排」，扣子企业标准版、旗舰版 11/30 起不再卖给新客户，在火山引擎买的旧个人进阶版、旧企业版、旧团队版 12/31 全面下线并退还未用部分，新版企业套餐最晚用到 2027-12-31；对话、记忆、文件、低代码工作流怎么导出「另行公告」。Orange AI 认为「扣子的故事结束了」，同时结束的还有字节好几条 AI 产品线，大厂产品寿命可能还不如创业公司（Orange AI <a href="https://x.com/oran_ge/status/2117025598375870876" target="_blank" rel="noopener">原帖</a>、<a href="https://docs.volcengine.com/docs/coze/coze-enterprise-offline-announcement?lang=zh" target="_blank" rel="noopener">扣子企业版下线公告</a>）<div class="qd">前提或争议：官方公告只说企业版下线，扣子本身的个人产品仍在；后续给企业客户的替代方案「正在规划」，还没公布。「字节 N 条 AI 产品线结束」是 Orange 的说法，他没列具体是哪些</div><div class="qd">为什么值得看：企业买 Agent 平台最怕的就是这种整合下线：数据和工作流导不出来。工作台对企业客户讲的「资产归你」，要能落到对话、记忆、工作流的可导出格式上</div></li></ol><p class="muted" style="font-size:13px;margin:8px 0 0">本期未收：读了 260 条帖子，页面用了 100 条（主线 8 条、话题组 2 组、栏目 35 条、还值得看 18 条），其余 160 条没放进来（落选清单不公开，留给周趋势用）。</p></section>
 <section class="bxs"><p class="tip"><svg class="i i-lightbulb" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg> 一句话：第一条和第八条说的是同一个风险：Agent 平台的额度和寿命都由厂商单方面决定。工作台把 Agent 资产（记忆、skill、工作流）放在自己能导出的格式里，比追某家的慷慨额度更重要。</p>
 

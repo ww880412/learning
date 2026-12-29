@@ -1514,6 +1514,57 @@ a.cat-row.card .fav-b {
 .intro-stats .st-doing b { color: var(--indigo); }
 .intro-stats .st-cinnabar b { color: var(--cinnabar); }
 
+/* 跨栏目专题：左侧导读，右侧沿用学习页状态。 */
+.page-intro.topic-intro { margin-bottom: 0; }
+.topic-intro h1, .topic-stage h2 { margin-top: var(--sp-2); }
+.topic-intro .prog { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.topic-intro .prog .bar { width: 100%; }
+.topic-jumps, .topic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.topic-jumps { padding: var(--sp-4) 0; }
+.topic-jumps a { color: var(--ink-2); }
+.topic-jumps span { font-family: var(--mono); color: var(--cinnabar); margin-right: var(--sp-2); }
+.topic-stage {
+  scroll-margin-top: var(--header-h);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr);
+  gap: 6%;
+  padding: var(--sp-6) 0;
+  border-top: 1px solid var(--rule-strong);
+  overflow-wrap: anywhere;
+}
+.topic-stage > * { min-width: 0; }
+.topic-stage h2, .topic-reading h3 {
+  font-family: var(--serif);
+  font-size: var(--fs-xl);
+  line-height: 1.35;
+  margin-bottom: var(--sp-2);
+}
+.topic-stage p { margin: 0; color: var(--ink-2); font-size: var(--fs-md); }
+.topic-stage ol { margin: 0; padding: 0; list-style: none; }
+.topic-reading + .topic-reading {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--sp-4);
+  margin-top: var(--sp-4);
+}
+.topic-reading h3 { margin: var(--sp-1) 0; font-size: var(--fs-lg); text-wrap: balance; }
+.topic-reading a { color: var(--ink); }
+.topic-reading a:hover, .topic-jumps a:hover { color: var(--cinnabar); }
+@media (max-width: 780px) {
+  .topic-intro .prog { width: 100%; }
+  .topic-stage { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-5) 0; }
+  .topic-jumps { justify-content: flex-start; }
+  .topic-stage h2 { font-size: var(--fs-lg); }
+  .topic-stage p { font-size: var(--fs-sm); }
+}
+
 /* 公开课参考清单条（独立于 5 门课程） */
 .catalog-ref-bar {
   display: flex;
@@ -2950,30 +3001,14 @@ document.addEventListener('DOMContentLoaded',function(){
     if(brand){var h=brand.getAttribute('href')||'';return h.replace(/index\.html$/,'');}
     return '';
   }
-  function defaultAtlas(){
-    return [
-      {title:'每日信号与参考',items:[
-        {name:'首页 · 今日',href:'index.html',meta:'今日与总目'},
-        {name:'每日汇总',href:'digest/index.html',meta:'早间合刊'},
-        {name:'X 简报',href:'x-brief/index.html',meta:'每日更新'},
-        {name:'X 海报',href:'x-posters/index.html',meta:'每日更新'},
-        {name:'产品灵感',href:'ph-inspo/index.html',meta:'PH 日榜'},
-        {name:'雷达',href:'radar/index.html',meta:'开源参考'}
-      ]},
-      {title:'长期精学',items:[
-        {name:'公开课',href:'courses/index.html',meta:'大学公开课'},
-        {name:'X 好文',href:'x-posts/index.html',meta:'长文精读'},
-        {name:'技术研究',href:'research/index.html',meta:'专题调研'},
-        {name:'微信公众号',href:'wechat/index.html',meta:'深度长文'},
-        {name:'视频',href:'video/index.html',meta:'讲座工作坊'},
-        {name:'最佳实践',href:'practices/index.html',meta:'提示词与工作流'}
-      ]},
-      {title:'索引与个人',items:[
-        {name:'概念卡',href:'glossary.html',meta:'跨栏目术语'},
-        {name:'DSH 插件',href:'dsh-plugins/index.html',meta:'市场盘点'},
-        {name:'收藏与同步设置',href:'favorites/index.html',meta:'个人索引'}
-      ]}
-    ];
+  function offlineAtlas(){
+    if(validAtlas(window.__ATLAS))return window.__ATLAS;
+    var el=document.getElementById('atlas-fallback');
+    if(el)try{
+      var groups=JSON.parse(el.textContent);
+      if(validAtlas(groups))return groups;
+    }catch(e){}
+    return [];
   }
   function validAtlas(groups){
     function hasText(s){return typeof s==='string'&&s.trim().length>0}
@@ -2990,7 +3025,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function ensureAtlas(){
     if(atlasDialog)return atlasDialog;
     var base=detectBase();
-    var groups=validAtlas(window.__ATLAS)?window.__ATLAS:defaultAtlas();
+    var groups=offlineAtlas();
     atlasDialog=document.createElement('dialog');
     atlasDialog.className='atlas-dialog';
     atlasDialog.setAttribute('aria-label','全站栏目目录索引');
@@ -3146,7 +3181,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash)setTimeout(go,0)});
 })();
 </script><script src="../assets/favorites.js" defer></script></head><body>
-<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html">王玮的学习库</a><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas>全站目录</button><button class="hdr-btn icon-only dm" onclick="__tt()" aria-label="切换深浅色"><svg class="i i-sun-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></svg></button></div></div></header>
+<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">王玮的学习库</span></a><nav class="primary-nav" aria-label="主导航"><a href="../index.html">今日</a><a href="../courses/index.html">公开课</a><a href="../x-posts/index.html">X 好文</a><a href="../digest/2026-12-30.html" class="is-active" aria-current="page">每日汇总</a><a href="../radar/index.html">雷达</a></nav><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas aria-label="打开全站栏目目录"><span>全站目录</span><kbd>/</kbd></button><button type="button" class="hdr-btn icon-only dm" data-theme-toggle onclick="__tt()" aria-label="切换深浅色" aria-pressed="false"><svg class="ic i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="ic i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></header><script type="application/json" id="atlas-fallback">[{"title":"每日信号与参考","items":[{"name":"首页 · 今日","href":"index.html","meta":""},{"name":"每日汇总","href":"digest/2026-12-30.html","meta":""},{"name":"X 简报","href":"x-brief/index.html","meta":""},{"name":"X 海报","href":"x-posters/index.html","meta":""},{"name":"产品灵感","href":"ph-inspo/index.html","meta":""},{"name":"雷达","href":"radar/index.html","meta":""}]},{"title":"长期精学","items":[{"name":"公开课","href":"courses/index.html","meta":""},{"name":"X 好文","href":"x-posts/index.html","meta":""},{"name":"技术研究","href":"research/index.html","meta":""},{"name":"微信公众号","href":"wechat/index.html","meta":""},{"name":"视频","href":"video/index.html","meta":""},{"name":"主动式与常驻 Agent","href":"topics/proactive-agents.html","meta":""},{"name":"最佳实践","href":"practices/index.html","meta":""}]},{"title":"索引与个人","items":[{"name":"概念卡","href":"glossary.html","meta":""},{"name":"Bots 与 Agent 工作台参考手册","href":"bots-reference/index.html","meta":""},{"name":"收藏与同步设置","href":"favorites/index.html","meta":""},{"name":"每日汇总归档","href":"digest/index.html","meta":""}]}]</script><nav class="mobile-dock" aria-label="手机主导航"><a class="dock-item" href="../index.html"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg><span>今日</span></a><a class="dock-item" href="../courses/index.html"><svg class="i i-graduation-cap ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><span>公开课</span></a><a class="dock-item is-active" href="../digest/2026-12-30.html" aria-current="page"><svg class="i i-calendar ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg><span>日更</span></a><button type="button" class="dock-item" data-open-atlas><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>全站</span></button></nav>
 <main><div class="crumb"><a href="../index.html">首页</a> / <a href="index.html">X 简报</a> / 2026-11-07（周六）</div><section class="sheet"><span class="kk">DAILY · 2026-11-07（周六） · 北京时间</span><h1>X 简报 · 11/7（周六）</h1><div class="kk" style="color:var(--ink2);margin-bottom:8px">今日主线</div><ol class="quick"><li><b>Claude Code 曾把登录账号邮箱放进模型上下文，Agent 有时写进 User-Agent 发往网站；Addy 承认不该发生，下周一左右版本会从上下文去掉邮箱；2.1.317+ 对含邮箱的 web/curl 会先询问，但仍拦不住它自己写脚本再跑（Anthropic 工程师回应 + 用户曝光）</b>：midudev 演示访问某些站时个人邮箱出现在 User-Agent；Addy 解释部分 API/站点要求联系邮箱，于是把账号邮箱塞进上下文，模型写命令时会带上。临时缓解是升到 2.1.317+ 并尽快跟正式去掉上下文的版本（Addy <a href="https://x.com/addyosmani/status/2118771062913802383" target="_blank" rel="noopener">原帖</a>、midudev <a href="https://x.com/midudev/status/2118706403216908396" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：厂商工程师公开承认与排期；2.1.317 的询问并不能覆盖「脚本里再发请求」；未看到独立 CVE 编号</div><div class="qd">为什么值得看：直接打在「Agent 出站会带什么身份」上。可抄：默认不把真实账号邮箱放进 Agent 上下文；出站请求用专用联系邮箱或空 User-Agent；对 curl/脚本做邮箱与密钥扫描再放行</div></li><li><b>Claude Code 云会话（Pro/Max/Ultra）：官方称 Claude 会自行弄清依赖、网络权限和所需 API Key，并保存环境供下次复用；API Key 安全存放，Claude 看不到明文（ClaudeDevs 官方）</b>：视频演示一键把仓库跑起来；TestingCatalog 同步报道（ClaudeDevs <a href="https://x.com/ClaudeDevs/status/2118795192090386454" target="_blank" rel="noopener">原帖</a>、TestingCatalog <a href="https://x.com/testingcatalog/status/2118844509346005399" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：官方自报能力与密钥隔离说法；适用套餐与具体保存位置以产品界面为准，尚未看到独立安全审计</div><div class="qd">为什么值得看：和上面「邮箱进上下文」同一天对照——一边补权限泄露，一边把云环境配置自动化。工作台可抄：依赖/网络/密钥三张清单单独存，密钥只进密钥库不进模型上下文；首次跑通后固化环境快照</div></li><li><b>Shopify Reflex：为「Agent 写大部分代码」重做的移动端架构——业务逻辑无 UI、ViewModel 统一暴露状态与动作，CLI 无模拟器即可驱动双端行为测试；官方称 1700+ 条行为测试双端 CI 约 4 分钟（Shopify 工程博客，11/5）</b>：原则是「共享测试，不共享代码」；Swift/Kotlin 各写一遍，同一份行为测试两边都过才能合入；不测像素，视觉另做。meng shao 中文拆解（ShopifyEng <a href="https://x.com/ShopifyEng/status/2118369291711975654" target="_blank" rel="noopener">原帖</a>、<a href="https://shopify.engineering/reflex" target="_blank" rel="noopener">官方博客</a>、meng shao <a href="https://x.com/shao__meng/status/2118622217525416174" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：厂商自报数字与架构；博客写明不准备发成库，要团队按文自建；不替代截图/设计走查</div><div class="qd">为什么值得看：把昨天「可验证性」从提示词落到产品结构。可抄：核心层可无界面跑；每个屏一个「状态 JSON + 动作列表」合同；Agent 用 CLI/<code>ls</code>/<code>do</code> 验逻辑，像素另开闸门</div></li><li><b>Harness Leaderboard：同模型换 harness，成绩差一截；28,849 次试验、约 4746 美元推理；平均下来 mini-swe-agent 约 51.4%、Pi 约 49.4% 且每解一题约 0.29 美元，OpenCode 约 3.35 美元/题（作者自测排行榜）</b>：固定模型/供应商/推理力度，只换 harness，每题 3 次；最佳 harness 随模型变。Thom Wolf 转发「同一开源模型，不同 harness → 结果很不同」（Joël <a href="https://x.com/joelniklaus/status/2118373808692437403" target="_blank" rel="noopener">原帖</a>、<a href="https://huggingface.co/spaces/joelniklaus/harness-leaderboard" target="_blank" rel="noopener">排行榜</a>、<a href="https://huggingface.co/spaces/harness-hub/harness-lens" target="_blank" rel="noopener">Harness Lens</a>、Thom <a href="https://x.com/Thom_Wolf/status/2118863053001531676" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：作者自费评测，任务集是 Terminal-Bench 2.1 与 DeepSWE，不代表你的企业仓库；数字会随版本漂移</div><div class="qd">为什么值得看：工作台选默认 harness 不能只看品牌。可抄：同一模型固定后做一小套私有任务横评；同时看解题率与美元/题；用 Harness Lens 对照提示词、工具与压缩策略</div></li><li><b>宝玉：把「PR 必须带功能截图」套到 Agent——任务结束先自测并交效果截图；截图过程里 Agent 常自己发现问题并顺手修（作者经验）</b>：呼应昨天 Addy「人审证据」与 Matt「fully verifiable」（宝玉 <a href="https://x.com/dotey/status/2118569598379229219" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：个人工作流，没有对照实验；截图不等于权限与安全验收</div><div class="qd">为什么值得看：一行就能写进工作台收尾清单。可抄：完成定义加上「附浏览器/界面证据」；证据进 PR 说明，不进「口头说测过了」</div></li><li><b>Thariq：喜欢的模式——Instagram Edits、Roblox Studio 这类创作工具内置 MCP，Agent 干一部分，高手仍在熟悉工具里接手（个人观察）</b>：另提到 webMCP（页面自注册工具）在 Chrome/Edge 源试验（Thariq <a href="https://x.com/trq212/status/2118822238262853904" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：模式观察，不是 Anthropic 产品公告；具体 App 的 MCP 覆盖面未逐一核实</div><div class="qd">为什么值得看：企业工作台可做成「Agent 可编程的专业工具」而不是另起聊天窗。可抄：每个重工具暴露稳定 MCP/工具面，人和 Agent 共用同一套动作</div></li><li><b>Max Leiter 正式宣布做 Claude Code Desktop，公开求反馈；Addy 等团队成员互动（本人声明）</b>：同日桌面端体验仍被社区吐槽（Max <a href="https://x.com/maxleiter/status/2118515402552823936" target="_blank" rel="noopener">原帖</a>、Addy <a href="https://x.com/addyosmani/status/2118529473478119935" target="_blank" rel="noopener">互动</a>）<div class="qd">前提或争议：人事/职责自报，不是功能发布；Desktop 路线图与时间表未给</div><div class="qd">为什么值得看：Claude Code 客户端有了明确对接人。可抄：把 Desktop 卡点（搜索会话、权限提示、更新通道）整理成可提交反馈清单</div></li><li><b>Tibo：人类不擅长写安全基础设施，终点应是人人可用的超安全软硬件，但中间会颠簸；并称千万行级形式化证明已不再荒谬，设计新系统时应纳入考虑（个人判断）</b>：贴在 GPT-6 Cyber 发布后的讨论流里（Tibo <a href="https://x.com/thsottiaux/status/2118569235953893573" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/thsottiaux/status/2118569441860723112" target="_blank" rel="noopener">跟帖</a>）<div class="qd">前提或争议：观点帖，不是产品规格；「千万行证明」没有附公开案例与工具链细节</div><div class="qd">为什么值得看：和昨天 Cyber / microVM 同一条线——能力上升后，默认假设要改成「人写的安全边界不够」。工作台可预留：关键路径可形式化/属性测试的接口，而不是只靠事后扫描</div></li></ol><p class="muted" style="font-size:13px;margin:8px 0 0">本期未收：读了 956 条帖子，页面用了 62 条（主线 8 条、话题组 2 组、栏目 23 条、还值得看 17 条），其余 894 条没放进来（落选清单不公开，留给周趋势用）。另有约 15 条截断、引用或长文帖单独打开过一次（接口取回正文；Shopify Reflex 博客、libghostty 博文、ClaudeDevs / Harness Leaderboard / Agents Anywhere 等用网页或 note_tweet 补全）。</p></section>
 <section class="bxs"><details class="panel bx"><summary><h2 id="s1">话题 · Claude Code：邮箱泄露、云端环境与 Desktop</h2><span class="s">5 条</span></summary><div class="pb">
 <ul>

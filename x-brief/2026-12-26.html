@@ -1514,6 +1514,57 @@ a.cat-row.card .fav-b {
 .intro-stats .st-doing b { color: var(--indigo); }
 .intro-stats .st-cinnabar b { color: var(--cinnabar); }
 
+/* 跨栏目专题：左侧导读，右侧沿用学习页状态。 */
+.page-intro.topic-intro { margin-bottom: 0; }
+.topic-intro h1, .topic-stage h2 { margin-top: var(--sp-2); }
+.topic-intro .prog { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.topic-intro .prog .bar { width: 100%; }
+.topic-jumps, .topic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.topic-jumps { padding: var(--sp-4) 0; }
+.topic-jumps a { color: var(--ink-2); }
+.topic-jumps span { font-family: var(--mono); color: var(--cinnabar); margin-right: var(--sp-2); }
+.topic-stage {
+  scroll-margin-top: var(--header-h);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr);
+  gap: 6%;
+  padding: var(--sp-6) 0;
+  border-top: 1px solid var(--rule-strong);
+  overflow-wrap: anywhere;
+}
+.topic-stage > * { min-width: 0; }
+.topic-stage h2, .topic-reading h3 {
+  font-family: var(--serif);
+  font-size: var(--fs-xl);
+  line-height: 1.35;
+  margin-bottom: var(--sp-2);
+}
+.topic-stage p { margin: 0; color: var(--ink-2); font-size: var(--fs-md); }
+.topic-stage ol { margin: 0; padding: 0; list-style: none; }
+.topic-reading + .topic-reading {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--sp-4);
+  margin-top: var(--sp-4);
+}
+.topic-reading h3 { margin: var(--sp-1) 0; font-size: var(--fs-lg); text-wrap: balance; }
+.topic-reading a { color: var(--ink); }
+.topic-reading a:hover, .topic-jumps a:hover { color: var(--cinnabar); }
+@media (max-width: 780px) {
+  .topic-intro .prog { width: 100%; }
+  .topic-stage { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-5) 0; }
+  .topic-jumps { justify-content: flex-start; }
+  .topic-stage h2 { font-size: var(--fs-lg); }
+  .topic-stage p { font-size: var(--fs-sm); }
+}
+
 /* 公开课参考清单条（独立于 5 门课程） */
 .catalog-ref-bar {
   display: flex;
@@ -2950,30 +3001,14 @@ document.addEventListener('DOMContentLoaded',function(){
     if(brand){var h=brand.getAttribute('href')||'';return h.replace(/index\.html$/,'');}
     return '';
   }
-  function defaultAtlas(){
-    return [
-      {title:'每日信号与参考',items:[
-        {name:'首页 · 今日',href:'index.html',meta:'今日与总目'},
-        {name:'每日汇总',href:'digest/index.html',meta:'早间合刊'},
-        {name:'X 简报',href:'x-brief/index.html',meta:'每日更新'},
-        {name:'X 海报',href:'x-posters/index.html',meta:'每日更新'},
-        {name:'产品灵感',href:'ph-inspo/index.html',meta:'PH 日榜'},
-        {name:'雷达',href:'radar/index.html',meta:'开源参考'}
-      ]},
-      {title:'长期精学',items:[
-        {name:'公开课',href:'courses/index.html',meta:'大学公开课'},
-        {name:'X 好文',href:'x-posts/index.html',meta:'长文精读'},
-        {name:'技术研究',href:'research/index.html',meta:'专题调研'},
-        {name:'微信公众号',href:'wechat/index.html',meta:'深度长文'},
-        {name:'视频',href:'video/index.html',meta:'讲座工作坊'},
-        {name:'最佳实践',href:'practices/index.html',meta:'提示词与工作流'}
-      ]},
-      {title:'索引与个人',items:[
-        {name:'概念卡',href:'glossary.html',meta:'跨栏目术语'},
-        {name:'DSH 插件',href:'dsh-plugins/index.html',meta:'市场盘点'},
-        {name:'收藏与同步设置',href:'favorites/index.html',meta:'个人索引'}
-      ]}
-    ];
+  function offlineAtlas(){
+    if(validAtlas(window.__ATLAS))return window.__ATLAS;
+    var el=document.getElementById('atlas-fallback');
+    if(el)try{
+      var groups=JSON.parse(el.textContent);
+      if(validAtlas(groups))return groups;
+    }catch(e){}
+    return [];
   }
   function validAtlas(groups){
     function hasText(s){return typeof s==='string'&&s.trim().length>0}
@@ -2990,7 +3025,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function ensureAtlas(){
     if(atlasDialog)return atlasDialog;
     var base=detectBase();
-    var groups=validAtlas(window.__ATLAS)?window.__ATLAS:defaultAtlas();
+    var groups=offlineAtlas();
     atlasDialog=document.createElement('dialog');
     atlasDialog.className='atlas-dialog';
     atlasDialog.setAttribute('aria-label','全站栏目目录索引');
@@ -3146,7 +3181,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash)setTimeout(go,0)});
 })();
 </script><script src="../assets/favorites.js" defer></script></head><body>
-<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html">王玮的学习库</a><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas>全站目录</button><button class="hdr-btn icon-only dm" onclick="__tt()" aria-label="切换深浅色"><svg class="i i-sun-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></svg></button></div></div></header>
+<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">王玮的学习库</span></a><nav class="primary-nav" aria-label="主导航"><a href="../index.html">今日</a><a href="../courses/index.html">公开课</a><a href="../x-posts/index.html">X 好文</a><a href="../digest/2026-12-30.html" class="is-active" aria-current="page">每日汇总</a><a href="../radar/index.html">雷达</a></nav><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas aria-label="打开全站栏目目录"><span>全站目录</span><kbd>/</kbd></button><button type="button" class="hdr-btn icon-only dm" data-theme-toggle onclick="__tt()" aria-label="切换深浅色" aria-pressed="false"><svg class="ic i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="ic i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></header><script type="application/json" id="atlas-fallback">[{"title":"每日信号与参考","items":[{"name":"首页 · 今日","href":"index.html","meta":""},{"name":"每日汇总","href":"digest/2026-12-30.html","meta":""},{"name":"X 简报","href":"x-brief/index.html","meta":""},{"name":"X 海报","href":"x-posters/index.html","meta":""},{"name":"产品灵感","href":"ph-inspo/index.html","meta":""},{"name":"雷达","href":"radar/index.html","meta":""}]},{"title":"长期精学","items":[{"name":"公开课","href":"courses/index.html","meta":""},{"name":"X 好文","href":"x-posts/index.html","meta":""},{"name":"技术研究","href":"research/index.html","meta":""},{"name":"微信公众号","href":"wechat/index.html","meta":""},{"name":"视频","href":"video/index.html","meta":""},{"name":"主动式与常驻 Agent","href":"topics/proactive-agents.html","meta":""},{"name":"最佳实践","href":"practices/index.html","meta":""}]},{"title":"索引与个人","items":[{"name":"概念卡","href":"glossary.html","meta":""},{"name":"Bots 与 Agent 工作台参考手册","href":"bots-reference/index.html","meta":""},{"name":"收藏与同步设置","href":"favorites/index.html","meta":""},{"name":"每日汇总归档","href":"digest/index.html","meta":""}]}]</script><nav class="mobile-dock" aria-label="手机主导航"><a class="dock-item" href="../index.html"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg><span>今日</span></a><a class="dock-item" href="../courses/index.html"><svg class="i i-graduation-cap ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><span>公开课</span></a><a class="dock-item is-active" href="../digest/2026-12-30.html" aria-current="page"><svg class="i i-calendar ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg><span>日更</span></a><button type="button" class="dock-item" data-open-atlas><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>全站</span></button></nav>
 <main><div class="crumb"><a href="../index.html">首页</a> / <a href="index.html">X 简报</a> / 2026-12-27（周日）</div><section class="sheet"><span class="kk">DAILY · 2026-12-27（周日） · 北京时间</span><h1>X 简报 · 12/27（周日）</h1><div class="kk" style="color:var(--ink2);margin-bottom:8px">今日主线</div><ol class="quick"><li><b>四大开源 Personal Agent 圣诞集中补齐硬隔离护栏：Pi Roam 微虚拟机沙盒、OpenClaw 插件审核卡、DeepSeek Harness 审批胶囊与 Hermes 隔离（开源版本已发布，细节据社区汇总）</b>：Simon Willison 11 月在《External sandboxes for coding agents》定下「推理在外、执行进沙盒、网络白名单、密钥占位符」图纸后，圣诞三天四家头部开源 Personal Agent 同步补硬护栏——Pi Roam 上线 Gondolin 插件（需 1.13+）将会话关进本地 Linux 微虚拟机并做目录/域名白名单与密钥占位；OpenClaw 发布 v2026.12.24-beta.1 新增插件安装人类审核卡与升级回滚保会话；DeepSeek Harness（据称破 30 万 Star）发 v0.4.0-alpha 补 CUA 审批暂停胶囊并收紧系统键鼠授权；Hermes Agent 默认拒无人值守高危命令并在 v1.1 按 Profile 隔离插件存储；同期 LangSmith 也被社区关注已内置可自托管沙盒（<a href="https://x.com/xiaomovps/status/2136991955749835038" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/xiaomovps/status/2136798694964117822" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/hwchase17/status/2136840431656988819" target="_blank" rel="noopener">原帖</a>、<a href="https://simonwillison.net/2026/Nov/17/external-sandboxes-for-coding-agents/" target="_blank" rel="noopener">Simon Willison 架构文</a>）<div class="qd">前提或争议：Pi Roam Gondolin 需 1.13+，OpenClaw v2026.12.24-beta.1 与 DeepSeek Harness v0.4.0-alpha 均为测试/预览版；四家更新汇总及 30 万 Star 数字为小墨同学转述，尚未逐一核对各仓库 release 原文。</div><div class="qd">为什么值得看：对企业级 coding agent 工作台是最直接的安全底线——靠提示词约束迟早会漏，必须把微虚拟机/容器隔离、密钥占位符、插件安装审批卡与 CUA 高危暂停胶囊焊死在机制层。</div></li><li><b>Claude Code 团队密集放出三条实战工作流：Addy Osmani 12 条自验证放手法、Thariq 防 Slop 决策清单与 Boris 历史 Bug 反推 CI 护栏（官方成员公开分享，效果为作者自报）</b>：Addy Osmani 发文给出 12 条大任务实战（教 Claude 启动自测沉淀 Skill 配 <code>/verify</code>、只给量化结果与硬约束、开干前反向采访、另起隔离 Subagent 实跑推翻结论、在 <code>.claude/settings.json</code> 配 Stop Hook 拦截未过测试），并透露团队将把合理做法做进默认体验、其余打包为 Skill/Mod；Thariq 分享极简防 Slop 提示词——要求实现时同步记录「未写在 prompt 里的所有品味/设计决策及备选方案」并在末尾输出，称 6–8 个月前模型还做不到边干活边记录，并提到希望 Codex harness 也支持同类配置；Boris Cherny 分享老仓库通宵提示词：扫描全部历史 Bug 与回归，优先用类型和 lint 补齐 CI 护栏，称虽难达 90% 目标，但在 Claude Code 仓库通宵跑一晚已拦截 30%–40% 历史故障（<a href="https://x.com/addyosmani/status/2136723307953262903" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/shao__meng/status/2136743026215329885" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/addyosmani/status/2136930124960522432" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/trq212/status/2136923689232855137" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/trq212/status/2136965333894443166" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/trq212/status/2136925402689859724" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/bcherny/status/2136982002243101156" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/bcherny/status/2136639215517786301" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/shao__meng/status/2136991471417127243" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：Claude Code 仓库 30%–40% 历史故障拦截率为 Boris 自报，且需通宵长跑；Thariq 的双轨决策记录依赖新一代模型的并行处理能力；Addy Osmani 原文为 X Article，12 条细节部分取自 meng shao 中文梳理。</div><div class="qd">为什么值得看：三条都能直接抄进工作台——① 任务前反向采访 + 独立 Subagent 实跑证伪 + Stop Hook 强制验测；② 交付 PR 时附「隐性设计决策清单」防 AI 擅自做主；③ 面向存量企业仓库内置「历史 Bug → 类型/Lint/CI 护栏」通宵任务模板。</div></li><li><b>Codex 节日额度连日重置且 Plus 卡顿已修通；Google Antigravity 开放云端远程 Agent 一键部署应用（双方官方人员确认）</b>：OpenAI Codex 负责人 Tibo 确认本轮重置中 Plus 用户一度卡住现已完成，并宣布明日美西 16:00（北京时间 12/28 08:00）前再发一次节日重置，此前还回应网友称将连续几天每日重置；同日 Google Antigravity 团队宣布全量用户可直接从托管在 Google Cloud 的远程 Agent 一键部署应用，Logan Kilpatrick 转发确认（<a href="https://x.com/thsottiaux/status/2136995950824673692" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/thsottiaux/status/2136950463580999714" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/thsottiaux/status/2136713824992731588" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/thsottiaux/status/2136714611739308541" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/dotey/status/2136714939167576495" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/OfficialLoganK/status/2136939826750587388" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：Tibo 未明确连续每日重置的具体截止日期；Antigravity 云端远程 Agent 直接部署应用未披露免费托管配额与计费上限。</div><div class="qd">为什么值得看：使用 Codex 的团队可利用假期每日额度重置的窗口，安排耗时较长的迁移和持续模式构建。使用 Antigravity 的团队可从云端远程 Agent 直接部署应用。</div></li><li><b>三篇 Agent 底层研究同日出炉：RSIBench 固定权重自改 Harness 涨 8.33 分、MemAP 把记忆写成可执行程序、NVIDIA 开源 Skill2Env 把 SKILL.md 变 RL 环境（论文与开源仓库已发布，跑分为作者自报）</b>：① RSIBench 让 Agent 读自身轨迹并迭代改写开源 Pi harness，在权重固定前提下 Claude Opus 5 留出集涨 8.33 分，GPT-5.5 总体仅涨 0.55 分且在 Science 留出集反跌 8.33 分；② ICLR 2027 论文 MemAP（Memory as Program）将过往经验编译为可执行程序而非塞进 prompt 碰运气，WebArena 跑分达 GPT-4o 61.9%、GPT-5 68.7%；③ NVIDIA 开源 Skill2Env，用 Codex Agent 把公开 <code>SKILL.md</code> 拆成可按终态验收的沙盒任务与校验器，批量生成 RL 训练环境（<a href="https://x.com/omarsar0/status/2136867140527657015" target="_blank" rel="noopener">原帖</a>、<a href="https://huggingface.co/papers/2612.41450" target="_blank" rel="noopener">RSIBench 论文</a>、<a href="https://x.com/omarsar0/status/2136887750850691300" target="_blank" rel="noopener">原帖</a>、<a href="https://github.com/MemoryAsProgram/MemAP-code" target="_blank" rel="noopener">MemAP 代码</a>、<a href="https://x.com/akshay_pachaar/status/2136819498359619960" target="_blank" rel="noopener">原帖</a>、<a href="https://github.com/NVlabs/Skill2Env" target="_blank" rel="noopener">Skill2Env 仓库</a>）<div class="qd">前提或争议：RSIBench 仅测 7 个模型、100 个任务（终端/环境学习/软件工程/科学四域），且 GPT-5.5 明显暴露「训练集提分、留出集倒退」的 Harness 过拟合风险；MemAP 仅报 WebArena 分数，尚无生产代码库实测；三项成绩均系论文自报。</div><div class="qd">为什么值得看：工作台三条护城河的直接参照——① 自动优化 Harness 必须配留出集验收防过拟合；② 团队经验别只当文本塞上下文，尽量编译成确定性脚本/规则；③ 企业沉淀的 <code>SKILL.md</code> 资产可一键转成评测与 RL 环境。</div></li><li><b>Pi Agent 连发三版至 1.12.0，全平台 ADE「Alma」MIT 开源：去 Electron 改 GPU 原生渲染、统一消息账本与 600+ 事故复盘（开源仓库已上线，性能数据为社区/作者口径）</b>：Pi 官方半月连更 1.10.0–1.12.0，接齐 GPT-6.3 Astra、Claude Opus/Sonnet 5.6 与 Clef 2 并修 5.6 非标准工具 Schema 报错，重写终端渲染把 5 万行单帧从 57 ms 压至 8 ms、千行提示词按上键从 365 ms 砍至 0.5 ms，同时将 Codemode 挂多 MCP 改为异步不卡启动；同日 yetone 以 MIT 协议开源全平台 ADE 项目 Alma（桌面+iOS+Android+服务端），砍掉 Electron 改 Go + MyGo GPU 原生渲染，靠端到端加密中继与统一消息状态账本保多端长挂机续连，并将内置浏览器做成 CLI 给 Skill 调用，仓库附 600+ 份 postmortem 要求 Agent 改代码前先翻旧账（<a href="https://x.com/xiaomovps/status/2136839908249755781" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/xiaomovps/status/2136740955936203134" target="_blank" rel="noopener">原帖</a>、<a href="https://github.com/yetone/alma" target="_blank" rel="noopener">Alma 仓库</a>）<div class="qd">前提或争议：Pi 1.10–1.12 性能数字为小墨同学摘自官方更新日志；Alma 虽已 MIT 开源全部源码，但多端加密中继与 MyGo 渲染在高并发团队场景下的稳定性尚待第三方验证。</div><div class="qd">为什么值得看：企业工作台做多端长任务监控与多 MCP 编排时，可直接参考 Alma 的「统一消息状态账本防旧缓存覆盖 + postmortem 仓库前置检索」以及 Pi 的「慢启动 MCP 按需异步等待」。</div></li><li><b>「多 Agent 是治理失败的遮羞布」引发架构争论：LangChain 创始人转推 2027「单体 Agent」预测，Harvey 披露 3,000+ 机构建 4.5 万共享 Agent 空间（业内观点与厂商自报）</b>：LangChain CEO Harrison Chase 转推 LiamBush20 观点称「2027 年将是单体 Agent 之年」，认为企业拆分多个孤立 Bot 只是因为管不住权限与数据边界，反而割裂上下文、让用户被迫记入口；其同期转推的 2027 趋势还点名「告别本地 Agent、默认多人协作 UX、MCP 胜过 A2A、全部跑在沙盒里」；企业落地侧，法律 AI Harvey 联合创始人披露「共享空间（Shared Spaces）」上线一年已覆盖 3,000+ 机构、超 4.5 万个跨律所与客户协作空间；另有社区整理 Grok 开源的「2 人管 500 并发、30 天合入 6,806 PR」多 Agent 防冲突指南（<a href="https://x.com/hwchase17/status/2136993154708721886" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/hwchase17/status/2136878931324338221" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/eladgil/status/2136991575955984394" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/AYi_AInotes/status/2136739935466180894" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：「单体 Agent 取代多 Agent」属社区趋势预测，并非行业共识；Harvey 3,000+ 机构与 4.5 万共享空间为厂商高管自报；AYi 所推 Grok 6,806 PR 实战指南正文在 X Article 内，本帖为作者摘要转述。</div><div class="qd">为什么值得看：对工作台产品形态是清晰启发——前台尽量收敛成单一入口与跨人/跨团队共享上下文空间，把权限隔离、工具边界和并发合入防冲突沉到控制面，而不是让员工在十几个机器人间来回切。</div></li><li><b>DeepSeek V4.1 Flash 跨 22 家推理商实测耗时差 3.8 倍、成本差 9.2 倍；北大 ESPA 论文称 24 GB 笔记本显卡可跑 1.6T 参数模型（社区自测与论文自报）</b>：开发者 J0_mart 用 Pi Harness 在 22 家推理商上跑同一套 8 个 Agent 任务评测 DeepSeek V4.1 Flash，测得完成时间相差 3.8 倍、总费用相差 9.2 倍；另据社区转述，北京大学 ESPA 论文提出将 DeepSeek-V4-Pro 765.6 GiB 专家权重按 GPU/RAM/SSD 三级统一缓存并复用历史上下文，宣称可在 24 GB 笔记本 GPU 上运行 1.6T 参数模型（<a href="https://x.com/jeremyphoward/status/2136939203695108592" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/GaryMarcus/status/2136964301722427531" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：22 家推理商评测为作者 8 任务样本自测，未见各推理商回应；ESPA 推文转述未披露实际生成速度（tok/s）与延迟，Gary Marcus 据此判断数据中心扩建是错误属个人观点。</div><div class="qd">为什么值得看：同一模型在不同推理商跑真实 Agent 轨迹能差出近 10 倍账单和近 4 倍耗时，企业工作台做模型路由选型绝不能只看官网单价表，必须用真实多轮工具调用轨迹压测总成本与端到端延迟。</div></li><li><b>Barclays 估算 Anthropic Q4 营收增速放缓至 14% 引发估值争议；投资者集体起诉 Cerebras 芯片损耗快于披露（投行估算转述与律所公告，均未见厂商公开回应）</b>：PolymarketMoney 转述 Barclays 估算称 Anthropic Q4 季度营收环比增速由 Q3 的 47% 放缓至 14%，Gary Marcus 据此称其估值过高，另有未证实市场传言称 Anthropic 2026 年遭遇多起企业合同取消或缩量；同日 Gainey McKenna 等律所发公告称投资者已对 Cerebras 提起证券集体诉讼，指控其芯片损耗速度远快于公司披露（<a href="https://x.com/GaryMarcus/status/2136937141045465323" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/GaryMarcus/status/2136995575707123996" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/GaryMarcus/status/2136860118767571386" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/GaryMarcus/status/2136893511261634856" target="_blank" rel="noopener">原帖</a>、<a href="https://www.globenewswire.com/news-release/2026/12/24/3427185/0/en/gainey-mckenna-egleston-announces-a-class-action-lawsuit-has-been-filed-against-cerebras-systems-inc-cbrs.html" target="_blank" rel="noopener">Gainey McKenna 诉讼公告</a>）<div class="qd">前提或争议：读者指正 Barclays 研报后文预计 Anthropic 增速随后将重新加速，Gary Marcus 回复承认发帖时未看到完整引文；企业合同取消传言无官方或一手证实；Cerebras 集体诉讼已有律所公告，但目前仅属原告指控、尚未审理，暂未见两家厂商回应。</div><div class="qd">为什么值得看：头部模型商增速预期波动与专用算力芯片可靠性诉讼同日出现，再次验证企业工作台必须保持模型层与推理商可插拔，避免把核心工程链路锁死在单一供应商。</div></li></ol><p class="muted" style="font-size:13px;margin:8px 0 0">本期未收：读了 591 条关注名单帖子，页面用了 99 条（主线 8 条、话题组 2 组、栏目 34 条、还值得看 17 条；含并入主线、话题组与栏目的补充帖），其余 492 条没放进来（落选清单不公开，留给周趋势用）。79 个账号都读到了，没有读取失败的账号。另有 7 条帖子所回应的原帖已尝试打开仍读不到（@levelsio 6 条、@AYi_AInotes 1 条）。窗口为 2026-12-26T01:20:00.000Z 至 2026-12-27T01:25:49.976Z。</p></section>
 <section class="bxs"><details class="panel bx"><summary><h2 id="s1">话题 · Anthropic 开源安全言论与内部文化争议</h2><span class="s">5 条</span></summary><div class="pb">
 <ul>

@@ -1514,6 +1514,57 @@ a.cat-row.card .fav-b {
 .intro-stats .st-doing b { color: var(--indigo); }
 .intro-stats .st-cinnabar b { color: var(--cinnabar); }
 
+/* 跨栏目专题：左侧导读，右侧沿用学习页状态。 */
+.page-intro.topic-intro { margin-bottom: 0; }
+.topic-intro h1, .topic-stage h2 { margin-top: var(--sp-2); }
+.topic-intro .prog { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.topic-intro .prog .bar { width: 100%; }
+.topic-jumps, .topic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.topic-jumps { padding: var(--sp-4) 0; }
+.topic-jumps a { color: var(--ink-2); }
+.topic-jumps span { font-family: var(--mono); color: var(--cinnabar); margin-right: var(--sp-2); }
+.topic-stage {
+  scroll-margin-top: var(--header-h);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr);
+  gap: 6%;
+  padding: var(--sp-6) 0;
+  border-top: 1px solid var(--rule-strong);
+  overflow-wrap: anywhere;
+}
+.topic-stage > * { min-width: 0; }
+.topic-stage h2, .topic-reading h3 {
+  font-family: var(--serif);
+  font-size: var(--fs-xl);
+  line-height: 1.35;
+  margin-bottom: var(--sp-2);
+}
+.topic-stage p { margin: 0; color: var(--ink-2); font-size: var(--fs-md); }
+.topic-stage ol { margin: 0; padding: 0; list-style: none; }
+.topic-reading + .topic-reading {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--sp-4);
+  margin-top: var(--sp-4);
+}
+.topic-reading h3 { margin: var(--sp-1) 0; font-size: var(--fs-lg); text-wrap: balance; }
+.topic-reading a { color: var(--ink); }
+.topic-reading a:hover, .topic-jumps a:hover { color: var(--cinnabar); }
+@media (max-width: 780px) {
+  .topic-intro .prog { width: 100%; }
+  .topic-stage { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-5) 0; }
+  .topic-jumps { justify-content: flex-start; }
+  .topic-stage h2 { font-size: var(--fs-lg); }
+  .topic-stage p { font-size: var(--fs-sm); }
+}
+
 /* 公开课参考清单条（独立于 5 门课程） */
 .catalog-ref-bar {
   display: flex;
@@ -2950,30 +3001,14 @@ document.addEventListener('DOMContentLoaded',function(){
     if(brand){var h=brand.getAttribute('href')||'';return h.replace(/index\.html$/,'');}
     return '';
   }
-  function defaultAtlas(){
-    return [
-      {title:'每日信号与参考',items:[
-        {name:'首页 · 今日',href:'index.html',meta:'今日与总目'},
-        {name:'每日汇总',href:'digest/index.html',meta:'早间合刊'},
-        {name:'X 简报',href:'x-brief/index.html',meta:'每日更新'},
-        {name:'X 海报',href:'x-posters/index.html',meta:'每日更新'},
-        {name:'产品灵感',href:'ph-inspo/index.html',meta:'PH 日榜'},
-        {name:'雷达',href:'radar/index.html',meta:'开源参考'}
-      ]},
-      {title:'长期精学',items:[
-        {name:'公开课',href:'courses/index.html',meta:'大学公开课'},
-        {name:'X 好文',href:'x-posts/index.html',meta:'长文精读'},
-        {name:'技术研究',href:'research/index.html',meta:'专题调研'},
-        {name:'微信公众号',href:'wechat/index.html',meta:'深度长文'},
-        {name:'视频',href:'video/index.html',meta:'讲座工作坊'},
-        {name:'最佳实践',href:'practices/index.html',meta:'提示词与工作流'}
-      ]},
-      {title:'索引与个人',items:[
-        {name:'概念卡',href:'glossary.html',meta:'跨栏目术语'},
-        {name:'DSH 插件',href:'dsh-plugins/index.html',meta:'市场盘点'},
-        {name:'收藏与同步设置',href:'favorites/index.html',meta:'个人索引'}
-      ]}
-    ];
+  function offlineAtlas(){
+    if(validAtlas(window.__ATLAS))return window.__ATLAS;
+    var el=document.getElementById('atlas-fallback');
+    if(el)try{
+      var groups=JSON.parse(el.textContent);
+      if(validAtlas(groups))return groups;
+    }catch(e){}
+    return [];
   }
   function validAtlas(groups){
     function hasText(s){return typeof s==='string'&&s.trim().length>0}
@@ -2990,7 +3025,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function ensureAtlas(){
     if(atlasDialog)return atlasDialog;
     var base=detectBase();
-    var groups=validAtlas(window.__ATLAS)?window.__ATLAS:defaultAtlas();
+    var groups=offlineAtlas();
     atlasDialog=document.createElement('dialog');
     atlasDialog.className='atlas-dialog';
     atlasDialog.setAttribute('aria-label','全站栏目目录索引');
@@ -3146,7 +3181,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash)setTimeout(go,0)});
 })();
 </script><script src="../assets/favorites.js" defer></script></head><body>
-<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html">王玮的学习库</a><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas>全站目录</button><button class="hdr-btn icon-only dm" onclick="__tt()" aria-label="切换深浅色"><svg class="i i-sun-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></svg></button></div></div></header>
+<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">王玮的学习库</span></a><nav class="primary-nav" aria-label="主导航"><a href="../index.html">今日</a><a href="../courses/index.html">公开课</a><a href="../x-posts/index.html">X 好文</a><a href="../digest/2026-12-30.html" class="is-active" aria-current="page">每日汇总</a><a href="../radar/index.html">雷达</a></nav><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas aria-label="打开全站栏目目录"><span>全站目录</span><kbd>/</kbd></button><button type="button" class="hdr-btn icon-only dm" data-theme-toggle onclick="__tt()" aria-label="切换深浅色" aria-pressed="false"><svg class="ic i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="ic i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></header><script type="application/json" id="atlas-fallback">[{"title":"每日信号与参考","items":[{"name":"首页 · 今日","href":"index.html","meta":""},{"name":"每日汇总","href":"digest/2026-12-30.html","meta":""},{"name":"X 简报","href":"x-brief/index.html","meta":""},{"name":"X 海报","href":"x-posters/index.html","meta":""},{"name":"产品灵感","href":"ph-inspo/index.html","meta":""},{"name":"雷达","href":"radar/index.html","meta":""}]},{"title":"长期精学","items":[{"name":"公开课","href":"courses/index.html","meta":""},{"name":"X 好文","href":"x-posts/index.html","meta":""},{"name":"技术研究","href":"research/index.html","meta":""},{"name":"微信公众号","href":"wechat/index.html","meta":""},{"name":"视频","href":"video/index.html","meta":""},{"name":"主动式与常驻 Agent","href":"topics/proactive-agents.html","meta":""},{"name":"最佳实践","href":"practices/index.html","meta":""}]},{"title":"索引与个人","items":[{"name":"概念卡","href":"glossary.html","meta":""},{"name":"Bots 与 Agent 工作台参考手册","href":"bots-reference/index.html","meta":""},{"name":"收藏与同步设置","href":"favorites/index.html","meta":""},{"name":"每日汇总归档","href":"digest/index.html","meta":""}]}]</script><nav class="mobile-dock" aria-label="手机主导航"><a class="dock-item" href="../index.html"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg><span>今日</span></a><a class="dock-item" href="../courses/index.html"><svg class="i i-graduation-cap ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><span>公开课</span></a><a class="dock-item is-active" href="../digest/2026-12-30.html" aria-current="page"><svg class="i i-calendar ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg><span>日更</span></a><button type="button" class="dock-item" data-open-atlas><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>全站</span></button></nav>
 <main><div class="crumb"><a href="../index.html">首页</a> / <a href="index.html">X 简报</a> / 2026-12-01（周二）</div><section class="sheet"><span class="kk">DAILY · 2026-12-01（周二） · 北京时间</span><h1>X 简报 · 12/1（周二）</h1><div class="kk" style="color:var(--ink2);margin-bottom:8px">今日主线</div><ol class="quick"><li><b>Claude 新版 Projects 已对 Team 和 Enterprise 开放公测：一条主对话拆成并行线程，可从 Claude Code 发起，云端线程在关掉电脑后仍继续跑；官方帮助中心同时写明 Dispatch 将分阶段停用（官方公告与帮助中心，12/1）</b>：Anthropic 官方账号和<a href="https://claude.com/resources/articles/claude-projects-beta-on-team-and-enterprise" target="_blank" rel="noopener">产品介绍</a>写明，新版项目有一条叫 coordinator 的主对话，用户把需求丢进去，Claude 按任务拆线程并行跑，云端线程会带上项目记忆，关掉笔记本后仍继续。它在网页、桌面和手机上都能看进度；新项目从 Chat 和 Code 两个入口都能建，默认不与同事共享。帮助中心写明：Enterprise 在公测期间默认关闭，需 Owner 在组织设置里打开「Project coordinator」；符合条件的 Team 将从 12 月 9 日起默认打开，除非 Owner 事先选择保持关闭。HIPAA 就绪配置、零数据保留（含 Claude Code 的 ZDR）、客户管理密钥、部分自定义保留，以及经 Amazon Bedrock 等第三方使用的组织不可用。项目比单次对话更快消耗套餐额度，费用按项目创建位置计（Chat 记为 Cowork，Code 记为 Claude Code），价格不变。本地电脑上跑线程还需打开 Remote Control，Team 和 Enterprise 默认关闭。<a href="https://support.claude.com/en/articles/13947068-assign-tasks-from-anywhere-in-claude-cowork" target="_blank" rel="noopener">Dispatch 帮助页</a>置顶写明：Dispatch 将分阶段停用，停用前 7 天会在 Dispatch 内通知，记忆和对话不会自动迁移。TestingCatalog 称部分界面写的是 12 月 7 日起停用，并说手机遥控桌面的能力改由新版 Projects 承担（<a href="https://x.com/claudeai/status/2127510153205608636" target="_blank" rel="noopener">官方账号</a>、<a href="https://x.com/claudeai/status/2127510156435169708" target="_blank" rel="noopener">管理员说明</a>、<a href="https://claude.com/resources/articles/claude-projects-beta-on-team-and-enterprise" target="_blank" rel="noopener">产品介绍</a>、<a href="https://support.claude.com/en/articles/18672918-turn-on-the-new-version-of-projects-for-your-team-or-enterprise-organization" target="_blank" rel="noopener">打开与关闭说明</a>、<a href="https://support.claude.com/en/articles/13947068-assign-tasks-from-anywhere-in-claude-cowork" target="_blank" rel="noopener">Dispatch 帮助页</a>、<a href="https://x.com/testingcatalog/status/2127505597075452414" target="_blank" rel="noopener">TestingCatalog</a>）<div class="qd">前提或争议：上述计划范围、默认开关和不可用条件以官方介绍与帮助中心为准。12 月 7 日这个统一日期只出现在 TestingCatalog 的截图转述里，帮助中心正文写的是分阶段停用、提前 7 天通知，不能写成全员同一天关闭。旧版（现称 classic）项目仍可继续用，升级是可选的，共享项目和部分带定时任务、本地文件夹的项目不能升级；组织若使用自定义数据保留，上线时也不能升级</div><div class="qd">为什么值得看：若工作台或团队已经在用 Claude Code 云端会话，这是把「大任务拆并行、人离开后还在跑」收成官方产品形态的一步。能抄的不是再叠一套自己的调度，而是先核对本组织有没有 ZDR / HIPAA / 第三方接入这些硬限制，再决定 Owner 要不要打开；仍在用 Dispatch 的，先按帮助中心把记忆和对话导走，不要等一个未在正文写明的截止日期</div></li><li><b>Codex 现可在 Codex Cloud 里使用浏览器和桌面，用来构建、测试功能或复现缺陷；官方开发者号写明面向 Plus、Pro 或 Business，并可从默认环境起步（官方账号与文档，12/1）</b>：<a href="https://x.com/OpenAIDevs/status/2127535412822659537" target="_blank" rel="noopener">@OpenAIDevs</a> 写明，Codex 能在云端用浏览器和桌面操作，也可通过私人预览链接或 SSH 接入；可以从不绑定仓库的 Default environment 开始，或创建一个带 GitHub / GitLab 仓库的环境。同线程说明：在网页或桌面新建任务时，选择 Work in → Cloud → Default environment，可观看 Codex 工作、打开 Web 应用的实时预览，或 SSH 连上；桌面端可用 “Save for future chats” 复用环境。<a href="https://developers.openai.com/codex/environments/cloud-environments" target="_blank" rel="noopener">云环境文档</a>写明任务在云端工作区运行，电脑休眠时也能继续。官方还列出 DevDay 以来的更新：可 SSH 进虚拟机、用 OIDC 发放短时凭证、经 Tailscale 做 TCP 以连数据库和出站 SSH、支持 GitHub Enterprise Cloud 和 GitLab、可在 iOS 上创建和编辑环境，以及在符合条件的 BAA 下具备 HIPAA eligibility。OpenAI 负责 Codex Cloud 的 yankatch 称，上线当周每个活跃线程的云端与本地中位 Token 比约为 0.8 倍，近期日均已到 3.7 倍；首次连接中位时间从 2.54 秒降到 1.52 秒（<a href="https://x.com/OpenAIDevs/status/2127535412822659537" target="_blank" rel="noopener">功能说明</a>、<a href="https://x.com/OpenAIDevs/status/2127535436713406616" target="_blank" rel="noopener">使用步骤</a>、<a href="https://x.com/OpenAIDevs/status/2127535424994415031" target="_blank" rel="noopener">更新列表</a>、<a href="https://developers.openai.com/codex/environments/cloud-environments" target="_blank" rel="noopener">云环境文档</a>、<a href="https://learn.chatgpt.com/docs/browser" target="_blank" rel="noopener">Browser 文档</a>、<a href="https://x.com/yankatch/status/2127537606124609937" target="_blank" rel="noopener">yankatch</a>）<div class="qd">前提或争议：功能与套餐范围以官方账号和开发者文档为准。Browser Use 与 Computer Use 是否对某次任务开放，还取决于该任务的权限；<a href="https://learn.chatgpt.com/docs/browser" target="_blank" rel="noopener">Browser 文档</a>写明页面内容应按不可信上下文处理，企业工作区的 Browser Use / Computer Use 还要继承 Global Agent Security。yankatch 的 3.7 倍和连接耗时是厂商人员自报，不是定价页或系统状态公告里的正式指标</div><div class="qd">为什么值得看：这是把「云端 Agent 自己点界面、自己验收」写进 Codex 官方能力，不再依赖使用者在本地另装 Playwright。能抄的一步是：Plus / Pro / Business 先用 Default environment 试一次带界面的复现或预览，再决定要不要把仓库、OIDC 和 Tailscale 做成可复用环境；给企业用时，先看管理员有没有限制 Browser Use</div></li><li><b>谷歌官方账号就近期封号作出书面说明：Noah 的临时停用是误报，与使用 Antigravity 或 Gemini 无关；对违反政策的标准做法是先警告再停用该项服务，不会因此关掉整个 Google 账号（官方说明，11/30）</b>：<a href="https://x.com/NewsFromGoogle/status/2127222026578563134" target="_blank" rel="noopener">@NewsFromGoogle</a> 写明，针对 Noah 账号的临时停用是自动风控把异常登录或滥用信号判错，与 AI 使用无关。官方还写，若有人违反 Antigravity 或 Gemini 的禁止使用政策，标准做法是先警告，再停用该项服务；停用后「不会影响你访问 Google 账号的其余部分」。声明还说，邮件、照片和文件在临时锁定期间不会被删除，通过验证或申诉后会恢复；短信自助验证将扩大覆盖，声明发布于 11 月 30 日，文中写「明天」开始滚动上线，也就是 12 月 1 日。Logan 随后再次表示，使用 Antigravity、Gemini 等不必担心株连整个 Google 账号。宝玉把这一书面说明概括为「AI 服务违规不株连主账号」（<a href="https://x.com/NewsFromGoogle/status/2127222026578563134" target="_blank" rel="noopener">谷歌官方账号</a>、<a href="https://x.com/OfficialLoganK/status/2127254777033896369" target="_blank" rel="noopener">Logan</a>、<a href="https://x.com/OfficialLoganK/status/2127238479562301602" target="_blank" rel="noopener">Logan 谈单项停用</a>、<a href="https://x.com/dotey/status/2127234876529119588" target="_blank" rel="noopener">宝玉</a>）<div class="qd">前提或争议：这是谷歌官方账号的公开说明，比此前 Logan 的个人保证又进了一步，但仍不能自动覆盖第三方套壳、反代或异常登录。官方自己也写，仍有人报告申诉不顺；TestingCatalog 转述时同样提醒，不能把这一保证理解成「用了 Antigravity 就绝对不会遇到风控」</div><div class="qd">为什么值得看：若要把 Google 账号接到 Antigravity 或 Gemini，今天可以按官方口径把「使用官方客户端」和「违规被关的是这项服务」分开看。能做的一步是：只用官方客户端，出问题先走短信验证和申诉，并记住官方写明文件不会因临时锁定被删；第三方转接昨天和今天都没有被这套保证覆盖</div></li><li><b>Claude Security 插件现可在 GitHub Actions 里跑：官方开发者号称它能审查拉取请求中的漏洞、给出可提交的修复，并可阻止合并（官方账号与文档，12/1）</b>：<a href="https://x.com/ClaudeDevs/status/2127487260300079139" target="_blank" rel="noopener">@ClaudeDevs</a> 写明，该插件可在 GitHub Action 中运行，除审查 PR、建议修复和阻止合并外，还可以分流扫描结果、缩小攻击面，并实时查看扫描。官方文档<a href="https://code.claude.com/docs/en/claude-security" target="_blank" rel="noopener">Scan your codebase for vulnerabilities</a>写明，可在 Claude Code 会话、命令行 <code>claude-security</code> 或 GitHub Actions 里扫描整库或某次变更；会话和命令行的扫描计入当前套餐用量，GitHub Actions 计入该任务所用密钥所属账号。文档还区分：这是插件，和企业计划上的托管 Claude Security 产品不是同一回事；它也不同于写作过程中的 security guidance，以及已有的 Code Review。TestingCatalog 同步报道了这一能力（<a href="https://x.com/ClaudeDevs/status/2127487260300079139" target="_blank" rel="noopener">ClaudeDevs</a>、<a href="https://code.claude.com/docs/en/claude-security" target="_blank" rel="noopener">官方文档</a>、<a href="https://github.com/anthropics/claude-plugins-official/blob/main/plugins/claude-security/CI.md" target="_blank" rel="noopener">GitHub Action 说明</a>、<a href="https://x.com/testingcatalog/status/2127496934432879101" target="_blank" rel="noopener">TestingCatalog</a>）<div class="qd">前提或争议：以官方账号和插件文档为准。文档要求付费计划、Anthropic API 或第三方供应商，并需本机有 Python 3.9+；默认不扫描 fork 来的 PR。本窗口没有实际跑通一次 Action，不把「阻止合并」写成已经在某个具体仓库里生效</div><div class="qd">为什么值得看：若工作台要把安全审查嵌进 PR，这是官方提供的现成一层，不必先自研扫描 Agent。能抄的一步是：先在自己的仓库按官方 CI 说明加上该 Action，只扫有权限的代码，并分清它和企业版托管服务、以及 Code Review 各管哪一段</div></li><li><b>谷歌官方文档显示，Gemini Notebook API 与 MCP 服务器已进入早期公开预览；目前仅面向个人 Google 账号，Workspace 账号尚未支持（官方文档；小互 11/30 介绍）</b>：官方<a href="https://developers.google.com/notebook/docs" target="_blank" rel="noopener">Gemini Notebook API 文档</a>写明，这是一套用于程序化创建和管理笔记本及资料来源的 REST 接口，可把网页、YouTube、纯文本、Markdown 以及 PDF、文档、音频、图片等上传文件写入持久笔记本；同页把 API 和 MCP 服务器一并称为早期公开预览，并提供可直接交给编程助手的配置提示词。文档写明预览期只支持个人 Google 账号，Workspace 账号还不能用。小互把此事写成「NotebookLM 正式推出 API 和 MCP」，并称可接到 Claude Code、Cursor、ChatGPT，让助手直接调用笔记本里的资料（<a href="https://x.com/xiaohu/status/2127244721009590355" target="_blank" rel="noopener">小互</a>、<a href="https://x.com/xiaohu/status/2127244723685564868" target="_blank" rel="noopener">文档链接帖</a>、<a href="https://developers.google.com/notebook/docs" target="_blank" rel="noopener">官方文档</a>）<div class="qd">前提或争议：产品在官方文档里的名称是 Gemini Notebook API，不是「NotebookLM API」。小互所说可连接的具体客户端，官方文档只写了把配置提示词交给 coding agent，本窗口没有在文档里逐项核到 Claude Code、Cursor、ChatGPT 的官方适配声明。文档页标注最近更新为 2026-11-19，说明预览可能早于今天才被关注名单里的账号写到，但此前几期简报没有把 API 与 MCP 作为一条来写</div><div class="qd">为什么值得看：若想把长期资料库接到 coding agent，这是官方提供的接口，不必再靠手工上传。能抄的一步是：用个人 Google 账号按文档里的配置提示词先搭通 MCP，不要假设 Workspace 企业账号今天就能用</div></li><li><b>Anthropic 发布一组格密码理论论文，并写明对今天的安全系统没有现实影响；外部的 Cryptography Incident Review Group 同日评估认为，该算法对现行 ML-KEM / ML-DSA 参数仍远慢于已有、且已不现实的攻击（官方账号与 CIRG 声明，12/1）</b>：<a href="https://x.com/AnthropicAI/status/2127538548119339339" target="_blank" rel="noopener">@AnthropicAI</a> 写明，这是用未发布的 Claude 模型发现的理论结果，其中一篇给出在量子计算机上、对超出现实使用的很大密钥尺寸，渐近更快地求解 ML-KEM 和 ML-DSA 背后某些数学问题的算法；对真实密钥尺寸，该方法仍远慢于已有方法，他们测试后认为尚不能对已部署方案构成实际威胁，但降低了对结构化格的长期信心，另外三篇则提高了对非结构化格的信心。论文和 Lean 4 形式化放在<a href="https://github.com/anthropics/formal-math/tree/main/lattices" target="_blank" rel="noopener">官方仓库</a>；<a href="https://cirg.org/statements/1/" target="_blank" rel="noopener">CIRG 声明</a>把该攻击称为 galactic（天文尺度），并建议继续迁移到后量子算法，同时采用混合方案和可快速替换的系统设计。Anthropic 称已在草稿阶段与外部密码学家和美国政府沟通，并建议继续向后量子密码过渡（<a href="https://x.com/AnthropicAI/status/2127538548119339339" target="_blank" rel="noopener">Anthropic 官方账号</a>、<a href="https://cirg.org/statements/1/" target="_blank" rel="noopener">CIRG 声明</a>、<a href="https://github.com/anthropics/formal-math/tree/main/lattices" target="_blank" rel="noopener">论文与形式化仓库</a>、<a href="https://x.com/testingcatalog/status/2127542577272348882" target="_blank" rel="noopener">TestingCatalog</a>）<div class="qd">前提或争议：官方和 CIRG 都把「对现行参数无现实意义」写进了结论，不能写成现行互联网加密已经被打破。结果来自未发布模型，仓库也标明是研究工件、不维护。更多各方说法见下面话题组</div><div class="qd">为什么值得看：若工作台或产品要做长期密钥和合规设计，今天该更新的是认知而不是立刻换算法：继续按官方和 CIRG 的建议走后量子迁移，并保留可替换能力；不要把「Claude 做出了密码学突破」直接写成已影响线上系统</div></li></ol><p class="muted" style="font-size:13px;margin:8px 0 0">本期未收：读了 834 条帖子，页面用了 53 条（主线 6 条、话题组 1 组、栏目 13 条、还值得看 16 条），其余 781 条没放进来（落选清单不公开，留给周趋势用）。80 个账号都读到了。另打开关注名单外的原帖和材料：谷歌官方账号 @NewsFromGoogle 关于封号的说明、OpenAI Codex Cloud 团队成员 yankatch 的补充、@ClaudeDevs 关于 Security 插件的原帖、@AnthropicAI 格密码论文说明、Dario Amodei 的《We Must Pace the Frontier, Part 2》与原帖、OpenRouter 官方花费统计原帖、Claude Projects 产品介绍与帮助中心、Dispatch 帮助页、Codex 云环境文档与 Browser 文档、Claude Security 文档与 GitHub Action 说明、Gemini Notebook API 官方文档、CIRG 声明、Anthropic formal-math 仓库、OpenAI《People must remain in control of the future》、乔木 UI 插件仓库、The Information 关于 Mark Chen 的报道（未打开付费全文）、AI Studio 积分领取页、TestingCatalog 关于 OpenClaw 的未确认报道页。另有对需补全文或只有链接的帖子已尝试打开：用 getPostsByIds 补读了 58 条疑似截断的帖子，其中 22 条补到了更长正文；范凯说AI 的 YouTube 讨论链接只记录地址、未看视频；小互所给官方文档已打开。testingcatalog 因关注名单显示名含竖线，accounts.json 里曾误写用户名为 ID，已用正确 ID 3980735590 补读，37 条帖子计入本期。</p></section>
 <section class="bxs"><details class="panel bx"><summary><h2 id="s1">话题 · 格密码结果与模型安全节奏</h2><span class="s">4 条</span></summary><div class="pb">
 <ul>

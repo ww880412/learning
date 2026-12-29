@@ -1514,6 +1514,57 @@ a.cat-row.card .fav-b {
 .intro-stats .st-doing b { color: var(--indigo); }
 .intro-stats .st-cinnabar b { color: var(--cinnabar); }
 
+/* 跨栏目专题：左侧导读，右侧沿用学习页状态。 */
+.page-intro.topic-intro { margin-bottom: 0; }
+.topic-intro h1, .topic-stage h2 { margin-top: var(--sp-2); }
+.topic-intro .prog { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.topic-intro .prog .bar { width: 100%; }
+.topic-jumps, .topic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.topic-jumps { padding: var(--sp-4) 0; }
+.topic-jumps a { color: var(--ink-2); }
+.topic-jumps span { font-family: var(--mono); color: var(--cinnabar); margin-right: var(--sp-2); }
+.topic-stage {
+  scroll-margin-top: var(--header-h);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr);
+  gap: 6%;
+  padding: var(--sp-6) 0;
+  border-top: 1px solid var(--rule-strong);
+  overflow-wrap: anywhere;
+}
+.topic-stage > * { min-width: 0; }
+.topic-stage h2, .topic-reading h3 {
+  font-family: var(--serif);
+  font-size: var(--fs-xl);
+  line-height: 1.35;
+  margin-bottom: var(--sp-2);
+}
+.topic-stage p { margin: 0; color: var(--ink-2); font-size: var(--fs-md); }
+.topic-stage ol { margin: 0; padding: 0; list-style: none; }
+.topic-reading + .topic-reading {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--sp-4);
+  margin-top: var(--sp-4);
+}
+.topic-reading h3 { margin: var(--sp-1) 0; font-size: var(--fs-lg); text-wrap: balance; }
+.topic-reading a { color: var(--ink); }
+.topic-reading a:hover, .topic-jumps a:hover { color: var(--cinnabar); }
+@media (max-width: 780px) {
+  .topic-intro .prog { width: 100%; }
+  .topic-stage { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-5) 0; }
+  .topic-jumps { justify-content: flex-start; }
+  .topic-stage h2 { font-size: var(--fs-lg); }
+  .topic-stage p { font-size: var(--fs-sm); }
+}
+
 /* 公开课参考清单条（独立于 5 门课程） */
 .catalog-ref-bar {
   display: flex;
@@ -2950,30 +3001,14 @@ document.addEventListener('DOMContentLoaded',function(){
     if(brand){var h=brand.getAttribute('href')||'';return h.replace(/index\.html$/,'');}
     return '';
   }
-  function defaultAtlas(){
-    return [
-      {title:'每日信号与参考',items:[
-        {name:'首页 · 今日',href:'index.html',meta:'今日与总目'},
-        {name:'每日汇总',href:'digest/index.html',meta:'早间合刊'},
-        {name:'X 简报',href:'x-brief/index.html',meta:'每日更新'},
-        {name:'X 海报',href:'x-posters/index.html',meta:'每日更新'},
-        {name:'产品灵感',href:'ph-inspo/index.html',meta:'PH 日榜'},
-        {name:'雷达',href:'radar/index.html',meta:'开源参考'}
-      ]},
-      {title:'长期精学',items:[
-        {name:'公开课',href:'courses/index.html',meta:'大学公开课'},
-        {name:'X 好文',href:'x-posts/index.html',meta:'长文精读'},
-        {name:'技术研究',href:'research/index.html',meta:'专题调研'},
-        {name:'微信公众号',href:'wechat/index.html',meta:'深度长文'},
-        {name:'视频',href:'video/index.html',meta:'讲座工作坊'},
-        {name:'最佳实践',href:'practices/index.html',meta:'提示词与工作流'}
-      ]},
-      {title:'索引与个人',items:[
-        {name:'概念卡',href:'glossary.html',meta:'跨栏目术语'},
-        {name:'DSH 插件',href:'dsh-plugins/index.html',meta:'市场盘点'},
-        {name:'收藏与同步设置',href:'favorites/index.html',meta:'个人索引'}
-      ]}
-    ];
+  function offlineAtlas(){
+    if(validAtlas(window.__ATLAS))return window.__ATLAS;
+    var el=document.getElementById('atlas-fallback');
+    if(el)try{
+      var groups=JSON.parse(el.textContent);
+      if(validAtlas(groups))return groups;
+    }catch(e){}
+    return [];
   }
   function validAtlas(groups){
     function hasText(s){return typeof s==='string'&&s.trim().length>0}
@@ -2990,7 +3025,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function ensureAtlas(){
     if(atlasDialog)return atlasDialog;
     var base=detectBase();
-    var groups=validAtlas(window.__ATLAS)?window.__ATLAS:defaultAtlas();
+    var groups=offlineAtlas();
     atlasDialog=document.createElement('dialog');
     atlasDialog.className='atlas-dialog';
     atlasDialog.setAttribute('aria-label','全站栏目目录索引');
@@ -3146,7 +3181,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash)setTimeout(go,0)});
 })();
 </script><script src="../assets/favorites.js" defer></script></head><body>
-<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html">王玮的学习库</a><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas>全站目录</button><button class="hdr-btn icon-only dm" onclick="__tt()" aria-label="切换深浅色"><svg class="i i-sun-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></svg></button></div></div></header>
+<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">王玮的学习库</span></a><nav class="primary-nav" aria-label="主导航"><a href="../index.html">今日</a><a href="../courses/index.html">公开课</a><a href="../x-posts/index.html">X 好文</a><a href="../digest/2026-12-30.html" class="is-active" aria-current="page">每日汇总</a><a href="../radar/index.html">雷达</a></nav><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas aria-label="打开全站栏目目录"><span>全站目录</span><kbd>/</kbd></button><button type="button" class="hdr-btn icon-only dm" data-theme-toggle onclick="__tt()" aria-label="切换深浅色" aria-pressed="false"><svg class="ic i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="ic i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></header><script type="application/json" id="atlas-fallback">[{"title":"每日信号与参考","items":[{"name":"首页 · 今日","href":"index.html","meta":""},{"name":"每日汇总","href":"digest/2026-12-30.html","meta":""},{"name":"X 简报","href":"x-brief/index.html","meta":""},{"name":"X 海报","href":"x-posters/index.html","meta":""},{"name":"产品灵感","href":"ph-inspo/index.html","meta":""},{"name":"雷达","href":"radar/index.html","meta":""}]},{"title":"长期精学","items":[{"name":"公开课","href":"courses/index.html","meta":""},{"name":"X 好文","href":"x-posts/index.html","meta":""},{"name":"技术研究","href":"research/index.html","meta":""},{"name":"微信公众号","href":"wechat/index.html","meta":""},{"name":"视频","href":"video/index.html","meta":""},{"name":"主动式与常驻 Agent","href":"topics/proactive-agents.html","meta":""},{"name":"最佳实践","href":"practices/index.html","meta":""}]},{"title":"索引与个人","items":[{"name":"概念卡","href":"glossary.html","meta":""},{"name":"Bots 与 Agent 工作台参考手册","href":"bots-reference/index.html","meta":""},{"name":"收藏与同步设置","href":"favorites/index.html","meta":""},{"name":"每日汇总归档","href":"digest/index.html","meta":""}]}]</script><nav class="mobile-dock" aria-label="手机主导航"><a class="dock-item" href="../index.html"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg><span>今日</span></a><a class="dock-item" href="../courses/index.html"><svg class="i i-graduation-cap ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><span>公开课</span></a><a class="dock-item is-active" href="../digest/2026-12-30.html" aria-current="page"><svg class="i i-calendar ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg><span>日更</span></a><button type="button" class="dock-item" data-open-atlas><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>全站</span></button></nav>
 <main><div class="crumb"><a href="../index.html">首页</a> / <a href="index.html">X 简报</a> / 2026-12-16（周三）</div><section class="sheet"><span class="kk">DAILY · 2026-12-16（周三） · 北京时间</span><h1>X 简报 · 12/16（周三）</h1><div class="kk" style="color:var(--ink2);margin-bottom:8px">今日主线</div><ol class="quick"><li><b>Claude Code 新增 /eval-builder（付费套餐公开测试）：用仓库历史 PR 里后来被修掉的 bug 评测 /code-review，看它抓住和漏掉了哪些已知 bug，再用来检验 REVIEW.md 规则改动有没有用（官方文档）</b>：<a href="https://x.com/shao__meng/status/2132664056989556895" target="_blank" rel="noopener">邵萌整理</a>、<a href="https://x.com/addyosmani/status/2132929517748642068" target="_blank" rel="noopener">addyo 引用</a>、<a href="https://code.claude.com/docs/en/eval-builder" target="_blank" rel="noopener">/eval-builder 文档</a>。文档把第一次运行分成三步：Claude 找出引入了 bug、后来又被修好的 PR 存成测试集；/code-review 按这些 PR 合并时的样子逐个审查；针对漏掉的 bug 往 REVIEW.md 加规则再跑一遍。结果给两个分数：Recall 是已知 bug 被抓住的比例，Noise 是审查正常 PR 时平均产生多少条评论。文档建议测规则前把测试集扩到至少 20 个引入过 bug 的 PR，正常 PR 也配同样多；达到 20 个后约三分之一留作最终检查，只给总分。它也能用 <code>/eval-builder classifier</code> 测 Approvals 分类器。<div class="qd">前提或争议：需要 Claude 订阅，建测试集和跑评测都计入用量；默认每个 PR 以 high 强度审查三遍，运行前会显示审查次数和费用上限，实际总额可能超过上限。分数针对本地 /code-review 命令，GitHub 上的托管 Code Review 服务会自己再审一遍，结果可能不同。REVIEW.md 要合并进默认分支才生效</div><div class="qd">为什么值得看：改审查规则以前只能凭感觉，现在能用自己仓库的真实 bug 回归。能抄的步骤：先攒至少 20 个历史 bug PR 加同样多的正常 PR；改规则前把评测跑两遍，量出同一运行之间的波动；加规则后再跑，只保留提升超过偶然波动的规则，并看噪音下降时消失的评论里有没有其实是真 bug 的</div></li><li><b>Grok Bot 官方账号 @bot 宣布用 code mode 把例行任务（routines）变成可重复执行的脚本，官方称例行任务速度变为两倍，复杂任务少用 30% token；同一天 Gorden Sun 说 Grok Bot API 做了破坏式更新、要重修流程，还加了不少限制（官方公告为官方自报；API 破坏式更新只有用户说法，未确认）</b>：<a href="https://x.com/testingcatalog/status/2132946005335097540" target="_blank" rel="noopener">TestingCatalog 回复里引用的 @bot 公告</a>、<a href="https://x.com/bot/status/2132945446033133958" target="_blank" rel="noopener">@bot 公告</a>、<a href="https://x.com/Gorden_Sun/status/2132861994122518699" target="_blank" rel="noopener">Gorden Sun</a>。Grok Bot 团队的 Sam Sokolin 随后解释，code mode 让 Grok Bot 能用程序调用工具、处理工具输出并保存有用的脚本（<a href="https://x.com/SamSokolin/status/2132946951477899355" target="_blank" rel="noopener">Sam Sokolin</a>）。<div class="qd">前提或争议：速度和 token 数字是官方自报，没有第三方测量；有用户在回复里指出，第一次运行要先花 token 写脚本，省 token 体现在之后的重复运行上。Gorden Sun 没有说明具体改了哪些接口、加了哪些限制，「算力不够」是他的猜测；我查了 Grok Bot 更新记录和相关报道，没有找到官方对这次 API 变更的说明</div><div class="qd">为什么值得看：例行简报、收件箱巡检这类每天重复同样步骤的任务，适合让它沉淀成脚本。如果工作台或流程接了 Grok Bot API，先核对接口有没有变，再决定是否要改</div></li><li><b>Codex 两项改动：OpenAI 的 Charlie Marsh 说 Codex 通过更聪明的预热，把新线程启动延迟降低约 75%，macOS 上从 3.34 秒降到 0.87 秒（厂商人员自报，steipete 转推）；TestingCatalog 说 Codex CLI 的会话现在会自动出现在 ChatGPT 桌面版里（媒体转述）</b>：<a href="https://x.com/steipete/status/2132983322712437069" target="_blank" rel="noopener">steipete 转推的 Charlie Marsh</a>、<a href="https://x.com/charliermarsh/status/2132941377189110236" target="_blank" rel="noopener">Charlie Marsh 原帖</a>、<a href="https://x.com/testingcatalog/status/2132858444004905380" target="_blank" rel="noopener">TestingCatalog</a>。<div class="qd">前提或争议：启动延迟指从在新线程里按回车到发出第一个模型请求的时间，数字是 macOS 上的官方测量；Charlie 在回复里补充，粘贴提示词后立刻回车这种来不及预热的情况，中位延迟也低了约 10%。CLI 会话同步到桌面版，TestingCatalog 没有说明从哪个版本开始、是否所有套餐都有</div><div class="qd">为什么值得看：CLI 和桌面版之间来回切换的团队，可以看 CLI 会话是否已经出现在桌面版；启动变快主要影响频繁开新线程的用法</div></li><li><b>牙医报告 DeepSeek-V4.1-Flash-1214 在「How can」等位置后会乱输出，给出临时规避办法：把 system prompt 加长到约 270 token，他称乱码率能从约 80% 降到接近 0；我查了 DeepSeek API 更新日志，截至发稿没有看到官方回应（作者自测）</b>：<a href="https://x.com/karminski3/status/2132969100859314280" target="_blank" rel="noopener">牙医</a>、<a href="https://api-docs.deepseek.com/zh-cn/updates/" target="_blank" rel="noopener">DeepSeek API 更新日志</a>。偷懒做法是把默认的「You are a helpful assistant.」改成重复很多个 very 的版本，他称这样能把乱码率从六七成降到 3% 左右。他还说调低 temperature 会更严重，用户只输入 Hi、温度设为 0 时他的实验 100% 触发；乱码后常接审核标注、<code>&lt;tool_call&gt;</code> 标签或伪造的拦截报错这类与上下文无关的内容。他统计 100 条问候语回复，58 条能自己恢复，27 条不太行，11 条彻底乱码。他说已在本地把根源定位到模型内部的具体位置，正在和 1017 对比。他在回复里补充，一般是直接用默认系统提示词调用 API 的用户才会复现这个问题（<a href="https://x.com/karminski3/status/2133000178995286201" target="_blank" rel="noopener">牙医回复</a>）。<div class="qd">前提或争议：以上数字都是作者自测。牙医当天早些时候还发过一张测试截图，说「好像我这边测试结果不太妙」，截图是一张按 QPS 和 Recall 排名的表，deepseek-v4.1-flash-1214 排在第 28 位（<a href="https://x.com/karminski3/status/2132649653250503042" target="_blank" rel="noopener">截图帖</a>）。Artificial Analysis 当天给 1214 的智能指数是 41，10 月版是 32（第三方评测，转述）</div><div class="qd">为什么值得看：如果工作台把 DeepSeek Flash 用在短问候、简单问答这类请求上，可以先检查输出里有没有乱码或伪造的审核报错，临时用加长系统提示词规避；根因和官方修复要等牙医的详细解析或 DeepSeek 的说明</div></li><li><b>Addy Osmani 发文讲自己怎么用 Claude Code 做应用，核心是挑一件觉得超出 Claude 能力的任务整件交给它，再给它自己验证结果的办法；邵萌整理了其中 10 条做法（作者经验）</b>：<a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener">Addy Osmani 原文</a>、<a href="https://x.com/shao__meng/status/2132747977936777219" target="_blank" rel="noopener">邵萌整理</a>。他以一个浏览器 3D 滑雪游戏为例：给游戏加上固定随机种子、可逐步推进的时钟和自动驾驶，Claude Code 不渲染画面也能玩，约一小时的游戏过程 10 秒跑完，36 次试玩发现两名角色一直按住上方向键就能赢。<div class="qd">前提或争议：这是个人 side project 的经验，作者说明团队里每个人的工作流略有不同。他提醒不要让 Claude Code 改动评判它的测试；云端 project 的 thread 不会应用仓库里的 hooks 和权限规则，必要的检查要放进 CI；审查超过三轮还在不断发现问题，就该停下来重新考虑做法</div><div class="qd">为什么值得看：能抄的几步：把应用做成 Agent 能自己运行、自己测量的样子，再用 /goal 设目标、由另一个模型检查是否达标；做审查的 subagent 几乎不给开发过程的背景，只把成品交给它找问题，再让别的 Agent 尝试推翻每个发现，只留能复现的；用 TLA+ 检查状态机，例子里找出了 36 次试玩都没发现的「庆祝动画中暂停再重开，成绩不保存」；让 Claude Code 把目标、决定及原因、失败的尝试和下一步写进 NOTES.md，弥补压缩后原因丢失</div></li><li><b>邵萌整理 Netflix 技术博客：Netflix 借鉴 Anthropic 的 Claude Sandbox，用 bubblewrap（Linux）和 seatbelt（macOS）给开发者自选的各种 AI Agent 加隔离，由沙箱外的中间人代理管控网络流量并附上 Agent 的唯一身份，策略可以集中下发（厂商博客，邵萌转述）</b>：<a href="https://x.com/shao__meng/status/2132654800026398936" target="_blank" rel="noopener">邵萌</a>、<a href="https://netflixtechblog.medium.com/isolating-observing-and-controlling-ai-agents-c8f6e4c505e7" target="_blank" rel="noopener">Netflix 技术博客</a>。默认层选操作系统原生隔离，让 Agent 继续在用户本机运行，完全独立的虚拟机留给高风险场景。Agent 在沙箱里拿不到有效凭证；策略可以把网络活动限制到单个 HTTP 方法、路径或 GraphQL mutation，甚至直接终止 Agent。落地时把沙箱接入各框架的启动流程并默认开启，例如 Netflix 分发 Claude Code 用的包装脚本被改成先启动沙箱。<div class="qd">前提或争议：部分工作流不兼容，比如需要 SSH 的任务默认拿不到密钥会失败，团队允许用户在受阻时退出沙箱并收集原因。策略管理上，先让各工作负载负责人审批「学习模式」生成的默认拒绝策略，结果多数人直接点批准；后来的 zone 提权机制也基本放弃，最后策略归属转到平台。框架自带的沙箱绑定特定框架，也没有和 Netflix 的认证授权系统集成</div><div class="qd">为什么值得看：企业工作台要管多种 Agent 时，可以参考三点：Agent 有唯一身份、活动全集群可观测、策略能集中执行；凭证留在沙箱外由代理附加；不要把网络策略的审批交给一线负责人，先记录真实行为再由平台统一收紧</div></li><li><b>范凯总结用 Gemini 4 Neon 和 GPT-6.3 Astra 双模型协作编程的分工：设计阶段 Neon 写初稿、Astra 审核、Neon 定稿；开发阶段 Astra 写代码，Neon 和 Astra 高推理档两路验收；他称这套组合来自 400 多次提交的密集开发（作者自报）</b>：<a href="https://x.com/fankaishuoai/status/2132725679171187102" target="_blank" rel="noopener">范凯</a>、<a href="https://x.com/fankaishuoai/status/2132798181926941064" target="_blank" rel="noopener">范凯补充</a>。他后来补充，一定要让 Astra 写代码、Neon 审核，不能倒过来：他一开始让 Neon 写、Astra 审，审了 11 轮才放行，代码越改越乱，最后删掉重写。<div class="qd">前提或争议：这是作者个人经验，没有对照实验。他认为 Astra 写代码不必上 xhigh 或 max，否则慢且代码臃肿；Astra 做审核或验收时要加一句「无阻塞 bug 即放行」，否则会一直抓无关紧要的边界条件。他还认为用 Codex 跑 Astra 写的代码防御性过强，改用 Pi Agent，并在回复里称自己测下来很多情况下 Pi 比 Codex 省 30% 到 60% token（作者自测）</div><div class="qd">为什么值得看：能抄的是分工原则，而不是具体模型：让擅长全局的模型定设计，让擅长细节的模型写代码和挑错，并给审查者写明放行标准，避免审查循环停不下来。他给出的无人值守版本是在 Paseo 里设架构师、程序员、验收三个角色，分阶段开发、逐阶段验收，最后合并、打 tag、写 release notes</div></li><li><b>邵萌整理 Anthropic FDE 团队成员的文章：企业 Agent 项目很少因为 Agent 本身难做而延期，更多卡在数据、访问权限和基础设施上，文章列出可上线所需的 7 项基础设施（厂商文章，邵萌转述）</b>：<a href="https://x.com/shao__meng/status/2133003873602457909" target="_blank" rel="noopener">邵萌</a>、<a href="https://claude.com/resources/articles/dont-let-infrastructure-slow-down-your-agent-build" target="_blank" rel="noopener">Anthropic 原文</a>、<a href="https://x.com/ambricken/status/2132880941995413784" target="_blank" rel="noopener">ambricken 原帖</a>。文章说询问了 15 位 FDE，其中 14 位说开工时所需基础设施还没就绪；有的项目等数据访问约五个月，有的等生产环境 MCP server 约两个月。7 项是：后端访问和容量、测试用例格式和数据入口、MCP 网关、Agent 运行环境、可观测平台、评测框架、Agent 发布流水线。<div class="qd">前提或争议：数字来自 Anthropic 内部对 FDE 的询问，不是外部调查。文章也说不必一次备齐：还在判断场景是否值得做时，可以先用模拟数据做原型，用几个真实用例验证价值后再决定平台建到什么程度</div><div class="qd">为什么值得看：做企业级工作台时可以把 7 项当作开工清单，第一周就分别申请：工作流数据的只读访问、各系统 API 和速率限制、约定好的用例格式和专家先写的 5 个用例、评测与生产分开身份和路由的 MCP 网关、沙箱运行环境、运行记录的存储和保存期限，以及写成文字的安全、隐私和审计要求。可借鉴的细节：评测时藏起处理结果，避免 Agent 查到答案；新版本先跑回归评测，达到事先认可的门槛才晋级</div></li></ol><p class="muted" style="font-size:13px;margin:8px 0 0">本期未收：读了 1085 条关注名单帖子；页面用了 73 条（主线 8 条、话题组 2 组、栏目 18 条、还值得看 18 条），其余 1012 条没放进来（落选清单不公开，留给周趋势用）。80 个账号都读到了，没有读取失败的账号。另有 3 条「已尝试打开」仍读不到上下文的帖子（@levelsio 和 @servasyy_ai 各一条回复、@hwchase17 一条引用，被回复或被引用的原帖查询返回不存在）。另打开的材料和页面：[/eval-builder 文档](https://code.claude.com/docs/en/eval-builder)、[DeepSeek API 更新日志](https://api-docs.deepseek.com/zh-cn/updates/)、[Netflix 技术博客](https://netflixtechblog.medium.com/isolating-observing-and-controlling-ai-agents-c8f6e4c505e7)、[Anthropic 企业 Agent 基础设施文章](https://claude.com/resources/articles/dont-let-infrastructure-slow-down-your-agent-build)、[LangChain 持久 Agent 博客](https://www.langchain.com/blog/how-we-rebuilt-langsmith-chat-into-a-persistent-agent)。窗口为 2026-12-15T01:25:15Z 至 2026-12-16T01:22:52Z。</p></section>
 <section class="bxs"><p class="tip"><svg class="i i-lightbulb" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg> 审查规则、AGENTS.md 这类「写给 Agent 的规则」正在变成可以回归测试的对象：/eval-builder 用历史 bug 测 REVIEW.md，思路也可以搬到工作台自己的规则文件上。</p>
 

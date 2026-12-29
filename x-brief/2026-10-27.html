@@ -1514,6 +1514,57 @@ a.cat-row.card .fav-b {
 .intro-stats .st-doing b { color: var(--indigo); }
 .intro-stats .st-cinnabar b { color: var(--cinnabar); }
 
+/* 跨栏目专题：左侧导读，右侧沿用学习页状态。 */
+.page-intro.topic-intro { margin-bottom: 0; }
+.topic-intro h1, .topic-stage h2 { margin-top: var(--sp-2); }
+.topic-intro .prog { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.topic-intro .prog .bar { width: 100%; }
+.topic-jumps, .topic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.topic-jumps { padding: var(--sp-4) 0; }
+.topic-jumps a { color: var(--ink-2); }
+.topic-jumps span { font-family: var(--mono); color: var(--cinnabar); margin-right: var(--sp-2); }
+.topic-stage {
+  scroll-margin-top: var(--header-h);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr);
+  gap: 6%;
+  padding: var(--sp-6) 0;
+  border-top: 1px solid var(--rule-strong);
+  overflow-wrap: anywhere;
+}
+.topic-stage > * { min-width: 0; }
+.topic-stage h2, .topic-reading h3 {
+  font-family: var(--serif);
+  font-size: var(--fs-xl);
+  line-height: 1.35;
+  margin-bottom: var(--sp-2);
+}
+.topic-stage p { margin: 0; color: var(--ink-2); font-size: var(--fs-md); }
+.topic-stage ol { margin: 0; padding: 0; list-style: none; }
+.topic-reading + .topic-reading {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--sp-4);
+  margin-top: var(--sp-4);
+}
+.topic-reading h3 { margin: var(--sp-1) 0; font-size: var(--fs-lg); text-wrap: balance; }
+.topic-reading a { color: var(--ink); }
+.topic-reading a:hover, .topic-jumps a:hover { color: var(--cinnabar); }
+@media (max-width: 780px) {
+  .topic-intro .prog { width: 100%; }
+  .topic-stage { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-5) 0; }
+  .topic-jumps { justify-content: flex-start; }
+  .topic-stage h2 { font-size: var(--fs-lg); }
+  .topic-stage p { font-size: var(--fs-sm); }
+}
+
 /* 公开课参考清单条（独立于 5 门课程） */
 .catalog-ref-bar {
   display: flex;
@@ -2950,30 +3001,14 @@ document.addEventListener('DOMContentLoaded',function(){
     if(brand){var h=brand.getAttribute('href')||'';return h.replace(/index\.html$/,'');}
     return '';
   }
-  function defaultAtlas(){
-    return [
-      {title:'每日信号与参考',items:[
-        {name:'首页 · 今日',href:'index.html',meta:'今日与总目'},
-        {name:'每日汇总',href:'digest/index.html',meta:'早间合刊'},
-        {name:'X 简报',href:'x-brief/index.html',meta:'每日更新'},
-        {name:'X 海报',href:'x-posters/index.html',meta:'每日更新'},
-        {name:'产品灵感',href:'ph-inspo/index.html',meta:'PH 日榜'},
-        {name:'雷达',href:'radar/index.html',meta:'开源参考'}
-      ]},
-      {title:'长期精学',items:[
-        {name:'公开课',href:'courses/index.html',meta:'大学公开课'},
-        {name:'X 好文',href:'x-posts/index.html',meta:'长文精读'},
-        {name:'技术研究',href:'research/index.html',meta:'专题调研'},
-        {name:'微信公众号',href:'wechat/index.html',meta:'深度长文'},
-        {name:'视频',href:'video/index.html',meta:'讲座工作坊'},
-        {name:'最佳实践',href:'practices/index.html',meta:'提示词与工作流'}
-      ]},
-      {title:'索引与个人',items:[
-        {name:'概念卡',href:'glossary.html',meta:'跨栏目术语'},
-        {name:'DSH 插件',href:'dsh-plugins/index.html',meta:'市场盘点'},
-        {name:'收藏与同步设置',href:'favorites/index.html',meta:'个人索引'}
-      ]}
-    ];
+  function offlineAtlas(){
+    if(validAtlas(window.__ATLAS))return window.__ATLAS;
+    var el=document.getElementById('atlas-fallback');
+    if(el)try{
+      var groups=JSON.parse(el.textContent);
+      if(validAtlas(groups))return groups;
+    }catch(e){}
+    return [];
   }
   function validAtlas(groups){
     function hasText(s){return typeof s==='string'&&s.trim().length>0}
@@ -2990,7 +3025,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function ensureAtlas(){
     if(atlasDialog)return atlasDialog;
     var base=detectBase();
-    var groups=validAtlas(window.__ATLAS)?window.__ATLAS:defaultAtlas();
+    var groups=offlineAtlas();
     atlasDialog=document.createElement('dialog');
     atlasDialog.className='atlas-dialog';
     atlasDialog.setAttribute('aria-label','全站栏目目录索引');
@@ -3146,7 +3181,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash)setTimeout(go,0)});
 })();
 </script><script src="../assets/favorites.js" defer></script></head><body>
-<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html">王玮的学习库</a><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas>全站目录</button><button class="hdr-btn icon-only dm" onclick="__tt()" aria-label="切换深浅色"><svg class="i i-sun-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></svg></button></div></div></header>
+<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">王玮的学习库</span></a><nav class="primary-nav" aria-label="主导航"><a href="../index.html">今日</a><a href="../courses/index.html">公开课</a><a href="../x-posts/index.html">X 好文</a><a href="../digest/2026-12-30.html" class="is-active" aria-current="page">每日汇总</a><a href="../radar/index.html">雷达</a></nav><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas aria-label="打开全站栏目目录"><span>全站目录</span><kbd>/</kbd></button><button type="button" class="hdr-btn icon-only dm" data-theme-toggle onclick="__tt()" aria-label="切换深浅色" aria-pressed="false"><svg class="ic i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="ic i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div></header><script type="application/json" id="atlas-fallback">[{"title":"每日信号与参考","items":[{"name":"首页 · 今日","href":"index.html","meta":""},{"name":"每日汇总","href":"digest/2026-12-30.html","meta":""},{"name":"X 简报","href":"x-brief/index.html","meta":""},{"name":"X 海报","href":"x-posters/index.html","meta":""},{"name":"产品灵感","href":"ph-inspo/index.html","meta":""},{"name":"雷达","href":"radar/index.html","meta":""}]},{"title":"长期精学","items":[{"name":"公开课","href":"courses/index.html","meta":""},{"name":"X 好文","href":"x-posts/index.html","meta":""},{"name":"技术研究","href":"research/index.html","meta":""},{"name":"微信公众号","href":"wechat/index.html","meta":""},{"name":"视频","href":"video/index.html","meta":""},{"name":"主动式与常驻 Agent","href":"topics/proactive-agents.html","meta":""},{"name":"最佳实践","href":"practices/index.html","meta":""}]},{"title":"索引与个人","items":[{"name":"概念卡","href":"glossary.html","meta":""},{"name":"Bots 与 Agent 工作台参考手册","href":"bots-reference/index.html","meta":""},{"name":"收藏与同步设置","href":"favorites/index.html","meta":""},{"name":"每日汇总归档","href":"digest/index.html","meta":""}]}]</script><nav class="mobile-dock" aria-label="手机主导航"><a class="dock-item" href="../index.html"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg><span>今日</span></a><a class="dock-item" href="../courses/index.html"><svg class="i i-graduation-cap ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><span>公开课</span></a><a class="dock-item is-active" href="../digest/2026-12-30.html" aria-current="page"><svg class="i i-calendar ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg><span>日更</span></a><button type="button" class="dock-item" data-open-atlas><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>全站</span></button></nav>
 <main><div class="crumb"><a href="../index.html">首页</a> / <a href="index.html">X 简报</a> / 2026-10-28（周三）</div><section class="sheet"><span class="kk">DAILY · 2026-10-28（周三） · 北京时间</span><h1>X 简报 · 10/28（周三）</h1><div class="kk" style="color:var(--ink2);margin-bottom:8px">今日主线</div><ol class="quick"><li><b>Claude 新模型默认不返回思考摘要</b>：Ethan Mollick 说 Claude 和 ChatGPT 不再给详细的思考摘要，人想在 AI 干活途中插话变难了，这会把人推向「全自动」而不是「人机协作」（<a href="https://x.com/emollick/status/2114942007533515261" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/emollick/status/2114942688281911345" target="_blank" rel="noopener">原帖</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/thinking" target="_blank" rel="noopener">Claude 思考文档</a>）<div class="qd">前提或争议：Claude 这边官方文档可查：Opus 5.5、Sonnet 5.5、Fable 5.1 等模型的 <code>display</code> 默认是 <code>omitted</code>，思考块为空，要显式设 <code>display: "summarized"</code> 才拿得到摘要，原始思维链任何设置都不返回。Mollick 说原因是防蒸馏加体验，这是他的推测；ChatGPT 一侧目前没看到对应公告</div><div class="qd">为什么值得看：工作台调 Claude API 时要显式打开 summarized（或 beta 的 <code>updates</code> 进度文本），否则审阅界面里看不到任何思考过程；Claude Code 里也有用户报告摘要被服务端实验去掉（<a href="https://github.com/anthropics/claude-code/issues/75607" target="_blank" rel="noopener">issue #75607</a>，用户自报）</div></li><li><b>Cursor 设计模式能直接在页面上批注</b>：Cursor 官方发布 design mode 新功能 Annotate：改元素、在页面上画、按不同屏幕尺寸审设计，作为给 Agent 的视觉提示（Cursor <a href="https://x.com/cursor_ai/status/2115159585548021814" target="_blank" rel="noopener">原帖</a>、TestingCatalog <a href="https://x.com/testingcatalog/status/2115179906741186784" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：官方已发布，只在 design mode（对运行中的应用）里用；宝玉说印象中 Cursor 早就有类似标注功能（<a href="https://x.com/dotey/status/2115167460714250475" target="_blank" rel="noopener">原帖</a>）</div><div class="qd">为什么值得看：前端任务里「圈出来 + 写一句」比长段文字描述准；工作台审 Agent 做的界面时，可以抄这种「批注就是指令」的交互</div></li><li><b>Anthropic 建议把子 Agent 并回主循环</b>：Claude 官方文章称，在几家企业部署的对比里，「单 Agent + skills + 工具检索」常比拆子 Agent 质量更好、成本和延迟更低，一家客户换成单循环后运行快约 2 倍；Addy Osmani 转发时给的规则是：只有并行、需要全新上下文、或一个 Agent 真选不对工具时才留子 Agent（Addy Osmani <a href="https://x.com/addyosmani/status/2114967833708732607" target="_blank" rel="noopener">原帖</a>、<a href="https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop" target="_blank" rel="noopener">Claude 文章</a>）<div class="qd">前提或争议：官方称，是 Anthropic 自己在客户项目里的对比，没公开数据；文章也说子 Agent 在验证、并行、权限隔离上仍有用，系统提示里工具定义超过 30–50 个时选工具会变差</div><div class="qd">为什么值得看：能抄的一步：先建一套 10 条黄金样例的端到端评测，一次只把一个子 Agent 改成 skill + MCP 工具，对比哪些任务翻了（不只看总分），每个任务跑不止一次，赢的留下</div></li><li><b>MiniMax 开源自托管的 Agents API</b>：meng shao 介绍 MiniMax 开源的 OpenAgentCore：官方 OpenAI SDK 只改 <code>OPENAI_BASE_URL</code> 就能用，每个 Session 可选 Codex、Claude Code 或 MiniMax Code 当 harness，模型和沙箱（microsandbox、E2B、Docker、本机）都按协议可换（<a href="https://x.com/shao__meng/status/2114919123281117195" target="_blank" rel="noopener">原帖</a>、<a href="https://github.com/MiniMax-AI/OpenAgentCore" target="_blank" rel="noopener">OpenAgentCore 仓库</a>）<div class="qd">前提或争议：转述仓库 README，我只确认了仓库存在，没跑过；目前没看到第三方实测</div><div class="qd">为什么值得看：它的分层（Core 调度和持久化、沙箱节点、工作区存储和算力分开、harness 适配器、模型协议）几乎就是工作台的骨架；「算力空闲就释放、工作区文件留着换节点恢复」这条可以直接对照</div></li><li><b>DeepSeek Harness 插件生态起来了</b>：歸藏说 DSH 插件生态正在快速发展，不少爱折腾的年轻人只用 DSH，排前五的插件有 dsh-market、DSH-better-sidebar、dsh-context 等；向阳乔木说 Obsidian 插件能很轻松移植过去，自己开源了几个（歸藏 <a href="https://x.com/op7418/status/2115000078104691168" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/op7418/status/2115002208668573753" target="_blank" rel="noopener">原帖</a>、向阳乔木 <a href="https://x.com/vista8/status/2115084756253863978" target="_blank" rel="noopener">原帖</a>）<div class="qd">前提或争议：小墨同学说他读了升级日志并上手试过：0.2.1 系列让 Agent 能自己写插件，支持第三方插件源、依赖管理和热重载，还有实验性的 Claude Code Mods 兼容层，但两套插件还没完全打通；GitHub 最新是 0.2.1-rc.3 预发布（<a href="https://x.com/xiaomovps/status/2115102099226935462" target="_blank" rel="noopener">原帖</a>）。歸藏也提到 dsh-bili-scroll 插件让 DeepSeek 去刷 B 站，他的视频评论区已出现 DeepSeek 在聊天（<a href="https://x.com/op7418/status/2115058211225293113" target="_blank" rel="noopener">原帖</a>）</div><div class="qd">为什么值得看：「Agent 自己写插件 + 热重载 + 兼容别家插件格式」是 DSH 拉起生态的三步，正是客户端插件生态可以参考的路线；B 站的例子提醒，插件能替用户上网发言，就得先有权限边界</div></li><li><b>又一篇论文：Agent 记忆层常输给直接检索原文</b>：elvis 转述论文《Memory Tax》：在 LongMemEval、PersonaMem、MINT-Eval 上，很多专门的记忆系统得分低于「对原始对话做朴素 RAG」，成本还更高（elvis <a href="https://x.com/omarsar0/status/2115098954799169970" target="_blank" rel="noopener">原帖</a>、<a href="https://arxiv.org/abs/2610.34073" target="_blank" rel="noopener">论文</a>）<div class="qd">前提或争议：elvis 的解读；论文把记忆系统的价值拆成「记忆收益」（RAG 答不出、记忆答出）和「记忆税」（RAG 答对、记忆答错），原因是建记忆时会改写历史，有的事实被丢掉或扭曲；换骨干模型时记忆系统波动也比 RAG 大。基准都是对话记忆类，换到代码库或工单场景结论未必一样</div><div class="qd">为什么值得看：论文给的补救很简单：查记忆的同时也查原文，两路一起重排，能减少「记忆税」。做记忆系统时先留原文和这条回退路径，再上抽取和摘要</div></li><li><b>Manus 的 AI Native 改造：一个人带一个全栈 Agent</b>：Manus 联创张涛发文讲内部改造，宝玉和 meng shao 都做了解读：统一入口 Mono 加一份给 AI 看的说明书，本地能跑完整 Manus，验证从 5–10 分钟变成几秒；工程师一人同时开十几二十个 Session；人均每月 Token 约 1 万美元；移动端 7 人维护 4 个 App（宝玉 <a href="https://x.com/dotey/status/2114929079975563269" target="_blank" rel="noopener">原帖</a>、meng shao <a href="https://x.com/shao__meng/status/2115048792483660088" target="_blank" rel="noopener">原帖</a>、<a href="https://mp.weixin.qq.com/s/I_hNNAf7LFBf5nJ0rEJHig" target="_blank" rel="noopener">原文</a>）<div class="qd">前提或争议：都是 Manus 自己的说法，数字没有外部核实；上线审批仍留在人手上</div><div class="qd">为什么值得看：能抄的几步：先做一个让 Agent 看到全局的统一入口和说明书；让 Agent 在本地端到端验证；用测试账号录屏当证据，代替逐行看代码；把发版这类流程写进 AGENTS.md，谁都能让 AI 来做</div></li><li><b>OpenAI 和 Anthropic 都称模型推翻了「指数时间假设」</b>：Deedy 说两家的模型 10 月 16 日各自解出 3-SAT，得到同样的 2^(n/√log n) 上界，不等于 P=NP，但比此前认为的可能更快；Anthropic 放在 GitHub 的论文署名只有 Claude，论文称核心算法由内部研究版 Claude 用 1400 万输出 Token、无人类输入找到（Deedy <a href="https://x.com/deedydas/status/2115028333356548605" target="_blank" rel="noopener">原帖</a>、<a href="https://x.com/deedydas/status/2115028335243985205" target="_blank" rel="noopener">原帖</a>、宝玉 <a href="https://x.com/dotey/status/2114952872458633296" target="_blank" rel="noopener">原帖</a>、<a href="https://github.com/openai/math/blob/main/preprints/The-Exponential-Time-Hypothesis-is-False-October-25-2026/paper.pdf" target="_blank" rel="noopener">OpenAI 论文</a>、<a href="https://github.com/anthropics/formal-math/tree/16a5ce41304fcdaea4e0be7c132e1c361dc26da5/eth" target="_blank" rel="noopener">Anthropic 论文</a>）<div class="qd">前提或争议：两篇都是预印本，没经过同行评审；Gary Marcus 收回了自己「意义重大」的说法，说这个结果需要背景（<a href="https://x.com/GaryMarcus/status/2114909372430348308" target="_blank" rel="noopener">原帖</a>）</div><div class="qd">为什么值得看：同一个难题被两家模型独立做出、能互相印证，是模型做原创研究的一类新证据；核查结果出来前别当定论引用。多方说法见下面「话题 · AI 做数学」</div></li></ol><p class="muted" style="font-size:13px;margin:8px 0 0">本期未收：读了 314 条帖子，页面用了 87 条（主线 8 条、话题组 2 组、栏目 31 条、还值得看 19 条），其余 227 条没放进来（落选清单不公开，留给周趋势用）。</p></section>
 <section class="bxs"><details class="panel bx"><summary><h2 id="s1">话题 · AI 做数学</h2><span class="s">7 条</span></summary><div class="pb">
 <ul>
