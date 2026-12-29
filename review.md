@@ -122,3 +122,4 @@
 | Addy Osmani Addy Osmani：Agent 替你干活时，怎样保住自己的批判性思维 | — | — | 2026-11-03 | — | — | — | — | — |
 | W11 Proactive Agents——Agent 何时该自己出手 | — | — | 2026-12-07 | — | — | — | — | — |
 | RonnyHe RonnyHe：从黎曼猜想到 Always-on Universal Agent | — | — | 2026-12-28 | — | — | — | — | — |
+| 我喜欢秋天 我喜欢秋天：深入理解 Claude Projects，告别多 session 对话时代 | — | — | 2026-12-30 | — | — | — | — | — |
