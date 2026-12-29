@@ -14,7 +14,7 @@ import { renderPractices } from './lib/render/practices.mjs';
 import { renderConcepts } from './lib/render/concepts.mjs';
 import { renderPh } from './lib/render/ph.mjs';
 import { renderDsh } from './lib/render/dsh.mjs';
-import { readRadarPick, renderRadar } from './lib/render/radar.mjs';
+import { radarWeeks, readRadarPick, renderRadar } from './lib/render/radar.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 
@@ -65,7 +65,8 @@ stage('data/review.json', reviewJson);
 renderAtlas(view, catalog, state.stateOf, directory);
 renderDigests(view, DG);
 const XR = createCrossRefs(PHI, RADAR, DG);
-const rdPick = readRadarPick(ROOT);
+const weeks = radarWeeks(ROOT);
+const rdPick = readRadarPick(ROOT, weeks);
 renderHome(view, catalog, state, { ...directory, rdPick });
 renderColumns(view, catalog, state);
 renderPractices(view, practices, practiceCards, practiceLink);
@@ -73,7 +74,7 @@ renderConcepts(view, catalog, state.pages);
 renderFavorites(view);
 renderPh(view, PHI, XR);
 if (DSH) renderDsh(view, DSH, dshVerified);
-if (RADAR) renderRadar(view, RADAR, XR, rdPick);
+if (RADAR) renderRadar(view, RADAR, XR, rdPick, weeks);
 stage('review.md', renderReview({ review: state.review, itemById: catalog.itemById }));
 
 // 所有页面都渲染成功后，才清理过期汇总并写入变更。
