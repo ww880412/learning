@@ -3,10 +3,6 @@
 :root{--paper:#f6f7f9;--sheet:#fff;--card:#fff;--ink:#111827;--ink2:#4b5563;--meta:#6b7280;--hair:#e5e7eb;--hair2:#eef0f3;--blue:#2563eb;--blue-soft:#eff4ff;--red:#dc2626;--red-soft:#fef2f2;--green:#16a34a;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--purple:#7c3aed;--purple-soft:#f5f3ff;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:var(--font);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r-lg:12px;--r-sm:8px;--grad:none;color-scheme:light}
 *{box-sizing:border-box}html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 var(--font);-webkit-font-smoothing:antialiased}
 a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
-.top{position:sticky;top:0;background:rgba(242,244,247,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--hair);z-index:5}
-.top .in{max-width:980px;margin:0 auto;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.brand{font-weight:800;color:var(--ink)}.brand i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--blue);color:#fff;margin-right:8px}
-.top nav{display:flex;gap:6px;flex-wrap:wrap;font-size:14px}.top nav a{padding:4px 10px;border-radius:99px;color:var(--ink2)}.top nav a.on{background:var(--blue-soft);color:var(--blue);font-weight:700}
 main{max-width:980px;margin:0 auto;padding:22px 20px 60px}
 .sheet{background:var(--sheet);border-radius:var(--r-lg);padding:24px 26px;box-shadow:0 1px 0 var(--hair),0 18px 40px -26px rgba(22,32,44,.28);margin-bottom:18px}
 .kk{font:700 13px var(--mono);color:var(--blue);letter-spacing:.04em}
@@ -2979,11 +2975,22 @@ document.addEventListener('DOMContentLoaded',function(){
       ]}
     ];
   }
+  function validAtlas(groups){
+    function hasText(s){return typeof s==='string'&&s.trim().length>0}
+    function validItem(it){
+      // 只拼接站内相对路径，兼容旧目录中没有关键词的条目。
+      return it&&hasText(it.name)&&hasText(it.href)&&/^[\w-]/.test(it.href)&&!/:|\\/.test(it.href)&&
+        typeof it.meta==='string'&&(it.kw===undefined||typeof it.kw==='string');
+    }
+    return Array.isArray(groups)&&groups.length>0&&groups.every(function(g){
+      return g&&hasText(g.title)&&Array.isArray(g.items)&&g.items.length>0&&g.items.every(validItem);
+    });
+  }
   var atlasDialog=null;
   function ensureAtlas(){
     if(atlasDialog)return atlasDialog;
     var base=detectBase();
-    var groups=(Array.isArray(window.__ATLAS)&&window.__ATLAS.length)?window.__ATLAS:defaultAtlas();
+    var groups=validAtlas(window.__ATLAS)?window.__ATLAS:defaultAtlas();
     atlasDialog=document.createElement('dialog');
     atlasDialog.className='atlas-dialog';
     atlasDialog.setAttribute('aria-label','全站栏目目录索引');
@@ -3024,7 +3031,19 @@ document.addEventListener('DOMContentLoaded',function(){
         body.appendChild(empty);
       }
     }
+    // 首次打开先显示旧页数据或默认目录。请求期间仍可筛选，失败就保留原内容。
+    async function refreshAtlas(){
+      try{
+        var response=await fetch(base+'data/atlas.json',{cache:'no-cache'});
+        if(!response.ok)return;
+        var data=await response.json();
+        if(!validAtlas(data))return;
+        groups=data;
+        render(input.value);
+      }catch(e){ /* 离线、旧浏览器或 JSON 解析失败 */ }
+    }
     render('');
+    refreshAtlas();
     input.addEventListener('input',function(){render(input.value)});
     atlasDialog.querySelector('[data-atlas-close]').addEventListener('click',function(){atlasDialog.close()});
     atlasDialog.addEventListener('click',function(e){if(e.target===atlasDialog)atlasDialog.close()});
@@ -3127,7 +3146,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash)setTimeout(go,0)});
 })();
 </script><script src="../assets/favorites.js" defer></script></head><body>
-<header class="top"><div class="in"><a class="brand" href="../index.html"><i><svg class="i i-book-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></svg></i>王玮的学习库</a><nav><a href="../index.html" class="">首页</a><a href="../favorites/index.html" class="">收藏</a><a href="../courses/index.html" class="s1">公开课</a><a href="../x-posts/index.html" class="">X 好文</a><a href="../research/index.html" class="">技术研究</a><a href="../wechat/index.html" class="">微信公众号</a><a href="../video/index.html" class="">视频</a><a href="../glossary.html" class="">概念卡</a><a href="../x-brief/index.html" class="on s2">X 简报</a><a href="../x-posters/index.html" class="">X 海报</a><a href="../ph-inspo/index.html" class="">产品灵感</a><a href="../radar/index.html" class="">雷达</a><a href="../dsh-plugins/index.html" class="">DSH 插件</a></nav><button class="dm" onclick="__tt()" aria-label="切换深色模式"><svg class="i i-sun-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></svg></button></div></header>
+<header class="site-header top"><div class="header-inner"><a class="brand" href="../index.html">王玮的学习库</a><div class="header-actions"><button type="button" class="hdr-btn" data-open-atlas>全站目录</button><button class="hdr-btn icon-only dm" onclick="__tt()" aria-label="切换深浅色"><svg class="i i-sun-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></svg></button></div></div></header>
 <main><div class="crumb"><a href="../index.html">首页</a> / <a href="index.html">X 简报</a> / 2026-10-26（周一）</div><section class="sheet"><span class="kk">DAILY · 2026-10-26（周一） · 北京时间</span><h1>X 简报 · 10/26（周一）</h1><div class="kk" style="color:var(--ink2);margin-bottom:8px">今日主线</div><ol class="quick"><li><b>有人踩到 Grok Bot 定时任务漏跑</b>：小墨踩过三个坑：云电脑回滚、多 Bot 共用一台机器、定时任务延迟或漏跑；建议每天备份到私有仓库，并定期看运行记录（小墨同学 <a href="https://x.com/xiaomovps/status/2114229204309164262" target="_blank" rel="noopener">原帖</a>）</li><li><b>「已停止」不等于真停了</b>：yibie 转述一起事故：界面显示已停止，下单服务还在跑；问题在 harness 没区分执行成功和失败（yibie <a href="https://x.com/yibie/status/2114173347311571114" target="_blank" rel="noopener">原帖</a>）</li><li><b>Agent 的长期状态放模型外</b>：一个让 LLM 打《文明 4》的开源 mod，用笔记文件当记忆、JSON 当接口、一条命令做全部动作，作者认为这是值得抄的结构（yibie <a href="https://x.com/yibie/status/2114239109665546464" target="_blank" rel="noopener">原帖</a>）</li><li><b>Tailscale SSH 风险（前提多）</b>：<a href="https://tailworm.com/" target="_blank" rel="noopener">Tailworm 报告</a>称已沦陷且开了 SSH 转发的设备可借此提权到 root；不是公网 RCE。Tailscale 工程 VP 已回应在修、不建议所有人关 SSH，但还没发公告和 CVE；自查：关 SSH 转发、收紧 ACL（<a href="https://x.com/xiaomovps/status/2114521890102604104" target="_blank" rel="noopener">原帖 1</a>、<a href="https://x.com/wquguru/status/2114385183545905488" target="_blank" rel="noopener">原帖 2</a>） <a class="xref" href="../x-posters/2026-10-26/index.html#p6">另见：X 海报 #6</a></li><li><b>elvis：CLI 已不是用 Agent 的最佳界面</b>：CLI 重度用户 elvis 也承认，App 类界面更方便管多 Agent；宝玉、小墨分享了手机上走完开发的链路（elvis <a href="https://x.com/omarsar0/status/2114489246434173180" target="_blank" rel="noopener">原帖</a>）</li></ol><p class="muted" style="font-size:13px;margin:8px 0 0">本期未收：读了 85 条帖子，页面收了 16 条，其余 69 条没放进来（落选清单不公开，留给周趋势用）。</p></section>
 <section class="bxs"><details class="panel bx"><summary><h2 id="s1">Agent 与编程</h2><span class="s">4 条</span></summary><div class="pb">
 <ul>
