@@ -27,7 +27,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'learning-publish-'));
 function seed(dir) {
   fs.mkdirSync(dir, { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'build.mjs'), path.join(dir, 'build.mjs'));
-  for (const d of ['assets', 'data', 'scripts']) fs.cpSync(path.join(ROOT, d), path.join(dir, d), { recursive: true });
+  for (const d of ['assets', 'data', 'scripts', 'lib']) fs.cpSync(path.join(ROOT, d), path.join(dir, d), { recursive: true });
 }
 const breakData = dir => fs.writeFileSync(path.join(dir, 'data', 'concepts.json'), '[{"id":');
 try {
