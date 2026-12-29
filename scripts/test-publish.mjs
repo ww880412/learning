@@ -42,6 +42,8 @@ try {
     const r2 = run('bash', [path.join(dir, 'scripts/rebuild-home.sh')], { env: { ...process.env, LEARNING_ROOT: dir } });
     assert.notEqual(r2.status, 0, '缺 build.mjs 时应非零退出'); assert.match(r2.stderr, /没有 build\.mjs/);
     const ok = path.join(tmp, 'rh-ok'); seed(ok);
+    // 这个最小站点不复制学习页，不能引用真实专题的学习页。
+    fs.writeFileSync(path.join(ok, 'data/topics.json'), '[]');
     const r3 = run('bash', [path.join(ok, 'scripts/rebuild-home.sh')], { env: { ...process.env, LEARNING_ROOT: ok } });
     assert.equal(r3.status, 0, r3.stderr); assert.match(r3.stdout, /rebuilt learning homepage/);
   }
@@ -53,6 +55,11 @@ try {
     // 重试前会按发布路径 stash，模拟站点已有的首页和汇总页。
     fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(work, 'index.html'));
     fs.cpSync(path.join(ROOT, 'digest'), path.join(work, 'digest'), { recursive: true });
+    // 静态参考页无法从 data/ 重建，保留它们以验证旧地址和全站目录。
+    for (const dir of ['dsh-plugins', 'bots-reference']) {
+      fs.mkdirSync(path.join(work, dir));
+      fs.copyFileSync(path.join(ROOT, dir, 'index.html'), path.join(work, dir, 'index.html'));
+    }
     // 发布入口会校验所有本地公开学习页。只复制清单里的页面，不复制海报等大文件。
     const { items } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/items.json'), 'utf8'));
     for (const { href } of items) {

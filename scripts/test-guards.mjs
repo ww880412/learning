@@ -11,6 +11,9 @@ import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { renderPh } from '../lib/render/ph.mjs';
+import { esc } from '../lib/shell.mjs';
+import { lessonPath, siteFile } from './lesson-paths.mjs';
 import { createLearningState } from '../lib/state.mjs';
 import { createCrossRefs } from '../lib/render/shared.mjs';
 const require = createRequire(import.meta.url);
@@ -84,7 +87,7 @@ function snapshot(dir) {
   walk(dir);
   return out;
 }
-function sandbox() {
+function sandbox({ withTopics = true } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'learning-guard-'));
   fs.copyFileSync(path.join(ROOT, 'build.mjs'), path.join(dir, 'build.mjs'));
   fs.cpSync(path.join(ROOT, 'lib'), path.join(dir, 'lib'), { recursive: true });
@@ -94,6 +97,18 @@ function sandbox() {
   }
   fs.cpSync(path.join(ROOT, 'assets'), path.join(dir, 'assets'), { recursive: true });
   fs.cpSync(path.join(ROOT, 'data'), path.join(dir, 'data'), { recursive: true });
+  // 只为专题实际引用的公开页建占位文件，保持 pageReady 的判断与主站一致。
+  const topicFile = path.join(dir, 'data/topics.json');
+  if (!withTopics) fs.writeFileSync(topicFile, '[]');
+  const topics = JSON.parse(fs.readFileSync(topicFile, 'utf8'));
+  const refs = new Set(topics.flatMap(t => t.stages.flatMap(s => s.readings.map(r => r.item))));
+  for (const { id, href } of JSON.parse(fs.readFileSync(path.join(dir, 'data/items.json'), 'utf8')).items) {
+    if (!refs.has(id)) continue;
+    const file = lessonPath(href);
+    assert.ok(file && siteFile(ROOT, file), '专题缺少公开学习页 ' + id);
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), '<h1>测试学习页</h1>');
+  }
   return dir;
 }
 const edit = (dir, f, fn) => { const p = path.join(dir, 'data', f); const j = JSON.parse(fs.readFileSync(p, 'utf8')); fn(j); fs.writeFileSync(p, JSON.stringify(j, null, 2) + '\n'); };
@@ -140,8 +155,17 @@ expectFail('坏 JSON', d => fs.writeFileSync(path.join(d, 'data', 'concepts.json
 expectFail('ID 重复', d => edit(d, 'items.json', j => { j.items[1].id = j.items[0].id; }), /data\/items\.json items\[1\] \(id=[^)]+\)：id 重复/);
 expectFail('javascript: 链接', d => edit(d, 'items.json', j => { j.items[0].href = 'javascript:alert(1)'; }), /data\/items\.json items\[0\] \(id=[^)]+\)：href 不是 http\/https/);
 expectFail('不存在的日期', d => edit(d, 'review.json', j => { j.queue[0].learned = '2026-02-30'; }), /data\/review\.json queue\[0\] \(item=[^)]+\)：learned 不是合法日期/);
-expectFail('DSH 核实数不符', d => edit(d, 'dsh-plugins.json', j => { j.expect.verified++; }),
-  /dsh verify rows \d+ != \d+/, { prebuild: true });
+expectFail('专题文件名越界', d => edit(d, 'topics.json', j => { j[0].id = '../index'; }),
+  /专题 id 不能用作页面文件名/);
+expectFail('专题条目不存在', d => edit(d, 'topics.json', j => { j[0].stages[0].readings[0].item = 'no-such-item'; }),
+  /data\/topics\.json .*引用了不存在的条目 no-such-item/);
+expectFail('专题跨阶段重复', d => edit(d, 'topics.json', j => {
+  j[0].stages[1].readings.push(j[0].stages[0].readings[0]);
+}), /重复引用/);
+expectFail('专题引用缺失页面', d => {
+  const first = JSON.parse(fs.readFileSync(path.join(d, 'data/topics.json')))[0].stages[0].readings[0];
+  edit(d, 'items.json', j => { j.items.find(i => i.id === first.item).href = 'missing.html'; });
+}, /缺少站内公开学习页/, { prebuild: true });
 expectFail('雷达方向覆盖首页', d => edit(d, 'radar.json', j => { j.themes[0].key = 'index'; }),
   /方向 key 不能用作页面文件名/);
 expectFail('雷达方向总数不符', d => edit(d, 'radar.json', j => { j.themes[0].n++; }),
@@ -156,6 +180,11 @@ expectFail('复习排期会丢失完成记录', d => edit(d, 'review.json', j =>
 { // 好数据：校验通过。没 joined 的自动复习清成空数组，条目和 learned 都留着，不把第 14 天标成 done
   const dir = sandbox();
   try {
+    // 已归档的数据即使损坏也不能干扰日常构建，旧 URL 的静态页保留。
+    fs.writeFileSync(path.join(dir, 'data/dsh-plugins.json'), '{');
+    const archive = 'dsh-plugins/index.html';
+    fs.mkdirSync(path.join(dir, 'dsh-plugins'));
+    fs.copyFileSync(path.join(ROOT, archive), path.join(dir, archive));
     // 临时简报让连续构建同时覆盖单日汇总 JSON 和汇总索引。
     fs.mkdirSync(path.join(dir, 'x-brief'));
     fs.writeFileSync(path.join(dir, 'x-brief/2026-11-01.html'), '<h1>测试简报</h1>');
@@ -169,6 +198,25 @@ expectFail('复习排期会丢失完成记录', d => edit(d, 'review.json', j =>
     assert.ok(fs.existsSync(path.join(dir, 'data/digest/2026-11-02.json')));
     const atlas = JSON.parse(fs.readFileSync(path.join(dir, 'data/atlas.json'), 'utf8'));
     assert.ok(atlas.some(g => g.items.some(i => i.href === 'digest/2026-11-02.html' && i.meta.includes('1 期'))));
+    const read = file => fs.readFileSync(path.join(dir, file), 'utf8');
+    assert.equal(read(archive), fs.readFileSync(path.join(ROOT, archive), 'utf8'));
+    assert.match(read(archive), /已归档.*返回首页.*#catalogue/);
+    assert.doesNotMatch(read('index.html') + read('data/atlas.json'), /dsh-plugins\/index\.html/);
+    const links = atlas.flatMap(g => g.items);
+    assert.ok(fs.existsSync(path.join(ROOT, 'bots-reference/index.html')));
+    assert.ok(links.some(i => i.href === 'bots-reference/index.html' && i.meta.includes('快照')));
+    const lessons = new Map(JSON.parse(read('data/items.json')).items.map(i => [i.id, i]));
+    for (const topic of JSON.parse(read('data/topics.json'))) {
+      const href = 'topics/' + topic.id + '.html';
+      const html = read(href);
+      const ids = topic.stages.flatMap(s => s.readings.map(r => r.item));
+      assert.ok(links.some(i => i.href === href && i.meta.includes(ids.length + ' 篇')));
+      assert.ok(read('index.html').includes('href="' + href + '" data-filter-item'));
+      assert.ok(html.includes('data-k="prog" data-ids="' + ids.join(',') + '"'));
+      assert.equal(html.match(/class="tag st /g).length, ids.length);
+      assert.deepEqual([...html.matchAll(/<h3><a href="([^"]+)">([^<]+)<\/a><\/h3>/g)].map(m => m.slice(1)),
+        ids.map(id => ['../' + esc(lessons.get(id).href), esc(lessons.get(id).title)]));
+    }
     // 各层页面共用内容版本，页首脚本必须在 body 前同步执行。
     const version = text => createHash('sha256').update(text).digest('hex').slice(0, 10);
     const css = fs.readFileSync(path.join(dir, 'assets/site.css'), 'utf8');
@@ -261,7 +309,7 @@ expectFail('复习排期会丢失完成记录', d => edit(d, 'review.json', j =>
 // ---------- 3. 公开学习页同步脚本与空队列 ----------
 execFileSync(process.execPath, ['scripts/check-lesson-scripts.mjs'], { cwd: ROOT, stdio: 'inherit' });
 {
-  const dir = sandbox();
+  const dir = sandbox({ withTopics: false });
   try {
     const run = file => runScript(dir, file);
     const check = () => run('scripts/check-lesson-scripts.mjs');
@@ -397,6 +445,33 @@ execFileSync(process.execPath, ['scripts/check-lesson-scripts.mjs'], { cwd: ROOT
   assert.deepEqual(ids(legacy.radar(entries[2])), ['unnamed']);
   assert.deepEqual(legacy.radar({ name: 'Tiny' }), []);
   assert.throws(() => legacy.radar(entries[0]), TypeError, '需要按名称匹配时仍应报错');
+}
+// 逐页判断状态，包含折叠榜单。首页和同月页的结果可能不同。
+{
+  const pages = new Map();
+  const view = { stage: (f, html) => pages.set(f, html), page: (f, t, a, body) => body, ic: () => '', about: () => '' };
+  const days = ['12-04', '12-03', '12-02', '12-01', '11-30'].map((md, i) => ({
+    date: '2026-' + md, items: [{ id: '2026-' + md + '-test', tags: ['工具'], status: i < 3 ? '新发现' : '在跟进' }],
+  }));
+  const render = () => renderPh(view, { days, statuses: ['新发现', '在跟进', '归档'] }, { ph: () => [] });
+  const check = (key, badges) => {
+    const html = pages.get('ph-inspo/' + key + '.html');
+    assert.match(html, /data-k="tag"/);
+    assert.equal(html.match(/id="pi-cnt"/g)?.length, 1);
+    assert.equal(html.includes('data-k="st"'), badges > 0);
+    assert.equal(html.match(/class="tag st /g)?.length || 0, badges);
+    assert.equal(html.match(/data-st="/g)?.length || 0, badges);
+    assert.ok(!html.includes('data-v="归档"'));
+    assert.equal(html.includes('换个标签或状态'), badges > 0);
+  };
+  render();
+  check('index', 0);
+  check('2026-12', 4);
+  check('2026-11', 0);
+  days[2].items[0].status = '在跟进';
+  render();
+  check('index', 3);
+  assert.match(pages.get('ph-inspo/index.html'), /data-v="在跟进">在跟进<em>1<\/em>/);
 }
 // ---------- 6. 对实际生成的页面执行旧链接跳转，核对所有条目归属 ----------
 {

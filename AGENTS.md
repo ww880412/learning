@@ -13,12 +13,14 @@ Codex、Cursor、Claude Code、其他 Grok Bot 改这个仓库前先读这一页
 | 路径 | 来源 | 能不能手改 |
 |---|---|---|
 | `build.mjs`、`assets/`（`site.css`、`vp-head.js`、`gh.js`、`favorites.js`、`progress.js`、`icons.json`）、`scripts/` | 源码 | 能。改完要重建，见第 6 节 |
-| `data/columns.json`、`items.json`、`concepts.json`、`inbox.json`、`ph-inspo.json`、`dsh-plugins.json` | 数据源 | 能，改完 `node build.mjs` |
+| `data/columns.json`、`items.json`、`concepts.json`、`inbox.json`、`ph-inspo.json`、`topics.json` | 数据源 | 能，改完 `node build.mjs` |
 | `data/review.json` | 数据源，但构建会补空队列、清掉没加入的复习，浏览器也会写 | 能，只改自己的条目，见第 4 节 |
 | `data/radar.json` | `scripts/sync-radar.mjs` 生成 | 不要手改，重跑同步脚本 |
 | `data/radar-weekly/*.md` | `scripts/sync-radar.mjs` 从 `/workspace/agent-workbench/weekly/` 原样复制（雷达周报原文，文件名是北京日期） | 不要手改，改雷达目录里的源文件再同步 |
 | `favorites.json` | 浏览器经 GitHub API 写 | 不要手改 |
-| `index.html`、各栏目 `*/index.html`（`courses/`、`x-posts/`、`research/`、`wechat/`、`video/`、`ph-inspo/`、`dsh-plugins/`、`radar/`、`favorites/`）、课程主题页（如 `courses/cs146s/index.html`）、`glossary.html`、`concepts/*.html`、`digest/*.html`、`data/digest/*.json`、`review.md` | `build.mjs` 生成 | **不要手改**，改模板或数据后重建 |
+| `index.html`、各栏目 `*/index.html`（`courses/`、`x-posts/`、`research/`、`wechat/`、`video/`、`ph-inspo/`、`radar/`、`favorites/`）、`topics/*.html`、`data/atlas.json`、课程主题页（如 `courses/cs146s/index.html`）、`glossary.html`、`concepts/*.html`、`digest/*.html`、`data/digest/*.json`、`review.md` | `build.mjs` 生成 | **不要手改**，改模板或数据后重建 |
+| `dsh-plugins/index.html`、`data/dsh-plugins.json`、根目录 `INDEX.md` | 历史归档 | 保留旧地址，不参与日常构建和维护 |
+| `bots-reference/index.html` | 独立的 Bots 与 Agent 工作台参考手册 | 保留静态快照，全站目录提供入口，不计入学习进度 |
 | `x-brief/**` | X Brief bot 的 `/workspace/x-brief/site/build.py` 生成 | 不要手改，下次发布会整目录重写 |
 | `x-posters/**` | X海报日报 bot 的 `/workspace/daily-x-tech-posters/scripts/publish_gallery.py` 生成 | 不要手改，下次发布会重写所有日期页 |
 | 学习页本身（如 `courses/cs146s/L01-agent-loop.html`、`x-posts/<slug>/<slug>.html`） | `/workspace/skills-src/xuexi-template/build.sh` 做好后放进来 | 可以小修。`build.mjs` 不生成它们 |
@@ -105,4 +107,6 @@ git add -A && git commit -m "…" && git push -u origin <分支>
 - 产品灵感（PH灵感箱）：数据在 `data/ph-inspo.json`，每天在 `days` 最前面追加一天 `{date, source, fetched, note, items}`；改状态改 `item.status`（新发现/在跟进/已试用/归档），跟进写进 `item.followups`（`{date, type: 新版本|融资|定价|开源替代|其他, text, url}`）。改完 `node build.mjs`，生成 `ph-inspo/index.html` 和首页入口。2026-10-28 起每天还要写 `picks`（先看 3 个，`{id, why, limit}` × 3，items 前 3 个与之同序）：写错 build.mjs 报错，没写会打 `⚠️ warn`。PH灵感箱用自己的 worktree `/workspace/learning-ph` 发布，不在 `/workspace/learning` 里改；完整步骤见 `/workspace/ph-inspo/RUNBOOK.md`。
 - **呈现规则（2026-10-26 jobs-fix1）**：简报、海报页用学习库同一套顶栏和面包屑（`/workspace/x-brief/site/build.py` 的 `header()`、`crumb()`，海报脚本复用）；简报各栏目默认折叠，第一屏只留「今日主线」；雷达每个方向只露最新 3 条，产品灵感只展开最新一天；页头说明收进「关于这页数据」。链接指向折叠内容时，`assets/vp-head.js` 会先展开再滚过去。
 - **另见**：同一件事出现在几个栏目时都保留，互相加 `<a class="xref">另见：…</a>`。简报 ↔ 海报（同一北京日）按标题里少见的英文专名匹配（`build.py` 的 `same_story`，宁可漏不乱连）；雷达 ↔ 产品灵感按项目名相同；海报 → 雷达/产品灵感按项目名出现在海报标题开头（前 16 个字符），名字在 3 张以上海报里出现就不连。`build.mjs` 取摘要前会去掉这些链接（`noXref`）。
-- DSH 插件市场盘点：数据在 `data/dsh-plugins.json`，苏茶原文归档在 `sources/suercha-50-plugins.md`（只作引用）。改完 `node build.mjs`，生成 `dsh-plugins/index.html`、顶栏和首页入口。只写盘点里已核实的事实，不补数字或仓库。
+- DSH 插件市场盘点已归档，保留原页、数据和 `sources/suercha-50-plugins.md`。不要恢复日常重编或首页入口。根目录 `INDEX.md` 已退役，查目录用首页「馆藏总目」或 `data/atlas.json`。
+- `bots-reference/` 是 2026-12-17 的产品与架构参考快照（77 张产品卡、13 张方法论卡），用于对照主动触发、协同、审批与远程续跑。产品状态以卡片原文记录时为准，不随雷达或 PH 自动更新。换快照时一并核对 `lib/navigation.mjs` 的日期。
+- 跨栏目专题在 `data/topics.json` 按阶段引用 `data/items.json` 的公开学习页 ID，复用标题、原链接和学习进度。专题本身不进复习队列。改后重建并提交专题页、目录和受影响的生成页。
