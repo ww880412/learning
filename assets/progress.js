@@ -187,6 +187,9 @@
     if (local && typeof local === 'object' && T(local.at) > ca) return D(local.joined);
     return D(q && q.joined);
   }
+  function shouldAskReview(before, after, joined) {
+    return !before && !!after && !joined;
+  }
   function readJoinOp(op) {
     if (!op || typeof op !== 'object' || Array.isArray(op)) return null;
     var at = atMs(op.at); if (!at) return null;
@@ -259,30 +262,37 @@
     if (!n) return null;
     return { doc: copy, message: 'learn: sync local' };
   }
-  // 首页「继续学」只留还没点「学完了」的一篇。list 按开始日从新到旧。
-  // 学完 = 队列里有 learned，或 doneOf(href) 非空（本机 done:<路径>，路径展开由调用方的 doneOf 负责）。
-  // 不看复习勾选，不改排期。源码会注入首页脚本，必须自包含。
-  function nextContinue(list, queue, items, doneOf) {
-    var i, c, q, j, id, k, local;
-    list = list || [];
-    queue = queue || [];
-    for (i = 0; i < list.length; i++) {
-      c = list[i];
-      if (!c) continue;
-      q = null;
-      id = c.id || '';
-      if (!id && c.href && items) {
-        for (k in items) if (items[k] && items[k].href === c.href) { id = k; break; }
-      }
-      if (id) for (j = 0; j < queue.length; j++) if (queue[j] && queue[j].item === id) { q = queue[j]; break; }
-      local = (c.href && typeof doneOf === 'function') ? doneOf(c.href) : '';
-      if (local) continue;
-      if (q && q.learned) continue;
-      return c;
-    }
-    return null;
+  // 同一份排序用于构建和首页内联脚本。只读本机打开时间，不参与跨设备同步。
+  function openedAt(id) {
+    try {
+      var ms = Number(localStorage.getItem('opened:' + id));
+      return Number.isSafeInteger(ms) && ms > 0 ? ms : 0;
+    } catch (e) { return 0; }
   }
-  var api = { isDate: isDate, earlier: earlier, beijingToday: beijingToday, okPath: okPath, okId: okId, okDay: okDay, doneExpand: doneExpand, pathsMatch: pathsMatch, matchItem: matchItem, applyLearned: applyLearned, learnedMessage: learnedMessage, applyReviews: applyReviews, diffRev: diffRev, mergeLocal: mergeLocal, atMs: atMs, effReview: effReview, applyOps: applyOps, pruneOps: pruneOps, nextContinue: nextContinue, INTERVALS: INTERVALS, addDays: addDays, effectiveJoin: effectiveJoin, readJoinOp: readJoinOp, applyEnroll: applyEnroll, pruneJoin: pruneJoin };
+  function rankContinue(list, queue, items, doneOf, openedOf) {
+    var learned = new Set(), ranked = [];
+    (queue || []).forEach(function (q) { if (q && q.learned) learned.add(q.item); });
+    (list || []).forEach(function (c) {
+      if (!c) return;
+      var id = c.id;
+      if (!id && c.href && items) {
+        for (var k in items) if (items[k] && items[k].href === c.href) { id = k; break; }
+      }
+      if (learned.has(id) || (c.href && doneOf && doneOf(c.href))) return;
+      var opened = openedOf && openedOf(id) || 0;
+      if (!opened && c.unstarted) return;
+      ranked.push({ item: c, opened: opened });
+    });
+    // 同日保持目录顺序。没有开始日的排在有日期的后面。
+    ranked.sort(function (a, b) {
+      return b.opened - a.opened || (a.item.start || '9999-12-31').localeCompare(b.item.start || '9999-12-31');
+    });
+    return ranked.map(function (entry) { return entry.item; });
+  }
+  function nextContinue(list, queue, items, doneOf, openedOf) {
+    return rankContinue(list, queue, items, doneOf, openedOf)[0] || null;
+  }
+  var api = { isDate: isDate, earlier: earlier, beijingToday: beijingToday, okPath: okPath, okId: okId, okDay: okDay, doneExpand: doneExpand, pathsMatch: pathsMatch, matchItem: matchItem, applyLearned: applyLearned, learnedMessage: learnedMessage, applyReviews: applyReviews, diffRev: diffRev, mergeLocal: mergeLocal, atMs: atMs, effReview: effReview, applyOps: applyOps, pruneOps: pruneOps, openedAt: openedAt, rankContinue: rankContinue, nextContinue: nextContinue, INTERVALS: INTERVALS, addDays: addDays, effectiveJoin: effectiveJoin, shouldAskReview: shouldAskReview, readJoinOp: readJoinOp, applyEnroll: applyEnroll, pruneJoin: pruneJoin };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PROG = api;
   if (typeof document === 'undefined' || !GH) return;
@@ -321,6 +331,19 @@
       return (j.items || []).filter(function (it) { return it && it.id && it.href && !/^https?:/.test(it.href); }).map(function (it) { return { id: it.id, href: it.href }; });
     }).catch(function () { return []; });
     return catalogP;
+  }
+  var itemP;
+  function currentItem() {
+    if (!itemP) itemP = catalog().then(function (items) { return matchItem(location.pathname, items, SITE); });
+    return itemP;
+  }
+  function recordOpen() {
+    if (!document.querySelector('.fin-btn')) return;
+    var at = Date.now();
+    currentItem().then(function (id) {
+      if (!id || openedAt(id) >= at) return;
+      try { localStorage.setItem('opened:' + id, String(at)); } catch (e) {}
+    });
   }
   function readJoin(id) {
     var o = null;
@@ -406,11 +429,15 @@
   }
   function pushLearned() {
     var date = beijingToday();
-    return track(catalog().then(function (items) {
-      var id = matchItem(location.pathname, items, SITE);
+    return track(currentItem().then(function (id) {
       if (!id) { GH.toast('已记在本机。复习队列里没有这个地址，没有写入仓库', 5000); return null; }
       return commitReview(function (doc) { return applyLearned(doc, id, date); }).then(function (res) {
-        GH.toast(learnedMessage(res, id));
+        var prompt = document.getElementById('rev-prompt');
+        if (prompt && findQueue(res.doc, id)) {
+          var status = document.createElement('small');
+          status.textContent = learnedMessage(res, id);
+          prompt.firstChild.appendChild(status);
+        } else GH.toast(learnedMessage(res, id));
         return res;
       });
     })).catch(function (e) { GH.toast('没保存成功：' + e.message, 5000); });
@@ -441,6 +468,36 @@
     if (!b || GH.token() || currentDoneDate()) return;
     b.title = '先记在这台设备。到收藏页「同步设置」可写入仓库';
   }
+  function closePrompt() {
+    var el = document.querySelector('#rev-prompt, #rev-feedback');
+    if (el) el.remove();
+  }
+  function askReview(id, finish) {
+    closePrompt();
+    var el = document.createElement('div');
+    el.id = 'rev-prompt';
+    el.dataset.item = id;
+    el.setAttribute('aria-live', 'polite');
+    var toolbar = document.querySelector('.view-switch');
+    if (toolbar) toolbar.appendChild(el);
+    else document.querySelector('main').before(el);
+    el.innerHTML = '<div><strong>将这篇加入复习队列吗？</strong></div>' +
+      '<button type="button" class="rev-accept">加入复习</button><button type="button" class="rev-skip">暂不加入</button>';
+    if (!GH.token()) {
+      var hint = document.createElement('small');
+      hint.innerHTML = '已记在这台设备 · <a>同步设置</a>';
+      hint.querySelector('a').href = settingsHref();
+      el.firstChild.appendChild(hint);
+    }
+    // 双编法工具栏会把冒泡的按钮点击当成切换视图。
+    el.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!e.target.matches('button')) return;
+      finish.focus({ preventScroll: true });
+      if (e.target.matches('.rev-skip') || joinedNow(id)) { el.remove(); return; }
+      setJoin(id, true);
+    });
+  }
   function hookFinish() {
     var b = document.querySelector('.fin-btn');
     if (!b || b.dataset.prog) return;
@@ -451,8 +508,20 @@
       if (typeof orig === 'function') orig.call(b);
       var after = currentDoneDate();
       noteBtn(b);
-      if (after && after !== before) { if (!GH.token()) hintLearn(); else pushLearned(); }
-      else if (before && !after && GH.token()) GH.toast('本机已取消。云端的学完日期会保留');
+      if (before === after) return;
+      if (!after) {
+        closePrompt();
+        if (GH.token()) GH.toast('本机已取消。云端的学完日期会保留');
+        return;
+      }
+      if (GH.token()) pushLearned();
+      // 首屏就点击时，先等已有排期和条目 ID，避免重复询问或撤销后迟到的提示。
+      Promise.all([currentItem(), reviewReady]).then(function (values) {
+        var id = values[0];
+        if (!currentDoneDate()) return;
+        if (okId(id) && shouldAskReview(before, after, joinedNow(id))) askReview(id, b);
+        else if (!GH.token()) hintLearn();
+      });
     };
     noteBtn(b);
   }
@@ -468,15 +537,26 @@
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.title = on ? '已加入复习，点此取消。已排的日期会清掉' : '按第 1、3、7、14、30 天排复习，从今天算起';
   }
-  function paintJoins() { var list = document.querySelectorAll('button.rev-join'); for (var i = 0; i < list.length; i++) paintJoin(list[i]); }
+  function paintJoins() {
+    var list = document.querySelectorAll('button.rev-join');
+    for (var i = 0; i < list.length; i++) paintJoin(list[i]);
+    var el = document.getElementById('rev-prompt');
+    if (el && joinedNow(el.dataset.item)) {
+      el.id = 'rev-feedback';
+      el.textContent = '已加入复习，从今天起按第 1、3、7、14、30 天复习';
+      setTimeout(function () { el.remove(); }, 3200);
+    }
+  }
   function setJoin(id, on) {
+    var prompted = document.getElementById('rev-prompt');
+    if (!on) closePrompt();
     var op = { joined: on ? beijingToday() : '', at: Date.now() };
     if (on && !isDate(op.joined)) { GH.toast('没有取到今天的日期，没有加入复习'); return; }
     writeJoin(id, op);
     try { localStorage.removeItem('rev-done:' + id); localStorage.removeItem('rev-op:' + id); } catch (e) {}
     paintJoins();
     if (!GH.token()) {
-      hintLearn();
+      if (!prompted) hintLearn();
       try { root.dispatchEvent(new CustomEvent('prog-doc', { detail: reviewDoc })); } catch (e) {}
       return Promise.resolve(null);
     }
@@ -485,7 +565,7 @@
       if (res.skipped) {
         var hit = findQueue(res.doc, id);
         GH.toast(!hit ? '复习队列里没有这篇，没有写入仓库' : (on ? '已经在复习里' : '已经取消过了'), 5000);
-      } else GH.toast(on ? '已加入复习，从今天起按 1/3/7/14/30 天' : '已取消这篇的复习');
+      } else if (!prompted) GH.toast(on ? '已加入复习，从今天起按 1/3/7/14/30 天' : '已取消这篇的复习');
       return res;
     })).catch(function (e) { GH.toast('没保存成功：' + e.message, 5000); });
   }
@@ -508,13 +588,27 @@
     if (!css) {
       css = document.createElement('style'); css.id = 'rev-join-css';
       css.textContent = '.rev-join{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin:0 0 0 8px;padding:4px 12px;border-radius:999px;border:1px solid var(--hair,#e5e7eb);background:var(--sheet,#fff);color:var(--ink,#111);font:600 13px/1.2 var(--font,system-ui);cursor:pointer;vertical-align:middle}.rev-join:hover{border-color:var(--blue,#2563eb);color:var(--blue,#2563eb)}.rev-join.on{background:var(--blue-soft,#eff4ff);color:var(--blue,#2563eb);border-color:transparent}.rev-join.busy{opacity:.45;pointer-events:none}.hero .links .rev-join{margin:0}';
+      css.textContent += `
+        html:has(#rev-prompt,#rev-feedback){overflow-anchor:none}
+        .view-switch:has(#rev-prompt, #rev-feedback){flex-wrap:wrap}
+        #rev-prompt,#rev-feedback{display:flex;flex:0 0 100%;flex-wrap:wrap;justify-content:center;align-items:center;
+          gap:4px 8px;padding:5px 0;border-top:1px solid var(--hair);font:14px/1.5 var(--font);text-align:center;background:var(--paper)}
+        #rev-prompt small{display:block;font-size:12px;color:var(--ink2)}
+        #rev-prompt button{min-height:44px;padding:0 10px;font-weight:600;background:transparent;border:1px solid var(--hair);border-radius:var(--r-sm)}
+        #rev-prompt .rev-accept{background:var(--blue);border-color:var(--blue);color:var(--sheet)}
+        #rev-prompt button:hover{border-color:var(--blue)}
+        #rev-feedback{color:var(--ink);min-height:54px}
+        body>:is(#rev-prompt,#rev-feedback){position:sticky;top:var(--top-height);z-index:26;margin-top:var(--top-height)}
+        body>:is(#rev-prompt,#rev-feedback)+main.deck{padding-top:20px}
+        @media print{#rev-prompt,#rev-feedback{display:none}}
+      `;
       document.head.appendChild(css);
     }
     var preset = document.querySelectorAll('button.rev-join[data-item]');
     for (var i = 0; i < preset.length; i++) bindJoin(preset[i]);
     if (document.querySelector('button.rev-join[data-self]')) return;
-    catalog().then(function (items) {
-      var id = matchItem(location.pathname, items, SITE); if (!id) return;
+    currentItem().then(function (id) {
+      if (!id) return;
       var host = document.querySelector('.hero .links') || document.querySelector('main .deck') || document.querySelector('main');
       if (!host || host.querySelector('button.rev-join')) return;
       var b = document.createElement('button');
@@ -534,12 +628,16 @@
       return doc;
     }).catch(function () { return null; });
   }
+  var reviewReady;
   function boot() {
     hookFinish(); mountJoin(); paintHint();
-    loadReview();
+    if (document.prerendering) document.addEventListener('prerenderingchange', recordOpen, { once: true });
+    else recordOpen();
+    reviewReady = loadReview();
     syncLocal().then(function () { root.__progReady = 1; }, function () { root.__progReady = 1; });
   }
-  root.addEventListener('gh-token', function () { paintHint(); loadReview(); if (GH.token()) syncLocal(); });
+  root.addEventListener('pageshow', function (e) { if (e.persisted) recordOpen(); });
+  root.addEventListener('gh-token', function () { paintHint(); reviewReady = loadReview(); if (GH.token()) syncLocal(); });
   root.PROG = Object.assign(api, { onReview: onReview, syncLocal: syncLocal, settingsHref: settingsHref, hookFinish: hookFinish });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(typeof window !== 'undefined' ? window : globalThis);
