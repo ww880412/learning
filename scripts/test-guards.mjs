@@ -62,6 +62,7 @@ function snapshot(dir) {
 function sandbox() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'learning-guard-'));
   fs.copyFileSync(path.join(ROOT, 'build.mjs'), path.join(dir, 'build.mjs'));
+  fs.cpSync(path.join(ROOT, 'lib'), path.join(dir, 'lib'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'scripts'));
   for (const file of ['lesson-paths.mjs', 'check-lesson-scripts.mjs']) {
     fs.copyFileSync(path.join(ROOT, 'scripts', file), path.join(dir, 'scripts', file));
@@ -118,6 +119,9 @@ expectFail('DSH 核实数不符', d => edit(d, 'dsh-plugins.json', j => { j.expe
   /dsh verify rows \d+ != \d+/, { prebuild: true });
 expectFail('雷达方向总数不符', d => edit(d, 'radar.json', j => { j.themes[0].n++; }),
   /radar theme counts/, { prebuild: true });
+// 雷达页在首页、术语表等页面之后才渲染。此时出错也不能写入暂存内容或删除过期汇总。
+expectFail('雷达页渲染失败', d => edit(d, 'radar.json', j => { j.batches = null; }),
+  /batches/, { prebuild: true });
 expectFail('复习排期会丢失完成记录', d => edit(d, 'review.json', j => {
   j.queue[0].joined = '2026-11-01';
   j.queue[0].reviews = [{ day: 2, date: '2026-11-03', done: true }];
