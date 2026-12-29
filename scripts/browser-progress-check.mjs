@@ -1,6 +1,8 @@
 // 用无头 Chrome 和假的 GitHub API 检查：没令牌只写本机；有令牌时学完了 / 今日勾选 / 收藏打出正确的 PUT。
 // 依赖：puppeteer-core（NODE_PATH）和本机 google-chrome。不使用真令牌。
+import assert from 'node:assert/strict';
 import http from 'node:http';
+import { lessonPath, siteFile } from './lesson-paths.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -154,9 +156,9 @@ try {
     const callsBefore = await page.evaluate(() => window.__gh.length);
     if (callsBefore) throw new Error('没令牌却请求了 GitHub');
     await page.click('.fin-btn');
-    await page.waitForFunction(() => document.querySelector('.fav-toast'));
-    const toast = await page.$eval('.fav-toast', (el) => ({ text: el.textContent, href: el.querySelector('a') && el.querySelector('a').getAttribute('href') }));
-    if (!toast.text.includes('已记在这台设备') || !toast.href.includes('favorites/#settings')) throw new Error('提示不对 ' + JSON.stringify(toast));
+    await page.waitForSelector('#rev-prompt', { visible: true });
+    assert.match(await page.$eval('#rev-prompt small', el => el.textContent), /已记在这台设备/);
+    assert.match(await page.$eval('#rev-prompt a', el => el.href), /favorites\/#settings$/);
     const stored = await page.evaluate(() => localStorage.getItem('done:' + location.pathname));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(stored || '')) throw new Error('本机没写下 done: ' + stored);
     const label = await page.$eval('.fin-btn', (b) => b.textContent);
@@ -195,7 +197,79 @@ try {
     if (n !== 1) throw new Error('取消学完不应再 PUT，实际 ' + n);
     const still = await page.evaluate(() => localStorage.getItem('done:' + location.pathname));
     if (still) throw new Error('本机 done 没清掉');
+    assert.equal(await page.$('#rev-prompt'), null, '撤销学完后应关闭询问');
     if (page._errors.length) throw new Error(page._errors.join('\n'));
+    await page._ctx.close();
+  });
+
+  for (const width of [1440, 390]) {
+    await check('B3 学完询问、暂不加入、确认加入和防重复 ' + width + 'px', async () => {
+      const page = await boot(browser, origin);
+      await page.setViewport({ width, height: 844 });
+      await page.goto(origin + '/courses/cs146s/L02-harness-anatomy.html', { waitUntil: 'networkidle0' });
+      const readJoin = () => page.evaluate(() => JSON.parse(localStorage.getItem('rev-join:cs146s-L02')));
+      const initialUrl = page.url();
+      await page.click('.fin-btn');
+      await page.waitForSelector('#rev-prompt', { visible: true });
+      assert.deepEqual(page._dialogs, [], '不应弹出阻断阅读的对话框');
+      assert.match(await page.$eval('#rev-prompt', el => el.textContent), /将这篇加入复习队列吗？/);
+      assert.deepEqual(await page.$$eval('#rev-prompt button', bs => bs.map(b => b.textContent)), ['加入复习', '暂不加入']);
+      assert.ok(await page.$eval('#rev-prompt', el => {
+        const box = el.getBoundingClientRect();
+        return box.top >= 0 && box.bottom <= innerHeight && box.bottom <= document.querySelector('main').getBoundingClientRect().top &&
+          [...el.querySelectorAll('button')].every(b => {
+            const r = b.getBoundingClientRect();
+            return r.left >= 0 && r.right <= innerWidth && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b;
+          });
+      }), '提示应在正文上方，两按钮均可点击');
+      await page.screenshot({ path: path.join(SHOTS, 'review-prompt-' + width + '.png') });
+      assert.equal(await readJoin(), null);
+      await page.click('.rev-skip');
+      assert.equal(await page.$('#rev-prompt'), null);
+      assert.equal(await readJoin(), null);
+      assert.ok(await page.evaluate(() => localStorage.getItem('done:' + location.pathname)));
+      await page.click('.fin-btn');
+      assert.equal(await page.$('#rev-prompt'), null);
+      await page.click('.fin-btn');
+      await page.click('.rev-accept');
+      const op = await readJoin();
+      assert.equal(op.joined, BJ);
+      assert.ok(op.at > 0);
+      assert.equal(await page.$('#rev-prompt'), null);
+      assert.match(await page.$eval('#rev-feedback', el => el.textContent), /已加入复习/);
+      assert.equal(await page.$eval('.rev-join', el => el.textContent), '取消复习');
+      assert.equal(page.url(), initialUrl, '操作提示不应切换讲解视图');
+      await page.click('.fin-btn');
+      await page.click('.fin-btn');
+      assert.equal(await page.$('#rev-prompt'), null, '已经加入时不再询问');
+      assert.deepEqual(await readJoin(), op, '不能重排原有复习');
+      await page.goto(origin + '/index.html?today=' + addDays(BJ, 1), { waitUntil: 'networkidle0' });
+      assert.ok(await page.$('[data-id="rev:cs146s-L02"]'), '次日应出现在现有复习列表');
+      assert.deepEqual(page._errors, []);
+      await page._ctx.close();
+    });
+  }
+
+  await check('B3 从提示加入后同步五次排期，云端已加入不重复询问', async () => {
+    const page = await boot(browser, origin, { token: TOKEN });
+    await page.goto(origin + '/courses/cs146s/L02-harness-anatomy.html', { waitUntil: 'networkidle0' });
+    await page.click('.fin-btn');
+    await page.click('.rev-accept');
+    await page.waitForFunction(() => !window.__progPending);
+    const writes = await puts(page, 'data/review.json');
+    assert.equal(writes.length, 2);
+    const doc = decode(writes[1].body, gh);
+    const q = doc.queue.find(q => q.item === 'cs146s-L02');
+    assert.equal(q.learned, BJ);
+    assert.equal(q.joined, BJ);
+    assert.deepEqual(q.reviews.map(r => r.date), prog.INTERVALS.map(n => addDays(BJ, n)));
+    assert.equal(await page.evaluate(() => localStorage.getItem('rev-join:cs146s-L02')), null);
+    await page.click('.fin-btn');
+    await page.click('.fin-btn');
+    await page.waitForFunction(() => !window.__progPending);
+    assert.equal(await page.$('#rev-prompt'), null);
+    assert.equal((await puts(page, 'data/review.json')).length, 2);
+    assert.deepEqual(page._errors, []);
     await page._ctx.close();
   });
 
@@ -354,10 +428,13 @@ try {
     await page._ctx.close();
   });
 
-  function continuePool() {
+  function continuePool(unstarted = false) {
     const items = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/items.json'), 'utf8')).items;
     const learned = new Set(JSON.parse(REVIEW).queue.filter((q) => q.learned).map((q) => q.item));
-    return items.filter((i) => i.status !== '未开始' && !learned.has(i.id)).sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')));
+    return items.filter(i => {
+      const file = lessonPath(i.href);
+      return file && siteFile(ROOT, file) && (i.status === '未开始') === unstarted && !learned.has(i.id);
+    }).sort((a, b) => (a.start || '9999-12-31').localeCompare(b.start || '9999-12-31'));
   }
   async function contHrefs(page) {
     return page.evaluate(() => [...document.querySelectorAll('[data-td="list"] .row')].filter((r) => {
@@ -365,6 +442,36 @@ try {
       return s && s.textContent === '继续学';
     }).map((r) => { const a = r.querySelector('a'); return a ? a.getAttribute('href') : ''; }));
   }
+  await check('B4 静态和无历史时最早未完成优先，实际打开后返回按最近打开排序', async () => {
+    const [first, second, third, fourth] = continuePool();
+    const page = await boot(browser, origin);
+    const links = () => page.$$eval('[data-td="continue"] a, [data-td="secondary"] a:first-child', els => els.map(a => a.getAttribute('href')));
+    await page.setViewport({ width: 1440, height: 900 });
+    await page.setJavaScriptEnabled(false);
+    await page.goto(origin + '/index.html');
+    assert.deepEqual(await links(), [first.href, second.href]);
+    await page.setJavaScriptEnabled(true);
+    await page.reload({ waitUntil: 'networkidle0' });
+    assert.deepEqual(await links(), [first.href, second.href]);
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('opened:'))), false);
+    const visit = async (item, next) => {
+      const before = Date.now();
+      await page.goto(origin + '/' + item.href, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction((id, since) => Number(localStorage.getItem('opened:' + id)) >= since, {}, item.id, before);
+      await page.goBack({ waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.__cloudReady && window.__progReady);
+      assert.deepEqual(await links(), [item.href, next.href]);
+    };
+    await visit(fourth, first);
+    await visit(third, fourth);
+    await visit(fourth, third);
+    await page.screenshot({ path: path.join(SHOTS, 'continue-recent.png') });
+    const [unstarted] = continuePool(true);
+    if (unstarted) await visit(unstarted, fourth);
+    assert.deepEqual(page._errors, []);
+    await page._ctx.close();
+  });
+
   await check('今日继续学跳过已学完，未学完的留下', async () => {
     const pool = continuePool();
     const first = pool[0], second = pool[1];
