@@ -31,16 +31,18 @@ Codex、Cursor、Claude Code、其他 Grok Bot 改这个仓库前先读这一页
 
 ## 3. 谁在自动写，什么时候写
 
-定时任务由 Grok Bot 服务端的 routine 管理，云主机上未核实 cron。下表四个发布 bot 的时间取自近两周（2026-12-13 至 2026-12-28）`git log`，均为北京时间的实际提交时间，不能据此推断触发时间。自动提交的作者都是 `ww880412`，按提交信息前缀区分。
+定时任务由 Grok Bot 服务端的 routine 管理。2026-12-29 起，X Brief、X海报日报和雷达周报按 B5 错峰排期触发（`CRON_TZ=Asia/Shanghai`，灵活窗口 ±15 分钟）。海报生成和上站前先确认当日 X 简报已发布，未发布时稍候再查一次，确保首发就带齐「另见」链接。
 
-| 写入方 | 提交时间（北京） | 写哪些路径 | 提交信息 |
-|---|---|---|---|
-| X Brief（`/workspace/x-brief/site/publish.sh`，工作区 `/workspace/learning`，detached HEAD，推 `HEAD:main`） | 多数 09:29–09:50，偶有 09:59、10:01 | `x-brief/`（含 `weekly/`）、`index.html`、`digest/`、`data/digest/`、`data/atlas.json` | `x-brief: update <日期>` |
-| X海报日报（`publish_gallery.py`，工作区 `/workspace/learning-main` 的 `main`） | 每日首次更新多数 08:54–09:17，偶有 10:57、10:59，重绘替换可更晚（12-28 11:00） | `x-posters/`、`index.html`、`digest/`、`data/digest/`、`data/atlas.json` | `x-posters: update <日期>` |
-| PH灵感箱（自己的 worktree `/workspace/learning-ph`，步骤见 `/workspace/ph-inspo/RUNBOOK.md`） | 每天 17:21–17:31 | `data/ph-inspo.json`、`ph-inspo/index.html`、`index.html`、`digest/`、`data/digest/`、`data/atlas.json` | `ph-inspo: …` |
-| Agent工作台雷达（指挥家代为发布，步骤见 `/workspace/agent-workbench/SYNC.md`） | 周一 `radar: sync` 09:33–09:42，平时随时补录 | 先 `node scripts/sync-radar.mjs`（读 `/workspace/agent-workbench`）写 `data/radar.json` 和 `data/radar-weekly/`，再 `node build.mjs` 写 `radar/index.html`、`radar/weekly/<日期>.html`、`data/atlas.json` 等 | `radar: …` |
-| 学习搭子 | 不定时 | 学习页（`courses/…`、`x-posts/…`、`research/…`、`wechat/…`、`video/…`）、`data/items.json`、`data/concepts.json`、`data/review.json`，以及构建后的全部生成页 | `courses: …`、`x-posts: …`、`review.json：…` |
-| 浏览器（王玮点收藏、学完了、加入复习、今日勾选） | 随时 | `favorites.json`、`data/review.json`（GitHub Contents API 直接提交） | `fav: + / - …`、`learn: …`、`review: join / unjoin / …` |
+下表时间均为北京时间。「历史提交」取自 2026-12-13 至 2026-12-28 的 `git log`，不能据此推断触发时间。自动提交的作者都是 `ww880412`，按提交信息前缀区分。
+
+| 写入方 | 新排期（2026-12-29 起） | 历史提交 | 写哪些路径 | 提交信息 |
+|---|---|---|---|---|
+| X Brief（`/workspace/x-brief/site/publish.sh`，工作区 `/workspace/learning`，detached HEAD，推 `HEAD:main`） | 每天 07:40 左右（`40 7 * * *`） | 多数 09:29–09:50，偶有 09:59、10:01 | `x-brief/`（含 `weekly/`）、`index.html`、`digest/`、`data/digest/`、`data/atlas.json` | `x-brief: update <日期>` |
+| X海报日报（`publish_gallery.py`，工作区 `/workspace/learning-main` 的 `main`） | 每天 09:30 左右（`30 9 * * *`） | 每日首次更新多数 08:54–09:17，偶有 10:57、10:59，重绘替换可更晚（12-28 11:00） | `x-posters/`、`index.html`、`digest/`、`data/digest/`、`data/atlas.json` | `x-posters: update <日期>` |
+| PH灵感箱（自己的 worktree `/workspace/learning-ph`，步骤见 `/workspace/ph-inspo/RUNBOOK.md`） | — | 每天 17:21–17:31 | `data/ph-inspo.json`、`ph-inspo/index.html`、`index.html`、`digest/`、`data/digest/`、`data/atlas.json` | `ph-inspo: …` |
+| Agent工作台雷达（指挥家代为发布，步骤见 `/workspace/agent-workbench/SYNC.md`） | 周报每周一 13:30 左右（`30 13 * * 1`），平时随时补录 | 周一 `radar: sync` 09:33–09:42 | 先 `node scripts/sync-radar.mjs`（读 `/workspace/agent-workbench`）写 `data/radar.json` 和 `data/radar-weekly/`，再 `node build.mjs` 写 `radar/index.html`、`radar/weekly/<日期>.html`、`data/atlas.json` 等 | `radar: …` |
+| 学习搭子 | 不定时 | — | 学习页（`courses/…`、`x-posts/…`、`research/…`、`wechat/…`、`video/…`）、`data/items.json`、`data/concepts.json`、`data/review.json`，以及构建后的全部生成页 | `courses: …`、`x-posts: …`、`review.json：…` |
+| 浏览器（王玮点收藏、学完了、加入复习、今日勾选） | 随时 | — | `favorites.json`、`data/review.json`（GitHub Contents API 直接提交） | `fav: + / - …`、`learn: …`、`review: join / unjoin / …` |
 
 以上四个 bot 共用 `/workspace/learning-scripts/publish-locked.sh`，从同步、构建、检查到推送和远端核验全程持锁，雷达还覆盖开 PR 和 squash 合并。简报和海报通过 `scripts/rebuild-home.sh` 跑 `node build.mjs`，构建或检查失败就停发并保留本地成果。再次同步前会把未提交的发布文件存入 stash，推送被拒则保留本地提交并基于最新 `origin/main` 重建再推。
 
@@ -72,7 +74,7 @@ Codex、Cursor、Claude Code、其他 Grok Bot 改这个仓库前先读这一页
 
 1. **不手改生成文件。** 改 `build.mjs`、`assets/` 或 `data/`，然后 `node build.mjs`。
 2. **模板改动要扛得住 bot 重写。** 简报、海报 bot 每次发布都会实时读 `assets/vp-head.js` 和 `assets/site.css`，内联进页面，再加一个 `favorites.js`。要让这两类页面变样，改 `assets/` 里这几个文件，不要只改 `x-brief/`、`x-posters/` 里的 HTML，下次发布就被冲掉。
-3. **推之前先拉。** bot 和浏览器随时往 `main` 推。先 `git pull --rebase`（或 `git fetch && git rebase origin/main`），生成文件冲突就以 `origin/main` 为准、重跑 `node build.mjs` 再提交。按第 3 节近两周 `git log`，大改动避开北京 08:50–11:10（含周一雷达和海报重绘）、17:15–17:40（PH）。
+3. **推之前先拉。** bot 和浏览器随时往 `main` 推。先 `git pull --rebase`（或 `git fetch && git rebase origin/main`），生成文件冲突就以 `origin/main` 为准、重跑 `node build.mjs` 再提交。按第 3 节排期，大改动避开每天北京 07:25–07:55（简报）、09:15–09:45（海报）和每周一 13:15–13:45（雷达周报）的触发窗口，任务还在跑就等推送完成。下午仍避开 17:15–17:40（PH）。
 4. **不要弄乱两个 bot 的工作区。** `/workspace/learning-main` 必须停在 `main` 且干净，海报 bot 直接在这里 `git add x-posters index.html digest data/digest data/atlas.json && commit && push`；`/workspace/learning` 是 X Brief 的工作区（detached HEAD 跟随 `origin/main`），不要在里面做事。自己做事另开 worktree，例如 `git worktree add /workspace/learning-<任务> -b <分支> origin/main`。
 5. **分支 + PR，squash 合并，合并后删分支**（`git push origin --delete <分支>`）。只有 bot 的日常发布直接推 `main`。
 6. **合并前跑测试**（见第 6 节）。
