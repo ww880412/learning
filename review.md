@@ -123,3 +123,4 @@
 | W11 Proactive Agents——Agent 何时该自己出手 | — | — | 2026-12-07 | — | — | — | — | — |
 | RonnyHe RonnyHe：从黎曼猜想到 Always-on Universal Agent | — | — | 2026-12-28 | — | — | — | — | — |
 | 我喜欢秋天 我喜欢秋天：深入理解 Claude Projects，告别多 session 对话时代 | — | — | 2026-12-30 | — | — | — | — | — |
+| royalun royalun：Agent 自进化的下一站，让 AI 自己创造工具、优化工作流、重构执行架构 | — | — | 2026-12-30 | — | — | — | — | — |
