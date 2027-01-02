@@ -4,6 +4,7 @@
   const query = document.getElementById('query');
   const group = document.getElementById('group');
   const tag = document.getElementById('tag');
+  const status = document.getElementById('status');
   const clear = document.getElementById('clear');
   const tracks = [...filters.querySelectorAll('[data-track]')];
   const groups = [...document.querySelectorAll('.qr-menu button')];
@@ -21,6 +22,7 @@
     for (const {el, text, tags} of cards) {
       el.hidden = (track !== 'all' && el.dataset.track !== track)
         || (group.value && group.value !== el.dataset.group)
+        || (status.value && status.value !== el.dataset.status)
         || (tag.value && !tags.includes(tag.value))
         || !terms.every(t => text.includes(t));
       if (!el.hidden) count++;
@@ -30,11 +32,12 @@
     document.querySelectorAll('[data-tag]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tag === tag.value));
     document.getElementById('count').textContent = '显示 ' + count + ' / ' + cards.length + ' 张';
     document.getElementById('empty').hidden = count > 0;
-    clear.disabled = track === 'all' && !group.value && !tag.value && !query.value;
+    clear.disabled = track === 'all' && !group.value && !status.value && !tag.value && !query.value;
     if (sync) {
       const params = new URLSearchParams();
       if (track !== 'all') params.set('track', track);
       if (group.value) params.set('group', group.value);
+      if (status.value) params.set('status', status.value);
       if (tag.value) params.set('tag', tag.value);
       if (query.value.trim()) params.set('q', query.value.trim());
       // 直接双击打开时，file: 只能安全改动片段。
@@ -48,6 +51,8 @@
   function restore() {
     const params = new URLSearchParams(location.hash.startsWith('#?') ? location.hash.slice(1) : location.search);
     group.value = params.get('group') || '';
+    status.value = params.get('status') || '';
+    if (!status.value) status.value = '';
     tag.value = params.get('tag') || '';
     if (!group.value) group.value = '';
     if (!tag.value) tag.value = '';
@@ -59,7 +64,7 @@
 
   function reset() {
     track = 'all';
-    query.value = group.value = tag.value = '';
+    query.value = group.value = status.value = tag.value = '';
     render();
   }
 
@@ -78,8 +83,42 @@
   groups.forEach(b => b.addEventListener('click', () => selectGroup(b.dataset.group)));
   group.addEventListener('change', () => selectGroup(group.value));
   query.addEventListener('input', () => render());
+  status.addEventListener('change', () => render());
   tag.addEventListener('change', () => render());
   clear.addEventListener('click', reset);
+  async function copyPrompt(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.append(field);
+      try {
+        field.select();
+        return document.execCommand('copy');
+      } catch {
+        return false;
+      } finally {
+        field.remove();
+      }
+    }
+  }
+
+  document.querySelectorAll('.qr-prompt .copy-code').forEach(button => {
+    const label = button.textContent;
+    let timer;
+    button.addEventListener('click', async () => {
+      const text = button.closest('.qr-prompt').querySelector('p').textContent;
+      const copied = await copyPrompt(text);
+      clearTimeout(timer);
+      button.textContent = copied ? '已复制' : '复制未成功，请选中文字复制';
+      timer = setTimeout(() => { button.textContent = label; }, copied ? 1600 : 4000);
+    });
+  });
+
   document.querySelector('.qr-grid').addEventListener('click', e => {
     const button = e.target.closest('[data-tag]');
     if (!button) return;
@@ -89,7 +128,7 @@
     filters.scrollIntoView();
   });
   // 来源对照始终可跳到合并卡，即使它被当前条件隐藏。
-  document.querySelector('.qr-note a').addEventListener('click', e => {
+  document.querySelector('.qr-note a')?.addEventListener('click', e => {
     if (document.getElementById(e.currentTarget.hash.slice(1)).hidden) reset();
   });
   window.addEventListener('popstate', () => {

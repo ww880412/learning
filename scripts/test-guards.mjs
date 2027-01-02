@@ -155,6 +155,13 @@ expectFail('坏 JSON', d => fs.writeFileSync(path.join(d, 'data', 'concepts.json
 expectFail('ID 重复', d => edit(d, 'items.json', j => { j.items[1].id = j.items[0].id; }), /data\/items\.json items\[1\] \(id=[^)]+\)：id 重复/);
 expectFail('javascript: 链接', d => edit(d, 'items.json', j => { j.items[0].href = 'javascript:alert(1)'; }), /data\/items\.json items\[0\] \(id=[^)]+\)：href 不是 http\/https/);
 expectFail('不存在的日期', d => edit(d, 'review.json', j => { j.queue[0].learned = '2026-02-30'; }), /data\/review\.json queue\[0\] \(item=[^)]+\)：learned 不是合法日期/);
+expectFail('新卡与旧卡锚点重复', d => edit(d, 'practice-cards.json', cards => {
+  const old = cards.find(c => !c.id);
+  cards.push({ ...old, id: 'post-' + old.sources[0].url.split('/').pop() });
+}), /卡片锚点重复：post-/);
+expectFail('卡片 id 格式错误', d => edit(d, 'practice-cards.json', cards => { cards[0].id = 'bad--id'; }), /id 必须是 kebab-case/);
+expectFail('卡片状态错误', d => edit(d, 'practice-cards.json', cards => { cards[0].status = null; }), /status 只能是待试或常用/);
+expectFail('卡内来源重复', d => edit(d, 'practice-cards.json', cards => { cards[0].sources.push(cards[0].sources[0]); }), /来源无效或重复/);
 expectFail('专题文件名越界', d => edit(d, 'topics.json', j => { j[0].id = '../index'; }),
   /专题 id 不能用作页面文件名/);
 expectFail('专题条目不存在', d => edit(d, 'topics.json', j => { j[0].stages[0].readings[0].item = 'no-such-item'; }),
@@ -189,6 +196,13 @@ expectFail('复习排期会丢失完成记录', d => edit(d, 'review.json', j =>
     fs.mkdirSync(path.join(dir, 'x-brief'));
     fs.writeFileSync(path.join(dir, 'x-brief/2026-11-01.html'), '<h1>测试简报</h1>');
     edit(dir, 'columns.json', cols => { cols.find(c => c.id === 'courses').title = '课程 & 讲义'; });
+    let sourceCount, cardCount;
+    edit(dir, 'practice-cards.json', cards => {
+      sourceCount = new Set(cards.flatMap(c => c.sources.map(s => s.url))).size;
+      delete cards[0].status;
+      cards.push({ ...cards[0], id: 'same-source', status: '常用' });
+      cardCount = cards.length;
+    });
     const stale = path.join(dir, 'data/digest/2000-01-01.json');
     fs.writeFileSync(stale, '{}');
     const before = JSON.parse(fs.readFileSync(path.join(dir, 'data/review.json'), 'utf8'));
@@ -199,6 +213,10 @@ expectFail('复习排期会丢失完成记录', d => edit(d, 'review.json', j =>
     const atlas = JSON.parse(fs.readFileSync(path.join(dir, 'data/atlas.json'), 'utf8'));
     assert.ok(atlas.some(g => g.items.some(i => i.href === 'digest/2026-11-02.html' && i.meta.includes('1 期'))));
     const read = file => fs.readFileSync(path.join(dir, file), 'utf8');
+    const quick = read('practices/quick-reference.html');
+    assert.match(quick, /class="qr-card" id="[^"]+" data-status="待试"/);
+    assert.match(quick, /id="same-source" data-status="常用"/);
+    assert.ok(quick.includes(`${sourceCount} 篇 X 原帖 · ${cardCount} 张实践卡`));
     assert.equal(read(archive), fs.readFileSync(path.join(ROOT, archive), 'utf8'));
     assert.match(read(archive), /已归档.*返回首页.*#catalogue/);
     assert.doesNotMatch(read('index.html') + read('data/atlas.json'), /dsh-plugins\/index\.html/);
