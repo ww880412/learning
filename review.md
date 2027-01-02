@@ -117,7 +117,7 @@
 | L03 Context evolution 2：LLMs as optimizers · LLMs for discovery | — | — | — | — | — | — | — | — |
 | L04 Harness evolution 1：Harness components · Agent memory · Tool and skill evolution | — | — | — | — | — | — | — | — |
 | L05 Harness evolution 2：Multi-agent systems · Multi-agent evolution · Harness engineering tutorial | — | — | — | — | — | — | — | — |
-| Tw93 Tw93 的 20 条 AI Coding 规则，和评论区推荐 | — | — | — | — | — | — | — | — |
+| Tw93 Tw93 的 20 条 AI Coding 规则，和评论区推荐 | 2027-01-01 | — | — | — | — | — | — | — |
 | 合集 Grok Bot 上手合集：入门、找模板、搭团队、进阶与风险 | — | — | — | — | — | — | — | — |
 | Addy Osmani Addy Osmani：Agent 替你干活时，怎样保住自己的批判性思维 | — | — | 2026-11-03 | — | — | — | — | — |
 | W11 Proactive Agents——Agent 何时该自己出手 | — | — | 2026-12-07 | — | — | — | — | — |
